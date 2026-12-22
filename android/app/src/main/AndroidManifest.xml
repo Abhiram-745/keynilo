@@ -1,43 +1,75 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- There is no INTERNET permission here on purpose. Only the "cloud" flavour adds it. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- INTERNET has one use: downloading the model file (model/ModelDownloader.kt). PrivacyTest fails the
+         build if any other file in the app opens a connection. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Lets that download carry on when the person leaves the app (Android 14 and later). -->
+    <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- The chat apps we offer to watch. Listed one by one, so we never see everything on the phone. -->
+    <queries>
+        <package android:name="com.google.android.apps.messaging" />
+        <package android:name="com.samsung.android.messaging" />
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <package android:name="com.facebook.orca" />
+        <package android:name="com.instagram.android" />
+        <package android:name="com.snapchat.android" />
+        <package android:name="com.discord" />
+        <package android:name="org.telegram.messenger" />
+        <package android:name="org.thoughtcrime.securesms" />
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="smsto" />
+        </intent>
+    </queries>
+
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <application
+        android:name=".SafetyApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/no_backup"
-        android:icon="@android:drawable/ic_lock_idle_lock"
+        android:enableOnBackInvokedCallback="true"
+        android:fullBackupContent="false"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security"
+        android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.DeviceDefault.DayNight">
+        android:theme="@style/Theme.Safety"
+        tools:targetApi="36">
 
-        <!-- Set-up, consent and "check a message" screen. It keeps a normal launcher icon: never hide this app. -->
+        <!-- It keeps a normal launcher icon: never hide this app from the person who uses the phone. -->
         <activity
-            android:name=".SetupActivity"
+            android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.Safety.Splash"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Lets people share a message from any app to check it. -->
-            <intent-filter>
+            <!-- Share a message from any app to check it. -->
+            <intent-filter android:label="@string/share_label">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".PauseActivity"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:taskAffinity="" />
-
-        <!-- Reads incoming message notifications, only after the user turns it on in Android settings. -->
+        <!-- Reads incoming message notifications, only after the person turns it on in Android settings. -->
         <service
-            android:name=".MessageListenerService"
+            android:name=".listen.MessageListenerService"
             android:exported="false"
             android:label="@string/listener_label"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
@@ -50,9 +82,9 @@
                 android:value="conversations|alerting" />
         </service>
 
-        <!-- The keyboard that checks what the user is about to send. -->
+        <!-- The keyboard that checks what the person is about to send. -->
         <service
-            android:name=".SafetyKeyboardService"
+            android:name=".keyboard.SafetyKeyboardService"
             android:exported="true"
             android:label="@string/keyboard_label"
             android:permission="android.permission.BIND_INPUT_METHOD">
@@ -63,5 +95,11 @@
                 android:name="android.view.im"
                 android:resource="@xml/method" />
         </service>
+
+        <!-- Downloads the model, and nothing else. -->
+        <service
+            android:name=".model.ModelDownloadJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 </manifest>

@@ -1,0 +1,98 @@
+package app.safetykeyboard.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** How sure we need to be before we say something. */
+enum class Carefulness(val label: String, val help: String) {
+    RELAXED("Relaxed", "Relaxed only speaks up about the strongest warning signs."),
+    BALANCED("Balanced", "Balanced flags clear warning signs and skips most friendly banter."),
+    CAREFUL("Careful", "Careful flags anything a bit unusual, so expect a few more nudges."),
+}
+
+/**
+ * The person's choices. No messages, names of senders or phone numbers are kept here: those are in [Vault].
+ * Everything starts switched off, and the person who uses the phone turns it on.
+ */
+class Settings private constructor(context: Context) {
+    private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    /** A copy of everything, for screens to watch. */
+    data class Snapshot(
+        val onboarded: Boolean,
+        val name: String,
+        val checkIncoming: Boolean,
+        val checkOutgoing: Boolean,
+        val carefulness: Carefulness,
+        val largerText: Boolean,
+        val watchedApps: Set<String>,
+        val alertsSeen: Long,
+        val mobileDataAllowed: Boolean,
+    )
+
+    var onboarded by Flag("onboarded")
+
+    /** What to call the person on the home screen. Optional. */
+    var name by Text("name")
+
+    var checkIncoming by Flag("check_incoming")
+    var checkOutgoing by Flag("check_outgoing")
+
+    var carefulness: Carefulness
+        get() = Carefulness.entries.firstOrNull { it.name == prefs.getString("carefulness", null) } ?: Carefulness.BALANCED
+        set(v) = prefs.edit().putString("carefulness", v.name).apply()
+
+    var largerText by Flag("larger_text")
+
+    /** Package names of the messaging apps to watch. Empty means none. */
+    var watchedApps: Set<String>
+        get() = prefs.getStringSet("watched_apps", emptySet()).orEmpty().toSet()
+        set(v) = prefs.edit().putStringSet("watched_apps", v).apply()
+
+    /** When the alert list was last opened, for the dot on the bell. */
+    var alertsSeen: Long
+        get() = prefs.getLong("alerts_seen", 0)
+        set(v) = prefs.edit().putLong("alerts_seen", v).apply()
+
+    /** The person agreed to use mobile data for the model download. */
+    var mobileDataAllowed by Flag("mobile_data")
+
+    private fun read() = Snapshot(
+        onboarded, name, checkIncoming, checkOutgoing, carefulness, largerText, watchedApps, alertsSeen, mobileDataAllowed,
+    )
+
+    private inner class Flag(private val key: String) {
+        operator fun getValue(owner: Any?, p: Any?): Boolean = prefs.getBoolean(key, false)
+        operator fun setValue(owner: Any?, p: Any?, v: Boolean) = prefs.edit().putBoolean(key, v).apply()
+    }
+
+    private inner class Text(private val key: String) {
+        operator fun getValue(owner: Any?, p: Any?): String = prefs.getString(key, "").orEmpty()
+        operator fun setValue(owner: Any?, p: Any?, v: String) = prefs.edit().putString(key, v.trim()).apply()
+    }
+
+    // Last in the class, because reading everything needs the properties above to exist first.
+    private val state = MutableStateFlow(read())
+    val snapshot: StateFlow<Snapshot> = state
+
+    // Held in a field on purpose: SharedPreferences only keeps weak references to its listeners.
+    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> state.value = read() }
+
+    init {
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+    }
+
+    companion object {
+        @Volatile private var instance: Settings? = null
+
+        fun get(context: Context): Settings = instance ?: synchronized(this) {
+            instance ?: Settings(context.applicationContext).also { instance = it }
+        }
+
+        internal fun forgetInstance() {
+            instance = null
+        }
+    }
+}

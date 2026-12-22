@@ -1,0 +1,100 @@
+package app.safetykeyboard
+
+import android.graphics.Insets
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.unit.Density
+import app.safetykeyboard.data.Alert
+import app.safetykeyboard.data.Person
+import app.safetykeyboard.data.Sealer
+import app.safetykeyboard.data.Settings
+import app.safetykeyboard.data.StatsStore
+import app.safetykeyboard.detect.Action
+import app.safetykeyboard.detect.Label
+import app.safetykeyboard.detect.Source
+import app.safetykeyboard.detect.Verdict
+import app.safetykeyboard.ui.theme.LocalReducedMotion
+import app.safetykeyboard.ui.theme.SafetyTheme
+import java.security.GeneralSecurityException
+import java.security.SecureRandom
+import java.time.LocalDate
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
+
+/** The same cipher as on the phone, with a key in memory: the Keystore only exists on a real device. */
+class MemorySealer(private val key: SecretKeySpec = SecretKeySpec(ByteArray(32).also(SecureRandom()::nextBytes), "AES")) : Sealer {
+    override fun seal(plain: ByteArray): ByteArray {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key) }
+        return cipher.iv + cipher.doFinal(plain)
+    }
+
+    override fun open(sealed: ByteArray): ByteArray {
+        if (sealed.size < 12) throw GeneralSecurityException("too short")
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, sealed, 0, 12)) }
+        return cipher.doFinal(sealed, 12, sealed.size - 12)
+    }
+}
+
+/** Set as the application in robolectric.properties. */
+class TestApp : SafetyApp() {
+    override fun onCreate() {
+        Settings.forgetInstance()   // it is a singleton, and every test gets a new phone
+        super.onCreate()
+    }
+
+    override fun sealer(): Sealer = MemorySealer()
+}
+
+/** The people and messages from the design screens. */
+object Sample {
+    const val NOW = 1_747_212_060_000L   // Wednesday 14 May 2025, 09:41 in London
+    const val BANK = "Your bank account is locked. Send us the 6-digit code now or lose your money."
+    val bank = Alert(
+        "com.whatsapp", "+44 7700 900482", BANK,
+        Verdict(Label.FINANCIAL, .95, listOf("asks for password or code", "pressure to act fast"), Action.BLOCK_AND_PAUSE, Source.MODEL),
+        NOW - 10 * 60_000, id = "bank",
+    )
+    val parcel = Alert(
+        "com.google.android.apps.messaging", "Parcel Post", "Your parcel is held. Pay £1.99: parcel-fee.example/pay",
+        Verdict(Label.FINANCIAL, .9, listOf("payment or login link"), Action.BLOCK_AND_PAUSE, Source.MODEL), NOW - 26 * 3_600_000, id = "parcel",
+    )
+    val chat = Alert(
+        "com.whatsapp", "Year 10 chat", "nobody likes you just leave",
+        Verdict(Label.HARASSMENT, .9, listOf("insults or bullying"), Action.WARN, Source.MODEL), NOW - 70 * 3_600_000, id = "chat",
+    )
+    val alerts = listOf(bank, parcel, chat)
+    val people = listOf(
+        Person("Mum", "Family", "07700 900123", "1"), Person("Grandad Joe", "Family", "07700 900456", "2"),
+        Person("Priya", "Carer", "07700 900789", "3"), Person("Auntie Sarah", "Family", "07700 900321", "4"),
+    )
+    val week = listOf(48, 51, 29, 24, 45, 47, 42).mapIndexed { i, n -> StatsStore.Day(LocalDate.of(2025, 5, 8).plusDays(i.toLong()), n) }
+}
+
+@Composable
+fun Frame(larger: Boolean = false, fontScale: Float = 1f, still: Boolean = true, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale), LocalReducedMotion provides still) {
+        SafetyTheme(larger, content)
+    }
+}
+
+/** The clock at the top and the line at the bottom take 44 and 24 dp in the design frame. */
+fun <A : ComponentActivity> AndroidComposeTestRule<*, A>.phoneInsets(top: Int = 44, bottom: Int = 24) = runOnUiThread {
+    val d = activity.resources.displayMetrics.density
+    val insets = WindowInsets.Builder()
+        .setInsets(WindowInsets.Type.statusBars(), Insets.of(0, (top * d).toInt(), 0, 0))
+        .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, (bottom * d).toInt()))
+        .build()
+    fun send(view: View) {
+        view.dispatchApplyWindowInsets(insets)
+        if (view is ViewGroup) for (i in 0 until view.childCount) send(view.getChildAt(i))
+    }
+    send(activity.findViewById(android.R.id.content))
+}

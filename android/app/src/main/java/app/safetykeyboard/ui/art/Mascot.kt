@@ -1,0 +1,101 @@
+package app.safetykeyboard.ui.art
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
+import app.safetykeyboard.ui.theme.LocalReducedMotion
+import app.safetykeyboard.ui.theme.SafetyColor
+import app.safetykeyboard.ui.theme.SafetyMotion
+import kotlinx.coroutines.delay
+
+/**
+ * The shield with the friendly face. Drawn on a 120 x 132 grid:
+ *
+ *  - The outline is mirrored exactly about x = 60, with the same corner on both shoulders.
+ *  - Eyes, smile and tick share that axis. The eyes sit 18 either side of it, and the smile spans 23.
+ *  - Smile and tick use one 6-unit stroke with round ends, and the eyes are 10 wide to match its weight.
+ *  - A tick is lopsided, so it is centred by the weight of its two strokes (x = 60.5), not by its corner.
+ *  - The face sits above the middle, because the shield narrows towards the bottom and its visual centre is high.
+ */
+object MascotShape {
+    const val WIDTH = 120f
+    const val HEIGHT = 132f
+    const val SHIELD = "M60 5C62.8 5 65.3 6 67.4 7.9C76.4 16 88.3 21.2 101.4 22.6C108.3 23.3 113 28.2 113 35V54C113 87.5 94.6 112.6 66.6 125.4C62.4 127.3 57.6 127.3 53.4 125.4C25.4 112.6 7 87.5 7 54V35C7 28.2 11.7 23.3 18.6 22.6C31.7 21.2 43.6 16 52.6 7.9C54.7 6 57.2 5 60 5Z"
+    const val SMILE = "M48.5 60.5C51 66 55 68.8 60 68.8C65 68.8 69 66 71.5 60.5"
+    const val TICK = "M48.5 90L56.5 98L72.5 82"
+    const val STROKE = 6f
+
+    val shield: Path by lazy { PathParser().parsePathString(SHIELD).toPath() }
+    val smile: Path by lazy { PathParser().parsePathString(SMILE).toPath() }
+    val tick: Path by lazy { PathParser().parsePathString(TICK).toPath() }
+}
+
+enum class Mood { On, Resting }
+
+/**
+ * [mood] Resting is for when protection is not fully on: eyes closed, and no tick, because nothing is being checked.
+ * When [alive], the tick draws itself in and the eyes blink now and then. Reduced motion turns both off.
+ */
+@Composable
+fun Mascot(modifier: Modifier = Modifier, mood: Mood = Mood.On, body: Color = SafetyColor.Green, ink: Color = SafetyColor.Forest, alive: Boolean = true) {
+    val still = LocalReducedMotion.current || !alive
+    val tick = remember(mood) { Animatable(if (still) 1f else 0f) }
+    var open by remember { mutableStateOf(1f) }
+    if (!still) {
+        LaunchedEffect(mood) {
+            delay(420)
+            tick.animateTo(1f, SafetyMotion.slide())
+        }
+        LaunchedEffect(Unit) {
+            val lid = Animatable(1f)
+            while (true) {
+                delay(5200)
+                lid.animateTo(0.12f, androidx.compose.animation.core.tween(90)) { open = value }
+                lid.animateTo(1f, androidx.compose.animation.core.tween(130)) { open = value }
+            }
+        }
+    }
+    Canvas(modifier.aspectRatio(MascotShape.WIDTH / MascotShape.HEIGHT)) {
+        scale(size.width / MascotShape.WIDTH, size.height / MascotShape.HEIGHT, Offset.Zero) {
+            drawPath(MascotShape.shield, body)
+            drawFace(mood, ink, open, tick.value.coerceIn(0f, 1f))
+        }
+    }
+}
+
+private fun DrawScope.drawFace(mood: Mood, ink: Color, open: Float, tick: Float) {
+    val stroke = Stroke(MascotShape.STROKE, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    for (x in listOf(42f, 78f)) {
+        if (mood == Mood.On) {
+            val h = 13f * open
+            drawOval(ink, Offset(x - 5f, 47f - h / 2), Size(10f, h.coerceAtLeast(3f)))
+        } else {
+            drawArc(ink, 20f, 140f, false, Offset(x - 6.5f, 39.5f), Size(13f, 11f), style = Stroke(4.5f, cap = StrokeCap.Round))
+        }
+    }
+    drawPath(MascotShape.smile, ink, style = stroke)
+    if (mood == Mood.On && tick > 0f) {
+        val measure = PathMeasure().apply { setPath(MascotShape.tick, false) }
+        val drawn = Path()
+        measure.getSegment(0f, measure.length * tick, drawn, true)
+        drawPath(drawn, ink, style = stroke)
+    }
+}

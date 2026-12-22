@@ -1,0 +1,99 @@
+package app.safetykeyboard.keyboard
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import app.safetykeyboard.advice.Nudge
+
+enum class Layer { Letters, Symbols, MoreSymbols, Numbers }
+enum class Shift { Off, Once, Locked }
+
+/** One button on a card. The first one is the calm default, and is drawn strongest. */
+class CardAction(val label: String, val run: () -> Unit)
+
+/** A card above the keys. [call] adds the big phone button of the support card. */
+class Card(val nudge: Nudge, val actions: List<CardAction>, val call: CardAction? = null)
+
+/** What the keys do. The real keyboard talks to the chat app; the practice screen talks to a pretend one. */
+interface Keys {
+    fun type(text: String)
+    fun delete()
+    fun deleteWord()
+    fun enter()
+    fun shield()
+    fun switchKeyboard()
+}
+
+/** Which keys are showing. No Android classes, so the rules of shift and layers can be unit tested. */
+@Stable
+class KeyboardState {
+    var layer by mutableStateOf(Layer.Letters)
+        private set
+    var shift by mutableStateOf(Shift.Off)
+        private set
+    var enterLabel by mutableStateOf("return")
+    var card by mutableStateOf<Card?>(null)
+
+    private var lastShiftTap = 0L
+
+    fun start(numbers: Boolean, enter: String) {
+        layer = if (numbers) Layer.Numbers else Layer.Letters
+        shift = Shift.Off
+        enterLabel = enter
+    }
+
+    /** Tap for one capital, tap twice quickly for caps lock, tap again to stop. */
+    fun tapShift(now: Long) {
+        shift = when {
+            shift == Shift.Locked -> Shift.Off
+            now - lastShiftTap < DOUBLE_TAP_MS -> Shift.Locked
+            shift == Shift.Once -> Shift.Off
+            else -> Shift.Once
+        }
+        lastShiftTap = now
+    }
+
+    /** Start of a sentence, as far as the text box can tell. Never undoes caps lock. */
+    fun autoCapital(on: Boolean) {
+        if (shift != Shift.Locked && layer == Layer.Letters) shift = if (on) Shift.Once else Shift.Off
+    }
+
+    fun toggleSymbols() {
+        layer = if (layer == Layer.Letters) Layer.Symbols else Layer.Letters
+    }
+
+    fun toggleMoreSymbols() {
+        layer = if (layer == Layer.Symbols) Layer.MoreSymbols else Layer.Symbols
+    }
+
+    /** The text that a letter key gives right now. */
+    fun face(key: String): String = if (layer == Layer.Letters && shift != Shift.Off) key.uppercase() else key
+
+    /** Call after a key has been typed. One capital is used up, and a space or an apostrophe goes back to the letters. */
+    fun typed(text: String) {
+        if (shift == Shift.Once) shift = Shift.Off
+        if ((layer == Layer.Symbols || layer == Layer.MoreSymbols) && (text == " " || text == "'")) layer = Layer.Letters
+    }
+
+    val rows: List<List<String>>
+        get() = when (layer) {
+            Layer.Letters -> LETTERS
+            Layer.Symbols -> SYMBOLS
+            Layer.MoreSymbols -> MORE_SYMBOLS
+            Layer.Numbers -> NUMBERS
+        }
+
+    companion object {
+        private const val DOUBLE_TAP_MS = 350L
+        private fun keys(vararg rows: String) = rows.map { it.split(" ") }
+        val LETTERS = keys("q w e r t y u i o p", "a s d f g h j k l", "z x c v b n m")
+        val SYMBOLS = keys("1 2 3 4 5 6 7 8 9 0", "- / : ; ( ) £ & @ \"", ". , ? ! ' # %")
+        val MORE_SYMBOLS = keys("[ ] { } # % ^ * + =", "_ \\ | ~ < > € $ ¥ •", ". , ? ! ' ° §")
+        val NUMBERS = keys("1 2 3", "4 5 6", "7 8 9")
+
+        /** What two quick spaces mean: a full stop, if there is a word before them. */
+        fun isDoubleSpace(before: CharSequence?): Boolean =
+            before != null && before.length >= 2 && before.last() == ' ' && before[before.length - 2].isLetterOrDigit()
+    }
+}

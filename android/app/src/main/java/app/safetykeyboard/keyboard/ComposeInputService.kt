@@ -1,0 +1,69 @@
+package app.safetykeyboard.keyboard
+
+import android.inputmethodservice.InputMethodService
+import android.view.View
+import androidx.annotation.CallSuper
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+
+/** Compose expects to live in an activity. This gives a keyboard window the few things that Compose looks for. */
+abstract class ComposeInputService : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
+    private val registry = LifecycleRegistry(this)
+    private val saved = SavedStateRegistryController.create(this)
+
+    override val lifecycle: Lifecycle get() = registry
+    override val savedStateRegistry: SavedStateRegistry get() = saved.savedStateRegistry
+
+    @Composable
+    protected abstract fun Content()
+
+    @CallSuper
+    override fun onCreate() {
+        super.onCreate()
+        saved.performRestore(null)
+        registry.currentState = Lifecycle.State.CREATED
+    }
+
+    override fun onCreateInputView(): View {
+        // Compose starts from the root of the window, so the owners have to be there and not on our own view.
+        window?.window?.decorView?.let {
+            it.setViewTreeLifecycleOwner(this)
+            it.setViewTreeSavedStateRegistryOwner(this)
+        }
+        return ComposeView(this).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent { Content() }
+        }
+    }
+
+    @CallSuper
+    override fun onWindowShown() {
+        super.onWindowShown()
+        registry.currentState = Lifecycle.State.RESUMED
+    }
+
+    /** Animations stop while the keyboard is hidden, so it costs no battery. */
+    @CallSuper
+    override fun onWindowHidden() {
+        registry.currentState = Lifecycle.State.CREATED
+        super.onWindowHidden()
+    }
+
+    @CallSuper
+    override fun onDestroy() {
+        registry.currentState = Lifecycle.State.DESTROYED
+        super.onDestroy()
+    }
+
+    /** Never cover the chat with a full-screen text box in landscape. The person needs to see what they answer. */
+    override fun onEvaluateFullscreenMode() = false
+}

@@ -1,0 +1,328 @@
+package app.safetykeyboard.ui.components
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import app.safetykeyboard.ui.art.SafetyIcons
+import app.safetykeyboard.ui.theme.LocalReducedMotion
+import app.safetykeyboard.ui.theme.SafetyColor
+import app.safetykeyboard.ui.theme.SafetyMotion
+import app.safetykeyboard.ui.theme.SafetyShape
+import app.safetykeyboard.ui.theme.SafetySpace
+import app.safetykeyboard.ui.theme.SafetyType
+
+// ── Touch and focus ───────────────────────────────────────────────────────────────────────────────
+
+/** Keyboard and switch-access focus: a 3 dp outline with a 3 dp gap. */
+fun Modifier.focusRing(source: MutableInteractionSource, shape: Shape, colour: Color = SafetyColor.Forest): Modifier = composed {
+    val focused by source.collectIsFocusedAsState()
+    if (!focused) return@composed this
+    drawWithContent {
+        drawContent()
+        val gap = 4.5.dp.toPx()   // gap + half of the line
+        val outline = shape.createOutline(Size(size.width + gap * 2, size.height + gap * 2), layoutDirection, this)
+        translate(-gap, -gap) { drawOutline(outline, colour, style = Stroke(3.dp.toPx())) }
+    }
+}
+
+/** Every tappable surface: 48 dp or more, and scales to 97% while it is held down. */
+fun Modifier.pressable(
+    shape: Shape,
+    enabled: Boolean = true,
+    role: Role = Role.Button,
+    label: String? = null,
+    source: MutableInteractionSource? = null,
+    onClick: () -> Unit,
+): Modifier = composed {
+    val touches = source ?: remember { MutableInteractionSource() }
+    val pressed by touches.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) .97f else 1f, SafetyMotion.press, label = "press")
+    this
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+        .focusRing(touches, shape)
+        .clickable(touches, indication = null, enabled = enabled, role = role, onClickLabel = label, onClick = onClick)
+        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+}
+
+// ── Buttons ───────────────────────────────────────────────────────────────────────────────────────
+
+enum class ButtonKind { Primary, Secondary, Strong, Outline, OnDark }
+
+@Composable
+fun SafetyButton(
+    label: String,
+    modifier: Modifier = Modifier,
+    kind: ButtonKind = ButtonKind.Primary,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+    small: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val fill = when {
+        !enabled -> SafetyColor.Line
+        kind == ButtonKind.Primary -> if (pressed) SafetyColor.GreenPressed else SafetyColor.Green
+        kind == ButtonKind.Secondary -> if (pressed) SafetyColor.Line else SafetyColor.Mint
+        kind == ButtonKind.Strong -> SafetyColor.Forest
+        kind == ButtonKind.OnDark -> Color.White.copy(alpha = if (pressed) .18f else .12f)
+        else -> Color.Transparent
+    }
+    val ink = when {
+        !enabled -> SafetyColor.Grey
+        kind == ButtonKind.Strong -> SafetyColor.Green
+        kind == ButtonKind.OnDark -> SafetyColor.White
+        else -> SafetyColor.Forest
+    }
+    Row(
+        modifier
+            .pressable(SafetyShape.Pill, enabled, source = source, onClick = onClick)
+            .heightIn(min = if (small) 48.dp else 56.dp)
+            .background(fill, SafetyShape.Pill)
+            .then(if (kind == ButtonKind.Outline) Modifier.border(2.dp, SafetyColor.Forest, SafetyShape.Pill) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (small) 8.dp else 12.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) Icon(icon, null, Modifier.size(if (small) 20.dp else 24.dp), ink)
+        Text(label, style = if (small) SafetyType.titleSmall else SafetyType.titleMedium, color = ink, textAlign = TextAlign.Center)
+    }
+}
+
+/** An underlined text button. The line is drawn, so its weight and distance match the design at every size. */
+@Composable
+fun TextLink(label: String, modifier: Modifier = Modifier, style: TextStyle = SafetyType.titleMedium, onClick: () -> Unit) {
+    Box(modifier.pressable(SafetyShape.Field, onClick = onClick), contentAlignment = Alignment.Center) {
+        Text(
+            label, style = style, color = SafetyColor.Forest,
+            modifier = Modifier.drawBehind {
+                val y = size.height - 1.dp.toPx()
+                drawLine(SafetyColor.Forest, Offset(0f, y), Offset(size.width, y), 2.dp.toPx())
+            },
+        )
+    }
+}
+
+@Composable
+fun CircleButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, fill: Color = SafetyColor.Mint, size: Dp = 48.dp, onClick: () -> Unit) {
+    Box(
+        modifier.pressable(CircleShape, onClick = onClick).size(size).background(fill, CircleShape).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, Modifier.size(24.dp), SafetyColor.Forest) }
+}
+
+@Composable
+fun BackButton(modifier: Modifier = Modifier, onClick: () -> Unit) = CircleButton(SafetyIcons.Back, "Back", modifier, onClick = onClick)
+
+/** A round chip behind an icon. The icon is half as wide as the chip, or 24 dp in the usual 44 to 48 dp sizes. */
+@Composable
+fun IconChip(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 48.dp, fill: Color = SafetyColor.Mint, iconSize: Dp = if (size < 44.dp) 22.dp else 24.dp) {
+    Box(modifier.size(size).background(fill, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(icon, null, Modifier.size(iconSize), SafetyColor.Forest)
+    }
+}
+
+@Composable
+fun RiskChip(icon: ImageVector, label: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier.background(SafetyColor.YellowSoft, SafetyShape.Pill).padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, Modifier.size(20.dp), SafetyColor.Forest)
+        Text(label, style = SafetyType.titleSmall, color = SafetyColor.Forest)
+    }
+}
+
+// ── Text ──────────────────────────────────────────────────────────────────────────────────────────
+
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier) =
+    DisplayText(text, modifier.semantics { heading() }, style = SafetyType.titleLarge, color = SafetyColor.Forest)
+
+@Composable
+fun ScreenTitle(text: String, modifier: Modifier = Modifier) =
+    DisplayText(text, modifier.semantics { heading() }, style = SafetyType.headlineLarge, color = SafetyColor.Forest)
+
+@Composable
+fun Divider(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height(1.dp).background(SafetyColor.Line))
+
+/** A title with one line of help under it: the text half of every row in the app. */
+@Composable
+fun TwoLines(title: String, help: String?, modifier: Modifier = Modifier, helpColour: Color = SafetyColor.Grey) {
+    Column(modifier) {
+        Text(title, style = SafetyType.titleMedium, color = SafetyColor.Ink)
+        if (help != null) Text(help, style = SafetyType.bodySmall, color = helpColour)
+    }
+}
+
+// ── Controls ──────────────────────────────────────────────────────────────────────────────────────
+
+/** The picture of a switch. The row around it takes the tap, so the whole row is the target. */
+@Composable
+fun SwitchGlyph(on: Boolean, modifier: Modifier = Modifier) {
+    val still = LocalReducedMotion.current
+    val x by animateDpAsState(if (on) 28.dp else 4.dp, if (still) snap() else SafetyMotion.toggle(), label = "knob")
+    val track by animateColorAsState(if (on) SafetyColor.Forest else SafetyColor.SwitchOff, label = "track")
+    val knob by animateColorAsState(if (on) SafetyColor.Green else SafetyColor.White, label = "knob colour")
+    Box(modifier.size(60.dp, 36.dp).background(track, CircleShape)) {
+        Box(Modifier.offset { IntOffset(x.roundToPx(), 4.dp.roundToPx()) }.size(28.dp).background(knob, CircleShape))
+    }
+}
+
+@Composable
+fun SwitchRow(title: String, help: String, on: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    Row(
+        modifier
+            .focusRing(source, SafetyShape.Field)
+            .toggleable(on, source, indication = null, role = Role.Switch, onValueChange = onChange)
+            .fillMaxWidth()
+            .padding(vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TwoLines(title, help, Modifier.weight(1f))
+        SwitchGlyph(on)
+    }
+}
+
+/** A row that leads somewhere. */
+@Composable
+fun LinkRow(
+    title: String,
+    help: String?,
+    modifier: Modifier = Modifier,
+    verticalPadding: Dp = 14.dp,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: String? = null,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier.pressable(SafetyShape.Field, onClick = onClick).fillMaxWidth().padding(vertical = verticalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (leading != null) {
+            leading()
+            Spacer(Modifier.width(12.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(title, Modifier.weight(1f), style = SafetyType.titleMedium, color = SafetyColor.Ink)
+                if (trailing != null) Text(trailing, style = SafetyType.bodySmall, color = SafetyColor.Grey)
+            }
+            if (help != null) Text(help, style = SafetyType.bodySmall, color = SafetyColor.Grey)
+        }
+        Spacer(Modifier.width(if (trailing != null) 10.dp else 8.dp))
+        Icon(SafetyIcons.Chevron, null, Modifier.size(24.dp).offset(x = 2.dp), SafetyColor.Forest)
+    }
+}
+
+/** A mint card that holds rows, with a line between each pair. */
+@Composable
+fun RowCard(modifier: Modifier = Modifier, rows: List<@Composable () -> Unit>) {
+    Column(modifier.fillMaxWidth().background(SafetyColor.Mint, SafetyShape.Card).padding(horizontal = 20.dp, vertical = 2.dp)) {
+        rows.forEachIndexed { i, row ->
+            if (i > 0) Divider()
+            row()
+        }
+    }
+}
+
+@Composable
+fun <T> SegmentedControl(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
+    val still = LocalReducedMotion.current
+    BoxWithConstraints(modifier.fillMaxWidth().background(SafetyColor.Mint, SafetyShape.Pill).padding(4.dp).selectableGroup()) {
+        val slot = maxWidth / options.size
+        val index = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+        val x by animateDpAsState(slot * index, if (still) snap() else SafetyMotion.toggle(), label = "segment")
+        Box(Modifier.matchParentSize()) {
+            Box(Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(slot).fillMaxHeight().background(SafetyColor.Green, SafetyShape.Pill))
+        }
+        Row {
+            for ((value, label) in options) {
+                val source = remember { MutableInteractionSource() }
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .focusRing(source, SafetyShape.Pill)
+                        .selectable(value == selected, source, indication = null, role = Role.RadioButton) { onSelect(value) }
+                        .heightIn(min = 48.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(label, style = SafetyType.titleMedium, color = SafetyColor.Forest, maxLines = 1) }
+            }
+        }
+    }
+}
+
+@Composable
+fun Avatar(name: String, index: Int, modifier: Modifier = Modifier, size: Dp = 52.dp, shape: Shape = SafetyShape.Avatar) {
+    val fill = listOf(SafetyColor.Green, SafetyColor.Yellow, SafetyColor.Line)[index.mod(3)]
+    Box(modifier.size(size).background(fill, shape), contentAlignment = Alignment.Center) {
+        val initial = name.trim().firstOrNull()?.uppercase()
+        if (initial == null) Icon(SafetyIcons.Person, null, Modifier.size(24.dp), SafetyColor.Forest)
+        else DisplayText(initial, style = SafetyType.titleLarge, color = SafetyColor.Forest)
+    }
+}
+
+/** Keeps phones in one column and stops lines growing too long to read on tablets. */
+val ReadingWidth = 560.dp
+
+@Composable
+fun ColumnScope.Gap(size: Dp = SafetySpace.section) = Spacer(Modifier.height(size))

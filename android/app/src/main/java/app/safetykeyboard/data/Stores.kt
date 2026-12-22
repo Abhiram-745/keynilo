@@ -1,0 +1,165 @@
+package app.safetykeyboard.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import app.safetykeyboard.detect.Label
+import app.safetykeyboard.detect.Source
+import app.safetykeyboard.detect.Verdict
+import app.safetykeyboard.detect.Action
+import java.time.LocalDate
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+
+/** Someone the person can ask for a second opinion. */
+data class Person(val name: String, val relation: String, val number: String, val id: String = UUID.randomUUID().toString())
+
+enum class AlertState { OPEN, FINE, BLOCKED }
+
+/** One flagged incoming message. Drafts are never saved, only messages that somebody else sent. */
+data class Alert(
+    val app: String,
+    val from: String,
+    val text: String,
+    val verdict: Verdict,
+    val time: Long,
+    val state: AlertState = AlertState.OPEN,
+    val id: String = UUID.randomUUID().toString(),
+)
+
+/** Keeps a list in memory for the screens, and an encrypted copy on disk. */
+abstract class VaultList<T>(private val vault: Vault, private val file: String, private val io: CoroutineScope) {
+    private val state = MutableStateFlow<List<T>>(emptyList())
+
+    // Lazy, because it calls methods of the subclass, which does not exist yet at this point.
+    private val loading = io.launch(start = CoroutineStart.LAZY) { state.value = tidy(parse(vault.read(file))) }
+    val items: StateFlow<List<T>>
+        get() {
+            loading.start()
+            return state
+        }
+
+    protected abstract fun toJson(item: T): JSONObject
+    protected abstract fun fromJson(o: JSONObject): T
+    protected open fun tidy(items: List<T>): List<T> = items
+
+    /** Changes show at once. The scope runs one job at a time, so writes land in order. */
+    protected fun change(edit: (List<T>) -> List<T>) {
+        io.launch {
+            loading.join()
+            state.update { tidy(edit(it)) }
+            val now = state.value
+            if (now.isEmpty()) vault.delete(file) else vault.write(file, JSONArray(now.map(::toJson)).toString())
+        }
+    }
+
+    suspend fun loaded(): List<T> {
+        loading.join()
+        return state.value
+    }
+
+    private fun parse(text: String?): List<T> = try {
+        val list = JSONArray(text ?: "[]")
+        (0 until list.length()).map { fromJson(list.getJSONObject(it)) }
+    } catch (_: JSONException) {
+        emptyList()
+    }
+}
+
+class PeopleStore(vault: Vault, io: CoroutineScope) : VaultList<Person>(vault, "people", io) {
+    fun save(person: Person) = change { list ->
+        if (list.any { it.id == person.id }) list.map { if (it.id == person.id) person else it } else list + person
+    }
+
+    fun remove(id: String) = change { list -> list.filter { it.id != id } }
+
+    override fun toJson(item: Person): JSONObject =
+        JSONObject().put("id", item.id).put("name", item.name).put("relation", item.relation).put("number", item.number)
+
+    override fun fromJson(o: JSONObject) = Person(o.getString("name"), o.getString("relation"), o.getString("number"), o.getString("id"))
+}
+
+class AlertStore(vault: Vault, io: CoroutineScope, private val clock: () -> Long = System::currentTimeMillis) :
+    VaultList<Alert>(vault, "alerts", io) {
+
+    fun add(alert: Alert) = change { listOf(alert.copy(text = alert.text.take(MAX_TEXT))) + it }
+    fun mark(id: String, state: AlertState) = change { list -> list.map { if (it.id == id) it.copy(state = state) else it } }
+    fun remove(id: String) = change { list -> list.filter { it.id != id } }
+    fun clear() = change { emptyList() }
+
+    /** Newest first, and nothing older than 30 days. */
+    override fun tidy(items: List<Alert>): List<Alert> =
+        items.filter { clock() - it.time < KEEP_MS }.sortedByDescending { it.time }.take(MAX_ALERTS)
+
+    override fun toJson(item: Alert): JSONObject = JSONObject()
+        .put("id", item.id).put("app", item.app).put("from", item.from).put("text", item.text).put("time", item.time)
+        .put("state", item.state.name).put("label", item.verdict.label.id).put("confidence", item.verdict.confidence)
+        .put("reasons", JSONArray(item.verdict.reasons)).put("action", item.verdict.action.id).put("source", item.verdict.source.name)
+
+    override fun fromJson(o: JSONObject): Alert {
+        val reasons = o.getJSONArray("reasons")
+        return Alert(
+            app = o.getString("app"), from = o.getString("from"), text = o.getString("text"), time = o.getLong("time"),
+            state = AlertState.entries.firstOrNull { it.name == o.getString("state") } ?: AlertState.OPEN, id = o.getString("id"),
+            verdict = Verdict(
+                Label.of(o.getString("label")) ?: throw JSONException("label"), o.getDouble("confidence"),
+                (0 until reasons.length()).map { reasons.getString(it) },
+                Action.of(o.getString("action")) ?: throw JSONException("action"),
+                Source.entries.firstOrNull { it.name == o.getString("source") } ?: Source.RULES,
+            ),
+        )
+    }
+
+    companion object {
+        const val KEEP_DAYS = 30L
+        private val KEEP_MS = TimeUnit.DAYS.toMillis(KEEP_DAYS)
+        private const val MAX_ALERTS = 200
+        private const val MAX_TEXT = 1_000
+    }
+}
+
+/** How many messages were checked on each day. Numbers only: nothing about who or what. */
+class StatsStore(context: Context, private val today: () -> LocalDate = LocalDate::now) {
+    data class Day(val date: LocalDate, val checked: Int)
+
+    private val prefs: SharedPreferences = context.getSharedPreferences("stats", Context.MODE_PRIVATE)
+    private val state = MutableStateFlow(read())
+    val week: StateFlow<List<Day>> = state
+
+    @Synchronized
+    fun addChecked() {
+        val key = today().toString()
+        val oldest = today().minusDays(DAYS - 1L)
+        prefs.edit().apply {
+            for (old in prefs.all.keys) if (runCatching { LocalDate.parse(old) < oldest }.getOrDefault(true)) remove(old)
+            putInt(key, prefs.getInt(key, 0) + 1)
+        }.apply()
+        state.value = read()
+    }
+
+    fun refresh() {
+        state.value = read()   // after midnight, "today" is another day
+    }
+
+    fun clear() {
+        prefs.edit().clear().apply()
+        state.value = read()
+    }
+
+    /** Seven days, oldest first, ending today. */
+    private fun read(): List<Day> = (DAYS - 1 downTo 0).map { ago ->
+        today().minusDays(ago.toLong()).let { Day(it, prefs.getInt(it.toString(), 0)) }
+    }
+
+    private companion object {
+        const val DAYS = 7
+    }
+}

@@ -3,32 +3,44 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("io.github.takahirom.roborazzi")
 }
 
-// The app builds without llama.cpp and then runs on the regex rules alone. That lets you test the
-// keyboard and warnings before the model is ready. Once android/llama.cpp exists, it is compiled in.
+// llama.cpp is a git submodule pinned to b13604. Without it the app still builds, and runs on the rules
+// alone, so people working on the UI do not need the NDK. A release build insists on it (see below).
 val hasLlama = rootProject.file("llama.cpp/include/llama.h").exists()
 
-// Optional, for the "cloud" flavour only. Put safeBrowsingKey=... in android/local.properties, never in git.
-val localProperties = Properties().apply {
-    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+// Upload key: environment variables first (CI), then android/keystore.properties (git-ignored).
+val keystore = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
+fun signing(env: String, key: String): String? =
+    providers.environmentVariable(env).orNull?.takeIf { it.isNotBlank() } ?: keystore.getProperty(key)
+
+fun prop(name: String): String = providers.gradleProperty(name).get()
 
 android {
-    namespace = "org.example.safetykeyboard"   // change this to your own before you share the app
+    namespace = "app.safetykeyboard"
     compileSdk = 36
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
-        applicationId = "org.example.safetykeyboard"
+        applicationId = "app.safetykeyboard"
         minSdk = 30
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1"
+        versionName = "1.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "MODEL_URL", "\"${prop("safety.model.url")}\"")
+        buildConfigField("String", "MODEL_SHA256", "\"${prop("safety.model.sha256")}\"")
+        buildConfigField("long", "MODEL_BYTES", "${prop("safety.model.bytes")}L")
+        buildConfigField("boolean", "MODEL_TUNED", prop("safety.model.tuned"))
+
         if (hasLlama) {
             externalNativeBuild { cmake { arguments += "-DCMAKE_BUILD_TYPE=Release" } }
-            // arm64 is every real phone. Add "x86_64" to run the model in the emulator (slower build).
-            ndk { abiFilters += "arm64-v8a" }
+            ndk { abiFilters += prop("safety.abis").split(",").map { it.trim() } }
         }
     }
 
@@ -41,26 +53,71 @@ android {
         }
     }
 
-    // Two versions of the app. "offline" has no internet permission at all, so it cannot send
-    // anything anywhere, and anyone can check that in the manifest. "cloud" adds the optional link check.
-    flavorDimensions += "network"
-    productFlavors {
-        create("offline") {
-            dimension = "network"
-            isDefault = true
-        }
-        create("cloud") {
-            dimension = "network"
-            applicationIdSuffix = ".cloud"
-            buildConfigField("String", "SAFE_BROWSING_KEY", "\"${localProperties.getProperty("safeBrowsingKey", "")}\"")
+    signingConfigs {
+        signing("UPLOAD_KEYSTORE", "storeFile")?.let { path ->
+            create("upload") {
+                storeFile = rootProject.file(path)
+                storePassword = signing("UPLOAD_KEYSTORE_PASSWORD", "storePassword")
+                keyAlias = signing("UPLOAD_KEY_ALIAS", "keyAlias")
+                keyPassword = signing("UPLOAD_KEY_PASSWORD", "keyPassword")
+            }
         }
     }
 
-    buildFeatures { buildConfig = true }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Unsigned when no key is configured. Play only accepts a bundle signed with the upload key.
+            signingConfig = signingConfigs.findByName("upload")
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+        compose = true
+    }
     androidResources { noCompress += "gguf" }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+    packaging { resources.excludes += setOf("META-INF/*.version", "META-INF/{AL2.0,LGPL2.1}", "kotlin/**", "DebugProbesKt.bin") }
+    // The list of libraries that AGP adds for Play is encrypted, so nobody can check it. Leave it out.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+    lint {
+        warningsAsErrors = false
+        abortOnError = true
+        checkReleaseBuilds = false   // CI runs lintDebug as its own step
+        disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
+    }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.systemProperty("robolectric.graphicsMode", "NATIVE")
+                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                it.maxHeapSize = "3g"
+                // Points at a Linux build of the bridge and a GGUF for NativeEngineTest. Skipped when unset.
+                for (key in listOf("safety.engine.lib", "safety.engine.model")) {
+                    providers.systemProperty(key).orNull?.let { v -> it.systemProperty(key, v) }
+                }
+            }
+        }
+    }
+}
+
+roborazzi { outputDir.set(file("src/test/screenshots")) }
+
+// A Play build without the engine would quietly be a rules-only app, so stop instead.
+if (!hasLlama) {
+    tasks.matching { it.name == "bundleRelease" }.configureEach {
+        doFirst { error("llama.cpp is missing. Run: git submodule update --init --depth 1 android/llama.cpp") }
     }
 }
 
@@ -69,7 +126,27 @@ kotlin {
 }
 
 dependencies {
+    implementation(platform("androidx.compose:compose-bom:2026.03.01"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-graphics")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.animation:animation")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.activity:activity-compose:1.12.4")
+    implementation("androidx.navigation:navigation-compose:2.9.7")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
+    implementation("androidx.core:core-ktx:1.17.0")
+    implementation("androidx.core:core-splashscreen:1.2.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    testImplementation(platform("androidx.compose:compose-bom:2026.03.01"))
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20250517")   // the real parser: Android's is only a stub in unit tests
+    testImplementation("org.json:json:20250517")   // the real parser: Android's is only a stub in plain unit tests
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+    testImplementation("org.robolectric:robolectric:4.16.1")
+    testImplementation("androidx.test.ext:junit-ktx:1.3.0")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.59.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.59.0")
 }

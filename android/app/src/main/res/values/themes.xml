@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Safety" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">@color/forest</item>
+        <item name="android:windowBackground">@color/white</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <!-- The colours are chosen for contrast. Android must not invert them. -->
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+
+    <style name="Theme.Safety.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/white</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.Safety</item>
+    </style>
+</resources>

@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <input-method xmlns:android="http://schemas.android.com/apk/res/android"
-    android:settingsActivity="org.example.safetykeyboard.SetupActivity">
+    android:settingsActivity="app.safetykeyboard.MainActivity"
+    android:supportsSwitchingToNextInputMethod="true">
     <subtype
         android:imeSubtypeLocale="en_GB"
+        android:languageTag="en-GB"
         android:imeSubtypeMode="keyboard"
-        android:label="@string/keyboard_label" />
+        android:isAsciiCapable="true"
+        android:label="@string/keyboard_subtype" />
 </input-method>

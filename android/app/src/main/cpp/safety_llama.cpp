@@ -109,7 +109,7 @@ std::string bytes_to_string(JNIEnv * env, jbyteArray a) {
 // Text crosses the bridge as UTF-8 bytes. JNI strings use a different encoding that breaks emoji.
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_org_example_safetykeyboard_NativeLlama_load(
+Java_app_safetykeyboard_detect_NativeLlama_load(
         JNIEnv * env, jobject, jbyteArray j_path, jbyteArray j_system, jbyteArray j_grammar, jint n_ctx, jint n_threads) {
     llama_log_set([](ggml_log_level level, const char * text, void *) {
         if (level == GGML_LOG_LEVEL_ERROR) LOGE("%s", text);
@@ -149,7 +149,7 @@ Java_org_example_safetykeyboard_NativeLlama_load(
 }
 
 extern "C" JNIEXPORT jbyteArray JNICALL
-Java_org_example_safetykeyboard_NativeLlama_classify(JNIEnv * env, jobject, jlong handle, jbyteArray j_user, jint max_tokens) {
+Java_app_safetykeyboard_detect_NativeLlama_classify(JNIEnv * env, jobject, jlong handle, jbyteArray j_user, jint max_tokens) {
     auto * e = reinterpret_cast<Engine *>(handle);
     if (!e) return nullptr;
     std::lock_guard<std::mutex> lock(e->mutex);
@@ -191,11 +191,11 @@ Java_org_example_safetykeyboard_NativeLlama_classify(JNIEnv * env, jobject, jlon
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_org_example_safetykeyboard_NativeLlama_cancel(JNIEnv *, jobject, jlong handle) {
+Java_app_safetykeyboard_detect_NativeLlama_cancel(JNIEnv *, jobject, jlong handle) {
     if (auto * e = reinterpret_cast<Engine *>(handle)) e->cancel = true;
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_org_example_safetykeyboard_NativeLlama_free(JNIEnv *, jobject, jlong handle) {
+Java_app_safetykeyboard_detect_NativeLlama_free(JNIEnv *, jobject, jlong handle) {
     delete reinterpret_cast<Engine *>(handle);
 }

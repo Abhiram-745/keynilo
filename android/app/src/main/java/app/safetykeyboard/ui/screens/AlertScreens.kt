@@ -1,0 +1,224 @@
+package app.safetykeyboard.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
+import app.safetykeyboard.advice.Advice
+import app.safetykeyboard.advice.Explain
+import app.safetykeyboard.advice.Help
+import app.safetykeyboard.advice.Reason
+import app.safetykeyboard.data.Alert
+import app.safetykeyboard.data.AlertState
+import app.safetykeyboard.detect.Label
+import app.safetykeyboard.listen.ChatApps
+import app.safetykeyboard.ui.art.SafetyIcons
+import app.safetykeyboard.ui.components.BackButton
+import app.safetykeyboard.ui.components.ButtonKind
+import app.safetykeyboard.ui.components.DetailPage
+import app.safetykeyboard.ui.components.DisplayText
+import app.safetykeyboard.ui.components.Divider
+import app.safetykeyboard.ui.components.IconChip
+import app.safetykeyboard.ui.components.LinkRow
+import app.safetykeyboard.ui.components.ReadingWidth
+import app.safetykeyboard.ui.components.RiskChip
+import app.safetykeyboard.ui.components.SafetyButton
+import app.safetykeyboard.ui.components.ScrollPage
+import app.safetykeyboard.ui.components.SectionTitle
+import app.safetykeyboard.ui.components.TextLink
+import app.safetykeyboard.ui.components.TwoLines
+import app.safetykeyboard.ui.theme.SafetyColor
+import app.safetykeyboard.ui.theme.SafetyShape
+import app.safetykeyboard.ui.theme.SafetyType
+
+@Composable
+fun AlertListScreen(alerts: List<Alert>, now: Long, onBack: () -> Unit, onOpen: (Alert) -> Unit) = DetailPage("Alerts", onBack) {
+    Text("Flagged messages from the last 30 days. They are only on this phone.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+    Spacer(Modifier.height(20.dp))
+    if (alerts.isEmpty()) NothingYet()
+    alerts.forEachIndexed { i, alert ->
+        AlertRow(alert, now) { onOpen(alert) }
+        if (i < alerts.lastIndex) Divider()
+    }
+}
+
+class AlertActions(
+    val back: () -> Unit = {},
+    val block: () -> Unit = {},
+    val ask: () -> Unit = {},
+    val fine: () -> Unit = {},
+    val undo: () -> Unit = {},
+    val call: (Help) -> Unit = {},
+)
+
+/** 06. The words scroll and the buttons stay put, so the ways out are always in the same place. */
+@Composable
+fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions) {
+    val category = Explain.category(alert.verdict)
+    val crisis = alert.verdict.isCrisis
+    val help = Advice.forIncoming(alert.verdict).help
+    // Upset or threatened people get someone to talk to. For a scam the screen stays as short as the design.
+    val showHelp = crisis || alert.verdict.label == Label.HARASSMENT || Explain.reasons(alert.verdict).size == 1 && help.isNotEmpty()
+
+    Column(Modifier.fillMaxSize().background(SafetyColor.White), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.weight(1f)) {
+            ScrollPage(top = 8.dp, bottom = 0.dp) {
+                BackButton(onClick = actions.back)
+                Spacer(Modifier.height(16.dp))
+                RiskChip(category.icon, category.title)
+                Spacer(Modifier.height(12.dp))
+                DisplayText(Explain.headline(alert.verdict), Modifier.semantics { heading() }, style = SafetyType.displayMedium, color = SafetyColor.Forest)
+                Spacer(Modifier.height(8.dp))
+                Text(Explain.sender(alert), style = SafetyType.bodySmall, color = SafetyColor.Grey)
+                Spacer(Modifier.height(16.dp))
+                Box(
+                    Modifier.fillMaxWidth().background(SafetyColor.Mint, SafetyShape.Message).padding(horizontal = 20.dp, vertical = 16.dp)
+                        .semantics { contentDescription = "The message" },
+                ) { MarkedText(alert.text, marks) }
+                Spacer(Modifier.height(12.dp))
+                ReasonCard(Explain.reasons(alert.verdict, alert.text))
+                if (showHelp) {
+                    Spacer(Modifier.height(28.dp))
+                    SectionTitle("Talk to someone")
+                    Spacer(Modifier.height(4.dp))
+                    help.forEachIndexed { i, line ->
+                        LinkRow(line.text, null, leading = { IconChip(SafetyIcons.Phone, size = 44.dp) }) { actions.call(line) }
+                        if (i < help.lastIndex) Divider()
+                    }
+                }
+                Spacer(Modifier.height(24.dp))
+            }
+            // Shows that there is more to read underneath.
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(20.dp)
+                    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0f), Color.White))),
+            )
+        }
+        Column(
+            Modifier.widthIn(max = ReadingWidth).fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (alert.state == AlertState.OPEN) {
+                if (crisis) {
+                    SafetyButton("Call Samaritans", Modifier.fillMaxWidth(), icon = SafetyIcons.Phone) { actions.call(help.first()) }
+                } else {
+                    SafetyButton("Block sender", Modifier.fillMaxWidth(), onClick = actions.block)
+                }
+                Spacer(Modifier.height(12.dp))
+                SafetyButton("Ask someone I trust", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = actions.ask)
+                Spacer(Modifier.height(12.dp))
+                TextLink("It’s fine", onClick = actions.fine)
+            } else {
+                Row(
+                    Modifier.fillMaxWidth().background(SafetyColor.Mint, SafetyShape.Card).padding(start = 16.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    IconChip(SafetyIcons.Check, size = 40.dp, fill = SafetyColor.Green)
+                    Text(
+                        if (alert.state == AlertState.FINE) "You said it’s fine" else "Marked as blocked",
+                        Modifier.weight(1f), style = SafetyType.titleMedium, color = SafetyColor.Ink,
+                    )
+                    TextLink("Undo", onClick = actions.undo)
+                }
+                Spacer(Modifier.height(12.dp))
+                SafetyButton("Ask someone I trust", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = actions.ask)
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+/** The message with yellow marker behind the risky words: 26 high, 6 round, and 5 of air at each end. */
+@Composable
+fun MarkedText(text: String, marks: List<IntRange>, modifier: Modifier = Modifier) {
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    Text(
+        text, style = SafetyType.bodyMedium, color = SafetyColor.Ink, onTextLayout = { layout = it },
+        modifier = modifier.drawBehind {
+            val result = layout ?: return@drawBehind
+            // The layout can be one frame behind the text while the text changes.
+            if (result.layoutInput.text.text == text) for (mark in marks) drawMark(result, mark)
+        },
+    )
+}
+
+private fun DrawScope.drawMark(layout: TextLayoutResult, mark: IntRange) {
+    val last = layout.layoutInput.text.length - 1
+    if (mark.first > last) return
+    val end = mark.last.coerceAtMost(last)
+    val air = 5.dp.toPx()
+    for (line in layout.getLineForOffset(mark.first)..layout.getLineForOffset(end)) {
+        val from = maxOf(mark.first, layout.getLineStart(line))
+        val to = minOf(end + 1, layout.getLineEnd(line, visibleEnd = true))
+        if (to <= from) continue
+        val left = layout.getHorizontalPosition(from, true)
+        val right = if (to >= layout.getLineEnd(line, visibleEnd = true)) layout.getLineRight(line) else layout.getHorizontalPosition(to, true)
+        val middle = (layout.getLineTop(line) + layout.getLineBottom(line)) / 2
+        val height = (layout.getLineBottom(line) - layout.getLineTop(line)) - 2.dp.toPx()
+        drawRoundRect(
+            SafetyColor.Yellow, Offset(minOf(left, right) - air, middle - height / 2), Size(kotlin.math.abs(right - left) + air * 2, height),
+            CornerRadius(6.dp.toPx()),
+        )
+    }
+}
+
+@Composable
+private fun ReasonCard(reasons: List<Reason>) {
+    Column(Modifier.fillMaxWidth().border(1.5.dp, SafetyColor.Line, SafetyShape.Card).padding(20.dp)) {
+        reasons.forEachIndexed { i, reason ->
+            if (i > 0) {
+                Spacer(Modifier.height(16.dp))
+                Divider()
+                Spacer(Modifier.height(16.dp))
+            }
+            Row(Modifier.semantics(mergeDescendants = true) {}) {
+                IconChip(reason.icon, size = 40.dp)
+                Spacer(Modifier.width(12.dp))
+                TwoLines(reason.title, reason.body, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** An app cannot block someone inside another app, so say how and open it. */
+@Composable
+fun BlockSheetContent(alert: Alert, onOpenApp: () -> Unit, onDone: () -> Unit) {
+    val app = ChatApps.of(alert.app)
+    Text(app?.howToBlock ?: "Open the chat, look in its menu, then choose Block.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+    Spacer(Modifier.height(12.dp))
+    Text("Take a screenshot first if you may want to report it.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+    Spacer(Modifier.height(24.dp))
+    SafetyButton("Open ${app?.name ?: "the app"}", Modifier.fillMaxWidth(), onClick = onOpenApp)
+    Spacer(Modifier.height(12.dp))
+    SafetyButton("I’ve blocked them", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onDone)
+}

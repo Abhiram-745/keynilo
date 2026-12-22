@@ -2,7 +2,6 @@
 *.gguf
 
 # Android / Gradle
-android/llama.cpp/
 android/.gradle/
 android/.kotlin/
 android/.idea/
