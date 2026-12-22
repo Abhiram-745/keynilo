@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -59,7 +59,7 @@ enum class Mood { On, Resting }
 fun Mascot(modifier: Modifier = Modifier, mood: Mood = Mood.On, body: Color = SafetyColor.Green, ink: Color = SafetyColor.Forest, alive: Boolean = true) {
     val still = LocalReducedMotion.current || !alive
     val tick = remember(mood) { Animatable(if (still) 1f else 0f) }
-    var open by remember { mutableStateOf(1f) }
+    var open by remember { mutableFloatStateOf(1f) }
     if (!still) {
         LaunchedEffect(mood) {
             delay(420)

@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(LLAMA_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../../llama.cpp" CACHE PATH "llama.cpp checkout")
 if(NOT EXISTS "${LLAMA_DIR}/include/llama.h")
-    message(FATAL_ERROR "llama.cpp not found at ${LLAMA_DIR}. See android.md, step 4.")
+    message(FATAL_ERROR "llama.cpp not found at ${LLAMA_DIR}. Run: git submodule update --init --depth 1 android/llama.cpp.")
 endif()
 
 # Only the core library: no tools, server, tests or downloads.

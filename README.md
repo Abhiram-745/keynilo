@@ -12,12 +12,23 @@ A privacy-first safety AI keyboard for teenagers and older adults. A fine-tuned 
 | `design-pack/DESIGN_BRIEF.md` | The UI refinement prompt for Claude Design |
 | `design-pack/screens/`, `illustrations/`, `reference/` | Current screen images, transparent illustrations and reference sheets |
 | `design-pack/figma/` | The `.fig` export and per-screen PNG exports from Figma (these override the other screenshots) |
-| `android/` | The existing working skeleton (Views-based) with `PreFilter`, `SafetyPipeline`, the llama.cpp JNI bridge, the listener and the IME |
+| `android/` | The app: Kotlin and Jetpack Compose. Start with `android/android.md` |
 | `android/app/src/main/assets/prefilter_rules.json` | Regex pre-filter rules, shared with the Python evaluation |
-| `docs/` | `schema.md` (model output contract and prompt), the kit README, and notes on the Android skeleton |
+| `docs/` | `schema.md` (model output contract and prompt), `RELEASE.md`, `PRIVACY_POLICY.md`, `PLAY_DECLARATIONS.md`, the kit README, and notes on the first skeleton |
+| `tools/` | The illustration generator, the design comparison, and the check on finished builds |
+| `PROGRESS.md` | What is done, what is left, and the decisions made on the way |
 
-## Build the skeleton
+## Build the app
 
-See `docs/android-skeleton.md`. In short: `cd android && ./gradlew assembleOfflineDebug`. Add llama.cpp b13604 as described there to compile the model engine in.
+```bash
+git submodule update --init --depth 1 android/llama.cpp
+```
+
+```bash
+cd android && ./gradlew :app:assembleDebug
+```
+
+GitHub Actions also builds a debug APK and a release AAB for every push. They are under *Artifacts* on each run of the
+Android workflow.
 
 The model file (`*.gguf`) is **not** in this repo. The app downloads it on first run and checks its SHA-256.

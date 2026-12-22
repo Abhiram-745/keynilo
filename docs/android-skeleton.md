@@ -1,11 +1,9 @@
-# Android app
+# Android app: the first skeleton
+
+> Kept for its background notes. The app has been rebuilt since, so for the current code read `android/android.md`.
 
 A working skeleton you can run on a phone today. It starts with regex rules only, so you can test the
 keyboard and warnings before your model is trained. Add the model later without changing any Kotlin.
-
-![The three main screens: a pause before a reply, a held draft, and a support card](screens.png)
-
-*Drawn from this code in a simulator. On a phone, they open in place of the keys.*
 
 ## How a message flows
 

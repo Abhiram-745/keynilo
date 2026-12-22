@@ -53,6 +53,7 @@ class ModelDownloadJob : JobService() {
     /** Lost network, or out of time. True asks Android to start it again when it can. */
     override fun onStopJob(params: JobParameters): Boolean {
         stopped.set(true)
+        if (Build.VERSION.SDK_INT < 31) return !graph.model.paused   // Android 11 does not say why it stopped
         return params.stopReason != JobParameters.STOP_REASON_USER && params.stopReason != JobParameters.STOP_REASON_CANCELLED_BY_APP
     }
 

@@ -1,0 +1,26 @@
+# Progress
+
+| Milestone | State | Notes |
+|---|---|---|
+| 1. Project setup | Done | Compose app, theme, fonts. The detection code moved in, and its tests still pass |
+| 2. UI | Done | Screens 01 to 10, glass tab bar, onboarding motion, redrawn mascot, icons and illustrations |
+| 3. Services | Done | Keyboard with the inline warning, and the listener wired to Home and Alert detail |
+| 4. Model | Plumbing done | llama.cpp, download with resume and SHA-256, progress, rules until ready. **Needs the fine-tuned model** |
+| 5. Privacy | Done | Encrypted history, 30-day limit, delete, no backup, no message text in logs |
+| 6. Quality | Partly | Tests, large text and lint done. **TalkBack, speed and battery need a real phone** |
+| 7. Release | Ready to finish | AAB, forms and checklist are here. **Needs your upload key and a public privacy policy** |
+
+What is left, in order, is in `docs/RELEASE.md`.
+
+## Decisions
+
+- **The rules are in charge for now.** The untuned base model answers in the right format but called several
+  clear scams safe. It decides nothing until `safety.model.tuned=true`.
+- **The keyboard never takes text away.** The design shows a card above the keys, so the words stay in the box,
+  and *Clear reply* can be undone. The old skeleton removed the text by itself.
+- **A call for help is never held back.** The support card appears and the message still sends.
+- **The `cloud` version is gone.** The link check with Google broke "no network except the model download".
+- **The app ID is `app.safetykeyboard`.** The skeleton's `org.example` is not accepted by Play.
+- **Settings has a *Checking* group** that is not in the design. It holds the apps to check, *Check a message*
+  and the download.
+- **English only.** The rules and training data are too.

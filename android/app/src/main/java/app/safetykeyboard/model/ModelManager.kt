@@ -77,6 +77,9 @@ class ModelManager(private val context: Context, private val settings: Settings,
         scheduler.schedule(job)
     }
 
+    /** True once the person has stopped the download, until they start it again. */
+    val paused: Boolean get() = stop.get()
+
     fun pause() {
         stop.set(true)
         scheduler.cancel(JOB_ID)

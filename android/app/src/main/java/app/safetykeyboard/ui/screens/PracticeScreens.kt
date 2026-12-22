@@ -26,6 +26,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -209,7 +210,7 @@ class CheckResult(val verdict: Verdict, val text: String, val marks: List<IntRan
 fun CheckScreen(shared: String, onBack: () -> Unit, onAsk: () -> Unit, check: suspend (String, Direction) -> CheckResult) {
     var text by rememberSaveable { mutableStateOf(shared.take(2_000)) }
     var direction by rememberSaveable { mutableStateOf(Direction.INCOMING) }
-    var asked by remember { mutableStateOf(if (shared.isBlank()) 0 else 1) }
+    var asked by remember { mutableIntStateOf(if (shared.isBlank()) 0 else 1) }
     var result by remember { mutableStateOf<CheckResult?>(null) }
     var busy by remember { mutableStateOf(false) }
     LaunchedEffect(asked) {

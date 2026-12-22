@@ -4,11 +4,12 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -41,14 +42,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.unit.sp
 import app.safetykeyboard.ui.art.AllSetScene
 import app.safetykeyboard.ui.art.ChooseScene
 import app.safetykeyboard.ui.art.NudgeScene
@@ -191,20 +195,19 @@ fun HowScreen(onBack: () -> Unit, onDone: () -> Unit, startPage: Int = 0) {
 /** The long dot follows the finger: one grows from 8 to 28 as the other shrinks. */
 @Composable
 private fun PageDots(pager: PagerState) {
-    val position = pager.currentPage + pager.currentPageOffsetFraction
-    Row(
-        Modifier.semantics {
+    Canvas(
+        Modifier.size((8 * pager.pageCount + 20 + 8 * (pager.pageCount - 1)).dp, 8.dp).semantics {
             contentDescription = "Page"
             stateDescription = "${pager.currentPage + 1} of ${pager.pageCount}"
         },
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        val position = pager.currentPage + pager.currentPageOffsetFraction
+        var x = 0f
         repeat(pager.pageCount) { i ->
             val near = (1f - abs(position - i)).coerceIn(0f, 1f)
-            Box(
-                Modifier.width(lerp(8.dp, 28.dp, near)).height(8.dp)
-                    .background(androidx.compose.ui.graphics.lerp(SafetyColor.Edge, SafetyColor.Forest, near), CircleShape),
-            )
+            val width = lerp(8.dp, 28.dp, near).toPx()
+            drawRoundRect(androidx.compose.ui.graphics.lerp(SafetyColor.Edge, SafetyColor.Forest, near), Offset(x, 0f), Size(width, size.height), CornerRadius(size.height / 2))
+            x += width + 8.dp.toPx()
         }
     }
 }
