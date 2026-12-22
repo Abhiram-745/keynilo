@@ -1,0 +1,20 @@
+# Model files: never commit
+*.gguf
+
+# Android / Gradle
+android/llama.cpp/
+android/.gradle/
+android/.kotlin/
+android/.idea/
+android/build/
+android/app/build/
+android/app/.cxx/
+build/
+local.properties
+android/local.properties
+*.keystore
+*.jks
+keystore.properties
+
+# OS
+.DS_Store

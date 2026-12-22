@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Safety Keyboard</string>
+    <string name="keyboard_label">Safety Keyboard</string>
+    <string name="listener_label">Safety check for incoming messages</string>
+</resources>

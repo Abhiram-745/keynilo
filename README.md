@@ -1,0 +1,23 @@
+# Safety Keyboard: Android app
+
+> **Design source of truth:** Figma file https://www.figma.com/design/9oflr89DcvHuyN08fnry6X/Safety-App (link access: anyone can edit). Treat it as the source of truth for all UI work.
+
+A privacy-first safety AI keyboard for teenagers and older adults. A fine-tuned Llama-3.2-1B (GGUF Q4_K_M, about 808 MB) runs on the phone through llama.cpp. It flags messages as `safe`, `urgency_or_fear`, `financial_or_credential_ask`, `impersonation_or_secrecy` or `harassment_or_self_harm`. Incoming messages are read through NotificationListenerService and drafts through the app's own IME keyboard. A regex pre-filter runs first, and there is no AccessibilityService. UK support line: Samaritans 116 123.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `BUILD_BRIEF.md` | The build prompt for Claude Code: architecture, model download, privacy, Play Store readiness, tests and milestones |
+| `design-pack/DESIGN_BRIEF.md` | The UI refinement prompt for Claude Design |
+| `design-pack/screens/`, `illustrations/`, `reference/` | Current screen images, transparent illustrations and reference sheets |
+| `design-pack/figma/` | The `.fig` export and per-screen PNG exports from Figma (these override the other screenshots) |
+| `android/` | The existing working skeleton (Views-based) with `PreFilter`, `SafetyPipeline`, the llama.cpp JNI bridge, the listener and the IME |
+| `android/app/src/main/assets/prefilter_rules.json` | Regex pre-filter rules, shared with the Python evaluation |
+| `docs/` | `schema.md` (model output contract and prompt), the kit README, and notes on the Android skeleton |
+
+## Build the skeleton
+
+See `docs/android-skeleton.md`. In short: `cd android && ./gradlew assembleOfflineDebug`. Add llama.cpp b13604 as described there to compile the model engine in.
+
+The model file (`*.gguf`) is **not** in this repo. The app downloads it on first run and checks its SHA-256.

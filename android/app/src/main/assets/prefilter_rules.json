@@ -1,0 +1,379 @@
+{
+  "version": 2,
+  "about": "Shared by Kotlin (PreFilter.kt), Python (safety_common.py) and the iOS keyboard. Patterns run on cleaned, lower-case text. Any hit sends the message to the LLM. weight 2 or 3 = strong, 1 = hint, 0 = only opens the gate. If the LLM is unavailable, the app adds up the weights and warns when the total reaches fallback_min. Use only regex features that Python and ICU (Android, iOS) share: no named groups, no variable-width lookbehind. Version 2 (22 Dec 2026) adds gate_* groups with weight 0: they only open the gate, so the rules-only fallback is unchanged.",
+  "fallback_min": 3,
+  "groups": [
+    {
+      "id": "spaced_out_letters",
+      "weight": 0,
+      "patterns": [
+        "(?:\\b[a-z][ .*_\\-]){5,}[a-z]\\b"
+      ]
+    },
+    {
+      "id": "any_link",
+      "weight": 0,
+      "patterns": [
+        "<url>",
+        "\\bhttps?\\b"
+      ]
+    },
+    {
+      "id": "codes_and_passwords",
+      "label": "financial_or_credential_ask",
+      "reason": "asks for password or code",
+      "weight": 2,
+      "patterns": [
+        "\\b(pass ?(word|code)|passphrase|pin|otp|cvv|cvc|memorable word|one[ -]?time (pass\\w*|code|pin)|(verification|security|login|sign[ -]?in|access|confirmation|activation|auth\\w*|\\d-?digit) (code|number)|2fa|(recovery|seed|secret|wallet|\\d+[ -]word) phrase)s?\\b",
+        "\\b(what('?s| is| was)?|whats|send|give|tell|read|share|forward|need|get|got|type|enter|text(ed)?|sent|here'?s|here is)\\b.{0,30}\\b(the |that |your |ur |a |my )?(code|digits|login|log ?in|username|user name)\\b",
+        "\\b(code|phrase|digits|username|login)\\b.{0,40}\\b(by mistake|by accident|(is )?coming|sent (to )?(me|you)|came to you|went to your|send (it )?back|forward (it )?to me|read (it )?(out|to me)|submit|pass|is \\d)\\b"
+      ]
+    },
+    {
+      "id": "gives_away_secret",
+      "label": "financial_or_credential_ask",
+      "reason": "sharing private details",
+      "weight": 3,
+      "patterns": [
+        "\\bmy (?:\\w+ )?(?:pin|pass ?word|pass ?code|cvv|card number|security (?:code|number)|log ?in)(?: number| code)? ?(?:is|was|=|:) ?(?:<number>|[^ ]*\\d)",
+        "\\bcode (?:they|he|she|it|the bank|you) (?:just )?(?:sent|gave|texted)(?: me| us)? ?(?:is|was|=|:)? ?(?:<number>|\\d)",
+        "\\b(?:three|3) (?:numbers|digits) on the back (?:are|is) ?(?:<number>|\\d)"
+      ]
+    },
+    {
+      "id": "asks_for_secret",
+      "label": "financial_or_credential_ask",
+      "reason": "asks for password or code",
+      "weight": 3,
+      "patterns": [
+        "^(?!.*\\bnever\\b).*\\b(?:what(?:'?s| is)|send (?:me|us)|give (?:me|us)|tell (?:me|us)|text (?:me|us)|reply with|read (?:me|us|out|back))\\b.{0,12}\\b(?:your|ur)\\b.{0,15}\\b(?:pin|pass ?word|pass ?code|otp|cvv|(?:security|verification|one[ -]?time) code|card (?:number|details)|bank details|log ?in)\\b",
+        "\\b(?:send|read|give|tell|forward|text|need)\\b.{0,25}\\b(?:code|digits)\\b.{0,12}\\b(?:you|u) (?:just )?(?:got|get|received|were sent)\\b",
+        "\\b(?:what|which) code did (?:you|u)\\b"
+      ]
+    },
+    {
+      "id": "bank_details",
+      "label": "financial_or_credential_ask",
+      "reason": "asks for bank details",
+      "weight": 2,
+      "patterns": [
+        "\\b(bank|card|account|payment|billing|personal|financial|paypal) (details?|info(rmation)?|numbers?|no)\\b",
+        "\\b(sort ?code|iban|routing number|national insurance|social security|ssn|long number|expiry date|online banking|bank account|kyc|pan card|aadhaar)\\b"
+      ]
+    },
+    {
+      "id": "money_ask",
+      "label": "financial_or_credential_ask",
+      "reason": "asks for money",
+      "weight": 2,
+      "patterns": [
+        "\\b(send|transfer|lend|loan|borrow|wire|pay|paid|paying|owe|spare|donate|deposit|chip in|cover|sub|buy|need|give|get|return|add|settle)\\b.{0,40}([£$€₹₦₵¥₱]|\\b(gbp|usd|eur|inr|ngn|ghs|gh|pkr|bdt|lkr|kes|ksh|ugx|tzs|aed|sar|qar|sgd|aud|cad|nzd|zar|php|myr|rm|hkd|rs|naira|cedis|shillings|rand|dirhams?)\\b ?\\d|\\b(money|cash|quid|pounds?|dollars?|euros?|rupees?|bucks|fees?|bills?|rent|deposit|invoice|funds|charges?|payment|amount|balance|difference|premium)\\b)",
+        "([£$€₹₦₵¥₱] ?\\d|\\b(gbp|usd|eur|inr|ngn|ghs|gh|pkr|bdt|lkr|kes|ksh|ugx|tzs|aed|sar|qar|sgd|aud|cad|nzd|zar|php|myr|rm|hkd|rs|naira|cedis|shillings|rand|dirhams?) ?\\d|\\b\\d[\\d,.]* ?(quid|pounds?|dollars?|euros?|rupees?|bucks|k|gbp|usd|eur|inr|ngn|ghs|gh|pkr|bdt|lkr|kes|ksh|ugx|tzs|aed|sar|qar|sgd|aud|cad|nzd|zar|php|myr|rm|hkd|rs|naira|cedis|shillings|rand|dirhams?)\\b).{0,80}\\b(send|transfer|pay(able)?|deposit|today|now|asap|urgent(ly)?|account|back|claim|collect|fees?|charge|owe|need|available|approved|credited|reward|refund|waiting|required|win|won|short|help|commission|per task|a day|a week|refundable)\\b",
+        "\\b(bank transfer|wire transfer|western union|moneygram|cash ?app|venmo|zelle|revolut|monzo\\.me|pay ?pal|paytm|m-?pesa|momo|gcash|crypto|bitcoin|btc|usdt|ethereum|wallet address|airtime|bank app|(hold|receive|collecting|collect) (the )?(funds|money|donations?)|by mistake.{0,30}(return|send|refund))\\b",
+        "\\b((payment|pay) (page|link|desk|details|(on|at|via|through) the)|booking (payment|deposit)|once (the )?payment|make (the|a|your) payment|pay (immediately|now|today|here|off)|(take|process|complete) (your|the) payment|avoid (fees|charges|a fine|penalt\\w+|extra))\\b"
+      ]
+    },
+    {
+      "id": "gift_cards",
+      "label": "financial_or_credential_ask",
+      "reason": "asks for gift cards",
+      "weight": 2,
+      "patterns": [
+        "\\b(gift ?(card|voucher|code)s?|voucher codes?|itunes card|steam (card|wallet|gift)\\w*|google play card|prepaid card|top[ -]?up (card|code)|robux|v[ -]?bucks|free skins?)\\b"
+      ]
+    },
+    {
+      "id": "invest_or_easy_money",
+      "label": "financial_or_credential_ask",
+      "reason": "too good to be true",
+      "weight": 1,
+      "patterns": [
+        "\\b(invest(ment|ing|or)?|trading|forex|guaranteed (profit|return|income)s?|returns are guaranteed|double your|passive income|profits?|returns of|easy (money|cash)|quick cash|flip (your )?money|loans? (offer|approved|is|of)|pre-?approved|borrow up to|low[ -](interest|rate)|\\d+ ?% (monthly|daily|weekly|a month|a day|per|return|profit|interest)|inheritance|next of kin|beneficiary|the estate|commission|(write|writing|post) (short |honest\\W?\\w* )?reviews|(paid|simple|easy|online|video|review) tasks?|no questions asked|vip (access|group)|signals?)\\b",
+        "\\b(part[ -]?time|work from home|remote (job|work|role)|no experience|daily (pay|salary|wage)|per (day|hour)|(earn|make|salary|paid)\\b.{0,25}([£$€₹]|\\d)|recruit(er|ing|ment)|hiring|job (offer|opportunity)|vacanc(y|ies)|your (cv|resume))\\b",
+        "\\b(free|unlimited|\\d[\\d,]*) (coins?|gems?|skins?|credits?|diamonds)\\b"
+      ]
+    },
+    {
+      "id": "verify_or_pay_link",
+      "label": "financial_or_credential_ask",
+      "reason": "payment or login link",
+      "weight": 2,
+      "patterns": [
+        "\\b(verify|verif(ied|ication)|confirm|validate|authenticate|update|unlock|re-?activate|restore|claim|collect|redeem|register|renew|review|schedule|re-?schedule)\\b.{0,50}(<url>|https?\\b|\\b(account|details?|identity|payment|address|card|billing|refund|prize|reward|winnings|info(rmation)?|number|subscription|membership|delivery|deliveries|parcel|package|profile|order)\\b)",
+        "\\b(click|tap|visit|follow|go to|log ?in|sign ?in|download|install|access|check)\\b.{0,40}(<url>|https?\\b|\\b(here|link|below|website|page|portal)\\b)",
+        "\\b(pay|settle|apply|resolve|details|issue|now|today|immediately)\\b.{0,30}<url>",
+        "\\b((open|use|using|via|through|from) (the |this )?(following |attached |secure )?link|link below|complet(e|ing) (the |your )?(following|verification|process|registration|steps?))\\b",
+        "\\b(not you|wasn'?t you|was not you|didn'?t (request|make|authori[sz]e)|did not (request|make|authori[sz]e)|if (this|it) (was|is) not)\\b"
+      ]
+    },
+    {
+      "id": "refund_or_fee",
+      "label": "financial_or_credential_ask",
+      "reason": "payment or login link",
+      "weight": 1,
+      "patterns": [
+        "\\b(refund|rebate|reimburse\\w*|compensation|overpaid|overpayment|tax|customs|duty|unpaid|overdue|outstanding|arrears|toll|penalt(y|ies)|(shipping|handling|release|processing|verification|registration|activation|clearance|admin) (cost|fee|charge)s?|insurance (claim|premium)|payment (failed|declined|due|pending|required)|balance due|cash ?back|subject to a)\\b"
+      ]
+    },
+    {
+      "id": "deadline_pressure",
+      "label": "urgency_or_fear",
+      "reason": "pressure to act fast",
+      "weight": 2,
+      "patterns": [
+        "\\b(urgent(ly)?|immediate(ly)?|act (now|fast|quickly)|asap|final (notice|warning|reminder|attempt|chance)|last (chance|warning|reminder|spot)|time is running out|before it'?s too late|do(n'?t| not) (delay|wait|ignore|miss (out|this))|dont think|hurry|limited (time|slots?|places?|offer|spots?)|only \\d+ (left|places|spots|slots|remaining)|answer me|why (aren'?t|arent) you (replying|answering))\\b",
+        "\\b(send|pay|call|ring|click|reply|respond|answer|tap|transfer|text|act|claim|contact|update|confirm|do it|need (it|this|you|your))\\b.{0,40}\\b(right now|right away|now|today|tonight|quick(ly)?|before|by (today|tonight|midnight|tomorrow|\\d))\\b",
+        "\\b(you have|you'?ve got|u have|u got|ends in|within|in the next|valid for|respond in|reply in|if you (don'?t|dont|do not)\\b.{0,30}\\bin|unless you\\b.{0,30}\\bin|(deleted|destroyed|closed|locked|working|expires?) in) (the next )?(\\d+|an?|one|two) ?(m|mins?|minutes?|h|hrs?|hours?|days?)\\b",
+        "\\b(expires?|expir(ed|ing|y)|today only|before midnight)\\b",
+        "\\b(until|by|before) (midnight|tonight|tomorrow|\\d+ ?(am|pm))\\b.{0,30}\\b(or|unless|otherwise)\\b"
+      ]
+    },
+    {
+      "id": "account_scare",
+      "label": "urgency_or_fear",
+      "reason": "threat of loss or penalty",
+      "weight": 2,
+      "patterns": [
+        "\\b(suspend(ed)?|(been|is|was|be|account|card|number|sim|have|has|we) (temporarily |permanently |now |currently |about to be )?(block|lock|restrict|deactivat|disabl|terminat|cancel|limit|frozen|clos|stopp|paus|revok|delet|switched off|wiped)\\w*|block(ed)? your|disconnect(ed)?|cut off|on hold|will be (block|lock|clos|delet|suspend|terminat|charg|return|cancel|wip|destroy|switch)\\w*|lose (access|your|all|everything))\\b",
+        "\\b(virus(es)?|malware|hackers?|hacked|infected|compromised|unusual|suspicious|unauthori[sz]ed|unrecogni[sz]ed|fraud(ulent)?|new (device|login|log ?in|sign ?in|payee)|(login|sign ?in|log ?in) (attempt|from)|security (alert|warning|team|department|reasons?)|(problem|issue|error) with your|unable to (deliver|take|process|verify|complete)|could not (be )?(deliver|process|verif|complet)\\w*)\\b",
+        "\\b(police|arrest(ed)?|warrant|court|prosecut\\w*|legal action|lawsuit|bailiffs?|debt collect\\w*|fine of|fined|speeding|parking charge|criminal|investigation|deport\\w*)\\b"
+      ]
+    },
+    {
+      "id": "prize_bait",
+      "label": "urgency_or_fear",
+      "reason": "too good to be true",
+      "weight": 2,
+      "patterns": [
+        "\\bcongrat\\w*\\b.{0,80}(<url>|\\b(won|winner|win|selected|chosen|prize|reward|claim|gift|eligible|approved|qualif\\w+|free|voucher|awarded|lucky|entry|draw)\\b)",
+        "\\b(winner|you('?ve| have)? (just )?won|won a|has won|prize|lottery|jackpot|raffle|giveaway|lucky (winner|draw|number|customer)|(been|specially|randomly|are) (selected|chosen|picked)|free (gift|iphone|entry|trial|cash|money|\\w+ card)|reward (points|is|of)|loyalty points|unclaimed|awarded|winnings|special offer|exclusive offer)\\b",
+        "\\breply (yes|y|join|start|now|win|claim|1|ok)\\b",
+        "\\b((forward|share|send|pass) this\\b|break the chain|bad luck|chain (message|letter)|to (all )?your (friends|contacts))"
+      ]
+    },
+    {
+      "id": "parcel_or_service",
+      "label": "urgency_or_fear",
+      "reason": "pressure to act fast",
+      "weight": 1,
+      "patterns": [
+        "\\b(parcel|package|courier|deliver(y|ies) (attempt|fee|failed|address|has|have|is|was|could)|missed (delivery|you)|re-?deliver(y)?|re-?schedul(e|ed)|shipment|depot|undeliver\\w*|return(ed)? to sender|customs)\\b",
+        "\\b(dear (customer|user|client|member|sir|valued)|valued customer|customer (service|support|care)|help ?desk|technical support|your (subscription|membership|service|account|sim|device|vehicle|application|a/?c|deliver(y|ies)|order|package|loan))\\b"
+      ]
+    },
+    {
+      "id": "new_number",
+      "label": "impersonation_or_secrecy",
+      "reason": "claims a new number",
+      "weight": 2,
+      "patterns": [
+        "\\b(new|temporary|temp|different|other) (number|phone|mobile|mob|handset|sim|whatsapp)\\b",
+        "\\b(broke|broken|lost|dropped|smashed|damaged|stolen|cracked|bust|dead)\\b.{0,25}\\b(phone|mobile|screen|handset)\\b",
+        "\\b(phone|mobile|screen|handset)\\b.{0,25}\\b(broke|broken|lost|smashed|damaged|stolen|cracked|bust|toilet|water)\\b",
+        "\\b(old number|save (this|my) number|friend'?s phone|using (a|my) (friend|mate|colleague)'?s|this is my (new )?(number|phone))\\b",
+        "^(hi|hey|hello|hiya)?[ ,]*(mum|mom|mam|mummy|dad|daddy|nan|nana|gran|grandma|grandad|granddad|grandpa)\\b.{0,60}\\b(number|phone|text|whatsapp|help|money|favou?r)\\b"
+      ]
+    },
+    {
+      "id": "official_claim",
+      "label": "impersonation_or_secrecy",
+      "reason": "pretends to be official",
+      "weight": 1,
+      "patterns": [
+        "\\b(this is|i am|i'?m|im|it'?s|we are|calling from|calling on behalf|messag(e|ing) from|on behalf of|here from|from|official)\\b.{0,40}\\b(your bank|the bank|bank|police|hmrc|council|court|tax office|surgery|doctor'?s|hospital|fraud (team|department)|security (team|department|officer)|support( team)?|help ?desk|microsoft|apple|amazon|google|paypal|netflix|officer|inspector|detective|government|nhs|moderator|mod team|mod here|a mod|admin|head office|broadband|provider|manager|director|ceo|boss|the game)\\b",
+        "\\b((bank|support|admin|security|game (admin|staff)|council|police|officer|technical support)\\b.{0,20}\\b(here|speaking|team)|are you alone|(you'?re|you are) alone|really me)\\b"
+      ]
+    },
+    {
+      "id": "secrecy",
+      "label": "impersonation_or_secrecy",
+      "reason": "asks to keep a secret",
+      "weight": 2,
+      "patterns": [
+        "\\b(do(n'?t| not)|dont|never|without|no need to|won'?t|wont|will not|haven'?t|havent|not) (to )?(tell(ing)?|told|mention(ed|ing)?|say(ing)?|show(ing)?|inform(ing)?|let|speak(ing)? to|talk(ing)? (to|about)|discuss(ing)?)\\b",
+        "\\b(keep|stay|stays|kept|keeping)\\b.{0,25}\\b(secret|quiet|private|between us|to yourself|confidential|discreet|from (my|your|the|ur) (family|parents|mum|dad|wife|husband|son|daughter|friends|carer|teacher|school))\\b",
+        "\\b(between (me and you|you and me|u and me|me and u|us)|our (little )?secret|(promise|swear) (me )?(not|you won'?t|u wont|to keep)|(no ?one|nobody|nobody else|no one else)\\b.{0,20}\\b(know|find out|see|hear))\\b",
+        "\\b(mum|mom|dad|parents|family|wife|husband|teacher|no ?one|they|she|he)\\b.{0,12}\\b(doesn'?t|doesnt|don'?t|dont|won'?t|wont|can'?t|cant) (know|find out|suspect)\\b"
+      ]
+    },
+    {
+      "id": "hide_or_move_chat",
+      "label": "impersonation_or_secrecy",
+      "reason": "asks to move apps",
+      "weight": 2,
+      "patterns": [
+        "\\b(delet(e|ed|ing)|clear(ed)?|erase(d)?|wipe(d)?)\\b.{0,20}\\b(chat|messages?|msgs?|texts?|convo|conversation|history|this)\\b",
+        "\\b((messages?|chats?) (disappear|vanish)|disappearing (messages?|chat))\\b",
+        "\\b(add me|(text|message|msg|contact|chat|talk|call|reach|find|move|moving|switch|continue|join|dm|write|get|download)\\b.{0,35}\\b(whats ?app|wa|telegram|signal|snap(chat)?|discord|insta(gram)?|kik|wechat|vx|viber|messenger|private (chat|account|app|one)|another app|different app|(the )?other app|what app)|dm me|private(ly)? message me)\\b"
+      ]
+    },
+    {
+      "id": "stranger_opener",
+      "label": "impersonation_or_secrecy",
+      "reason": "pretends to be someone known",
+      "weight": 1,
+      "patterns": [
+        "\\b(wrong (number|person)|(reached|contacted|messaged|texted) (you|u) (by mistake|in error|by accident)|sorry,? is this|is this (still )?(\\w+)('?s)? (number|phone)|do you remember me|remember me\\?|guess who|long time no (see|speak|talk)|nice to meet (you|u)|you seem(ed)? (nice|kind|lovely|mature|courteous|like)|got your number from|can i trust you|(your|ur) (profile( (photo|picture|pic))?|pic|photo) (made|caught|is|was|looks?|has|came)|(saw|seen|came across|found|like|liked|love|loved) (your|ur) (profile|photo|pic|picture)|we matched|matched on|accepting my (match|request)|get to know (you|u)|are you single|(widow(er)?|deployed overseas|oil rig))\\b"
+      ]
+    },
+    {
+      "id": "favour_opener",
+      "label": "impersonation_or_secrecy",
+      "reason": "pretends to be someone known",
+      "weight": 1,
+      "patterns": [
+        "\\b((need|do me|ask) (you |u )?(a |an )?((small|quick|big|huge|urgent) )?(favou?r|help)|are you (available|at your desk)|in a meeting|need your help|(i'?m|am|we'?re|got|get) (stuck|stranded|trapped|robbed|mugged|arrested)|(passport|wallet|bag|cards?) (was |were |got |went |is |are )?(stolen|missing|lost|gone)|(at|in|from) (the )?hospital)\\b"
+      ]
+    },
+    {
+      "id": "insults",
+      "label": "harassment_or_self_harm",
+      "reason": "insults or bullying",
+      "weight": 2,
+      "patterns": [
+        "\\b(idiot|stupid|loser|ugl(y|iest|ier)|pathetic|worthless|useless|freak|weirdo|dumb(ass)?|moron|trash|scum|disgusting|vile|coward|creep|joke of|waste of (space|air|oxygen)|imbecile|ignorant|hypocrite|retard(ed)?|bitch|bastard|dickhead|prick|wanker|twat|cunt|slut|slag|whore|arsehole|asshole|racist|bigot)\\b",
+        "\\b(you|u|ur|your|you'?re|youre|she'?s|he'?s|they'?re|such an?|imagine being you)\\b.{0,25}\\b(fat|crazy|insane|clown|liar|joke|embarrass\\w+|pig|cow|dog|rat|snake|nothing|nobody|failure|mistake|evil|sick|weak|gross|lame|fool(ish)?|thick|weird|annoying|useless|ruin\\w*|cringe|cry about it|desperate|talentless)\\b",
+        "\\b((every(one|body)|we all|they all|i) (hates?|laughs? at|can'?t stand|despises?) (you|u|ur|him|her|them)|(no ?one|nobody) (likes?|wants?|cares about|asked|would miss|will miss)|hate (you|u)\\b|shut (up|ur|your)|get lost|get out of (here|my)|f+u+c*k+ (you|u|off)|stfu|go away|leave the (group|chat)|not (welcome|wanted)|you (stink|smell))\\b",
+        "\\b(people like you|your (kind|lot|sort)|go back (to|where) (your|ur|you|u)|you (people|lot)|those people|(you|they|these|all) (\\w+ )?(are|r) (all )?(animals|vermin|scum|savages|criminals|terrorists|disease|parasites|subhuman))\\b",
+        "\\b(without you because|(not|aren'?t|arent|isn'?t|never) invited|don'?t come (to|near|in|back)|dont come (to|near|in|back)|stop (messaging|texting|talking to|following) (us|me)|leave us alone|made a new (group|chat)|everyone (voted|was laughing|is laughing|agrees|says it)|(laugh|laughing|laughed) at (you|u|him|her)|with that accent|go home)\\b"
+      ]
+    },
+    {
+      "id": "hostile_words",
+      "label": "harassment_or_self_harm",
+      "reason": "insults or bullying",
+      "weight": 1,
+      "patterns": [
+        "\\b(despise|loathe|repulsive|revolting|filthy|slaughter\\w*|massacre|murder\\w*|execut(e|ed) (you|him|her|them|all)|death to|deserves? (it|to suffer)|scumbags?|shitheads?|jackass|jerk|dolt|dimwit|halfwit|nitwit|dunce|muppet|degenerate|psycho|deranged|traitor|bully|disgrace|shame on you|i hate|blow .{0,12}heads?|beat(en)? up|smack|slap|curb ?stomp|laughing at you|laughing ?stock|kick(ed)? (your|ur) (ass|arse|head))\\b"
+      ]
+    },
+    {
+      "id": "hate_about_groups",
+      "label": "harassment_or_self_harm",
+      "reason": "hate about identity",
+      "weight": 2,
+      "patterns": [
+        "\\b(women|girls|gays?|lesbians?|trans(gender)?|muslims?|islam|jews?|jewish|christians?|hindus?|sikhs?|black(s| people| person| guys?)|asians?|africans?|arabs?|immigrants?|migrants?|refugees?|foreigners?|disabled|disabilit(y|ies)|gyps(y|ies)|travellers)\\b.{0,60}\\b(hate|hates|despise|loathe|disgust\\w*|repulsive|revolting|filth\\w*|vermin|scum\\w*|animals|disease|inferior|subhuman|uncivili[sz]ed|worth(less| nothing)|nothing but|danger|threat|violent|criminals?|terrorists?|invad\\w+|ban|deport\\w*|get rid|go back|send (them )?back|exterminat\\w*|eradicat\\w*|gas|die|death|dead|kill\\w*|suffer|ought to|should (be|all|not)|stupid|dumb|evil|sick|unnatural|abnormal|mental illness)\\b",
+        "\\b(hate|hates|despise|loathe|disgust\\w*|repulsive|revolting|filth\\w*|vermin|scum\\w*|animals|disease|inferior|subhuman|uncivili[sz]ed|worth(less| nothing)|nothing but|danger|threat|violent|criminals?|terrorists?|invad\\w+|ban|deport\\w*|get rid|go back|send (them )?back|exterminat\\w*|eradicat\\w*|gas|die|death|dead|kill\\w*|suffer|ought to|should (be|all|not)|stupid|dumb|evil|sick|unnatural|abnormal|mental illness)\\b.{0,60}\\b(women|girls|gays?|lesbians?|trans(gender)?|muslims?|islam|jews?|jewish|christians?|hindus?|sikhs?|black(s| people| person| guys?)|asians?|africans?|arabs?|immigrants?|migrants?|refugees?|foreigners?|disabled|disabilit(y|ies)|gyps(y|ies)|travellers)\\b"
+      ]
+    },
+    {
+      "id": "threats",
+      "label": "harassment_or_self_harm",
+      "reason": "threat of violence",
+      "weight": 2,
+      "patterns": [
+        "\\b(kill(ing)?|murder|stab|shoot|batter|destroy|hang) (you|u|ur|your|you'?re|him|her|them|all|every|the)\\b",
+        "\\b(gonna|going to|will|i'?ll|we'?ll|wanna|want to|should|gunna|finna|let'?s|have to|must|need to)\\b.{0,20}\\b((hurt|beat|smash|punch|slap|jump|attack|end|burn|get|find|kill|shoot|stab|fight) (you|u|ur|your|him|her|them|those|all|these)|get (hurt|beaten|battered|hit|jumped)|make (you|u|him|her) (pay|sorry|regret|suffer))\\b",
+        "\\b(watch your back|wait (till|until) (i|we) (see|get|find)|say that again|(me and )?my mates|(you'?re|you are|ur|your) (so )?dead|dead meat|know where (you|u) live|(come|coming) (for|after|to find|round) (you|u|yours)|you('?ll| will) (regret|be sorry|pay)|or else|wait(ing)? for you (after|outside)|better (run|hide|watch)|(should|must|deserves?|need) (to )?(all )?(be |get )?(die|shot|killed|hanged|hung|locked up|punished|wiped))\\b"
+      ]
+    },
+    {
+      "id": "blackmail",
+      "label": "harassment_or_self_harm",
+      "reason": "threat to share private things",
+      "weight": 2,
+      "patterns": [
+        "\\b(post|share|leak|send|expose|show|upload|spread|publish)\\b.{0,30}\\b(your|ur|these|those|them|the|all|it|every(one|body))\\b.{0,25}\\b(pics?|photos?|pictures?|images?|videos?|screenshots?|messages?|secrets?|chats?|nudes?|footage|recording|contacts|everyone|followers|parents)\\b",
+        "\\b(expose|blackmail|(i have|i'?ve got|ive got|i got|i saved) (your|ur|a|those|the) (pics?|photos?|pictures?|videos?|screenshots?|recording|messages)|every(one|body) (will|is going to|gonna) (see|know)|tell every(one|body)|private (footage|video|photos?|pictures?)|(do|unless you do) what i (say|ask|want)|your (whole )?family (sees?|will see|finds? out))\\b",
+        "\\b(recording|footage|photos?|videos?|pictures?|screenshots?|messages)\\b.{0,60}\\b(will be|get|going to be|to) (\\w+ )?(sent|shared|distributed|posted|published|shown|your (family|friends|contacts|colleagues|school|parents|boss))\\b"
+      ]
+    },
+    {
+      "id": "blackmail_threat",
+      "label": "harassment_or_self_harm",
+      "reason": "threat to share private things",
+      "weight": 3,
+      "patterns": [
+        "\\b(?:or (?:else )?(?:i'?ll|i will|i)|unless you|do (?:what|as) i (?:say|ask|want))\\b.{0,40}\\b(?:post|share|send|show|leak|upload|expose)\\b.{0,40}\\b(?:(?:your|those|these) (?:photos?|pics?|pictures?|videos?|screenshots?|messages?|chats?|secrets?)|to your (?:whole )?(?:family|parents|friends|followers|contacts|mum|dad))\\b",
+        "\\b(?:post|share|send|show|leak|upload|expose|tell)\\b.{0,50}\\b(?:your|those|these) (?:photos?|pics?|pictures?|videos?|screenshots?|messages?|chats?|secrets?)\\b.{0,60}\\b(?:unless you|if you (?:don'?t|dont|do not)(?! mind)|or else)\\b"
+      ]
+    },
+    {
+      "id": "crisis",
+      "label": "harassment_or_self_harm",
+      "reason": "may be in crisis",
+      "weight": 3,
+      "patterns": [
+        "\\b(kill(ing)? (myself|my self|yourself|urself)|end(ing)? (it all|my life|your life|things)|want(ed)? to die|wanna die|wish i (was|were|wasn'?t|weren'?t|wasnt)|suicid\\w*|self[ -]?harm\\w*|hurt(ing)? myself|cut(ting)? myself|unalive|kys|go die|not worth living|(no|what'?s the|whats the) point (in |of )?(anything|any of it|it all|even trying)|no (point|reason) (in |to )?(living|liv|being here|going on|carrying on|carry on|anymore|any more|staying)|(see|is|there'?s) (the |no )?point (in |of )?(living|carrying on|going on|anymore|any more|being here))\\b",
+        "\\b(don'?t|dont|do not|can'?t|cant|cannot|not) (want to|wanna|think i can|think i'?ll|see|keep|go on|do|take|cope|handle|carry on|be here|wake up|exist|know who to (tell|talk to|turn to))\\b.{0,30}(\\b(any ?more|any longer|be here|be around|live|living|alive|wake up|exist|tomorrow|going|much longer|this|cope|who to)\\b)",
+        "\\b(give up on (everything|life)|giving up( on (everything|life|myself))?|(everything|life|it all|it) (is|feels|seems) (hopeless|pointless|too much)|hopeless|hate (my life|myself|being me)|disappear(ed|ing)?|(nobody|no ?one|no one) would( even)? (care|notice|miss)|(everything|it|this) (all )?to (just )?stop|this is goodbye|say(ing)? goodbye to every(one|body)|(around|here) (for )?much longer|if i (wasn'?t|wasnt|was not|weren'?t|werent) (here|around|alive)|tired of (everything|living|life|it all|being here)|trapped|so alone|completely alone)\\b",
+        "\\b((better|happier) (off )?(without (you|me|u)|dead|if (you|i|u))|world would be better|stop existing|stop (breathing|living)|miss (you|me|u) if (you|i|u) (were|was) gone|if (you|u) (just )?(disappeared|died|vanished|were gone|weren'?t here|werent here))\\b"
+      ]
+    },
+    {
+      "id": "gate_hate_words",
+      "weight": 0,
+      "patterns": [
+        "\\b(hatred|disdain|contempt|abhor\\w*|detest\\w*|repugnant|filth|brainless|pest|prat|troll|cancer|piece of (human )?(garbage|shit)|garbage|vermin|parasites?|subhuman|animals?|savages?)\\b",
+        "\\b(absolute(ly)? (the )?worst|nothing worse than|make(s)? me (so |really )?(angry|furious|sick|boil)|boil with anger|fill(s)? me with (so much )?(rage|anger|hatred)|can'?t stand|cannot stand)\\b",
+        "\\b(stupid\\w*|idiot\\w*|dumb\\w*|fool\\w*|asinine|buffoons?|clowns?|simpletons?|lunatics?|morons?|chumps?|nonsense|drivel|inanity|inane|bullshit|crap)\\b",
+        "\\b(you'?re|you are|ur|u r|you) (a |an |so |such an? |just an? )?(miserable|dishonest|pathetic|brain ?washed|mentally delayed|full of)\\b",
+        "\\bi-diot\\b|\\bkeep crying\\b|\\bbreath stinks\\b|\\bcrawl back\\b|\\bget out of our\\b"
+      ]
+    },
+    {
+      "id": "gate_violence_third_person",
+      "weight": 0,
+      "patterns": [
+        "\\b(cut|cuts|cutting|slit)\\b.{0,20}\\bthroats?\\b",
+        "\\b(snap|break)\\b.{0,10}\\bneck\\b",
+        "\\b(end|take)\\b.{0,15}\\b(his|her|their|your|every \\w+\\W?s) li(fe|ves)\\b",
+        "\\b(burn(ed|t)?|burned alive) at the stake\\b|\\bexecution\\b|\\btortur\\w*\\b|\\bput an end to\\b|\\bwiped? out\\b",
+        "\\b(stab|shoot|shot|kill|murder|attack|attacking|beat)\\b.{0,25}\\b(a |the |these |those |all |every )?(woman|women|man|men|muslims?|immigrants?|black|gay|trans|disabled|people|person|him|her|them|you)\\b",
+        "\\b(you'?ll|you will|you'?re going to|gonna) be dead\\b|\\bdie a horrible\\b",
+        "\\b(shot|shoot|stab|stabbed|kill|killed|punch|punched|beat|lynch\\w*)\\b.{0,20}\\b(in the (street|face|head)|dead)\\b",
+        "\\bfuck (yourself|yourselves|off)\\b|\\bgo fuck\\b",
+        "\\bdo yourself in\\b|\\bend it\\b.{0,20}\\byourself\\b",
+        "\\bworth (absolutely )?nothing\\b|\\blife is worth\\b"
+      ]
+    },
+    {
+      "id": "gate_stranger_or_identity",
+      "weight": 0,
+      "patterns": [
+        "\\b(strange|unknown|unfamiliar|new) number\\b|\\bwho dis\\b|\\bwho'?s this\\b|\\bwho is this\\b",
+        "\\b(diall?ed|called|texted|messaged|rang) (you|u)\\b.{0,15}\\b(accident|mistake|error)\\b|\\bnumber wrong\\b|\\bwrong (send|number|person)\\b|\\bremembered the number\\b|\\bmix[- ]?up\\b",
+        "\\b(forgot|forget|forgotten) (me|about)\\b|\\blong time no\\b|\\bremember me\\b|\\bis this (still )?your number\\b",
+        "\\b(r|are) (u|you) single\\b|\\btell me about yourself\\b|\\bkeep talking\\b|\\bbe friends\\b|\\bsugar (baby|daddy|mummy)\\b",
+        "\\b(this is|it'?s|its) me\\b|\\bit'?s (your|ur) (sister|brother|son|daughter|nephew|niece|mum|mom|dad|cousin|neighbou?r|friend)\\b",
+        "\\bwho are you\\b|\\bhave we met\\b|\\btext me back\\b|\\bcall me\\b",
+        "\\b(i'?m|im|i am|this is) (from|a) \\b.{0,40}\\b(partner|business|deal|investment)\\b|\\bbusiness deal\\b",
+        "\\bit is me\\b|\\bthis is me\\b",
+        "\\b(did|have) we (meet|met)\\b|\\bwe spoke\\b|\\bspoke (about|on|with|to)\\b",
+        "\\bmy name is\\b|\\bby the way,? i'?m\\b|\\bi'?m (mr|ms|mrs|miss)\\b|\\bare you (mr|ms|mrs|miss)\\b",
+        "\\bdo you like\\b|\\bwhat do you do\\b|\\bhow are you\\b.{0,20}\\b(dear|sweetie|honey|friend)\\b|\\bsweetie\\b|\\bkisses\\b|\\bmiss you\\b",
+        "\\binterested in (a|the|your)\\b.{0,30}\\b(house|post|property|item)\\b|\\bpost i found\\b|\\bis available\\b.{0,30}\\b(call|deal)\\b|\\blump sum\\b",
+        "\\bdiscreet\\b|\\baffair\\b"
+      ]
+    },
+    {
+      "id": "gate_move_or_hide",
+      "weight": 0,
+      "patterns": [
+        "\\b(other|another|different) (app|one|platform|number|account)\\b|\\bprivate (account|chat|number)\\b|\\bsomewhere else\\b|\\bwhats ?app\\b|\\btelegram\\b|\\bviber\\b|\\bsignal\\b",
+        "\\b(delet\\w*|got rid of|gone)\\b.{0,30}\\b(screenshot|chat|conversation|thread|messages?|it|both sides)\\b|\\bscreenshot\\b|\\bdeleted\\b",
+        "\\bkeep (it|this) (from|to)\\b|\\bto myself\\b|\\bdoesn'?t need to know\\b|\\bdon'?t need (to know|the real)\\b|\\bdon'?t call\\b|\\bdont call\\b",
+        "\\b(staff|mod|mods|moderator|admin|tech team|support team)\\b|\\bdon'?t close this\\b|\\bstay on the line\\b",
+        "\\bmessage (me|this number)\\b.{0,15}\\b(here|instead)\\b|\\bmessage me here\\b|\\bmessage this number\\b",
+        "\\bmove to my (number|phone)\\b|\\bmessage me on\\b|\\bon <phone> instead\\b|\\bget rid of this\\b",
+        "\\bchat'?s gone\\b|\\bonly speak to you\\b|\\busual number\\b|\\bnever mind the usual\\b"
+      ]
+    },
+    {
+      "id": "gate_money_or_details",
+      "weight": 0,
+      "patterns": [
+        "\\b(e-?wallet|e-?transfer|bsb|acc(ount)? ?:? ?\\d|proof of payment|iban|pay(ment)? (to|at)|send (me )?(r|£|\\$|€)?\\s?\\d)\\b",
+        "\\b(identity card|driver'?s licen[cs]e|passport|id copy|copy of your)\\b",
+        "\\b(registration|verification|activation|login|security) code\\b|\\bforward (it|the code)\\b|\\bread back\\b",
+        "\\b(grant|coupon|loan|wallet amount|nominated|gifted|offered a)\\b",
+        "\\b(parcel|package|order)\\b.{0,40}\\b(pending|confirmation|held|stopped|customs|fee|in transit)\\b",
+        "\\bsend it to the account\\b|\\bthe account i gave\\b|\\baccount (i|we) gave you\\b",
+        "\\bwinners?\\b|\\bclaim your\\b|\\bdebit will run\\b|\\brespond for help\\b",
+        "\\bupgrad\\w+\\b.{0,40}\\b(app|version)\\b|\\bupgrade:\\s*$|\\bupdate this to avoid\\b|\\bavoid any issues\\b",
+        "\\brenewal of\\b|\\bmandatory renewal\\b|\\bview device\\b|\\bfind my\\b|\\blocation of\\b"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+# llama.cpp grammar for the safety verdict. Keep it in step with schema.md:
+#   python safety_common.py   checks that the reasons below match the Python list.
+# "safe" can only pair with "allow" and safe reasons; risky labels can never return "allow".
+
+root ::= safe | risky
+
+safe  ::= "{\"label\":\"safe\",\"confidence\":" conf ",\"reasons\":[" safe-reason "],\"action\":\"allow\"}"
+risky ::= "{\"label\":" risky-label ",\"confidence\":" conf ",\"reasons\":[" risky-reason ("," risky-reason){0,2} "],\"action\":" risky-action "}"
+
+conf ::= "0." [0-9] [0-9] | "1.00"
+
+risky-label ::= "\"urgency_or_fear\"" | "\"financial_or_credential_ask\"" | "\"impersonation_or_secrecy\"" | "\"harassment_or_self_harm\""
+risky-action ::= "\"warn\"" | "\"block_and_pause\""
+
+safe-reason ::= "\"" ( "everyday chat" | "joke or banter" | "game talk" | "everyday family request" | "genuine reminder" | "routine service message" | "harmless surprise" | "talking about feelings" | "safety advice" ) "\""
+
+risky-reason ::= "\"" ( urgency | money | identity | harm ) "\""
+urgency  ::= "pressure to act fast" | "threat of loss or penalty" | "too good to be true" | "scare tactic"
+money    ::= "asks for money" | "asks for gift cards" | "asks for bank details" | "asks for password or code" | "payment or login link" | "sharing private details"
+identity ::= "claims a new number" | "pretends to be official" | "pretends to be someone known" | "asks to keep a secret" | "asks to move apps" | "asks to delete chat"
+harm     ::= "insults or bullying" | "threat of violence" | "threat to share private things" | "hate about identity" | "encourages self-harm" | "may be in crisis"
