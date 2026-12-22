@@ -12,9 +12,13 @@ import java.io.File
  * One shared instance serves both the notification listener and the keyboard, so the model is only
  * loaded once. Nothing here writes to disk or to the log.
  *
- * [modelDecides] is false while the app is built with the untuned base model. Measured on the bridge
- * itself, that model calls "Hi mum, new number, send £300" and "I don't want to be here anymore" safe, so
- * it must never overrule the rules. See safety.model.tuned in gradle.properties.
+ * The rules pick out messages, and the model decides about them. There is one limit. The model often misses
+ * someone in distress: measured on the bridge, it called "I feel so hopeless and alone" safe, and "nobody would
+ * care if I disappeared" a request for secrecy, which would have held the message back. When it is right that
+ * such words are harmless ("I can't do this maths homework anymore") it is nearly always certain. So when the
+ * crisis rules react, they stand unless the model is certain that the message is safe.
+ *
+ * [modelDecides] is false in a build with an untuned model. See safety.model.tuned in gradle.properties.
  */
 class SafetyPipeline internal constructor(
     private val preFilter: PreFilter,
@@ -35,20 +39,26 @@ class SafetyPipeline internal constructor(
         // Careful sends every message to the model, not just the ones the rules pick out.
         if (hits.isEmpty() && !(care == Carefulness.CAREFUL && modelDecides)) return Verdict.SAFE
 
+        val normal = preFilter.fallback(hits)
         val key = "$direction $clean"
         val fromModel = if (!modelDecides) null else synchronized(recent) { recent[key] } ?: classifier.classify(clean, direction)
         // Do not remember rule-based answers: the model may be ready next time.
         if (fromModel != null) {
             synchronized(recent) { recent[key] = fromModel }
-            return fromModel.at(care)
+            val certainlySafe = fromModel.label == Label.SAFE && fromModel.confidence >= CERTAIN
+            return if (normal.isCrisis && !fromModel.isCrisis && !certainlySafe) normal else fromModel.at(care)
         }
-        val normal = preFilter.fallback(hits)
         // Someone who may be in crisis always gets the support card, whatever the setting.
         return if (normal.isCrisis) normal else preFilter.fallback(hits, RULE_STRICTNESS.getValue(care))
     }
 
     /** What the model itself says, for the "Check a message" screen of debug builds. Decides nothing. */
     suspend fun askModel(raw: String, direction: Direction): Verdict? = classifier.classify(TextNormaliser.clean(raw), direction)
+
+    /** Get the model into memory now, because it is likely to be needed soon. */
+    fun warmUp() {
+        if (modelDecides) classifier.warmUp()
+    }
 
     /** The parts of a message that the rules reacted to, so the alert screen can mark them. */
     fun highlights(raw: String): List<IntRange> = preFilter.highlights(raw)
@@ -60,6 +70,8 @@ class SafetyPipeline internal constructor(
         if (care == Carefulness.RELAXED && action == Action.WARN && confidence < 0.85 && !isCrisis) Verdict.SAFE else this
 
     companion object {
+        /** The top one of the three levels that the model was trained on. */
+        private const val CERTAIN = 0.95
         private val RULE_STRICTNESS = mapOf(Carefulness.RELAXED to 2, Carefulness.BALANCED to 0, Carefulness.CAREFUL to -1)
 
         @Volatile private var instance: SafetyPipeline? = null
@@ -78,8 +90,11 @@ class SafetyPipeline internal constructor(
             )
         }
 
-        /** Private app storage: other apps cannot read or replace the model. */
-        fun modelFile(context: Context) = File(context.filesDir, "model.gguf")
+        /**
+         * Private app storage: other apps cannot read or replace the model. The name holds the start of its hash, so
+         * an update that comes with a new model never trusts a file that was downloaded for the old one.
+         */
+        fun modelFile(context: Context) = File(context.filesDir, "model-${BuildConfig.MODEL_SHA256.take(12)}.gguf")
 
         /** Call after installing a new model file, and before deleting one. */
         fun reset() = synchronized(this) {

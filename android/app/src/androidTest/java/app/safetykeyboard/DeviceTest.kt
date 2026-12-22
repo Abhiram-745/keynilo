@@ -10,14 +10,20 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import app.safetykeyboard.detect.Direction
+import app.safetykeyboard.detect.Label
 import app.safetykeyboard.detect.NativeLlama
 import app.safetykeyboard.detect.RiskStore
+import app.safetykeyboard.detect.SafetyPipeline
+import app.safetykeyboard.detect.Source
+import app.safetykeyboard.model.ModelState
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -138,6 +144,24 @@ class DeviceTest {
 
     @Test
     fun theEngineLoads() = assertTrue(NativeLlama.available)
+
+    /** The whole path: download, check the hash, load, and answer. It needs 808 MB, so CI does it on one phone only. */
+    @Test
+    fun theModelArrivesAndDecides() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("model") == "true")
+        shell("settings put global stay_on_while_plugged_in 7")
+        open()
+        find(By.text("Hi Sam"))
+        tools.runOnMainSync { graph.model.start(allowMobileData = true) }
+        val end = System.currentTimeMillis() + 15 * 60_000
+        while (graph.model.status.value.let { it !is ModelState.Ready && it !is ModelState.Failed } && System.currentTimeMillis() < end) Thread.sleep(1_000)
+        assertEquals(ModelState.Ready, graph.model.status.value)
+        val pipeline = SafetyPipeline.get(app)
+        pipeline.warmUp()
+        val scam = runBlocking { pipeline.check("Hi mum, new number. Can you send £300 today please?", Direction.INCOMING) }
+        assertEquals("the model answered, not the rules", Source.MODEL, scam.source)
+        assertEquals(Label.FINANCIAL, scam.label)
+    }
 
     private companion object {
         const val WAIT = 30_000L

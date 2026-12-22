@@ -89,6 +89,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         state.start(numbers = isNumberField(info), enter = enterLabel(info))
         capitals()
         show(null)
+        if (checkThisField) SafetyPipeline.get(this).warmUp()
         val risk = if (settings.checkIncoming && !privateField) RiskStore.get(app) else null
         if (risk != null) beforeReply(risk) else checkSoon()   // there may be a saved draft in the box already
     }

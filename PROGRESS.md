@@ -5,7 +5,7 @@
 | 1. Project setup | Done | Compose app, theme, fonts. The detection code moved in, and its tests still pass |
 | 2. UI | Done | Screens 01 to 10, glass tab bar, onboarding motion, redrawn mascot, icons and illustrations |
 | 3. Services | Done | Keyboard with the inline warning, and the listener wired to Home and Alert detail |
-| 4. Model | Plumbing done | llama.cpp, download with resume and SHA-256, progress, rules until ready. **Needs the fine-tuned model** |
+| 4. Model | Done | llama.cpp, fine-tuned run 2, download with resume and SHA-256, progress, rules until ready |
 | 5. Privacy | Done | Encrypted history, 30-day limit, delete, no backup, no message text in logs |
 | 6. Quality | Partly | Tests, large text, lint and emulator runs (Android 11 and 16) are in place. **TalkBack, speed and battery need a real phone** |
 | 7. Release | Ready to finish | AAB, forms and checklist are here. **Needs your upload key and a public privacy policy** |
@@ -14,8 +14,8 @@ What is left, in order, is in `docs/RELEASE.md`.
 
 ## Decisions
 
-- **The rules are in charge for now.** The untuned base model answers in the right format but called several
-  clear scams safe. It decides nothing until `safety.model.tuned=true`.
+- **Rules first, then the model, with one limit.** A crisis that the rules pick out stands unless the model is certain
+  that it is harmless, because run 2 often misses distress. The numbers are in `docs/RELEASE.md`.
 - **The keyboard never takes text away.** The design shows a card above the keys, so the words stay in the box,
   and *Clear reply* can be undone. The old skeleton removed the text by itself.
 - **A call for help is never held back.** The support card appears and the message still sends.

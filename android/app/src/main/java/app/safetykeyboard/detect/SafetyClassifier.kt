@@ -19,6 +19,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 interface SafetyClassifier {
     /** Returns null when there is no usable answer. The pipeline then falls back to the regex rules. */
     suspend fun classify(clean: String, direction: Direction): Verdict?
+
+    /** Loading takes seconds, so do it before the first question if one is likely. */
+    fun warmUp() {}
 }
 
 /** The C++ functions in safety_llama.cpp. Text is passed as UTF-8 bytes, because JNI strings break emoji. */
@@ -65,25 +68,14 @@ class LlamaCppClassifier(
 
     private val worker = Dispatchers.Default.limitedParallelism(1)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private var handle = 0L
-    private var broken = false
+    @Volatile private var handle = 0L
+    @Volatile private var broken = false
     private var unload: Job? = null
 
     override suspend fun classify(clean: String, direction: Direction): Verdict? {
         if (broken || !modelFile.exists() || !NativeLlama.available) return null
         return withContext(worker) {
-            unload?.cancel()
-            if (handle == 0L) {
-                val threads = (Runtime.getRuntime().availableProcessors() - 2).coerceIn(2, 4)
-                handle = NativeLlama.load(
-                    modelFile.path.encodeToByteArray(), systemPrompt.encodeToByteArray(), grammar.encodeToByteArray(),
-                    CONTEXT_TOKENS, threads,
-                )
-                if (handle == 0L) {
-                    broken = true   // a damaged file will not fix itself, so do not retry on every message
-                    return@withContext null
-                }
-            }
+            if (!load()) return@withContext null
             // Coroutines cannot interrupt native code, so a watchdog asks it to stop when time is up, or
             // when nobody is waiting any more because the user typed another letter.
             val current = handle
@@ -99,11 +91,34 @@ class LlamaCppClassifier(
             val answer = NativeLlama.classify(current, turn, MAX_ANSWER_TOKENS)
             // Wait until the watchdog has really gone, so it cannot stop the next message by mistake.
             withContext(NonCancellable) { watchdog.cancelAndJoin() }
-            unload = scope.launch {
-                delay(idleUnloadMs)
-                withContext(worker) { release() }
-            }
+            unloadLater()
             answer?.let { SafetyContract.parse(it.decodeToString()) }
+        }
+    }
+
+    override fun warmUp() {
+        if (broken || handle != 0L || !modelFile.exists() || !NativeLlama.available) return
+        scope.launch(worker) { if (load()) unloadLater() }
+    }
+
+    /** Runs on [worker]. The timer to unload is off until [unloadLater]. */
+    private fun load(): Boolean {
+        unload?.cancel()
+        if (handle != 0L) return true
+        if (broken) return false
+        val threads = (Runtime.getRuntime().availableProcessors() - 2).coerceIn(2, 4)
+        handle = NativeLlama.load(
+            modelFile.path.encodeToByteArray(), systemPrompt.encodeToByteArray(), grammar.encodeToByteArray(),
+            CONTEXT_TOKENS, threads,
+        )
+        broken = handle == 0L   // a damaged file will not fix itself, so do not retry on every message
+        return !broken
+    }
+
+    private fun unloadLater() {
+        unload = scope.launch {
+            delay(idleUnloadMs)
+            withContext(worker) { release() }
         }
     }
 

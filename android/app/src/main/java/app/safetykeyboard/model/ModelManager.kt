@@ -53,6 +53,13 @@ class ModelManager(private val context: Context, private val settings: Settings,
         else -> ModelState.NotDownloaded
     }
 
+    init {
+        // A model from an older version of the app is of no use any more, and it takes up 800 MB.
+        io.launch {
+            context.filesDir.listFiles { f -> f.name.startsWith("model") && ".gguf" in f.name && f != target && f != downloader.part }?.forEach { it.delete() }
+        }
+    }
+
     /** The person pressed Download, Resume or Try again. */
     fun start(allowMobileData: Boolean = settings.mobileDataAllowed) {
         if (!offered || state.value is ModelState.Ready) return

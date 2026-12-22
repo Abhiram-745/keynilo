@@ -40,6 +40,19 @@ class PipelineTest {
     }
 
     @Test
+    fun theModelCannotPlayDownACrisis() = runTest {
+        val words = "I feel so hopeless and alone"
+        val model = Fake(safe.copy(confidence = .85))
+        assertTrue("an unsure 'safe'", pipeline(model).check(words, Direction.OUTGOING).isCrisis)
+        model.answer = Verdict(Label.IMPERSONATION, .85, listOf("asks to keep a secret"), Action.BLOCK_AND_PAUSE, Source.MODEL)
+        assertTrue("another kind of risk would hold the message back", pipeline(model).check(words, Direction.OUTGOING).isCrisis)
+        care = Carefulness.RELAXED
+        assertTrue(pipeline(model).check(words, Direction.OUTGOING).isCrisis)
+        model.answer = safe.copy(confidence = .95)
+        assertEquals("only a certain 'safe' counts", Action.ALLOW, pipeline(model).check("I can't do this maths homework anymore haha", Direction.OUTGOING).action)
+    }
+
+    @Test
     fun anUntunedModelIsNeverAsked() = runTest {
         val model = Fake(safe)
         val p = pipeline(model, decides = false)

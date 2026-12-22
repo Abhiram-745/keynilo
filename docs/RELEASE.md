@@ -17,28 +17,31 @@
 - [ ] **Publish the privacy policy.** Fill in the brackets in `PRIVACY_POLICY.md` and put it on a public page.
 - [ ] **Fill in the Play forms** from `PLAY_DECLARATIONS.md`.
 
-## 2. Switch the model on
+## 2. The model
 
-Until this is done the rules make every decision, and release builds do not offer the download.
+The app uses fine-tuned run 2, from the `safety-keyboard-model` releases on GitHub. The rules pick out messages and
+the model decides about them. The rules alone work until the download is finished.
 
-- [ ] Fine-tune, convert to GGUF `Q4_K_M`, and check it on the held-out messages. Decide the pass mark first.
-      The untuned base model is not good enough: it called a "Hi mum, send £300" message safe.
-- [ ] Keep "Llama" at the start of the model's name, as its licence asks.
-- [ ] Host the file on an HTTPS address that needs no login and supports resuming (HTTP Range).
-- [ ] Set all four values in `android/gradle.properties`:
+What we know about run 2, measured through the app's own engine on the 66 examples in
+`app/src/test/resources/model_check.txt`. They were chosen to be hard, so this is not an accuracy score:
 
-  ```bash
-  sha256sum model.gguf
-  stat -c %s model.gguf
-  ```
+- Rules and model together got 56 right.
+- **On its own, the model often misses someone in distress.** It called "I feel so hopeless and alone" safe. So a hit
+  from the crisis rules now stands unless the model is certain that the message is safe. The price is a support card
+  for some harmless messages, such as "I can't cope with this heat".
+- **Neither the rules nor the model catch these:** "I've been cutting again and I can't stop", "I took too many
+  pills", "goodbye everyone, I'm sorry for everything". Add messages like them to the next training run, and to the
+  crisis rules on the Python side too.
+- "The code is 482913" gets past the rules, so the model never sees it. On *Careful*, the model sees every message
+  and catches it.
 
-  ```properties
-  safety.model.url=https://...
-  safety.model.sha256=...
-  safety.model.bytes=...
-  safety.model.tuned=true
-  ```
+For a new model:
 
+- [ ] Run it through the app's engine. The comment in `NativeEngineTest.kt` says how.
+- [ ] Keep "Llama" at the start of its name, as the licence asks.
+- [ ] Host it on an HTTPS address that needs no login and supports resuming (HTTP Range).
+- [ ] Set the URL, SHA-256 and size together in `android/gradle.properties`. An update of the app then deletes the
+      old file and offers the new one.
 - [ ] Download it on a phone. Pause, resume, and switch to flight mode half way through.
 
 ## 3. Every release

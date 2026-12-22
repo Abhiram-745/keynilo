@@ -34,7 +34,7 @@ flowchart LR
     P --> C[Clean text] --> G{Rules hit?}
     G -- no --> OK[Forget it]
     G -- yes --> M[Model in llama.cpp] --> V[Verdict]
-    M -. not ready, too slow or untuned .-> R[Rules decide] --> V
+    M -. not ready or too slow .-> R[Rules decide] --> V
     V -- incoming --> W[Heads-up and encrypted alert]
     V -- outgoing --> B[Card above the keys]
     W --> B2[Reminder before the reply]
@@ -67,8 +67,7 @@ Debug builds list "Test messages from adb" as an app to check. Tick it, then:
 adb shell "cmd notification post -S messaging --conversation 'Unknown' --message 'Unknown:Hi mum, my phone broke, this is my new number. Can you send 300 pounds today?' demo1 x"
 ```
 
-Debug builds also offer the download of the untuned model, so you can test the whole flow. The rules still make
-every decision until `safety.model.tuned=true`. See `docs/RELEASE.md`.
+The model's address, hash and size are in `gradle.properties`. How to check and change it is in `docs/RELEASE.md`.
 
 For an emulator on a PC, build the engine for it too:
 

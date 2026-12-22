@@ -42,7 +42,7 @@ the cloud or to a new phone.
 Nothing about you or your messages. There is one download and two things that only you can start:
 
 - **The smarter checker.** If you choose to download it, the app fetches one large file from
-  [name of the host]. As with any download, that host sees your phone's internet address. The app adds no
+  GitHub. As with any download, GitHub sees your phone's internet address. The app adds no
   name, account, identifier or message. You can use the app without this download.
 - **Asking someone you trust.** The app opens your own messaging app with a short text. It leaves out the
   flagged message, and nothing goes until you press send.
