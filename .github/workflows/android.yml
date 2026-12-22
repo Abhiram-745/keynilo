@@ -100,3 +100,61 @@ jobs:
             android/app/build/outputs/bundle/release/app-release.aab
             android/app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: error
+
+  device:
+    name: On a real Android (${{ matrix.api }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 30, target: aosp_atd }   # the oldest that we support
+          - { api: 36, target: google_apis }   # the newest, with the glass shader
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get llama.cpp at its pinned commit
+        working-directory: .
+        run: git submodule update --init --depth 1 android/llama.cpp
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Let the emulator use the hardware
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install the NDK, CMake and emulator
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "ndk;29.0.14206865" "cmake;3.31.6" \
+            emulator "system-images;android-${{ matrix.api }};${{ matrix.target }};x86_64" > /dev/null
+      - name: Build
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -Psafety.abis=x86_64
+      - name: Start Android and run the device tests
+        run: |
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n phone -d pixel_5 \
+            -k "system-images;android-${{ matrix.api }};${{ matrix.target }};x86_64"
+          "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 4096 > emulator.log 2>&1 &
+          adb="$ANDROID_HOME/platform-tools/adb"
+          timeout 600 "$adb" wait-for-device
+          timeout 600 bash -c "until [ \"\$($adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')\" = 1 ]; do sleep 3; done"
+          "$adb" shell input keyevent 82
+          ./gradlew :app:connectedDebugAndroidTest -Psafety.abis=x86_64 || failed=1
+          "$adb" logcat -d > logcat.txt
+          exit "${failed:-0}"
+      - name: Keep the pictures and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: device-${{ matrix.api }}
+          path: |
+            android/app/build/outputs/connected_android_test_additional_output
+            android/app/build/reports/androidTests
+            android/logcat.txt
+            android/emulator.log
+          if-no-files-found: ignore
+          retention-days: 14

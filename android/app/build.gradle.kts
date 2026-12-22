@@ -149,4 +149,9 @@ dependencies {
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.59.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.59.0")
+
+    // On a phone or emulator: ./gradlew :app:connectedDebugAndroidTest -Psafety.abis=x86_64
+    androidTestImplementation("androidx.test.ext:junit-ktx:1.3.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
 }

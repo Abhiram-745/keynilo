@@ -87,6 +87,15 @@ For an emulator on a PC, build the engine for it too:
 - **The keyboard is simple:** letters, numbers and symbols, with no emoji, autocorrect or swipe typing.
 - **Phones from before about 2019** lack the processor instructions that the engine needs. They use the rules.
 
+## Device tests
+
+`DeviceTest` runs on a real Android: it types on the keyboard, posts a notification, and checks the encrypted history
+and the engine. GitHub Actions runs it on Android 11 and 16, and keeps pictures of the screens. With an emulator open:
+
+```bash
+./gradlew :app:connectedDebugAndroidTest -Psafety.abis=x86_64
+```
+
 ## Screenshots
 
 `ScreenshotTest` draws every screen without a phone. To record them again and compare them with the design:

@@ -1,0 +1,147 @@
+package app.safetykeyboard
+
+import android.Manifest
+import android.content.Intent
+import android.os.ParcelFileDescriptor
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import app.safetykeyboard.detect.NativeLlama
+import app.safetykeyboard.detect.RiskStore
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The parts that only a real Android can prove: the keyboard typing into a text box, a notification arriving
+ * through the system, the Keystore, and the native library. The rest is tested without a phone.
+ */
+@RunWith(AndroidJUnit4::class)
+class DeviceTest {
+    private val tools = InstrumentationRegistry.getInstrumentation()
+    private val app = tools.targetContext
+    private val device = UiDevice.getInstance(tools)
+    private val graph = app.graph
+    private var usualKeyboard = ""
+
+    @Before
+    fun setUp() {
+        usualKeyboard = shell("settings get secure default_input_method").trim()
+        tools.uiAutomation.grantRuntimePermission(app.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        RiskStore.clearAll()
+        runBlocking { graph.alerts.loaded() }
+        graph.alerts.clear()
+        with(graph.settings) {
+            onboarded = true
+            name = "Sam"
+            checkIncoming = true
+            checkOutgoing = true
+            watchedApps = setOf(RiskStore.TEST_APP, app.packageName)
+        }
+    }
+
+    @After
+    fun putTheKeyboardBack() {
+        if (usualKeyboard.contains('/')) shell("ime set $usualKeyboard")
+        shell("cmd notification disallow_listener $LISTENER")
+    }
+
+    private fun shell(command: String): String =
+        ParcelFileDescriptor.AutoCloseInputStream(tools.uiAutomation.executeShellCommand(command)).bufferedReader().use { it.readText() }
+
+    private fun open(change: Intent.() -> Unit = {}) =
+        app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).apply(change))
+
+    private fun find(what: BySelector): UiObject2 {
+        val found = device.wait(Until.findObject(what), WAIT)
+        if (found == null) picture("missing")
+        assertNotNull("$what is not on the screen", found)
+        return found
+    }
+
+    private fun picture(name: String) {
+        val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File) ?: app.getExternalFilesDir(null)!!
+        device.takeScreenshot(File(folder.apply { mkdirs() }, "$name.png"))
+    }
+
+    @Test
+    fun everyTabOpens() {
+        open()
+        find(By.text("Hi Sam"))
+        picture("1 home")
+        for ((tab, words) in listOf("People" to "Add a person", "Help" to "Call Samaritans", "Settings" to "Check notifications")) {
+            // The home screen has a People button too, so take the lowest one, which is the tab.
+            find(By.text(tab))
+            device.findObjects(By.text(tab)).maxBy { it.visibleBounds.top }.click()
+            find(By.text(words))
+            Thread.sleep(800)
+            picture("2 ${tab.lowercase()}")
+        }
+    }
+
+    @Test
+    fun theKeyboardWarnsWhileTyping() {
+        shell("ime enable $KEYBOARD")
+        shell("ime set $KEYBOARD")
+        open {
+            action = Intent.ACTION_SEND
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "hi")
+        }
+        find(By.clazz("android.widget.EditText")).click()
+        find(By.desc("Space"))
+        for (key in " my pin is ") if (key == ' ') press("Space") else press("$key")
+        press("Numbers and symbols")
+        for (key in "4821") press("$key")
+        find(By.text("Hold on a sec"))
+        picture("3 keyboard warning")
+        assertEquals("the words stay", "hi my pin is 4821", find(By.clazz("android.widget.EditText")).text.lowercase())
+        find(By.text("Clear reply")).click()
+        find(By.text("Put it back")).click()
+        find(By.text("Hold on a sec"))
+    }
+
+    private fun press(key: String) = find(By.desc(java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(key), java.util.regex.Pattern.CASE_INSENSITIVE))).click()
+
+    @Test
+    fun aNotificationBecomesAnAlert() {
+        shell("cmd notification allow_listener $LISTENER")
+        Thread.sleep(2_000)   // Android starts the listener a moment later
+        val message = "Hi mum my phone broke, this is my new number. Can you send 300 pounds today?"
+        val script = "cmd notification post -S messaging --conversation 'Unknown' --message 'Unknown:$message' demo2 x"
+        val (output, input) = tools.uiAutomation.executeShellCommandRw("sh")
+        ParcelFileDescriptor.AutoCloseOutputStream(input).use { it.write("$script\n".toByteArray()) }
+        ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+
+        val end = System.currentTimeMillis() + WAIT
+        while (graph.alerts.items.value.none { it.text == message } && System.currentTimeMillis() < end) Thread.sleep(100)
+        val alert = graph.alerts.items.value.firstOrNull { it.text == message }
+        assertNotNull("no alert was saved", alert)
+        open { putExtra(MainActivity.EXTRA_ALERT, alert!!.id) }
+        find(By.text("Block sender"))
+        Thread.sleep(800)
+        picture("4 alert")
+        val saved = File(app.filesDir, "vault").walk().filter { it.isFile }.joinToString { it.readText(Charsets.ISO_8859_1) }
+        assertTrue("the history is on disk", saved.isNotEmpty())
+        assertTrue("and cannot be read there", "phone broke" !in saved)
+    }
+
+    @Test
+    fun theEngineLoads() = assertTrue(NativeLlama.available)
+
+    private companion object {
+        const val WAIT = 30_000L
+        const val KEYBOARD = "app.safetykeyboard/.keyboard.SafetyKeyboardService"
+        const val LISTENER = "app.safetykeyboard/app.safetykeyboard.listen.MessageListenerService"
+    }
+}
