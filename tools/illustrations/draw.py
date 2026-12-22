@@ -202,7 +202,7 @@ def shield(sc, cx, cy, height, color='green', tick=True, tcolor='forest', tw=11)
     s = height / 122
     sc.fill(xf(SHIELD, s, cx - 60 * s, cy - 66 * s), color)
     if tick:
-        sc.line(xf('M39 65.5L53.5 80L82 51.5', s, cx - 60.3 * s, cy - 66 * s), tw * s, tcolor)
+        sc.line(xf('M38.5 64L53 78.5L81.5 50', s, cx - 60 * s, cy - 66 * s), tw * s, tcolor)
 
 
 def bubble(x, y, w, h, r, tail, base=26):

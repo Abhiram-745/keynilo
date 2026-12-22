@@ -22,3 +22,4 @@ keystore.properties
 avd/
 android/emulator.log
 android/logcat.txt
+__pycache__/

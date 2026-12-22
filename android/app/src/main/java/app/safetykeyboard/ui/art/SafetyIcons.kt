@@ -34,7 +34,7 @@ object SafetyIcons {
     val Back by lazy { line("M20 12H4.4", "M11 5.4L4.4 12L11 18.6") }
     val Chevron by lazy { line("M9.4 5.6L15.8 12L9.4 18.4") }
     val Plus by lazy { line("M12 5V19", "M5 12H19") }
-    val Check by lazy { line("M5 12.6L9.8 17.4L19.2 7.6") }
+    val Check by lazy { line("M4.9 12L9.7 16.8L19.1 7.2") }
     val Close by lazy { line("M6.5 6.5L17.5 17.5", "M17.5 6.5L6.5 17.5") }
     val Send by lazy { line("M12 19.6V5", "M5.4 11.4L12 4.8L18.6 11.4") }
     val Trash by lazy { line("M4.4 6.6H19.6", "M9 6.6V5.2A1.7 1.7 0 0 1 10.7 3.5H13.3A1.7 1.7 0 0 1 15 5.2V6.6", "M6.4 6.6L7.1 18.6A2 2 0 0 0 9.1 20.5H14.9A2 2 0 0 0 16.9 18.6L17.6 6.6") }
@@ -45,10 +45,10 @@ object SafetyIcons {
     val Swap by lazy { line("M4 8H19", "M15.2 4.2L19 8L15.2 11.8", "M20 16H5", "M8.8 12.2L5 16L8.8 19.8") }
 
     // Things
-    val ShieldCheck by lazy { line(SHIELD, "M8.7 12.1L11 14.4L15.4 9.8") }
+    val ShieldCheck by lazy { line(SHIELD, "M8.7 11.6L11 13.9L15.3 9.6") }
     val Bell by lazy { line("M6 9.8A6 6 0 0 1 18 9.8C18 13.4 19 15.2 20 16.6H4C5 15.2 6 13.4 6 9.8Z", "M9.9 20A2.6 2.6 0 0 0 14.1 20") }
     val Phone by lazy { line("M6.3 3.6H8.6A1.2 1.2 0 0 1 9.75 4.45L10.75 7.6A1.2 1.2 0 0 1 10.4 8.85L8.9 10.1A12.2 12.2 0 0 0 13.9 15.1L15.15 13.6A1.2 1.2 0 0 1 16.4 13.25L19.55 14.25A1.2 1.2 0 0 1 20.4 15.4V17.7A2.7 2.7 0 0 1 17.5 20.4A15.3 15.3 0 0 1 3.6 6.5A2.7 2.7 0 0 1 6.3 3.6Z") }
-    val DeviceCheck by lazy { line("M8.9 2.9H15.1A2.3 2.3 0 0 1 17.4 5.2V18.8A2.3 2.3 0 0 1 15.1 21.1H8.9A2.3 2.3 0 0 1 6.6 18.8V5.2A2.3 2.3 0 0 1 8.9 2.9Z", "M9.6 12.1L11.4 13.9L14.6 10.5") }
+    val DeviceCheck by lazy { line("M8.9 2.9H15.1A2.3 2.3 0 0 1 17.4 5.2V18.8A2.3 2.3 0 0 1 15.1 21.1H8.9A2.3 2.3 0 0 1 6.6 18.8V5.2A2.3 2.3 0 0 1 8.9 2.9Z", "M9.5 11.9L11.3 13.7L14.5 10.3") }
     val CloudOff by lazy { line("M4 4L20 20", "M7.6 7.9A4.9 4.9 0 0 0 6.2 9.1A4.7 4.7 0 0 0 7.2 18.4H16.4", "M10.4 6.1A5.4 5.4 0 0 1 16.9 10.4H17.3A4 4 0 0 1 20.2 17.1") }
     val Bookmark by lazy { line("M8 3.8H16A1.8 1.8 0 0 1 17.8 5.6V20.2L12 15.8L6.2 20.2V5.6A1.8 1.8 0 0 1 8 3.8Z") }
     val Person by lazy { line(circle(12f, 7.8f, 3.9f), "M4.8 20.2A7.2 7.2 0 0 1 19.2 20.2") }
