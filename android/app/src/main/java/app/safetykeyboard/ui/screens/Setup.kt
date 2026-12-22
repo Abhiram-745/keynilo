@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.os.Build
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -71,13 +72,19 @@ object SetupIntents {
 
     /** Straight to our own switch where Android allows it, or else to the list of apps. */
     fun notificationAccess(context: Context) {
+        val all = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+        if (Build.VERSION.SDK_INT < 30) {
+            context.open(all)
+            return
+        }
         val ours = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
             Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, ComponentName(context, MessageListenerService::class.java).flattenToString(),
         )
-        if (!context.open(ours)) context.open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        if (!context.open(ours)) context.open(all)
     }
 
     /** Android 13 and later grey out notification access for apps that did not come from a store. */
+    @RequiresApi(33)
     fun fromStore(context: Context): Boolean =
         context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName == "com.android.vending"
 }

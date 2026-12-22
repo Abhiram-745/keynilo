@@ -2,9 +2,9 @@ package app.safetykeyboard.listen
 
 import android.app.Notification
 import android.content.ComponentName
-import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import androidx.core.app.NotificationCompat
 import app.safetykeyboard.data.Alert
 import app.safetykeyboard.detect.Action
 import app.safetykeyboard.detect.Direction
@@ -69,18 +69,13 @@ class MessageListenerService : NotificationListenerService() {
      */
     private fun messages(n: Notification): List<Message> {
         val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-        val bundles = if (Build.VERSION.SDK_INT >= 33) {
-            n.extras.getParcelableArray(Notification.EXTRA_MESSAGES, android.os.Parcelable::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            n.extras.getParcelableArray(Notification.EXTRA_MESSAGES)
-        }
-        if (bundles != null) {
-            // senderPerson is null for messages the user sent themselves.
-            return Notification.MessagingStyle.Message.getMessagesFromBundleArray(bundles)
-                .filter { it.senderPerson != null && !it.text.isNullOrBlank() }
+        val chat = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
+        if (chat != null) {
+            // The person is missing from messages that the user sent themselves.
+            return chat.messages
+                .filter { it.person != null && !it.text.isNullOrBlank() }
                 .takeLast(3)
-                .map { Message(it.text.toString(), it.senderPerson?.name?.toString() ?: title, it.timestamp) }
+                .map { Message(it.text.toString(), it.person?.name?.toString() ?: title, it.timestamp) }
         }
         val text = n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: n.extras.getCharSequence(Notification.EXTRA_TEXT)
         return if (text.isNullOrBlank()) emptyList() else listOf(Message(text.toString(), title, 0))

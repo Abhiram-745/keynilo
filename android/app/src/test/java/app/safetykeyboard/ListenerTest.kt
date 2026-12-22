@@ -20,10 +20,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.Shadows.shadowOf
 
 /** Notifications in, alerts out. */
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [29, 35])   // the oldest that we support, and a recent one
 class ListenerTest {
     private val context = ApplicationProvider.getApplicationContext<TestApp>()
     private val service = Robolectric.setupService(MessageListenerService::class.java)

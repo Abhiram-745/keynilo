@@ -1,6 +1,6 @@
 # Android app
 
-Kotlin and Jetpack Compose, Android 11 and later, one module. Everything is checked on the phone.
+Kotlin and Jetpack Compose, Android 10 and later, one module. Everything is checked on the phone.
 
 ![Welcome, home, alert detail and the keyboard warning](screens.png)
 
@@ -89,7 +89,7 @@ For an emulator on a PC, build the engine for it too:
 ## Device tests
 
 `DeviceTest` runs on a real Android: it types on the keyboard, posts a notification, and checks the encrypted history
-and the engine. GitHub Actions runs it on Android 11 and 16, and keeps pictures of the screens. With an emulator open:
+and the engine. GitHub Actions runs it on Android 10 and 16, and keeps pictures of the screens. With an emulator open:
 
 ```bash
 ./gradlew :app:connectedDebugAndroidTest -Psafety.abis=x86_64

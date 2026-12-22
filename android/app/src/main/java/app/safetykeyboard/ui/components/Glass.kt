@@ -77,7 +77,7 @@ fun Modifier.backdropSource(backdrop: Backdrop): Modifier = this
  *  4. Tint: #102E00 at 68%, which keeps white labels at 7.9:1 over a white screen
  *  5. Bright rim: 92% along the top, 24% at the sides, 40% below
  *
- * The bend needs AGSL (Android 13). Android 12 gets everything else. Android 11 cannot blur, so there the bar is
+ * The bend needs AGSL (Android 13). Android 12 gets everything else. Android 10 and 11 cannot blur, so there the bar is
  * nearly solid, because half-readable text behind it would be worse than no glass at all.
  */
 fun Modifier.liquidGlass(backdrop: Backdrop): Modifier = composed {

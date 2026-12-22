@@ -27,10 +27,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.Shadows.shadowOf
 
 /** The whole app, tapped through like a person would. */
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [29, 35])   // the oldest that we support, and a recent one
 class AppFlowTest {
     @get:Rule val rule = createEmptyComposeRule()
     private val app = ApplicationProvider.getApplicationContext<TestApp>()
