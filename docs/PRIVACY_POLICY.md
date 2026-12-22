@@ -1,16 +1,15 @@
 # Safety Keyboard privacy policy
 
-*Draft. Before publishing: fill in the three [brackets], have someone with legal knowledge read it, and put
-it on a public web page. Google Play needs that link. Keep it in step with the About privacy screen in the app.*
-
-Last updated: [date]
+Last updated: 23 December 2026
 
 **In short: your messages never leave your phone. We have no accounts, ads, analytics or servers that
 receive anything about you.**
 
 ## Who we are
 
-Safety Keyboard is made by [name of the developer, as shown on Google Play]. Questions: [contact email].
+This policy is for the Android app Safety Keyboard, and "we" means the people who make it.
+
+**TODO before publishing: add a contact email here.**
 
 ## What the app looks at
 

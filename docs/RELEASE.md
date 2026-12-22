@@ -14,7 +14,8 @@
       `base64 -w0 upload.jks`), `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS` and `UPLOAD_KEY_PASSWORD`. For
       builds on your own computer, put `storeFile`, `storePassword`, `keyAlias` and `keyPassword` in
       `android/keystore.properties`, which git ignores.
-- [ ] **Publish the privacy policy.** Fill in the brackets in `PRIVACY_POLICY.md` and put it on a public page.
+- [ ] **Publish the privacy policy.** Add the contact email where `PRIVACY_POLICY.md` says TODO, have someone with legal
+      knowledge read it, and put it on a public page. Keep it in step with *About privacy* in the app.
 - [ ] **Fill in the Play forms** from `PLAY_DECLARATIONS.md`.
 
 ## 2. The model
