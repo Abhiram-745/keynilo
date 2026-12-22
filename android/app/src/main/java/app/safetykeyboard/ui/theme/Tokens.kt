@@ -9,6 +9,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -106,7 +107,7 @@ fun safetyTypography(larger: Boolean, fontScale: Float = 1f): Typography {
         headlineLarge = big(38, 40, 44, 46),                                   // screen titles
         headlineMedium = big(32, 36, 37, 41),                                  // protection card, privacy, sheets
         titleLarge = big(24, 28, 28, 32, FontWeight.Bold),                     // sections, warnings
-        titleMedium = text(size(18, 23), size(24, 31), FontWeight.SemiBold),   // rows, buttons
+        titleMedium = text(size(18, 23), size(24, 31), FontWeight.SemiBold).copy(lineBreak = LineBreak.Heading),   // rows, buttons
         titleSmall = text(size(16, 21), size(22, 29), FontWeight.SemiBold),    // chips, small buttons
         bodyLarge = text(size(18, 23), size(26, 34)),                          // all reading text
         bodyMedium = text(size(18, 23), size(28, 36)),                         // a quoted message, with room for the marker

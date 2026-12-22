@@ -129,11 +129,14 @@ internal fun DrawScope.drawRim(light: Brush, width: Float) {
     )
 }
 
-/** Saturation 1.8, then everything multiplied by 0.65. */
+/**
+ * Saturation 1.8, then darkened to about 65%. The design files render this in a browser, which works in another order
+ * and comes out greener. These three amounts give the same colour as the design: #3C572B over a white screen.
+ */
 private val glassColour = ColorFilter.colorMatrix(
     ColorMatrix().apply {
         setToSaturation(1.8f)
-        for (row in 0..2) for (column in 0..2) this[row, column] = this[row, column] * .65f
+        listOf(.60f, .686f, .527f).forEachIndexed { row, light -> for (column in 0..2) this[row, column] = this[row, column] * light }
     },
 )
 

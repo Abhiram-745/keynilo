@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -33,12 +34,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.advice.Explain
@@ -108,7 +111,9 @@ fun PracticeScreen(trusted: String, onBack: () -> Unit, startDelay: Long = 700) 
         )
     }
 
-    Column(Modifier.fillMaxSize().background(SafetyColor.White)) {
+    // The chat is scenery. Its words may grow, but not so much that they push the warning and the keys off the screen.
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) { Column(Modifier.fillMaxSize().background(SafetyColor.White)) {
         Row(Modifier.statusBarsPadding().fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 4.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.pressable(CircleShape, onClick = onBack).size(48.dp).semantics { contentDescription = "Back" }, Alignment.Center) {
                 Icon(SafetyIcons.Back, null, Modifier.size(24.dp), SafetyColor.Forest)
@@ -136,8 +141,8 @@ fun PracticeScreen(trusted: String, onBack: () -> Unit, startDelay: Long = 700) 
             ) { Draft(draft) }
             CircleButton(SafetyIcons.Send, "Send", fill = SafetyColor.Line) { keys.enter() }
         }
-        KeyboardSurface(state, keys, smoothSpace = true)
-    }
+        CompositionLocalProvider(LocalDensity provides density) { KeyboardSurface(state, keys, smoothSpace = true) }
+    } }
 }
 
 @Composable

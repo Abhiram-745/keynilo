@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
@@ -61,14 +62,14 @@ class SettingsActions(
 fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, appCount: Int, model: ModelState, actions: SettingsActions) =
     ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
         ScreenTitle("Settings")
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         SectionTitle("How careful should we be?")
         Spacer(Modifier.height(12.dp))
         SegmentedControl(Carefulness.entries.map { it to it.label }, choices.carefulness, onSelect = actions.carefulness)
         Spacer(Modifier.height(12.dp))
         Text(choices.carefulness.help, style = SafetyType.bodySmall, color = SafetyColor.Grey)
 
-        Section("Protection")
+        Section("Protection", gap = 19.dp)
         RowCard(rows = buildList {
             // A switch must not say "on" while Android's own switch for it is still off.
             add { SwitchRow("Keyboard warnings", "Show a nudge while you type", choices.checkOutgoing && setup.keyboardChosen, onChange = actions.keyboardWarnings) }
@@ -99,8 +100,8 @@ fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, appCount: Int
     }
 
 @Composable
-private fun Section(title: String) {
-    Spacer(Modifier.height(24.dp))
+private fun Section(title: String, gap: Dp = 23.dp) {
+    Spacer(Modifier.height(gap))
     SectionTitle(title)
     Spacer(Modifier.height(12.dp))
 }

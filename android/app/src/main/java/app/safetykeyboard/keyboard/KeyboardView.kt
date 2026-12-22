@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -90,10 +91,11 @@ private val KeyGap = 4.dp
 @Composable
 fun KeyboardSurface(state: KeyboardState, keys: Keys, modifier: Modifier = Modifier, smoothSpace: Boolean = false) {
     Column(
-        modifier.fillMaxWidth().background(SafetyColor.Line, SafetyShape.Sheet).navigationBarsPadding().padding(bottom = 8.dp),
+        modifier.fillMaxWidth().background(SafetyColor.Line, SafetyShape.Sheet).navigationBarsPadding().padding(bottom = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        WarningSlot(state.card, smoothSpace)
+        // The keys take their room first, and the card gets what is left. It scrolls if it must.
+        WarningSlot(state.card, smoothSpace, Modifier.weight(1f, fill = false))
         KeyRows(state, keys, Modifier.widthIn(max = 720.dp).padding(top = if (state.card == null) 8.dp else 0.dp))
     }
 }
@@ -101,7 +103,7 @@ fun KeyboardSurface(state: KeyboardState, keys: Keys, modifier: Modifier = Modif
 // ── The card ──────────────────────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun WarningSlot(card: Card?, smoothSpace: Boolean) {
+private fun WarningSlot(card: Card?, smoothSpace: Boolean, modifier: Modifier) {
     // Keep drawing the last card while it fades away.
     var shown by remember { mutableStateOf(card) }
     if (card != null) shown = card
@@ -117,7 +119,7 @@ private fun WarningSlot(card: Card?, smoothSpace: Boolean) {
         smoothSpace -> SafetyTransitions.warnOut
         else -> fadeOut(tween(120))
     }
-    AnimatedVisibility(card != null, enter = enter, exit = exit) {
+    AnimatedVisibility(card != null, modifier, enter = enter, exit = exit) {
         shown?.let { WarningCard(it, Modifier.widthIn(max = 720.dp).padding(start = 10.dp, end = 10.dp, top = 12.dp, bottom = 4.dp)) }
     }
 }
@@ -277,14 +279,14 @@ private val LetterStyle = TextStyle(fontSize = 25.sp, lineHeight = 30.sp, letter
 @Composable
 private fun RowScope.LetterKey(face: String, onType: (String) -> Unit) {
     KeyBox(face, Modifier.weight(1f), SafetyColor.White, onPress = { onType(face) }) {
-        Text(face, style = SafetyType.bodyLarge.merge(LetterStyle), color = SafetyColor.Ink)
+        Text(face, style = SafetyType.bodyLarge.merge(LetterStyle).let { if (LocalLargerText.current) it.copy(fontSize = 28.sp) else it }, color = SafetyColor.Ink)
     }
 }
 
 @Composable
 private fun WordKey(word: String, spoken: String, modifier: Modifier, small: Boolean = false, onPress: () -> Unit) {
     KeyBox(spoken, modifier, SafetyColor.KeyFunction, onPress = onPress) {
-        Text(word, style = SafetyType.titleSmall.copy(fontSize = if (small) 15.sp else 16.sp), color = SafetyColor.Ink, maxLines = 1, softWrap = false)
+        Text(word, style = SafetyType.titleSmall.copy(fontSize = (if (small) 15 else 16).let { if (LocalLargerText.current) it + 2 else it }.sp, fontWeight = FontWeight.Medium), color = SafetyColor.Ink, maxLines = 1, softWrap = false)
     }
 }
 
@@ -388,6 +390,6 @@ private fun SpaceKey(modifier: Modifier, onSpace: () -> Unit, onHold: () -> Unit
                 }
             },
     ) {
-        KeyFace(pressed, SafetyColor.White) { Text("space", style = SafetyType.titleSmall.copy(fontSize = 16.sp, fontWeight = null), color = SafetyColor.Ink) }
+        KeyFace(pressed, SafetyColor.White) { Text("space", style = SafetyType.titleSmall.copy(fontSize = (if (LocalLargerText.current) 18 else 16).sp, fontWeight = null), color = SafetyColor.Ink) }
     }
 }

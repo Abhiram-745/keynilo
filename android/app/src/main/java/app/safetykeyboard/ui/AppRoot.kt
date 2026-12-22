@@ -11,6 +11,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +36,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -546,6 +549,11 @@ fun MainTabs(tab: Tab, onTab: (Tab) -> Unit, arriving: Boolean = false, content:
                 tab, label = "tab",
                 transitionSpec = { if (still) EnterTransition.None togetherWith ExitTransition.None else SafetyTransitions.tabIn(rise) togetherWith SafetyTransitions.tabOut },
             ) { current -> saved.SaveableStateProvider(current.name) { content(current) } }
+            // Rows melt away under the bar, so there is no half a line left between the glass and the edge of the phone.
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+                Spacer(Modifier.fillMaxWidth().height(58.dp).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0f), Color.White.copy(alpha = .94f)))))
+                Spacer(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .94f)).navigationBarsPadding())
+            }
         }
         GlassTabBar(
             backdrop, tab, onTab,

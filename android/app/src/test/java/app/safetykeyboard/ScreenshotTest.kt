@@ -19,6 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
@@ -31,6 +32,10 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ScreenshotTest {
+    private companion object {
+        const val SMALL = "w320dp-h568dp-xhdpi"
+    }
+
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun shoot(name: String, larger: Boolean = false, fontScale: Float = 1f, content: @Composable () -> Unit) {
@@ -75,6 +80,16 @@ class ScreenshotTest {
         CheckScreen(Sample.BANK, {}, {}) { text, _ -> CheckResult(Sample.bank.verdict, text, marks()) }
     }
     @Test fun e_icons() = shoot("extra Icons") { Box(Modifier.fillMaxSize(), Alignment.TopStart) { IconSheet() } }
+
+    @Test @Config(qualifiers = SMALL) fun h_welcome() = shoot("huge 01 Welcome", fontScale = 2f) { WelcomeScreen({}, {}) }
+    @Test @Config(qualifiers = SMALL) fun h_how() = shoot("huge 02b How it works", fontScale = 2f) { HowScreen({}, {}, 1) }
+    @Test @Config(qualifiers = SMALL) fun h_turnOn() = shoot("huge 04 Turn on", fontScale = 2f) { TurnOnScreen(SetupStatus(true, false, false), {}, {}, {}, {}) }
+    @Test @Config(qualifiers = SMALL) fun h_home() = shoot("huge 05 Home", fontScale = 2f) { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
+    @Test @Config(qualifiers = SMALL) fun h_alert() = shoot("huge 06 Alert detail", fontScale = 2f) { AlertDetailScreen(Sample.bank, marks(), AlertActions()) }
+    @Test @Config(qualifiers = SMALL) fun h_warning() = shoot("huge 07 Keyboard warning", fontScale = 2f) { PracticeScreen("Mum", {}, startDelay = 0) }
+    @Test @Config(qualifiers = SMALL) fun h_settings() = shoot("huge 10 Settings", fontScale = 2f) { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), on, 1, ModelState.Unsupported, SettingsActions()) } }
+    @Test @Config(qualifiers = "w800dp-h1280dp-hdpi") fun t_home() = shoot("tablet 05 Home") { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
+    @Test @Config(qualifiers = "w800dp-h1280dp-hdpi") fun t_welcome() = shoot("tablet 01 Welcome") { WelcomeScreen({}, {}) }
 
     private fun marks() = app.safetykeyboard.detect.SafetyPipeline.get(rule.activity).highlights(Sample.BANK)
 }

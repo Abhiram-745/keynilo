@@ -27,10 +27,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -45,13 +43,16 @@ import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.CircleButton
 import app.safetykeyboard.ui.components.DisplayText
 import app.safetykeyboard.ui.components.Divider
+import app.safetykeyboard.ui.components.FitLabel
 import app.safetykeyboard.ui.components.IconChip
 import app.safetykeyboard.ui.components.LinkRow
+import app.safetykeyboard.ui.components.RevealHeadline
 import app.safetykeyboard.ui.components.ScrollPage
 import app.safetykeyboard.ui.components.SectionTitle
 import app.safetykeyboard.ui.components.TextLink
 import app.safetykeyboard.ui.components.TwoLines
 import app.safetykeyboard.ui.components.pressable
+import app.safetykeyboard.ui.components.roomForTwo
 import app.safetykeyboard.ui.theme.LocalLargerText
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyShape
@@ -129,9 +130,13 @@ fun HomeScreen(data: HomeData, actions: HomeActions) = ScrollPage(top = 8.dp, bo
         ModelRow(data.model, actions.model)
         Spacer(Modifier.height(12.dp))
     }
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Stat(data.week.last().checked, "message${plural(data.week.last().checked)} checked today", Modifier.weight(1f))
-        Stat(data.flagged, "flagged this week", Modifier.weight(1f))
+    val today = data.week.last().checked
+    if (roomForTwo()) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Stat(today, "message${plural(today)} checked today", Modifier.weight(1f).fillMaxHeight())
+        Stat(data.flagged, "flagged this week", Modifier.weight(1f).fillMaxHeight())
+    } else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Stat(today, "message${plural(today)} checked today", Modifier.fillMaxWidth())
+        Stat(data.flagged, "flagged this week", Modifier.fillMaxWidth())
     }
     Spacer(Modifier.height(12.dp))
     WeekCard(data.week)
@@ -155,7 +160,8 @@ private fun plural(n: Int) = if (n == 1) "" else "s"
 /** The mascot has a place of its own: inside the card, in the middle of its height, with the card's padding around it. */
 @Composable
 private fun ProtectionCard(protection: Protection, onClick: () -> Unit) {
-    Row(
+    val wide = LocalLargerText.current   // larger words need the whole width, so they go under the mascot
+    Column(
         Modifier
             .pressable(SafetyShape.Hero, enabled = protection != Protection.On, onClick = onClick)
             .fillMaxWidth()
@@ -163,17 +169,15 @@ private fun ProtectionCard(protection: Protection, onClick: () -> Unit) {
             .background(SafetyColor.Forest, SafetyShape.Hero)
             .padding(horizontal = 24.dp, vertical = 20.dp)
             .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            DisplayText(
-                protection.lines.joinToString("\n"), Modifier.semantics { heading() }.clearAndSetSemantics { contentDescription = protection.lines.joinToString(" ") },
-                style = SafetyType.headlineMedium, color = SafetyColor.Green,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(protection.help, style = SafetyType.bodyLarge, color = SafetyColor.White)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).align(Alignment.Top).padding(end = if (wide) 12.dp else 0.dp)) {
+                RevealHeadline(protection.lines, SafetyType.headlineMedium, color = SafetyColor.Green, reveal = false)
+                if (!wide) Text(protection.help, Modifier.padding(top = 8.dp), style = SafetyType.bodyLarge, color = SafetyColor.White)
+            }
+            Mascot(Modifier.width(if (wide) 78.dp else 98.dp), if (protection == Protection.On) Mood.On else Mood.Resting)
         }
-        Mascot(Modifier.width(98.dp), if (protection == Protection.On) Mood.On else Mood.Resting)
+        if (wide) Text(protection.help, Modifier.padding(top = 8.dp), style = SafetyType.bodyLarge, color = SafetyColor.White)
     }
 }
 
@@ -185,7 +189,7 @@ private fun QuickAction(icon: ImageVector, label: String, modifier: Modifier, on
                 Icon(icon, null, Modifier.size(28.dp), SafetyColor.Forest)
             }
             Spacer(Modifier.height(8.dp))
-            Text(label, style = SafetyType.titleSmall, color = SafetyColor.Forest, textAlign = TextAlign.Center)
+            FitLabel(label, SafetyType.titleSmall, SafetyColor.Forest)
         }
     }
 }
@@ -193,7 +197,7 @@ private fun QuickAction(icon: ImageVector, label: String, modifier: Modifier, on
 @Composable
 private fun Stat(number: Int, label: String, modifier: Modifier) {
     Column(
-        modifier.fillMaxHeight().background(SafetyColor.Mint, SafetyShape.Card).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp)
+        modifier.background(SafetyColor.Mint, SafetyShape.Card).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp)
             .semantics(mergeDescendants = true) {},
     ) {
         DisplayText("$number", style = SafetyType.displayMedium, color = SafetyColor.Forest, maxLines = 1)
@@ -209,11 +213,11 @@ private fun WeekCard(week: List<StatsStore.Day>) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
                 SectionTitle("This week")
-                Text("Messages checked per day", style = SafetyType.bodySmall, color = SafetyColor.Grey)
+                Text("Messages checked per\u00A0day", style = SafetyType.bodySmall, color = SafetyColor.Grey)
             }
             DisplayText("$total", style = SafetyType.headlineMedium, color = SafetyColor.Forest)
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(11.dp))
         val most = week.maxOf { it.checked }.coerceAtLeast(1)
         Row(
             Modifier.fillMaxWidth().clearAndSetSemantics {
@@ -247,7 +251,7 @@ private fun Bar(day: StatsStore.Day, share: Float, index: Int, today: Boolean, m
                 }
                 .background(if (day.checked == 0) SafetyColor.Line else if (today) SafetyColor.Forest else SafetyColor.Green, RoundedCornerShape(if (day.checked == 0) 3.dp else 9.dp)),
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(5.dp))
         Text(dayName(day, today), style = label, color = ink, fontWeight = weight, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
     }
 }

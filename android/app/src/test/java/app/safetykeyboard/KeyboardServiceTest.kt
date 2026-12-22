@@ -1,0 +1,226 @@
+package app.safetykeyboard
+
+import android.os.Looper
+import android.text.Editable
+import android.text.InputType
+import android.text.Selection
+import android.view.View
+import android.view.inputmethod.BaseInputConnection
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import androidx.test.core.app.ApplicationProvider
+import app.safetykeyboard.detect.RiskStore
+import app.safetykeyboard.keyboard.Card
+import app.safetykeyboard.keyboard.SafetyKeyboardService
+import java.time.Duration
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+
+/** The real keyboard, typing into a pretend chat box. */
+@RunWith(RobolectricTestRunner::class)
+class KeyboardServiceTest {
+    class Keyboard : SafetyKeyboardService() {
+        lateinit var box: ChatBox
+        override fun getCurrentInputConnection(): InputConnection? = if (::box.isInitialized) box else null
+        override fun getCurrentInputEditorInfo(): EditorInfo? = if (::box.isInitialized) box.info else null
+        fun say(text: String) = text.forEach { type(it.toString()) }
+    }
+
+    /** A text box that empties itself when a message is sent, as chat apps do. */
+    class ChatBox(view: View, val info: EditorInfo) : BaseInputConnection(view, true) {
+        val sent = mutableListOf<String>()
+        private val content = Editable.Factory.getInstance().newEditable("").also { Selection.setSelection(it, 0) }
+        override fun getEditable() = content
+        val text get() = content.toString()
+        override fun performEditorAction(actionCode: Int): Boolean {
+            sent += text
+            content.clear()
+            return true
+        }
+    }
+
+    private val app = ApplicationProvider.getApplicationContext<TestApp>()
+    private val keyboard = Robolectric.buildService(Keyboard::class.java).create().get()
+    private val card: Card? get() = keyboard.state.card
+    private val box get() = keyboard.box
+
+    @Before
+    fun consent() {
+        RiskStore.clearAll()
+        app.graph.settings.checkOutgoing = true
+        app.graph.settings.checkIncoming = true
+        app.graph.settings.watchedApps = setOf(CHAT)
+    }
+
+    private fun open(type: Int = InputType.TYPE_CLASS_TEXT, app: String = CHAT) {
+        val info = EditorInfo().apply {
+            packageName = app
+            inputType = type
+            imeOptions = EditorInfo.IME_ACTION_SEND
+        }
+        keyboard.box = ChatBox(View(this.app), info)
+        keyboard.onStartInputView(info, false)
+        pause(0)
+    }
+
+    private fun pause(ms: Long = 1_000) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+    private fun press(label: String) = card!!.actions.first { it.label.startsWith(label) }.run()
+
+    @Test
+    fun warnsWhileTypingAndLeavesTheWordsAlone() {
+        open()
+        keyboard.say("ok my pin is 4821")
+        assertNull("no card while the fingers are still moving", card)
+        pause()
+        assertEquals("Hold on a sec", card?.nudge?.title)
+        assertTrue("PIN" in card!!.nudge.text)
+        assertEquals("ok my pin is 4821", box.text)
+        assertTrue(box.sent.isEmpty())
+    }
+
+    @Test
+    fun theWarningGoesWhenTheWordsAreChanged() {
+        open()
+        keyboard.say("ok my pin is 4821")
+        pause()
+        assertNotNull(card)
+        repeat(17) { keyboard.delete() }
+        keyboard.say("see you at four")
+        pause()
+        assertNull(card)
+    }
+
+    @Test
+    fun aClearedReplyCanBePutBack() {
+        open()
+        keyboard.say("my pin is 4821")
+        pause()
+        press("Clear reply")
+        assertEquals("", box.text)
+        press("Put it back")
+        assertEquals("my pin is 4821", box.text)
+    }
+
+    @Test
+    fun itsFineIsRememberedForThisMessageOnly() {
+        open()
+        keyboard.say("my pin is 4821")
+        pause()
+        press("It’s fine")
+        assertNull(card)
+        keyboard.say(" yes")
+        pause()
+        assertNull(card)
+        keyboard.enter()
+        pause()
+        assertEquals(listOf("my pin is 4821 yes"), box.sent)
+        keyboard.say("my pin is 4821")
+        pause()
+        assertNotNull("the next message is checked again", card)
+    }
+
+    @Test
+    fun sendWaitsOnceAndThenObeys() {
+        open()
+        keyboard.say("my pin is 4821")
+        keyboard.enter()
+        pause()
+        assertTrue(box.sent.isEmpty())
+        assertNotNull(card)
+        keyboard.enter()
+        pause()
+        assertEquals(listOf("my pin is 4821"), box.sent)
+        assertNull(card)
+    }
+
+    @Test
+    fun safeMessagesGoStraightOut() {
+        open()
+        keyboard.say("see you at four")
+        keyboard.enter()
+        pause()
+        assertEquals(listOf("see you at four"), box.sent)
+        assertNull(card)
+        assertEquals("a message counts once", 1, app.graph.stats.week.value.last().checked)
+    }
+
+    @Test
+    fun aCallForHelpIsNeverHeldBack() {
+        open()
+        keyboard.say("I don't want to be here anymore")
+        keyboard.enter()
+        pause()
+        assertEquals(1, box.sent.size)
+        assertTrue(card!!.nudge.support)
+        assertEquals("Call 116 123", card!!.call?.label)
+    }
+
+    @Test
+    fun privateBoxesAndOtherAppsAreNeverChecked() {
+        val boxes = listOf(
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD to CHAT,
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD to CHAT,
+            InputType.TYPE_CLASS_NUMBER to CHAT,
+            InputType.TYPE_CLASS_TEXT to "com.my.bank",
+        )
+        for ((type, app) in boxes) {
+            open(type, app)
+            keyboard.say("my pin is 4821")
+            pause()
+            assertNull("$type $app", card)
+        }
+        app.graph.settings.checkOutgoing = false
+        open()
+        keyboard.say("my pin is 4821")
+        pause()
+        assertNull(card)
+        assertEquals(0, app.graph.stats.week.value.last().checked)
+    }
+
+    @Test
+    fun aFlaggedMessageIsMentionedBeforeTheReply() {
+        RiskStore.put(CHAT, RiskStore.Risk(Sample.bank.verdict, "x", "bank", System.currentTimeMillis()))
+        open()
+        assertEquals("Before you reply", card?.nudge?.title)
+        assertEquals(listOf("See why", "Ask someone", "It’s fine"), card!!.actions.map { it.label })
+        press("It’s fine")
+        open()
+        assertNull("once is enough", card)
+    }
+
+    @Test
+    fun theAskButtonHasAName() {
+        app.graph.people.save(Sample.people.first())
+        val end = System.currentTimeMillis() + 5_000
+        while (app.graph.people.items.value.isEmpty() && System.currentTimeMillis() < end) Thread.sleep(10)
+        open()
+        keyboard.say("my pin is 4821")
+        pause()
+        press("Ask Mum")
+        val started = shadowOf(app).nextStartedActivity ?: shadowOf(keyboard).nextStartedActivity
+        assertEquals("smsto:07700%20900123", started.data.toString().replace(" ", "%20"))
+        assertFalse("the text gives nothing away", "4821" in started.getStringExtra("sms_body").orEmpty())
+    }
+
+    @Test
+    fun twoSpacesMakeAFullStop() {
+        open()
+        keyboard.say("hi there  ok")
+        assertEquals("hi there. ok", box.text)
+        keyboard.deleteWord()
+        assertEquals("hi there. ", box.text)
+    }
+
+    private companion object {
+        const val CHAT = "com.whatsapp"
+    }
+}

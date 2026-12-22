@@ -24,12 +24,12 @@ import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.ui.art.Mascot
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.DetailPage
-import app.safetykeyboard.ui.components.DisplayText
 import app.safetykeyboard.ui.components.Divider
 import app.safetykeyboard.ui.components.IconChip
 import app.safetykeyboard.ui.components.LinkRow
 import app.safetykeyboard.ui.components.SectionTitle
 import app.safetykeyboard.ui.components.TwoLines
+import app.safetykeyboard.ui.components.WholeWords
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetyType
@@ -43,7 +43,7 @@ fun AboutPrivacyScreen(modelOffered: Boolean, onBack: () -> Unit, onLicences: ()
         Modifier.fillMaxWidth().background(SafetyColor.Forest, SafetyShape.Hero).padding(24.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        DisplayText("Your messages never leave your phone.", Modifier.weight(1f), style = SafetyType.titleLarge, color = SafetyColor.Green)
+        WholeWords("Your messages never leave your phone.", SafetyType.titleLarge, SafetyColor.Green, Modifier.weight(1f))
         Mascot(Modifier.width(72.dp))
     }
     Block("What we look at")
@@ -90,9 +90,9 @@ private fun Fact(icon: ImageVector, title: String, text: String) {
     }
 }
 
-private class Licence(val name: String, val about: String, val file: String)
+internal class Licence(val name: String, val about: String, val file: String)
 
-private val licences = listOf(
+internal val licences = listOf(
     Licence("Llama 3.2", "Built with Llama. Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.", "llama-3.2.txt"),
     Licence("llama.cpp", "MIT License", "llama.cpp.txt"),
     Licence("DM Sans", "SIL Open Font License 1.1", "dm-sans.txt"),

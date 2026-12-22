@@ -47,10 +47,10 @@ import kotlinx.coroutines.launch
  * Drafts stay in this class, in memory, for as long as they are in the text box. They are never saved, logged
  * or learnt from.
  */
-class SafetyKeyboardService : ComposeInputService(), Keys {
+open class SafetyKeyboardService : ComposeInputService(), Keys {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val settings by lazy { graph.settings }
-    private val state = KeyboardState()
+    internal val state = KeyboardState()
 
     private var pending: Job? = null
     private var app = ""

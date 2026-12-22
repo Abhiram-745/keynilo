@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.times
 import app.safetykeyboard.ui.theme.LocalReducedMotion
+import app.safetykeyboard.ui.theme.LocalLargerText
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyMotion
 import kotlinx.coroutines.delay
@@ -41,6 +43,47 @@ fun Modifier.tightLines(style: TextStyle): Modifier = layout { measurable, const
     layout(text.width, height) { text.place(0, (height - text.height) / 2) }
 }
 
+/** The style, made just small enough for the longest of [lines] to fit in [room] pixels. */
+fun TextMeasurer.fit(lines: List<String>, style: TextStyle, room: Float): TextStyle {
+    var fitted = style
+    // More than once, because Android enlarges big letters less than small ones, so half the size is not half the width.
+    repeat(12) {
+        val widest = lines.maxOf { measure(it, fitted, maxLines = 1, softWrap = false).size.width }
+        if (widest < room || widest == 0) return fitted
+        val by = (room / widest * .995f).coerceAtLeast(.3f)
+        fitted = fitted.copy(fontSize = fitted.fontSize * by, lineHeight = fitted.lineHeight * by)
+    }
+    return fitted
+}
+
+/**
+ * Text that never breaks inside a word. With large text a long word can be wider than its box, and Android then splits
+ * it anywhere. Here the text gets just small enough for its longest word instead.
+ */
+@Composable
+fun WholeWords(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+    if (!LocalLargerText.current) return Text(text, modifier, style = style, color = color)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier) {
+        val room = constraints.maxWidth.toFloat()
+        val fitted = remember(text, style, density, room) { measurer.fit(text.split(' '), style, room) }
+        Text(text, style = fitted, color = color)
+    }
+}
+
+/** One short label that shrinks instead of breaking in the middle of a word. */
+@Composable
+fun FitLabel(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier) {
+        val room = constraints.maxWidth.toFloat()
+        val fitted = remember(text, style, density, room) { measurer.fit(listOf(text), style, room) }
+        Text(text, style = fitted, color = color, maxLines = 1, softWrap = false)
+    }
+}
+
 @Composable
 fun DisplayText(
     text: String, modifier: Modifier = Modifier, style: TextStyle, color: Color = SafetyColor.Forest,
@@ -52,15 +95,13 @@ fun DisplayText(
  * not fit (a narrow phone, large text) all of them shrink together by the same amount.
  */
 @Composable
-fun RevealHeadline(lines: List<String>, style: TextStyle, modifier: Modifier = Modifier, startMs: Int = 160, stepMs: Int = 80) {
-    val still = LocalReducedMotion.current
+fun RevealHeadline(lines: List<String>, style: TextStyle, modifier: Modifier = Modifier, startMs: Int = 160, stepMs: Int = 80, color: Color = SafetyColor.Forest, reveal: Boolean = true) {
+    val still = LocalReducedMotion.current || !reveal
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints(modifier) {
         val room = with(density) { maxWidth.toPx() }
-        val widest = remember(lines, style, density) { lines.maxOf { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width } }
-        val fit = (room / widest).coerceAtMost(1f)
-        val fitted = if (fit < 1f) style.copy(fontSize = fit * .995f * style.fontSize, lineHeight = fit * style.lineHeight) else style
+        val fitted = remember(lines, style, density, room) { measurer.fit(lines, style, room) }
         Column(
             Modifier.clearAndSetSemantics {
                 heading()
@@ -83,7 +124,7 @@ fun RevealHeadline(lines: List<String>, style: TextStyle, modifier: Modifier = M
                     },
                 ) {
                     Text(
-                        line, style = fitted, color = SafetyColor.Forest, maxLines = 1, softWrap = false,
+                        line, style = fitted, color = color, maxLines = 1, softWrap = false,
                         modifier = Modifier.tightLines(fitted).graphicsLayer {
                             translationY = (size.height + 8.dp.toPx()) * y.value
                             alpha = if (y.value > 1.1f) 0f else 1f

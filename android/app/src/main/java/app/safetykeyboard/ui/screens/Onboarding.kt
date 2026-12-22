@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.lerp
 import app.safetykeyboard.ui.art.AllSetScene
 import app.safetykeyboard.ui.art.ChooseScene
@@ -64,6 +65,8 @@ import app.safetykeyboard.ui.components.RevealHeadline
 import app.safetykeyboard.ui.components.SafetyButton
 import app.safetykeyboard.ui.components.TwoLines
 import app.safetykeyboard.ui.components.pressable
+import app.safetykeyboard.ui.components.roomForPinnedButtons
+import app.safetykeyboard.ui.components.roomForTwo
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyMotion
@@ -86,6 +89,7 @@ fun SetupPage(
     buttonGap: androidx.compose.ui.unit.Dp = 32.dp,
     words: @Composable ColumnScope.() -> Unit,
 ) {
+    val pinned = roomForPinnedButtons()
     Column(
         Modifier.fillMaxSize().background(SafetyColor.White).statusBarsPadding().navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -99,14 +103,18 @@ fun SetupPage(
                 art(Modifier.weight(1f).fillMaxWidth())
                 Column(Modifier.widthIn(max = ReadingWidth).fillMaxWidth().padding(horizontal = 24.dp)) { words() }
                 Spacer(Modifier.height(buttonGap))
+                if (!pinned) Buttons(buttons)
             }
         }
-        Column(
-            Modifier.widthIn(max = ReadingWidth).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp), content = buttons,
-        )
+        if (pinned) Buttons(buttons)
     }
 }
+
+@Composable
+private fun Buttons(content: @Composable ColumnScope.() -> Unit) = Column(
+    Modifier.widthIn(max = ReadingWidth).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp), content = content,
+)
 
 // ── 01 ────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -119,7 +127,7 @@ fun WelcomeScreen(onStart: () -> Unit, onSkip: () -> Unit) = SetupPage(
     },
 ) {
     RevealHeadline(listOf("CHAT SAFELY.", "STAY YOU."), SafetyType.displayLarge)
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(20.dp))
     Text("A keyboard that gives you a gentle nudge when a message looks risky.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
 }
 
@@ -271,16 +279,17 @@ private fun StepCard(index: Int, step: Step, done: Boolean, current: Boolean, on
             .then(if (outline > 0.dp) Modifier.border(outline, SafetyColor.Forest, SafetyShape.Card) else Modifier)
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .semantics { stateDescription = if (done) "Done" else if (current) "Next step" else "Not yet" },
-        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(if (roomForTwo()) 16.dp else 12.dp),
+        verticalAlignment = if (roomForTwo()) Alignment.CenterVertically else Alignment.Top,
     ) {
         val circle by animateColorAsState(if (done) SafetyColor.Forest else if (current) SafetyColor.Green else SafetyColor.White, label = "number")
-        Box(Modifier.size(40.dp).background(circle, CircleShape), Alignment.Center) {
+        Box(Modifier.size(if (roomForTwo()) 40.dp else 36.dp).background(circle, CircleShape), Alignment.Center) {
             AnimatedContent(
                 done, label = "tick",
                 transitionSpec = { (scaleIn(if (still) snap() else SafetyMotion.pop(), .4f) + fadeIn(tween(80))) togetherWith fadeOut(tween(80)) },
             ) { ticked ->
                 if (ticked) Icon(SafetyIcons.Check, null, Modifier.size(22.dp), SafetyColor.Green)
-                else Text("${index + 1}", style = SafetyType.titleMedium, color = SafetyColor.Forest, textAlign = TextAlign.Center)
+                else Text("${index + 1}", style = if (roomForTwo()) SafetyType.titleMedium else SafetyType.titleMedium.copy(fontSize = 9.sp, lineHeight = 12.sp), color = SafetyColor.Forest, textAlign = TextAlign.Center)
             }
         }
         TwoLines(step.title, step.help, Modifier.weight(1f))

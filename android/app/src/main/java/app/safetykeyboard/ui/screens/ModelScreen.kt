@@ -90,7 +90,7 @@ fun ModelScreen(state: ModelState, total: Long, onWifi: Boolean, settingUp: Bool
                     if (!settingUp) SafetyButton("Remove it", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = actions.delete)
                 }
                 else -> {
-                    val label = if (state is ModelState.Paused) "Carry on" else if (state is ModelState.Failed) "Try again" else "Download"
+                    val label = if (state is ModelState.Paused) "Resume" else if (state is ModelState.Failed) "Try again" else "Download"
                     if (onWifi) {
                         SafetyButton(label, Modifier.fillMaxWidth()) { actions.start(false) }
                     } else {

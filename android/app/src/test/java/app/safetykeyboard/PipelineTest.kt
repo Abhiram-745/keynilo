@@ -1,0 +1,86 @@
+package app.safetykeyboard
+
+import app.safetykeyboard.data.Carefulness
+import app.safetykeyboard.detect.Action
+import app.safetykeyboard.detect.Direction
+import app.safetykeyboard.detect.Label
+import app.safetykeyboard.detect.PreFilter
+import app.safetykeyboard.detect.SafetyClassifier
+import app.safetykeyboard.detect.SafetyPipeline
+import app.safetykeyboard.detect.Source
+import app.safetykeyboard.detect.Verdict
+import java.io.File
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Who decides, and what the three levels of carefulness change. */
+class PipelineTest {
+    private class Fake(var answer: Verdict?) : SafetyClassifier {
+        var asked = 0
+        override suspend fun classify(clean: String, direction: Direction): Verdict? = answer.also { asked++ }
+    }
+
+    private val safe = Verdict(Label.SAFE, .9, listOf("everyday chat"), Action.ALLOW, Source.MODEL)
+    private val rules = PreFilter(File("src/main/assets/prefilter_rules.json").readText())
+    private var care = Carefulness.BALANCED
+    private fun pipeline(model: Fake, decides: Boolean = true) = SafetyPipeline(rules, model, { care }, decides)
+    private val scam = "Hi mum new number, send £300 today please"
+
+    @Test
+    fun rulesDecideUntilTheModelIsReady() = runTest {
+        val model = Fake(null)
+        val p = pipeline(model)
+        assertEquals(Source.RULES, p.check(scam, Direction.INCOMING).source)
+        model.answer = Verdict(Label.IMPERSONATION, .97, listOf("claims a new number"), Action.WARN, Source.MODEL)
+        assertEquals(Source.MODEL, p.check(scam, Direction.INCOMING).source)   // the rules' answer was not remembered
+        p.check(scam, Direction.INCOMING)
+        assertEquals(2, model.asked)                                          // but the model's was
+    }
+
+    @Test
+    fun anUntunedModelIsNeverAsked() = runTest {
+        val model = Fake(safe)
+        val p = pipeline(model, decides = false)
+        assertTrue(p.check(scam, Direction.INCOMING).action != Action.ALLOW)
+        assertTrue(p.check("I don't want to be here anymore", Direction.OUTGOING).isCrisis)
+        assertEquals(0, model.asked)
+    }
+
+    @Test
+    fun everydayMessagesNeverReachTheModel() = runTest {
+        val model = Fake(safe)
+        assertEquals(Source.PRE_FILTER, pipeline(model).check("see you at four, bring snacks", Direction.INCOMING).source)
+        assertEquals(0, model.asked)
+        care = Carefulness.CAREFUL   // except when the person asked for it
+        pipeline(model).check("see you at four, bring snacks", Direction.INCOMING)
+        assertEquals(1, model.asked)
+    }
+
+    @Test
+    fun relaxedHidesDoubtsButNeverACrisisOrAPause() = runTest {
+        care = Carefulness.RELAXED
+        val model = Fake(Verdict(Label.FINANCIAL, .7, listOf("asks for money"), Action.WARN, Source.MODEL))
+        assertEquals(Action.ALLOW, pipeline(model).check(scam, Direction.INCOMING).action)
+        model.answer = Verdict(Label.FINANCIAL, .7, listOf("asks for money"), Action.BLOCK_AND_PAUSE, Source.MODEL)
+        assertEquals(Action.BLOCK_AND_PAUSE, pipeline(model).check(scam, Direction.INCOMING).action)
+        assertTrue(pipeline(Fake(null)).check("I don't want to be here anymore", Direction.OUTGOING).isCrisis)
+    }
+
+    @Test
+    fun morecarefulNeverWarnsLess() = runTest {
+        val cases = org.json.JSONArray(javaClass.getResource("/parity_cases.json")!!.readText())
+        for (i in 0 until cases.length()) {
+            val raw = cases.getJSONObject(i).getString("raw")
+            val warned = Carefulness.entries.map { level ->
+                care = level
+                pipeline(Fake(null)).check(raw, Direction.INCOMING).action != Action.ALLOW
+            }
+            assertEquals("case $i: $warned", warned.sorted(), warned)
+        }
+    }
+
+    @Test
+    fun emptyMessagesAreSafe() = runTest { assertEquals(Action.ALLOW, pipeline(Fake(null)).check(" \u200B ", Direction.INCOMING).action) }
+}

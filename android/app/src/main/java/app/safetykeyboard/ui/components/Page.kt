@@ -1,8 +1,11 @@
 package app.safetykeyboard.ui.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -28,42 +32,79 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.safetykeyboard.ui.theme.LocalLargerText
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetySpace
 import app.safetykeyboard.ui.theme.SafetyType
 
 /** One column that scrolls, kept to a readable width, with 24 dp at the sides. [top] is the space under the status bar. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ScrollPage(
     top: Dp,
     bottom: Dp,
     modifier: Modifier = Modifier,
     scroll: ScrollState = rememberScrollState(),
+    overNavigation: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val covered = with(LocalDensity.current) { bottom.toPx() + if (overNavigation) WindowInsets.navigationBars.getBottom(this) else 0 }
+    val clear = remember(covered) { ClearOfTheBar(covered) }
     Box(modifier.fillMaxSize().background(SafetyColor.White)) {
-        Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
-            Column(Modifier.widthIn(max = ReadingWidth).fillMaxWidth().statusBarsPadding().padding(horizontal = SafetySpace.screen)) {
-                Spacer(Modifier.height(top))
-                content()
-                Spacer(Modifier.navigationBarsPadding().height(bottom))
+        CompositionLocalProvider(LocalBringIntoViewSpec provides clear) {
+            Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.widthIn(max = ReadingWidth).fillMaxWidth().statusBarsPadding().padding(horizontal = SafetySpace.screen)) {
+                    Spacer(Modifier.height(top))
+                    content()
+                    Spacer((if (overNavigation) Modifier.navigationBarsPadding() else Modifier).height(bottom))
+                }
             }
         }
         // Rows slide under this instead of running through the clock and the battery.
         Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(SafetyColor.White.copy(alpha = .94f)))
     }
 }
+
+/**
+ * With a keyboard or a switch, focus moves by itself and the page scrolls after it. The bottom of the page is covered
+ * by the tab bar, so stop above that, or the focused row would be hidden.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+private class ClearOfTheBar(private val covered: Float) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val room = containerSize - covered
+        return when {
+            offset >= 0 && offset + size <= room -> 0f
+            offset < 0 || size > room -> offset
+            else -> offset + size - room
+        }
+    }
+}
+
+/**
+ * False on a small phone with large text. Buttons that stay at the bottom would then leave no room for the words that
+ * explain them, so they move to the end of the page instead.
+ */
+@Composable
+fun roomForPinnedButtons(): Boolean = !LocalLargerText.current || LocalConfiguration.current.screenHeightDp >= 700
+
+/** False when two cards side by side would be too narrow for the longest words in them. */
+@Composable
+fun roomForTwo(): Boolean = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale >= 250
 
 /** A page of its own, with a back button and a title. */
 @Composable

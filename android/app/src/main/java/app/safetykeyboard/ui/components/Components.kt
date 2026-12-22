@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -30,6 +29,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -49,16 +50,19 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.ui.art.SafetyIcons
+import app.safetykeyboard.ui.theme.LocalLargerText
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyMotion
@@ -135,7 +139,7 @@ fun SafetyButton(
     Row(
         modifier
             .pressable(SafetyShape.Pill, enabled, source = source, onClick = onClick)
-            .heightIn(min = if (small) 48.dp else 56.dp)
+            .heightIn(min = (if (small) 48.dp else 56.dp) + if (LocalLargerText.current) 4.dp else 0.dp)
             .background(fill, SafetyShape.Pill)
             .then(if (kind == ButtonKind.Outline) Modifier.border(2.dp, SafetyColor.Forest, SafetyShape.Pill) else Modifier)
             .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -208,8 +212,8 @@ fun Divider(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height(
 @Composable
 fun TwoLines(title: String, help: String?, modifier: Modifier = Modifier, helpColour: Color = SafetyColor.Grey) {
     Column(modifier) {
-        Text(title, style = SafetyType.titleMedium, color = SafetyColor.Ink)
-        if (help != null) Text(help, style = SafetyType.bodySmall, color = helpColour)
+        WholeWords(title, SafetyType.titleMedium, SafetyColor.Ink)
+        if (help != null) WholeWords(help, SafetyType.bodySmall, helpColour)
     }
 }
 
@@ -235,7 +239,7 @@ fun SwitchRow(title: String, help: String, on: Boolean, modifier: Modifier = Mod
             .focusRing(source, SafetyShape.Field)
             .toggleable(on, source, indication = null, role = Role.Switch, onValueChange = onChange)
             .fillMaxWidth()
-            .padding(vertical = 14.dp),
+            .padding(vertical = 13.5.dp),
         horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         TwoLines(title, help, Modifier.weight(1f))
@@ -249,7 +253,7 @@ fun LinkRow(
     title: String,
     help: String?,
     modifier: Modifier = Modifier,
-    verticalPadding: Dp = 14.dp,
+    verticalPadding: Dp = 13.5.dp,
     leading: (@Composable () -> Unit)? = null,
     trailing: String? = null,
     onClick: () -> Unit,
@@ -264,10 +268,11 @@ fun LinkRow(
         }
         Column(Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(title, Modifier.weight(1f), style = SafetyType.titleMedium, color = SafetyColor.Ink)
-                if (trailing != null) Text(trailing, style = SafetyType.bodySmall, color = SafetyColor.Grey)
+                WholeWords(title, SafetyType.titleMedium, SafetyColor.Ink, Modifier.weight(1f))
+                if (trailing != null && roomForTwo()) Text(trailing, style = SafetyType.bodySmall, color = SafetyColor.Grey)
             }
-            if (help != null) Text(help, style = SafetyType.bodySmall, color = SafetyColor.Grey)
+            if (help != null) WholeWords(help, SafetyType.bodySmall, SafetyColor.Grey)
+            if (trailing != null && !roomForTwo()) Text(trailing, style = SafetyType.bodySmall, color = SafetyColor.Grey)
         }
         Spacer(Modifier.width(if (trailing != null) 10.dp else 8.dp))
         Icon(SafetyIcons.Chevron, null, Modifier.size(24.dp).offset(x = 2.dp), SafetyColor.Forest)
@@ -285,28 +290,40 @@ fun RowCard(modifier: Modifier = Modifier, rows: List<@Composable () -> Unit>) {
     }
 }
 
+/** Side by side, or one above the other when the words are too long for that. */
 @Composable
 fun <T> SegmentedControl(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
     val still = LocalReducedMotion.current
-    BoxWithConstraints(modifier.fillMaxWidth().background(SafetyColor.Mint, SafetyShape.Pill).padding(4.dp).selectableGroup()) {
-        val slot = maxWidth / options.size
-        val index = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
-        val x by animateDpAsState(slot * index, if (still) snap() else SafetyMotion.toggle(), label = "segment")
-        Box(Modifier.matchParentSize()) {
-            Box(Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(slot).fillMaxHeight().background(SafetyColor.Green, SafetyShape.Pill))
+    val measurer = rememberTextMeasurer()
+    val style = SafetyType.titleMedium
+    val index = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+    val slide by animateFloatAsState(index.toFloat(), if (still) snap() else SafetyMotion.toggle(), label = "segment")
+    BoxWithConstraints(modifier.fillMaxWidth().selectableGroup()) {
+        val room = constraints.maxWidth / options.size - with(LocalDensity.current) { 20.dp.roundToPx() }
+        val stacked = options.any { measurer.measure(it.second, style, softWrap = false).size.width > room }
+
+        @Composable
+        fun Option(option: Pair<T, String>, modifier: Modifier) {
+            val source = remember { MutableInteractionSource() }
+            Box(
+                modifier
+                    .focusRing(source, SafetyShape.Pill)
+                    .selectable(option.first == selected, source, indication = null, role = Role.RadioButton) { onSelect(option.first) }
+                    .heightIn(min = 48.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(option.second, style = style, color = SafetyColor.Forest, maxLines = 1) }
         }
-        Row {
-            for ((value, label) in options) {
-                val source = remember { MutableInteractionSource() }
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .focusRing(source, SafetyShape.Pill)
-                        .selectable(value == selected, source, indication = null, role = Role.RadioButton) { onSelect(value) }
-                        .heightIn(min = 48.dp),
-                    contentAlignment = Alignment.Center,
-                ) { Text(label, style = SafetyType.titleMedium, color = SafetyColor.Forest, maxLines = 1) }
-            }
+
+        val shape = if (stacked) RoundedCornerShape(28.dp) else SafetyShape.Pill
+        Box(
+            Modifier.fillMaxWidth().background(SafetyColor.Mint, shape).padding(4.dp).drawBehind {
+                val slot = if (stacked) Size(size.width, size.height / options.size) else Size(size.width / options.size, size.height)
+                val at = if (stacked) Offset(0f, slot.height * slide) else Offset(slot.width * slide, 0f)
+                drawRoundRect(SafetyColor.Green, at, slot, CornerRadius(slot.height / 2))
+            },
+        ) {
+            if (stacked) Column { for (option in options) Option(option, Modifier.fillMaxWidth()) }
+            else Row { for (option in options) Option(option, Modifier.weight(1f)) }
         }
     }
 }

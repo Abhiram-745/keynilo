@@ -22,7 +22,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,7 +39,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
@@ -122,10 +120,7 @@ fun GlassTabBar(backdrop: Backdrop, selected: Tab, onSelect: (Tab) -> Unit, modi
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Icon(tab.icon, null, Modifier.size(24.dp), tint)
-                        Text(
-                            tab.label, style = SafetyType.labelMedium, color = Color.White, maxLines = 1,
-                            fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, overflow = TextOverflow.Visible, softWrap = false,
-                        )
+                        FitLabel(tab.label, SafetyType.labelMedium.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Medium), Color.White, Modifier.padding(horizontal = 2.dp))
                     }
                 }
             }

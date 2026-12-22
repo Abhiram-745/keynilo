@@ -56,7 +56,7 @@ fun HelpScreen(onOpen: (Intent) -> Unit) = ScrollPage(top = 12.dp, bottom = Safe
     Column(Modifier.fillMaxWidth().background(SafetyColor.Forest, SafetyShape.Hero).padding(20.dp)) {
         Column(Modifier.semantics(mergeDescendants = true) {}) {
             Text("Samaritans · free, day or night", style = SafetyType.bodyLarge, color = SafetyColor.White)
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(1.dp))
             DisplayText("116 123", style = SafetyType.displayMedium, color = SafetyColor.Green)
         }
         Spacer(Modifier.height(12.dp))
@@ -82,7 +82,7 @@ fun HelpScreen(onOpen: (Intent) -> Unit) = ScrollPage(top = 12.dp, bottom = Safe
     SectionTitle("More people who listen")
     Spacer(Modifier.height(4.dp))
     moreLines.forEachIndexed { i, line ->
-        LinkRow(line.name, line.about, leading = { IconChip(line.icon, size = 44.dp) }) { onOpen(line.intent()) }
+        LinkRow(line.name, line.about.keepNumbersWhole(), leading = { IconChip(line.icon, size = 44.dp) }) { onOpen(line.intent()) }
         if (i < moreLines.lastIndex) Divider()
     }
 }

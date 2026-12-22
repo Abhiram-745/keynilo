@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyColor
@@ -76,7 +77,8 @@ fun Mascot(modifier: Modifier = Modifier, mood: Mood = Mood.On, body: Color = Sa
     Canvas(modifier.aspectRatio(MascotShape.WIDTH / MascotShape.HEIGHT)) {
         scale(size.width / MascotShape.WIDTH, size.height / MascotShape.HEIGHT, Offset.Zero) {
             drawPath(MascotShape.shield, body)
-            drawFace(mood, ink, open, tick.value.coerceIn(0f, 1f))
+            // Without the tick there is only a face, so it moves down to the middle of what is left.
+            translate(top = if (mood == Mood.On) 0f else 11f) { drawFace(mood, ink, open, tick.value.coerceIn(0f, 1f)) }
         }
     }
 }

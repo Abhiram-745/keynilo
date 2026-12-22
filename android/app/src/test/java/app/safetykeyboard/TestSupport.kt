@@ -8,7 +8,14 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import app.safetykeyboard.data.Alert
 import app.safetykeyboard.data.Person
@@ -83,6 +90,12 @@ fun Frame(larger: Boolean = false, fontScale: Float = 1f, still: Boolean = true,
     CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale), LocalReducedMotion provides still) {
         SafetyTheme(larger, content)
     }
+}
+
+/** Scrolls the page until this is well clear of the tab bar, as a finger would. */
+fun SemanticsNodeInteraction.scrollClear(rule: ComposeTestRule): SemanticsNodeInteraction = performScrollTo().also {
+    rule.onAllNodes(hasScrollAction()).onFirst().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 260f) }
+    rule.waitForIdle()
 }
 
 /** The clock at the top and the line at the bottom take 44 and 24 dp in the design frame. */

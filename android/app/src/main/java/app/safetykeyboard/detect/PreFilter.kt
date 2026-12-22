@@ -115,20 +115,28 @@ class PreFilter(rulesJson: String) {
      */
     fun highlights(raw: String): List<IntRange> {
         val low = String(CharArray(raw.length) { raw[it].lowercaseChar() }).replace('\u2019', '\'')
-        val found = mutableListOf<IntRange>()
-        for (group in groups) if (group.label != null) for (pattern in group.patterns) {
+        fun IntRange.holds(other: IntRange) = other.first >= first && other.last <= last && other != this
+        val byGroup = groups.filter { it.label != null }.map { group ->
             // Rules that scan the whole message ("^(?!...)...") say that it is risky, not where.
-            if (pattern.pattern.startsWith("^")) continue
-            pattern.findAll(low).mapTo(found) { it.range }
-        }
-        TextNormaliser.url.findAll(raw).mapTo(found) { it.range }
+            val all = group.patterns.filter { !it.pattern.startsWith("^") }.flatMap { p -> p.findAll(low).map { it.range }.filter { !it.isEmpty() } }
+            all.filter { mine -> all.none { it.holds(mine) } }   // the longest reading of one sign: "send us the 6-digit code"
+        } + listOf(TextNormaliser.url.findAll(raw).map { it.range }.toList())
+        // Some rules reach from one risky word to the next. Where another rule is more exact, marking half the message helps nobody.
+        // A single word inside a longer phrase ("parcel" in a link) is not more exact, so it has to be a good part of it.
+        fun IntRange.isVague(other: IntRange) = holds(other) && 3 * other.count() >= count()
+        val found = byGroup.flatMapIndexed { i, mine -> mine.filter { m -> byGroup.withIndex().none { (j, other) -> j != i && other.any(m::isVague) } } }
 
         val spans = mutableListOf<IntRange>()
-        for (r in found.filter { !it.isEmpty() }.sortedBy { it.first }) {
+        for (r in found.sortedBy { it.first }) {
             var from = r.first
             var to = r.last
             while (from > 0 && raw[from].isWordPart() && raw[from - 1].isWordPart()) from--
             while (to < raw.lastIndex && raw[to].isWordPart() && raw[to + 1].isWordPart()) to++
+            // "lose your" stops halfway: take the next word as well.
+            if (raw.substring(from..to).substringAfterLast(' ').lowercase() in unfinished && raw.getOrNull(to + 1) == ' ') {
+                to++
+                while (to < raw.lastIndex && raw[to + 1].isWordPart()) to++
+            }
             val last = spans.lastOrNull()
             // Join marks that touch or are one space apart, so the eye reads one phrase.
             if (last != null && from <= last.last + 2) spans[spans.lastIndex] = last.first..maxOf(last.last, to) else spans += from..to
@@ -149,6 +157,7 @@ class PreFilter(rulesJson: String) {
             '0' to 'o', '1' to 'i', '3' to 'e', '4' to 'a', '5' to 's', '7' to 't',
             '@' to 'a', '$' to 's', '!' to 'i', '|' to 'l',
         )
+        private val unfinished = setOf("your", "my", "our", "his", "her", "their", "the", "a", "an")
         private val hasLetter = Regex("[a-z]")
         private val spaced = Regex("""\b(?:[a-z][ .\-_*]){3,}[a-z]\b""")
         private val separators = Regex("""[ .\-_*]""")

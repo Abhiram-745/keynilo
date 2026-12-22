@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12 and later: keep settings and the trusted number out of cloud backups and phone-to-phone copies. -->
+<!-- Android 12 and later: keep settings, trusted people and saved alerts out of cloud backups and phone-to-phone copies. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" />

@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
@@ -46,17 +45,19 @@ import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.BackButton
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.DetailPage
-import app.safetykeyboard.ui.components.DisplayText
 import app.safetykeyboard.ui.components.Divider
 import app.safetykeyboard.ui.components.IconChip
 import app.safetykeyboard.ui.components.LinkRow
 import app.safetykeyboard.ui.components.ReadingWidth
+import app.safetykeyboard.ui.components.RevealHeadline
 import app.safetykeyboard.ui.components.RiskChip
 import app.safetykeyboard.ui.components.SafetyButton
 import app.safetykeyboard.ui.components.ScrollPage
 import app.safetykeyboard.ui.components.SectionTitle
 import app.safetykeyboard.ui.components.TextLink
 import app.safetykeyboard.ui.components.TwoLines
+import app.safetykeyboard.ui.components.WholeWords
+import app.safetykeyboard.ui.components.roomForPinnedButtons
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetyType
@@ -87,17 +88,18 @@ fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions
     val category = Explain.category(alert.verdict)
     val crisis = alert.verdict.isCrisis
     val help = Advice.forIncoming(alert.verdict).help
+    val pinned = roomForPinnedButtons()
     // Upset or threatened people get someone to talk to. For a scam the screen stays as short as the design.
     val showHelp = crisis || alert.verdict.label == Label.HARASSMENT || Explain.reasons(alert.verdict).size == 1 && help.isNotEmpty()
 
     Column(Modifier.fillMaxSize().background(SafetyColor.White), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.weight(1f)) {
-            ScrollPage(top = 8.dp, bottom = 0.dp) {
+            ScrollPage(top = 8.dp, bottom = 0.dp, overNavigation = !pinned) {
                 BackButton(onClick = actions.back)
                 Spacer(Modifier.height(16.dp))
                 RiskChip(category.icon, category.title)
                 Spacer(Modifier.height(12.dp))
-                DisplayText(Explain.headline(alert.verdict), Modifier.semantics { heading() }, style = SafetyType.displayMedium, color = SafetyColor.Forest)
+                RevealHeadline(listOf(Explain.headline(alert.verdict)), SafetyType.displayMedium, reveal = false)
                 Spacer(Modifier.height(8.dp))
                 Text(Explain.sender(alert), style = SafetyType.bodySmall, color = SafetyColor.Grey)
                 Spacer(Modifier.height(16.dp))
@@ -112,51 +114,54 @@ fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions
                     SectionTitle("Talk to someone")
                     Spacer(Modifier.height(4.dp))
                     help.forEachIndexed { i, line ->
-                        LinkRow(line.text, null, leading = { IconChip(SafetyIcons.Phone, size = 44.dp) }) { actions.call(line) }
+                        LinkRow(line.text.keepNumbersWhole(), null, leading = { IconChip(SafetyIcons.Phone, size = 44.dp) }) { actions.call(line) }
                         if (i < help.lastIndex) Divider()
                     }
                 }
                 Spacer(Modifier.height(24.dp))
+                if (!pinned) AlertButtons(alert, crisis, help, actions)
             }
             // Shows that there is more to read underneath.
-            Box(
+            if (pinned) Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(20.dp)
                     .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0f), Color.White))),
             )
         }
-        Column(
-            Modifier.widthIn(max = ReadingWidth).fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (alert.state == AlertState.OPEN) {
-                if (crisis) {
-                    SafetyButton("Call Samaritans", Modifier.fillMaxWidth(), icon = SafetyIcons.Phone) { actions.call(help.first()) }
-                } else {
-                    SafetyButton("Block sender", Modifier.fillMaxWidth(), onClick = actions.block)
-                }
-                Spacer(Modifier.height(12.dp))
-                SafetyButton("Ask someone I trust", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = actions.ask)
-                Spacer(Modifier.height(12.dp))
-                TextLink("It’s fine", onClick = actions.fine)
-            } else {
-                Row(
-                    Modifier.fillMaxWidth().background(SafetyColor.Mint, SafetyShape.Card).padding(start = 16.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    IconChip(SafetyIcons.Check, size = 40.dp, fill = SafetyColor.Green)
-                    Text(
-                        if (alert.state == AlertState.FINE) "You said it’s fine" else "Marked as blocked",
-                        Modifier.weight(1f), style = SafetyType.titleMedium, color = SafetyColor.Ink,
-                    )
-                    TextLink("Undo", onClick = actions.undo)
-                }
-                Spacer(Modifier.height(12.dp))
-                SafetyButton("Ask someone I trust", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = actions.ask)
-            }
-            Spacer(Modifier.height(8.dp))
+        if (pinned) {
+            Box(Modifier.widthIn(max = ReadingWidth).fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp)) { AlertButtons(alert, crisis, help, actions) }
         }
     }
 }
+
+@Composable
+private fun AlertButtons(alert: Alert, crisis: Boolean, help: List<Help>, actions: AlertActions) = Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    if (alert.state == AlertState.OPEN) {
+        if (crisis) {
+            SafetyButton("Call Samaritans", Modifier.fillMaxWidth(), icon = SafetyIcons.Phone) { actions.call(help.first()) }
+        } else {
+            SafetyButton("Block sender", Modifier.fillMaxWidth(), onClick = actions.block)
+        }
+        Spacer(Modifier.height(12.dp))
+        SafetyButton("Ask someone I trust", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = actions.ask)
+        Spacer(Modifier.height(12.dp))
+        TextLink("It’s fine", onClick = actions.fine)
+    } else {
+        Row(
+            Modifier.fillMaxWidth().background(SafetyColor.Mint, SafetyShape.Card).padding(start = 16.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            IconChip(SafetyIcons.Check, size = 40.dp, fill = SafetyColor.Green)
+            WholeWords(if (alert.state == AlertState.FINE) "You said it’s fine" else "Marked as blocked", SafetyType.titleMedium, SafetyColor.Ink, Modifier.weight(1f))
+            TextLink("Undo", onClick = actions.undo)
+        }
+        Spacer(Modifier.height(12.dp))
+        SafetyButton("Ask someone I trust", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = actions.ask)
+    }
+    if (alert.state != AlertState.OPEN) Spacer(Modifier.height(8.dp))
+}
+
+/** A phone number that is split over two lines is hard to read out and to dial. */
+internal fun String.keepNumbersWhole() = replace(Regex("(?<=\\d) (?=\\d)"), "\u00A0")
 
 /** The message with yellow marker behind the risky words: 26 high, 6 round, and 5 of air at each end. */
 @Composable
@@ -182,11 +187,14 @@ private fun DrawScope.drawMark(layout: TextLayoutResult, mark: IntRange) {
         val to = minOf(end + 1, layout.getLineEnd(line, visibleEnd = true))
         if (to <= from) continue
         val left = layout.getHorizontalPosition(from, true)
+        // In the middle of a line the marker stays inside the space between the words, or it would touch the letter next to it.
+        val before = if (from == layout.getLineStart(line)) air else 3.dp.toPx()
+        val after = if (to >= layout.getLineEnd(line, visibleEnd = true)) air else 3.dp.toPx()
         val right = if (to >= layout.getLineEnd(line, visibleEnd = true)) layout.getLineRight(line) else layout.getHorizontalPosition(to, true)
         val middle = (layout.getLineTop(line) + layout.getLineBottom(line)) / 2
         val height = (layout.getLineBottom(line) - layout.getLineTop(line)) - 2.dp.toPx()
         drawRoundRect(
-            SafetyColor.Yellow, Offset(minOf(left, right) - air, middle - height / 2), Size(kotlin.math.abs(right - left) + air * 2, height),
+            SafetyColor.Yellow, Offset(minOf(left, right) - before, middle - height / 2), Size(kotlin.math.abs(right - left) + before + after, height),
             CornerRadius(6.dp.toPx()),
         )
     }
