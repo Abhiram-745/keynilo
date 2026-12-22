@@ -17,3 +17,8 @@ keystore.properties
 
 # OS
 .DS_Store
+
+# A virtual phone, and what CI writes beside it
+avd/
+android/emulator.log
+android/logcat.txt
