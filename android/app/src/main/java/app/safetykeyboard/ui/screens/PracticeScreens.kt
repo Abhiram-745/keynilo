@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -25,8 +26,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,6 +43,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.BuildConfig
@@ -54,8 +56,8 @@ import app.safetykeyboard.detect.Source
 import app.safetykeyboard.detect.Verdict
 import app.safetykeyboard.keyboard.Card
 import app.safetykeyboard.keyboard.CardAction
-import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.Emoji
+import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
 import app.safetykeyboard.keyboard.Keys
 import app.safetykeyboard.ui.art.SafetyIcons
@@ -232,7 +234,7 @@ fun CheckScreen(shared: String, onBack: () -> Unit, onAsk: () -> Unit, check: su
         SafetyField("The message", text, {
             text = it.take(2_000)
             result = null
-        }, singleLine = false, minHeight = 128.dp)
+        }, singleLine = false, minHeight = 128.dp, options = KeyboardOptions(KeyboardCapitalization.Sentences))
         Spacer(Modifier.height(16.dp))
         SafetyButton(if (busy) "Checking…" else "Check it", Modifier.fillMaxWidth(), enabled = text.isNotBlank() && !busy) { asked++ }
         val answer = result

@@ -10,7 +10,6 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
 import app.safetykeyboard.detect.Direction
 import app.safetykeyboard.detect.Label
 import app.safetykeyboard.detect.NativeLlama
@@ -72,10 +71,18 @@ class DeviceTest {
         app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).apply(change))
 
     private fun find(what: BySelector): UiObject2 {
-        val found = device.wait(Until.findObject(what), WAIT)
+        // Compose reports changes to real screen readers only, and this tool is not on that list. Without a push it
+        // goes on seeing the letters after the keys have turned into numbers.
+        val end = System.currentTimeMillis() + WAIT
+        var found: UiObject2? = null
+        while (found == null && System.currentTimeMillis() < end) {
+            tools.uiAutomation.serviceInfo = tools.uiAutomation.serviceInfo   // empties its cache
+            found = device.findObject(what)
+            if (found == null) Thread.sleep(200)
+        }
         if (found == null) picture("missing")
         assertNotNull("$what is not on the screen", found)
-        return found
+        return found!!
     }
 
     private fun picture(name: String) {
