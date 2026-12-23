@@ -6,6 +6,9 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -238,9 +241,19 @@ class DeviceTest {
         typed("hi thanks ")
     }
 
+    /** Not with the finger of UiDevice: that one waits after every move until the app has seen it. People do not wait for a slow phone. */
     private fun slide(word: String) {
         val keys = word.map { letter -> steady { find(key("$letter")).visibleCenter } }
-        device.swipe(keys.toTypedArray(), 6)
+        val landed = SystemClock.uptimeMillis()
+        fun touch(action: Int, x: Float, y: Float) {
+            val touch = MotionEvent.obtain(landed, SystemClock.uptimeMillis(), action, x, y, 0).apply { source = InputDevice.SOURCE_TOUCHSCREEN }
+            assertTrue("a finger can touch the screen", tools.uiAutomation.injectInputEvent(touch, false))
+            touch.recycle()
+            Thread.sleep(8)
+        }
+        touch(MotionEvent.ACTION_DOWN, keys[0].x.toFloat(), keys[0].y.toFloat())
+        for ((from, to) in keys.zipWithNext()) for (i in 1..12) touch(MotionEvent.ACTION_MOVE, from.x + (to.x - from.x) * i / 12f, from.y + (to.y - from.y) * i / 12f)
+        touch(MotionEvent.ACTION_UP, keys.last().x.toFloat(), keys.last().y.toFloat())
     }
 
     @Test

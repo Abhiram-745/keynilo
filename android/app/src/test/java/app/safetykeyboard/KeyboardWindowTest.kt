@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.getBoundsInRoot
@@ -214,6 +215,31 @@ class KeyboardWindowTest {
         key("o").performTouchInput { down(1, center); up(1) }
         key("t").performTouchInput { moveBy(0, Offset(400f, 0f)); up(0) }
         assertEquals("a letter that is not the last one any more is not taken back", "to", typed.toString())
+    }
+
+    /** A busy phone hears of the moves when it has time again, all at once. By then the key looks as if it had been held. */
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun aSlideThatThePhoneHearsOfTooLateIsStillASlide() {
+        state.glides = true
+        show()
+        /** A finger that begins to slide after [wait] ms, on a phone that sees nothing for a while. */
+        fun slideOn(letters: String, wait: Long) {
+            val busy = 600L
+            val spots = letters.map { key("$it").fetchSemanticsNode().boundsInRoot.center }
+            val moves = spots.zipWithNext().flatMap { (from, to) -> (1..8).map { from + (to - from) * (it / 8f) } }
+            rule.onRoot().performTouchInput {
+                down(spots[0])
+                updatePointerTo(0, spots.last())
+                moveWithHistory(moves.indices.map { wait - busy + 4 * it }, moves, busy)
+                up()
+            }
+        }
+        slideOn("helo", wait = 40L)
+        assertEquals("h<h hello>", typed.toString())
+        typed.clear()
+        slideOn("er", wait = 400L)
+        assertTrue("held for a while, and only then slid to the choice next to it: $typed", typed.toString() in listOf("é", "3", "è"))
     }
 
     @Test

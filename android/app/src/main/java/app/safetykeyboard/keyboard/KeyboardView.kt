@@ -580,7 +580,7 @@ private fun ShiftKey(icon: ImageVector, now: String, state: KeyboardState, modif
 
 private const val HOLD_MS = 380L
 
-/** The last part of that wait. The moves of a finger come in with the pictures on the screen, so on a busy phone they can be this late. */
+/** The last part of that wait, apart from the rest: the moves of a finger come in with the pictures on the screen, so they are often a little late. */
 private const val LATE_MS = 40L
 private val OptionWidth = 40.dp
 private val BubbleHeight = 52.dp
@@ -612,8 +612,11 @@ private fun HoldBubble(bubble: Bubble, origin: Offset) {
     }
 }
 
-/** Starts when the key has been down for a while. Slide to choose, lift to take it, move well away to keep the letter. */
-private suspend fun AwaitPointerEventScope.chooseAlternate(options: List<String>, key: Rect, room: Float, typing: Typing, view: View) {
+/**
+ * Starts when the key has been down for a while. Slide to choose, lift to take it, move well away to keep the letter. True when
+ * there is nothing to choose, because [slid] saw that the finger was on its way to other letters: a busy phone hears of that late.
+ */
+private suspend fun AwaitPointerEventScope.chooseAlternate(options: List<String>, key: Rect, room: Float, typing: Typing, view: View, slid: (PointerInputChange) -> Boolean): Boolean {
     val step = OptionWidth.toPx().coerceAtMost((room - 8.dp.toPx()) / options.size)   // eight just fit on the smallest phone
     // The first choice is right above the finger. Near the right edge the row moves over to fit.
     val first = (key.center.x - step / 2).coerceAtMost(room - step * options.size - 4.dp.toPx()).coerceAtLeast(4.dp.toPx())
@@ -626,6 +629,7 @@ private suspend fun AwaitPointerEventScope.chooseAlternate(options: List<String>
     try {
         while (true) {
             val change = awaitPointerEvent().changes.first()
+            if (slid(change)) return true
             change.consume()
             if (!change.pressed) break
             val away = change.position.y > key.height * 1.6f || change.position.y < -key.height * 2.5f
@@ -637,6 +641,7 @@ private suspend fun AwaitPointerEventScope.chooseAlternate(options: List<String>
             }
         }
         shown.getOrNull(chosen)?.let(typing::swap)
+        return false
     } finally {
         typing.bubble = null   // also when the keyboard goes away under the finger
     }
@@ -655,22 +660,24 @@ private class Trail(val letter: String, private val key: Rect) {
 
     val unit = minOf(key.width, key.height)
 
-    /** Well away from where it landed, and not on that key any more. Anything less is a tap that slipped a little. */
-    val slides get() = !key.contains(at(size - 1)) && (at(size - 1) - at(0)).getDistance() > Glide.STARTS * unit
-
     fun at(i: Int) = Offset(spots[2 * i], spots[2 * i + 1])
     fun points() = spots.copyOf(2 * size)
 
-    fun follow(finger: PointerInputChange) {
-        for (past in finger.historical) add(past.position)   // a screen sees more than one move for every picture that it shows
-        add(finger.position)
+    /** Adds the last moves of the finger. True when it was too far away for a tap at some time before [by], even if we only hear of it now. */
+    fun follow(finger: PointerInputChange, by: Long = Long.MAX_VALUE): Boolean {
+        var slid = false
+        for (past in finger.historical) slid = add(past.position) && past.uptimeMillis < by || slid   // a screen sees more than one move for every picture that it shows
+        return add(finger.position) && finger.uptimeMillis < by || slid
     }
 
-    private fun add(at: Offset) {
+    /** True when this is well away from where the finger landed, and not on that key any more. Anything less is a tap that slipped a little. */
+    private fun add(spot: Offset): Boolean {
         if (2 * size == spots.size) spots = spots.copyOf(2 * spots.size)
-        spots[2 * size] = key.left + at.x
-        spots[2 * size + 1] = key.top + at.y
+        val at = key.topLeft + spot
+        spots[2 * size] = at.x
+        spots[2 * size + 1] = at.y
         size++
+        return !key.contains(at) && (at - at(0)).getDistance() > Glide.STARTS * unit
     }
 }
 
@@ -679,8 +686,7 @@ private suspend fun AwaitPointerEventScope.slides(finger: PointerId, trail: Trai
     while (true) {
         val change = awaitPointerEvent().changes.firstOrNull { it.id == finger }
         if (change == null || !change.pressed) return false
-        trail.follow(change)
-        if (trail.slides) return true
+        if (trail.follow(change)) return true
     }
 }
 
@@ -803,16 +809,19 @@ private fun KeyBox(
                         suspend fun AwaitPointerEventScope.slid(within: Long): Boolean? = withTimeoutOrNull(within) {
                             if (trail != null) slides(down.id, trail) else false.also { waitForUpOrCancellation() }
                         }
-                        val slid = slid(HOLD_MS - LATE_MS) ?: slid(LATE_MS)
                         // Not when another key was typed meanwhile: then the last letter is no longer ours to take back.
-                        val ours = at != null && at.isAttached && typing.state.strokes == mine
-                        when {
-                            slid == true && trail != null && ours -> {
-                                pressed = false
-                                glide(down.id, trail, typing)
+                        fun ours() = at != null && at.isAttached && typing.state.strokes == mine
+                        val slid = slid(HOLD_MS - LATE_MS) ?: slid(LATE_MS) ?: if (at != null && ours()) {
+                            chooseAlternate(options, at.boundsInRoot(), at.findRootCoordinates().size.width.toFloat(), typing, view) {
+                                trail != null && it.id == down.id && trail.follow(it, by = down.uptimeMillis + HOLD_MS)
                             }
-                            slid == null && ours -> chooseAlternate(options, at.boundsInRoot(), at.findRootCoordinates().size.width.toFloat(), typing, view)
-                            slid == null -> waitForUpOrCancellation()
+                        } else {
+                            waitForUpOrCancellation()
+                            false
+                        }
+                        if (slid && trail != null && ours()) {
+                            pressed = false
+                            glide(down.id, trail, typing)
                         }
                     } else if (repeat == null) {
                         waitForUpOrCancellation()
