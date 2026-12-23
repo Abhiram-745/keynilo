@@ -28,8 +28,9 @@ abstract class ComposeInputService : InputMethodService(), LifecycleOwner, Saved
     override val lifecycle: Lifecycle get() = registry
     override val savedStateRegistry: SavedStateRegistry get() = saved.savedStateRegistry
 
+    /** What is in the window. Not called Content, because ComposeView has a Content of its own that would win below. */
     @Composable
-    protected abstract fun Content()
+    protected abstract fun Keyboard()
 
     @CallSuper
     override fun onCreate() {
@@ -58,7 +59,7 @@ abstract class ComposeInputService : InputMethodService(), LifecycleOwner, Saved
         }
         return ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent { Content() }
+            setContent { Keyboard() }
         }
     }
 

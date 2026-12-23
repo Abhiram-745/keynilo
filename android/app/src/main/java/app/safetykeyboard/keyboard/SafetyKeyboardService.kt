@@ -68,7 +68,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
     private var shownFor: Any? = null
 
     @Composable
-    override fun Content() {
+    override fun Keyboard() {
         val choices by settings.snapshot.collectAsStateWithLifecycle()
         val still = remember { animationsOff() }
         SafetyTheme(largerText = choices.largerText) {
