@@ -61,6 +61,7 @@ class SafetyPipeline internal constructor(
             val explained = hits.isNotEmpty() && hits.all { it.explains } && care != Carefulness.CAREFUL
             val answer = when {
                 explained && !fromModel.isCrisis -> Verdict.SAFE
+                direction == Direction.OUTGOING && fromModel.reasons.all { it in WHO_WROTE_IT } -> Verdict.SAFE
                 else -> fromModel.at(care)
             }
             val stands = when {
@@ -103,6 +104,9 @@ class SafetyPipeline internal constructor(
     companion object {
         /** The top one of the three levels that the model was trained on. */
         private const val CERTAIN = 0.95
+
+        /** Only means something when a message arrives. Whoever types "my new number is 07700 900123" knows who they are. */
+        private val WHO_WROTE_IT = setOf("claims a new number", "pretends to be official", "pretends to be someone known")
         private val RULE_STRICTNESS = mapOf(Carefulness.RELAXED to 2, Carefulness.BALANCED to 0, Carefulness.CAREFUL to -1)
 
         @Volatile private var instance: SafetyPipeline? = null

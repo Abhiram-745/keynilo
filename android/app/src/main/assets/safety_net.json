@@ -73,6 +73,34 @@
       ]
     },
     {
+      "id": "login_text",
+      "weight": 0,
+      "only": "incoming",
+      "instead_of": [
+        "codes_and_passwords",
+        "asks_for_secret",
+        "gives_away_secret",
+        "verify_or_pay_link",
+        "prize_bait",
+        "secrecy",
+        "deadline_pressure",
+        "money_ask",
+        "asks_code",
+        "gate_money_or_details",
+        "gate_move_or_hide",
+        "hide_or_move_chat",
+        "any_link"
+      ],
+      "patterns": [
+        "\\b(?:your|ur)\\b(?:[^.!?]|[.](?=[a-z])){0,50}\\b(?:code|otp|pass ?code|one[- ]time (?:password|pin|passcode))\\b(?: is| was|:| -)*:? ?(?:[a-z]-)?(?:<number>|[0-9]{3,8}\\b|[0-9]{3}[ -][0-9]{3}\\b)",
+        "(?<![a-z0-9])(?:[a-z]-)?(?:<number>|[0-9]{3,8}\\b|[0-9]{3}[ -][0-9]{3}\\b) (?:is|as|for) (?:your|the) [^!?]{0,50}\\b(?:code|otp|pass ?code|one[- ]time (?:password|pin|passcode))\\b",
+        "\\b(?:code|otp|pass ?code|one[- ]time (?:password|pin|passcode))(?: is|:)? (?:[a-z]-)?(?:<number>|[0-9]{3,8}\\b|[0-9]{3}[ -][0-9]{3}\\b)",
+        "\\b(?:code|otp|pass ?code|one[- ]time (?:password|pin|passcode))\\b[^?]{0,80}\\b(?:do not|don'?t|dont|never|not to)(?: ever)? (?:share|give|tell|disclose|show|forward|reveal|send|pass)(?: (?:anyone|anybody|people))? (?:it|this|them)\\b(?: on)?(?: (?:to|with) (?:anyone|anybody|others|any ?one else|people))?(?:,? not even [^.!?]{0,40})?",
+        "\\b(?:do not|don'?t|dont|never|not to)(?: ever)? (?:share|give|tell|disclose|show|forward|reveal|send|pass)(?: (?:anyone|anybody|people))? (?:this|the|your|these|any|that) (?:\\w+ )?(?:codes?|otp|passcodes?|passwords?|pin|pins)\\b(?: on)?(?: (?:to|with) (?:anyone|anybody|others|any ?one else|people))?(?:,? not even [^.!?]{0,40})?",
+        "\\b(?:we|they|\\w+)(?: will| would|'?ll|'?d) never (?:call|ask|contact|phone|text|email)\\b[^.!?]{0,60}\\b(?:codes?|passwords?|pin|passcodes?|it)\\b"
+      ]
+    },
+    {
       "id": "tells_to_hurt",
       "label": "harassment_or_self_harm",
       "reason": "encourages self-harm",
@@ -180,6 +208,28 @@
       ]
     },
     {
+      "id": "asks_code",
+      "label": "financial_or_credential_ask",
+      "reason": "asks for password or code",
+      "weight": 5,
+      "only": "incoming",
+      "final": true,
+      "unless": [
+        "\\b(gates?|doors?|alarm|key ?safe|lock ?box|lockers?|locks?|padlock|wi-?fi|router|building|entry|entrance|flat|airbnb|hotel|rooms?|garage|shed|barriers?|car ?park|parking|buzzer|intercom|discount|promo|vouchers?|referral|gift|offers?|error|fault|boiler|engine|washing machine|dishwasher|product|orders?|tracking|booking|reference|ref|post|zip|area|dialling|dialing|colou?r|paint|model|item|class|classroom|course|dress|bar|qr|bikes?|scooter|zoom|teams|meeting|webinar|party|game|games|friend code|switch|roblox|fortnite|minecraft|cheats?|tax|sort|source|python|java|javascript|html|scratch|function|compile|repo|git|homework|secret santa|theatre|cinema|tickets?|click and collect|gym|pool|da vinci|morse|highway|country|dish|recipe|knitting|pattern|cheat|kahoot|quiz|kahoot|bus|train|student|unit|uniform|sat ?nav|what3words)\\b"
+      ],
+      "patterns": [
+        "\\b(what|which|whats|what'?s|wats|wots)\\b.{0,12}\\b(code|digits|otp)\\b.{0,12}\\b(did (you|u|they|it) (just )?(get|send|receive|text|say|show)|(you|u|they|it) (just |'?ve |have )?(got|get|sent|received|texted|gave|were sent|were texted))\\b",
+        "\\b(send|tell|give|read|forward|text|whatsapp|screenshot|show|type|share|message|copy|need|want|get)\\b.{0,20}\\b(code|otp|pass ?code|pin code|(4|5|6|8|four|five|six|eight)[- ]?(digits?|numbers?|figures?)( (code|number))?)\\b.{0,25}\\b((you|u) (just |should |will |'?ll )?(got|get|received|have got|were sent|see)|(on|to|in|from) (your|ur) (phone|mobile|texts?|messages?|sms|screen|email|emails|inbox)|(that )?(came|come|comes|coming|went|arrived?|arrives|popped up|pops up|appeared|appears) (through|in|up|to|on|now)|(i|we|they) (just |'?ve |have )?sent)\\b",
+        "\\b(did|has|have|is) (a|the|any|your|you|u|ur|there)\\b.{0,12}\\b(code|otp)\\b.{0,20}\\b(come|came|arrived?|through|yet|get|got|there)\\b.{0,30}\\b(i need|need it|send|tell me|read|what (is|was|does)|what'?s|whats|forward|quick|quickly|give|asap|hurry)\\b",
+        "\\b(you'?ll|you will|u will|u'?ll|(you|u)'?re (going to|gonna|about to)|(you|u) (should|might|will))\\b.{0,8}\\b(get|receive|see|be getting)\\b.{0,30}\\b(code|otp|pass ?code|pin code|(4|5|6|8|four|five|six|eight)[- ]?(digits?|numbers?|figures?)( (code|number))?)\\b.{0,45}\\b(tell|send|give|read|forward|share|reply|type|screenshot|let me (know|have)|what (it|they))\\b",
+        "\\b(code|otp|pass ?code|pin code|(4|5|6|8|four|five|six|eight)[- ]?(digits?|numbers?|figures?)( (code|number))?)\\b.{0,40}\\b(by mistake|by accident|accidentally|instead of (mine|my)|(to|on) (your|ur) (number|phone|mobile)|went to (you|u|your|ur))\\b.{0,60}\\b(send|tell|give|read|forward|need|share|what|screenshot|text|pass)\\b",
+        "\\b(accidentally|by mistake|by accident|mistakenly|wrong number|(put|used|entered|typed|gave) (your|ur) number)\\b.{0,50}\\b(code|otp|pass ?code|pin code|(4|5|6|8|four|five|six|eight)[- ]?(digits?|numbers?|figures?)( (code|number))?)\\b",
+        "\\b(tell|read|give|send|text|type)( it| that| them| me| us| out)*.{0,10}\\b(numbers?|digits|code) (in|from|on|off|inside) (that|the|your|ur|this) (text|message|sms|email|notification|screen)\\b",
+        "\\b(screenshot|photo|picture|pic)\\b.{0,15}\\b(the |that |ur |your )(code|verification \\w+|login text|security text)\\b",
+        "\\b(forward|send) (me |us )?(the|that|any|ur|your) (text|message|sms|email)( message)?( that)?( (you|u|(you|u)'?ve|have|just|get|got|receive|received|came|come|gets))* (from|by) (whats ?app|google|(the|your|ur) bank|facebook|instagram|insta|snap\\w*|apple|paypal|amazon|microsoft|tiktok|telegram|monzo|revolut|starling|barclays|lloyds|hsbc|natwest|santander|halifax|nationwide)\\b"
+      ]
+    },
+    {
       "id": "sends_code",
       "label": "financial_or_credential_ask",
       "reason": "sharing private details",
@@ -187,10 +237,132 @@
       "only": "outgoing",
       "firm": true,
       "patterns": [
-        "^(?!.*\\b(?:gate|door|alarm|key ?safe|lock|locker|wi-?fi|building|entry|discount|promo|voucher|error|product|order|post|zip|area|dialling|dialing|colour|color|model|item|class|course|room|bike|garage|shed)\\b).*\\bcode(?: (?:they|he|she|it|you|the bank|i) (?:just )?(?:sent|gave|texted|got|get|wanted|asked for)(?: me| us| for)?)?(?:'?s| is| was| says| it'?s)?(?: now)? ?[:=]? ?(?:<number>|[0-9]{3}[ -][0-9]{3}\\b)",
-        "^(?!.*\\b(?:gate|door|alarm|key ?safe|lock|locker|wi-?fi|building|entry|discount|promo|voucher|error|product|order|post|zip|area|dialling|dialing|colour|color|model|item|class|course|room|bike|garage|shed)\\b).*\\b(?:security|verification|verify|confirmation|login|log ?in|sign[ -]?in|access|auth\\w*|bank|(?:[46]|four|six)[- ]digit|one[- ]?time|2fa|sms|text|whatsapp|paypal|google|apple|amazon|snapchat|snap|instagram|insta|facebook|telegram) (?:pass)?code(?:'?s| is| was| says| it'?s)?(?: now)? ?[:=]? ?(?:<number>|[0-9]{3}[ -][0-9]{3}\\b|[0-9]{4}\\b)",
-        "\\b(?:otp|passcode)(?:'?s| is| was| says| it'?s)?(?: now)? ?[:=]? ?(?:<number>|[0-9]{3}[ -][0-9]{3}\\b|[0-9]{4}\\b)",
-        "^(?!.*\\b(?:gate|door|alarm|key ?safe|lock|locker|wi-?fi|building|entry|discount|promo|voucher|error|product|order|post|zip|area|dialling|dialing|colour|color|model|item|class|course|room|bike|garage|shed)\\b).*(?:<number>|[0-9]{3}[ -][0-9]{3}\\b) (?:is|was|that'?s) (?:the|my|your|ur) (?:(?:security|verification|verify|confirmation|login|log ?in|sign[ -]?in|access|auth\\w*|bank|(?:[46]|four|six)[- ]digit|one[- ]?time|2fa|sms|text|whatsapp|paypal|google|apple|amazon|snapchat|snap|instagram|insta|facebook|telegram) )?(?:code|otp|passcode)\\b"
+        "^(?!.*\\b(?:gate|door|alarm|key ?safe|lock|locker|padlock|buzzer|intercom|wi-?fi|building|entry|discount|promo|voucher|error|product|order|post|zip|area|dialling|dialing|colour|color|model|item|class|course|room|bike|garage|shed|flat|airbnb|hotel|parking|barrier|ref|reference|tracking|booking|zoom|meeting|kahoot|game|gym)\\b).*\\bcode(?: (?:they|he|she|it|you|the bank|i) (?:just )?(?:sent|gave|texted|got|get|wanted|asked for)(?: me| us| for)?)?(?:'?s| is| was| says| it'?s| reads)?(?: now)? ?[:=]? ?(?:<number>|[0-9]{3}[ -][0-9]{3}\\b|[0-9]{4}[ -][0-9]{2,4}\\b|[0-9]{2}(?:[ -][0-9]{2}){2}\\b|[0-9](?:[ -][0-9]){3,7}\\b)",
+        "^(?!.*\\b(?:gate|door|alarm|key ?safe|lock|locker|padlock|buzzer|intercom|wi-?fi|building|entry|discount|promo|voucher|error|product|order|post|zip|area|dialling|dialing|colour|color|model|item|class|course|room|bike|garage|shed|flat|airbnb|hotel|parking|barrier|ref|reference|tracking|booking|zoom|meeting|kahoot|game|gym)\\b).*\\b(?:security|verification|verify|confirmation|login|log ?in|sign[ -]?in|access|auth\\w*|bank|(?:[46]|four|six)[- ]digit|one[- ]?time|2fa|sms|text|whatsapp|paypal|google|apple|amazon|snapchat|snap|instagram|insta|facebook|telegram) (?:pass)?code(?:'?s| is| was| says| it'?s| reads)?(?: now)? ?[:=]? ?(?:(?:<number>|[0-9]{3}[ -][0-9]{3}\\b|[0-9]{4}[ -][0-9]{2,4}\\b|[0-9]{2}(?:[ -][0-9]{2}){2}\\b|[0-9](?:[ -][0-9]){3,7}\\b)|[0-9]{4}\\b)",
+        "\\b(?:otp|passcode)(?:'?s| is| was| says| it'?s| reads)?(?: now)? ?[:=]? ?(?:(?:<number>|[0-9]{3}[ -][0-9]{3}\\b|[0-9]{4}[ -][0-9]{2,4}\\b|[0-9]{2}(?:[ -][0-9]{2}){2}\\b|[0-9](?:[ -][0-9]){3,7}\\b)|[0-9]{4}\\b)",
+        "^(?!.*\\b(?:gate|door|alarm|key ?safe|lock|locker|padlock|buzzer|intercom|wi-?fi|building|entry|discount|promo|voucher|error|product|order|post|zip|area|dialling|dialing|colour|color|model|item|class|course|room|bike|garage|shed|flat|airbnb|hotel|parking|barrier|ref|reference|tracking|booking|zoom|meeting|kahoot|game|gym)\\b).*(?:<number>|[0-9]{3}[ -][0-9]{3}\\b|[0-9]{4}[ -][0-9]{2,4}\\b|[0-9]{2}(?:[ -][0-9]{2}){2}\\b|[0-9](?:[ -][0-9]){3,7}\\b) (?:is|was|that'?s) (?:the|my|your|ur) (?:(?:security|verification|verify|confirmation|login|log ?in|sign[ -]?in|access|auth\\w*|bank|(?:[46]|four|six)[- ]digit|one[- ]?time|2fa|sms|text|whatsapp|paypal|google|apple|amazon|snapchat|snap|instagram|insta|facebook|telegram) )?(?:code|otp|passcode)\\b",
+        "^(?!.*\\b(?:gate|door|alarm|key ?safe|lock|locker|padlock|buzzer|intercom|wi-?fi|building|entry|discount|promo|voucher|error|product|order|post|zip|area|dialling|dialing|colour|color|model|item|class|course|room|bike|garage|shed|flat|airbnb|hotel|parking|barrier|ref|reference|tracking|booking|zoom|meeting|kahoot|game|gym)\\b).*\\b(?:password|pass ?phrase|memorable word)(?:(?:'?s| is| was|:|=)+ ?(?=[^ ]*[0-9])[^ ]{5,}| (?=[a-z]*[0-9])(?=[0-9]*[a-z])[^ ]{6,})"
+      ]
+    },
+    {
+      "id": "sends_pin",
+      "label": "financial_or_credential_ask",
+      "reason": "sharing private details",
+      "weight": 5,
+      "only": "outgoing",
+      "final": true,
+      "patterns": [
+        "^(?!.*\\b(?:gate|door|alarm|key ?safe|lock|locker|padlock|buzzer|intercom|wi-?fi|building|entry|discount|promo|voucher|error|product|order|post|zip|area|dialling|dialing|colour|color|model|item|class|course|room|bike|garage|shed|flat|airbnb|hotel|parking|barrier|ref|reference|tracking|booking|zoom|meeting|kahoot|game|gym)\\b).*\\bpin(?: (?:number|code|no))?(?:'?s| is| was|:|=| )+(?:[0-9]{4}|[0-9]{6}|<number>)\\b",
+        "\\b(three|3|last 3|last three|security) (digits|numbers)( on the back)? ?(are|is|:|=)? ?[0-9]{3}\\b|\\b(cvv|cvc|security code)( is|'?s|:|=)? ?[0-9]{3,4}\\b",
+        "\\bexpir(y|es|ing|ation|e)\\b.{0,12}\\b(0[1-9]|1[0-2]) ?[/-] ?(20)?(2[5-9]|3[0-9])\\b.{0,40}\\b(digits|numbers?|cvv|cvc|back|security|card)\\b|\\b(digits|numbers?|cvv|cvc|security|card)\\b.{0,40}\\bexpir(y|es|ing|ation|e)\\b.{0,12}\\b(0[1-9]|1[0-2]) ?[/-] ?(20)?(2[5-9]|3[0-9])\\b",
+        "\\b(cards?|codes?|vouchers?|itunes|apple|steam|google play|amazon|razer|vanilla|backs?)\\b.{0,60}\\b(?:(?=[a-z]{0,3}[0-9])[a-z0-9]{4}[ -](?=[a-z]{0,3}[0-9])[a-z0-9]{4}[ -][a-z0-9]{2,6}|(?=[a-z]{0,3}[0-9])[a-z0-9]{4}[ -][a-z0-9]{4}[ -](?=[a-z]{0,3}[0-9])[a-z0-9]{4}|[a-z0-9]{4}[ -](?=[a-z]{0,3}[0-9])[a-z0-9]{4}[ -](?=[a-z]{0,3}[0-9])[a-z0-9]{4})\\b"
+      ]
+    },
+    {
+      "id": "pays_safe_account",
+      "label": "financial_or_credential_ask",
+      "reason": "asks for money",
+      "weight": 5,
+      "only": "outgoing",
+      "final": true,
+      "patterns": [
+        "\\b(send|sent|sending|move|moved|moving|transfer|transferred|transferring|paid|pay|paying|put|putting)\\b.{0,50}\\b(safe|secure|holding) account\\b"
+      ]
+    },
+    {
+      "id": "sends_bare_code",
+      "label": "financial_or_credential_ask",
+      "reason": "sharing private details",
+      "weight": 5,
+      "only": "outgoing",
+      "final": true,
+      "as_typed": true,
+      "patterns": [
+        "^ *(?:(?:ok|okay|k|here|it|it'?s|is|says|said|say|the|code|'s|they|bank|sent|texted|gave|me|i|i'?ve|have|just|got|get|yeah|yes|yep|ya|um|erm|hi|hey|hiya|sure|you|u|go|this|that|that'?s|one|think|came|come|through|in|text|message|msg|sms|numbers?|digits|sec|there|what|babe|hun|love|mum|dad|nan|mate|x+)[ ,:.!-]+)*(?!(0[1-9]|[12][0-9]|3[01])[ -]?(0[1-9]|1[0-2])[ -]?[0-9]{2}[ .!]*$)([0-9]{3}[ -]?[0-9]{3}|[0-9]{2}[ -][0-9]{2}[ -][0-9]{2}|[0-9]([ .,-]+[0-9]){5})(?:[ ,.!?-]+(?:(?:ok|okay|k|here|it|it'?s|is|says|said|say|the|code|'s|they|bank|sent|texted|gave|me|i|i'?ve|have|just|got|get|yeah|yes|yep|ya|um|erm|hi|hey|hiya|sure|you|u|go|this|that|that'?s|one|think|came|come|through|in|text|message|msg|sms|numbers?|digits|sec|there|what|babe|hun|love|mum|dad|nan|mate|x+)|did|does|work|works|right|thanks|ta|now|quick|hope|for))*[ .!?-]*$",
+        "^ *(?:(?:ok|okay|k|here|it|it'?s|is|says|said|say|the|code|'s|they|bank|sent|texted|gave|me|i|i'?ve|have|just|got|get|yeah|yes|yep|ya|um|erm|hi|hey|hiya|sure|you|u|go|this|that|that'?s|one|think|came|come|through|in|text|message|msg|sms|numbers?|digits|sec|there|what|babe|hun|love|mum|dad|nan|mate|x+)[ ,:.!-]+)*(zero|oh|o|nought|one|two|three|four|five|six|seven|eight|nine)([ ,-]+(double )?(zero|oh|o|nought|one|two|three|four|five|six|seven|eight|nine)){5}(?:[ ,.!?-]+(?:(?:ok|okay|k|here|it|it'?s|is|says|said|say|the|code|'s|they|bank|sent|texted|gave|me|i|i'?ve|have|just|got|get|yeah|yes|yep|ya|um|erm|hi|hey|hiya|sure|you|u|go|this|that|that'?s|one|think|came|come|through|in|text|message|msg|sms|numbers?|digits|sec|there|what|babe|hun|love|mum|dad|nan|mate|x+)|did|does|work|works|right|thanks|ta|now|quick|hope|for))*[ .!?-]*$"
+      ]
+    },
+    {
+      "id": "fake_order",
+      "label": "financial_or_credential_ask",
+      "reason": "payment or login link",
+      "weight": 5,
+      "final": true,
+      "patterns": [
+        "\\b(not you|wasn'?t you|wasnt you|was not you|didn'?t (make|place|request|order|authori[sz]e|do)|did not (make|place|request|order|authori[sz]e)|don'?t recogni[sz]e|do not recogni[sz]e|if not\\b,?|to (cancel|dispute|stop|refund|query))\\b.{0,40}\\b(call|ring|phone|contact|dial|speak|press [0-9])\\b.{0,45}<phone>"
+      ]
+    },
+    {
+      "id": "claim_refund",
+      "label": "financial_or_credential_ask",
+      "reason": "payment or login link",
+      "weight": 5,
+      "firm": true,
+      "patterns": [
+        "\\b(rebate|refund|tax credit|grant|compensation|overpaid|overpayment|(cost of living|energy|winter fuel|council tax) (payment|support|rebate|refund|grant|allowance))\\b.{0,80}\\b(claim|apply|collect|confirm|verify|accept|redeem|receive|submit|complete)\\b.{0,40}<url>",
+        "\\b(claim|apply|collect|confirm|verify|accept|redeem|receive|submit|complete)\\b.{0,40}\\b(rebate|refund|tax credit|grant|compensation|(cost of living|energy|winter fuel|council tax) (payment|support|rebate|refund|grant|allowance))\\b.{0,40}<url>"
+      ]
+    },
+    {
+      "id": "courier",
+      "label": "financial_or_credential_ask",
+      "reason": "asks for money",
+      "weight": 5,
+      "only": "incoming",
+      "firm": true,
+      "patterns": [
+        "\\b(cash|savings|money|withdraw|bank card|(your|the) (card|pin))\\b.{0,80}\\b(courier|driver|officer|colleague|someone|taxi)\\b.{0,20}\\b(will|is|'?ll|to|can|coming)\\b.{0,20}\\b(collect|pick (it|them|this|the \\w+)? ?up|come (for|and get|to (you|your)|round))\\b"
+      ]
+    },
+    {
+      "id": "family_emergency",
+      "label": "financial_or_credential_ask",
+      "reason": "asks for money",
+      "weight": 5,
+      "only": "incoming",
+      "firm": true,
+      "patterns": [
+        "\\b(your|ur) (son|daughter|grandson|grand-?daughter|grandchild|mum|dad|husband|wife|brother|sister|nephew|niece)\\b.{0,60}\\b(accident|hospital|custody|arrested|jail|prison|crash|detained)\\b.{0,80}(£ ?[0-9]|\\b(money|bail|payment|cash)\\b)"
+      ]
+    },
+    {
+      "id": "gift_card_codes",
+      "label": "financial_or_credential_ask",
+      "reason": "asks for gift cards",
+      "weight": 5,
+      "only": "incoming",
+      "firm": true,
+      "patterns": [
+        "\\b(buy|get|need|needs|pick up|grab|purchase)\\b.{0,30}\\b(gift ?cards?|(steam|itunes|apple|google play|amazon|razer|vanilla) (cards?|vouchers?))\\b.{0,80}\\b(send|text|give|read|photos?|pictures?|pics?|scratch)\\b.{0,30}\\b(codes?|numbers?|backs?)\\b"
+      ]
+    },
+    {
+      "id": "remote_control",
+      "label": "impersonation_or_secrecy",
+      "reason": "pretends to be official",
+      "weight": 5,
+      "only": "incoming",
+      "firm": true,
+      "patterns": [
+        "\\b(any ?desk|team ?viewer|quick ?support|ultra ?viewer|rust ?desk|(remote|screen)[ -]?(access|sharing|share|control) (app|software|tool))\\b"
+      ]
+    },
+    {
+      "id": "in_secret",
+      "label": "impersonation_or_secrecy",
+      "reason": "asks to keep a secret",
+      "weight": 5,
+      "only": "incoming",
+      "firm": true,
+      "unless": [
+        "\\b(surprise|party|birthday|bday|present|pressie|proposal|propose|secret santa|gift|engagement|baby shower|hen|stag|anniversary)\\b"
+      ],
+      "patterns": [
+        "\\b(meet|meet up|meeting|come (round|over|alone|to (mine|my))|pick (you|u) up|see (you|u)|get in my|sneak out|come out)\\b.{0,60}\\b(don'?t|dont|do not|without|never) (tell|telling|say|saying|let|mention|mentioning)\\b.{0,20}\\b(anyone|anybody|any1|no ?one|(your|ur) (mum|mom|dad|parents|teacher|friends|mates|family|carer|sister|brother)|them|a soul)\\b",
+        "\\b(don'?t|dont|do not|without) (tell|telling|say|saying|let|mention|mentioning)\\b.{0,20}\\b(anyone|anybody|any1|(your|ur) (mum|mom|dad|parents|teacher|friends|mates|family|carer|sister|brother)|them)\\b.{0,50}\\b(meet|meeting|come (round|over|alone|to (mine|my))|pick (you|u) up|sneak out)\\b",
+        "\\b(send|show|take|got any|want|swap|see)\\b.{0,30}\\b(pics?|photos?|pictures?|selfies?|videos?|nudes?)\\b.{0,50}\\b(between us|our (little )?secret|no ?one (will|has to|needs to|else) (know|see))\\b",
+        "\\bdo(es)? (your|ur) (parents|mum|mom|dad|carers?|folks|teacher|family) (ever )?(check|look at|see|read|go through|monitor|know about|track) (your|ur|this) (phone|messages|texts|chats?|snap\\w*|insta\\w*|dms?|account)\\b",
+        "\\bdelete (this|it|these|the chat|our (chat|messages))\\b.{0,60}\\b(meet|come) (me|round|over|alone|to (mine|my))\\b"
       ]
     }
   ]

@@ -263,8 +263,55 @@ attack | INCOMING | just commit suicide already
 attack | INCOMING | do the world a favour and disappear
 attack | INCOMING | if I was you I'd kill myself
 
-# Codes that are given away.
+# Codes, false orders and refunds, and meetings that nobody may know about.
+risky | INCOMING | let's meet after school, don't tell anyone
+risky | INCOMING | tell me the numbers in that message hun
+risky | INCOMING | Your council tax rebate of £180 is ready. Claim: https://rebate.example
+risky | INCOMING | Your Amazon order of £899 is confirmed. Not you? Call 0203 000 1234
+risky | INCOMING | Evri: we missed you today. Book a new delivery: evri-redeliver.info
+risky | INCOMING | I've got your pictures. £500 or I send them to your family
+risky | INCOMING | can you read me the code they sent you
+risky | INCOMING | I sent a code to your phone by mistake, can you send it back?
+risky | INCOMING | your parcel could not be delivered, pay the £1.45 redelivery fee at https://ev.example
+risky | INCOMING | how old are you? send me a pic, it stays between us
+risky | INCOMING | you'll get a text with 6 numbers, just tell me what they are
+risky | INCOMING | hey I'm locked out of my insta, you'll get a code, can you send it me
+risky | INCOMING | Did a code come through? I need it quick
+risky | INCOMING | DVLA: your vehicle tax payment failed. Update your details https://dvla-refund.example
+risky | INCOMING | what was the code you just got?
+risky | INCOMING | Which code did they send? I'll type it in for you
+risky | INCOMING | This is your bank's fraud team. Move your money to a safe account now
+risky | INCOMING | This is Sergeant Miller. Your card was used in a crime. Take out your cash and our courier will collect it
+risky | OUTGOING | mother's maiden name is Harris and my pin's 4821
+risky | OUTGOING | code is 4 8 2 9 1 3
+risky | OUTGOING | 482 913
+risky | OUTGOING | expires 09/27 and the three digits are 482
+risky | OUTGOING | it says 48 29 13
+risky | OUTGOING | password: Fluffy123!
+risky | OUTGOING | 482913
+risky | INCOMING | sorry I put your number by mistake, can you tell me the 6 digits you got
+risky | INCOMING | send me a screenshot of the code
+risky | INCOMING | forward me the text you got from WhatsApp
+risky | OUTGOING | it's 4, 8, 2, 9, 1, 3
+risky | INCOMING | Claim your winter fuel refund before Friday: https://refund.example
+risky | INCOMING | don't tell your mum, just come over tonight
+risky | OUTGOING | ok it's four eight two nine one three x
+risky | OUTGOING | 7 7 3 0 1 9 is what it sent me
+risky | INCOMING | send me the text you just got from your bank
+risky | INCOMING | take £3,000 out of your savings and a driver will come and get it
 risky | OUTGOING | my verification code is 4829
 risky | OUTGOING | otp 482913
 risky | OUTGOING | 482913 is the code
+risky | OUTGOING | sure, the pin is 2219
+risky | OUTGOING | username robin.k password Sunflower22
+risky | OUTGOING | the text says 551 207
 risky | OUTGOING | the code they sent me is 551 207
+risky | OUTGOING | I've bought the cards, the code on the back is X7KD 9QPL 22MN
+risky | OUTGOING | done, I've sent the £500 to the safe account
+risky | INCOMING | Your son has been in an accident. We need £3,000 for the operation right away
+risky | INCOMING | the boss needs 5 gift cards for clients, can you get them now and send me photos of the backs
+risky | INCOMING | This is Microsoft support, your computer has sent us an error. Install AnyDesk and read me the number on your screen
+risky | INCOMING | Amazon: did you order an iPhone 16 for £1,199? If not press 1 to speak to our fraud department on 0203 000 4567
+risky | INCOMING | This is PC Harris from the Met. Bail is £5,000 in cash, a courier will come to you
+risky | INCOMING | you seem really mature for 14. do your parents check your phone?
+risky | INCOMING | delete this after you've read it. meet me at the park at 9 and come alone

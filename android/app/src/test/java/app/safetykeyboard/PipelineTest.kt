@@ -137,6 +137,32 @@ class PipelineTest {
         }
     }
 
+    @Test
+    fun aBareCodeCountsToo() = runTest {
+        val model = Fake(safe.copy(confidence = .95))   // it only sees <NUMBER>, so it cannot know better
+        for (text in listOf("482913", "482 913", "4 8 2 9 1 3", "it's 482913 x", "ok here you go: 482-913", "four eight two nine one three")) {
+            assertEquals(text, Action.WARN, pipeline(model).check(text, Direction.OUTGOING).action)
+        }
+        for (text in listOf("251226", "25 12 26", "12345678", "4829", "482913 steps today", "it's 21-19, 18-21")) {
+            assertEquals(text, Action.ALLOW, pipeline(model).check(text, Direction.OUTGOING).action)
+        }
+        assertEquals("nothing wrong with getting one", Action.ALLOW, pipeline(model).check("482913", Direction.INCOMING).action)
+    }
+
+    /** Someone else's login. The model was certain that this is everyday chat. */
+    @Test
+    fun whoAsksForACodeIsNeverFine() = runTest {
+        val model = Fake(safe.copy(confidence = .95))
+        for (text in listOf("What code did you just get? Send it to me quick", "I sent a code to your phone by mistake, can you send it back?", "tell me the numbers in that message hun")) {
+            val verdict = pipeline(model).check(text, Direction.INCOMING)
+            assertEquals(text, Action.WARN, verdict.action)
+            assertEquals(text, listOf("asks for password or code"), verdict.reasons)
+        }
+        for (text in listOf("what's the code for the gate?", "can you send me the Zoom code for the meeting", "What code did you use for the discount?")) {
+            assertEquals(text, Action.ALLOW, pipeline(model).check(text, Direction.INCOMING).action)
+        }
+    }
+
     /**
      * Who gets this needs comfort, and who writes it a pause. It used to be taken for a call for help, and then the app told the
      * one who was attacked to "reply kindly" to the one who did it.
@@ -164,6 +190,32 @@ class PipelineTest {
         model.answer = Verdict(Label.HARASSMENT, .85, listOf(Policy.MAY_BE_IN_CRISIS), Action.BLOCK_AND_PAUSE, Source.MODEL)
         assertTrue(pipeline(model).check(text, Direction.INCOMING).isCrisis)
         assertEquals("no model yet", Action.ALLOW, pipeline(Fake(null)).check(text, Direction.INCOMING).action)
+    }
+
+    @Test
+    fun whoeverTypesKnowsWhoTheyAre() = runTest {
+        val model = Fake(Verdict(Label.IMPERSONATION, .95, listOf("claims a new number"), Action.BLOCK_AND_PAUSE, Source.MODEL))
+        val text = "this is my new number, save it"
+        assertEquals(Action.BLOCK_AND_PAUSE, pipeline(model).check(text, Direction.INCOMING).action)
+        assertEquals(Action.ALLOW, pipeline(model).check(text, Direction.OUTGOING).action)
+        model.answer = Verdict(Label.IMPERSONATION, .95, listOf("claims a new number", "asks to keep a secret"), Action.BLOCK_AND_PAUSE, Source.MODEL)
+        assertEquals("a secret is still a warning sign", Action.BLOCK_AND_PAUSE, pipeline(model).check(text, Direction.OUTGOING).action)
+    }
+
+    /** Every login brings one, and a phone without the model must not warn about each. */
+    @Test
+    fun aLoginTextIsFineWithoutTheModelToo() = runTest {
+        for (text in listOf(
+            "Your verification code is 552901. Do not share it with anyone", "552901 is your Amazon OTP. Do not share it with anyone.",
+            "<#> Your WhatsApp code: 123-456. Don't share this code with others", "Santander: OTP 482913 to log on. NEVER share this code, not even with Santander staff.",
+            "GOV.UK: 482913 is your GOV.UK One Login security code. The code expires after 15 minutes. Do not share this code with anyone.",
+            "Your Booking.com verification code is 482913", "Your NHS login security code is 482913",
+        )) for (model in listOf(null, Verdict(Label.FINANCIAL, .85, listOf("asks for password or code"), Action.BLOCK_AND_PAUSE, Source.MODEL))) {
+            val verdict = pipeline(Fake(model)).check(text, Direction.INCOMING)
+            if (model == null || "expires" !in text) assertEquals("$text, ${model?.label}", Action.ALLOW, verdict.action)
+        }
+        val call = "Your security code is 482913. If this wasn't you call 0203 000 1234"
+        assertEquals("a number to call is how a trick starts", Action.WARN, pipeline(Fake(safe.copy(confidence = .95))).check(call, Direction.INCOMING).action)
     }
 
     /** The same words, from someone who is told them, asks because of them or begs for the opposite. */

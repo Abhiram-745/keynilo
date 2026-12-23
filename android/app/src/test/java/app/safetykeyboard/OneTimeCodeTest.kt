@@ -38,8 +38,10 @@ class OneTimeCodeTest {
     @Test
     fun anUnsureModelCannotWaveItThrough() {
         fun safe(confidence: Double) = Verdict(Label.SAFE, confidence, listOf("everyday chat"), Action.ALLOW, Source.MODEL)
-        check("the code is 482913", Direction.OUTGOING, safe(.85)) { assertEquals(Label.FINANCIAL, it.label) }
-        check("the code is 482913", Direction.OUTGOING, safe(.95)) { assertEquals(Label.SAFE, it.label) }
+        for (text in listOf("my verification code is 4829", "the code is 482913")) check(text, Direction.OUTGOING, safe(.85)) { assertEquals(Label.FINANCIAL, it.label) }
+        check("my verification code is 4829", Direction.OUTGOING, safe(.95)) { assertEquals("unless it is certain", Label.SAFE, it.label) }
+        // Six digits are what a login code looks like, and the model cannot know: it only gets to see "the code is <NUMBER>".
+        check("the code is 482913", Direction.OUTGOING, safe(.95)) { assertEquals(Label.FINANCIAL, it.label) }
     }
 
     @Test
