@@ -41,7 +41,7 @@ class NativeEngineTest {
         assumeTrue("no engine given", lib != null && model != null)
         System.load(lib!!)
         val grammar = File("src/main/assets/safety.gbnf").readText()
-        val handle = NativeLlama.load(model!!.toByteArray(), SafetyContract.SYSTEM_PROMPT.toByteArray(), grammar.toByteArray(), 1024, 4)
+        val handle = NativeLlama.load(model!!.toByteArray(), SafetyContract.SYSTEM_PROMPT.toByteArray(), grammar.toByteArray(), 1024, 4, lean = true)
         assertNotEquals(0L, handle)
         return handle
     }

@@ -207,7 +207,7 @@ private class PracticeKeys(
 
 // ── Check a message ───────────────────────────────────────────────────────────────────────────────
 
-class CheckResult(val verdict: Verdict, val text: String, val marks: List<IntRange>, val raw: String? = null)
+class CheckResult(val verdict: Verdict, val text: String, val marks: List<IntRange>, val raw: String? = null, val shortOfMemory: Boolean = false)
 
 /** For a letter, an email or a message from an app that we do not watch. Also opened by Share in other apps. */
 @Composable
@@ -265,8 +265,9 @@ private fun Answer(result: CheckResult, rulesOnly: Boolean, onAsk: () -> Unit) {
                 TwoLines(reason.title, reason.body, Modifier.padding(bottom = 12.dp), helpColour = SafetyColor.Ink)
             }
         }
-        if (rulesOnly) Text(
-            "Checked by the built-in rules. The smarter checker notices more, and you can add it in Settings.",
+        if (rulesOnly || result.shortOfMemory) Text(
+            if (rulesOnly) "Checked by the built-in rules. The smarter checker notices more, and you can add it in Settings."
+            else "Checked by the built-in rules, because this phone is short of memory. Close a few apps to use the smarter checker.",
             Modifier.padding(top = 12.dp), style = SafetyType.bodySmall, color = if (safe) SafetyColor.Grey else SafetyColor.Ink,
         )
         if (BuildConfig.DEBUG && result.raw != null) Text("Test build, model says: ${result.raw}", Modifier.padding(top = 8.dp), style = SafetyType.bodySmall, color = SafetyColor.Grey)

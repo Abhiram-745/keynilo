@@ -62,6 +62,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
     private var app = ""
     private var checkThisField = false
     private var privateField = false
+    private var modelWanted = false
 
     /** Kinds of risk that the person has already said yes to, for the draft that is in the box now. */
     private val fine = mutableSetOf<Label>()
@@ -77,7 +78,6 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
 
     /** Null for the moment that it takes to read the list. */
     private var suggester: Suggester? = null
-    internal val ready get() = suggester != null
 
     /** Whether this box gets suggestions, has its slips mended, and may teach us a word. */
     private var suggests = false
@@ -103,7 +103,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         graph.people.items   // read them now, so that the first card already knows who to ask
         graph.words.items
         scope.launch {
-            val list = withContext(Dispatchers.Default) { WordList.get(this@SafetyKeyboardService) }
+            val list = withContext(SafetyPipeline.background) { WordList.get(this@SafetyKeyboardService) }
             suggester = Suggester(list) { graph.words.byKey }
             suggest()
         }
@@ -139,19 +139,28 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         capitals()
         show(null)
         suggest()
-        if (checkThisField) SafetyPipeline.get(this).warmUp()
+        modelInUse(checkThisField)
         val risk = if (settings.checkIncoming && !privateField) RiskStore.get(app) else null
         if (risk == null) return checkSoon()   // there may be a saved draft in the box already
         seen = if (checkThisField) draft() else ""
         beforeReply(risk)
     }
 
+    /** The model is only worth its memory and its battery while somebody types in a box that is checked. */
+    private fun modelInUse(yes: Boolean) {
+        if (!yes && !modelWanted) return
+        modelWanted = yes
+        scope.launch { SafetyPipeline.ready(this@SafetyKeyboardService).keyboard(open = modelWanted) }
+    }
+
     override fun onFinishInputView(finishingInput: Boolean) {
         pending?.cancel()
+        modelInUse(false)
         super.onFinishInputView(finishingInput)
     }
 
     override fun onDestroy() {
+        modelInUse(false)
         scope.cancel()
         super.onDestroy()
     }
@@ -229,7 +238,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
                 if (shownFor is Label) show(null)
                 return@launch
             }
-            val verdict = SafetyPipeline.get(this@SafetyKeyboardService).check(text, Direction.OUTGOING)
+            val verdict = SafetyPipeline.ready(this@SafetyKeyboardService).check(text, Direction.OUTGOING)
             count()
             react(text, verdict)
         }
@@ -266,7 +275,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         sendWaiting = true
         pending = scope.launch {
             state.enterLabel = "…"
-            val verdict = SafetyPipeline.get(this@SafetyKeyboardService).check(text, Direction.OUTGOING)
+            val verdict = SafetyPipeline.ready(this@SafetyKeyboardService).check(text, Direction.OUTGOING)
             state.enterLabel = enterLabel(currentInputEditorInfo)
             count()
             when {

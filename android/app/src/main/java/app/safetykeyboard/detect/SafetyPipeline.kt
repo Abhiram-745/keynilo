@@ -5,6 +5,9 @@ import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
 import java.io.File
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * message -> clean -> regex gate -> model -> verdict
@@ -31,7 +34,10 @@ class SafetyPipeline internal constructor(
         override fun removeEldestEntry(eldest: Map.Entry<String, Verdict>) = size > 32
     }
 
-    suspend fun check(raw: String, direction: Direction): Verdict {
+    /** Away from the main thread: a long message goes past a hundred patterns. */
+    suspend fun check(raw: String, direction: Direction): Verdict = withContext(background) { decide(raw, direction) }
+
+    private suspend fun decide(raw: String, direction: Direction): Verdict {
         val clean = TextNormaliser.clean(raw)
         if (clean.isEmpty()) return Verdict.SAFE
         val care = carefulness()
@@ -66,6 +72,14 @@ class SafetyPipeline internal constructor(
         if (modelDecides) classifier.warmUp()
     }
 
+    /** The keyboard has been opened or closed in a box that is checked. */
+    fun keyboard(open: Boolean) {
+        classifier.inUse(open)
+        if (open) warmUp()
+    }
+
+    val shortOfMemory: Boolean get() = modelDecides && classifier.shortOfMemory
+
     /** The parts of a message that the rules reacted to, so the alert screen can mark them. */
     fun highlights(raw: String, direction: Direction = Direction.INCOMING): List<IntRange> = preFilter.highlights(raw, direction)
 
@@ -86,6 +100,17 @@ class SafetyPipeline internal constructor(
             instance ?: create(context.applicationContext).also { instance = it }
         }
 
+        /** Where reading the rules and checking a message happen. Tests put it on their own thread. */
+        internal var background: CoroutineDispatcher = Dispatchers.Default
+
+        /** The first call reads the rules, which takes a while on a slow phone. Do not make the keyboard wait for that. */
+        suspend fun ready(context: Context): SafetyPipeline = instance ?: withContext(background) { get(context) }
+
+        /** Android is short of memory. Does nothing when no message has been checked yet. */
+        fun giveBack() {
+            instance?.classifier?.giveBack()
+        }
+
         /** For tests that need a slow or a wrong model. */
         internal fun use(pipeline: SafetyPipeline?) {
             instance = pipeline
@@ -95,7 +120,7 @@ class SafetyPipeline internal constructor(
             val settings = Settings.get(context)
             return SafetyPipeline(
                 PreFilter(context.readAsset("prefilter_rules.json"), context.readAsset("safety_net.json")),
-                LlamaCppClassifier(modelFile(context), context.readAsset("safety.gbnf")),
+                LlamaCppClassifier(modelFile(context), context.readAsset("safety.gbnf"), room = { Room.now(context, BuildConfig.MODEL_BYTES) }),
                 { settings.carefulness },
                 BuildConfig.MODEL_TUNED,
             )

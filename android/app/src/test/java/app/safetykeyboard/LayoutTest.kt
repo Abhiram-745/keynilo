@@ -91,6 +91,7 @@ class LayoutTest {
         "privacy" to { AboutPrivacyScreen(true, {}, {}) },
         "home, offline" to { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(model = ModelState.Waiting(5_000_000, wifiOnly = true), offline = true), HomeActions()) } },
         "keyboard, words" to { Board { suggestions = listOf(Suggestion("tomoro", Suggestion.Kind.Typed), Suggestion("tomorrow", Suggestion.Kind.Fix), Suggestion("hi")) } },
+        "check, short of memory" to { CheckScreen("See you at four", {}, {}) { text, _ -> CheckResult(app.safetykeyboard.detect.Verdict.SAFE, text, emptyList(), shortOfMemory = true) } },
         "settings, offline" to { MainTabs(Tab.Settings, {}) { SettingsScreen(choices, setup, 3, ModelState.NotDownloaded, SettingsActions(), offline = true) } },
         "check, rules only" to { CheckScreen(Sample.BANK, {}, {}, rulesOnly = true) { t, _ -> CheckResult(Sample.bank.verdict, t, emptyList()) } },
         "check" to { CheckScreen("", {}, {}) { t, _ -> CheckResult(Sample.bank.verdict, t, emptyList()) } },

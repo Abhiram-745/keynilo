@@ -13,6 +13,7 @@ import android.os.storage.StorageManager
 import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.detect.NativeLlama
+import app.safetykeyboard.detect.Room
 import app.safetykeyboard.detect.SafetyPipeline
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
@@ -55,7 +56,7 @@ class ModelManager internal constructor(
     private val context: Context,
     private val settings: Settings,
     private val io: CoroutineScope,
-    private val possible: Boolean = offered,
+    private val possible: Boolean = offered(context),
     source: ModelDownloader? = null,
 ) {
     val spec = ModelSpec(BuildConfig.MODEL_URL, BuildConfig.MODEL_SHA256, BuildConfig.MODEL_BYTES)
@@ -192,10 +193,10 @@ class ModelManager internal constructor(
         const val JOB_ID = 1
 
         /**
-         * Only offer 800 MB that will be used. A phone without the needed CPU instructions cannot run the model, and
-         * a release built with the untuned test model would not listen to it. Debug builds offer it either way, so
+         * Only offer 800 MB that will be used. A phone without the needed CPU instructions or with too little memory cannot
+         * run the model, and a release built with the untuned test model would not listen to it. Debug builds offer it either way, so
          * that the download and the engine can be tested.
          */
-        val offered: Boolean by lazy { NativeLlama.available && (BuildConfig.MODEL_TUNED || BuildConfig.DEBUG) }
+        fun offered(context: Context): Boolean = NativeLlama.available && (BuildConfig.MODEL_TUNED || BuildConfig.DEBUG) && Room.possible(context)
     }
 }

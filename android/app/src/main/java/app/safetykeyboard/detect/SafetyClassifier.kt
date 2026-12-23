@@ -1,6 +1,7 @@
 package app.safetykeyboard.detect
 
 import java.io.File
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -26,12 +27,30 @@ interface SafetyClassifier {
 
     /** Loading takes seconds, so do it before the first question if one is likely. */
     fun warmUp() {}
+
+    /** True while somebody has the keyboard open in a box that is checked. */
+    fun inUse(yes: Boolean) {}
+
+    /** Android is short of memory. */
+    fun giveBack() {}
+
+    /** The last question got no answer because there was no room for the model. */
+    val shortOfMemory: Boolean get() = false
+}
+
+/** What the classifier needs from the native code. Tests put a pretend engine in its place. */
+interface Engine {
+    val available: Boolean
+    fun load(path: ByteArray, system: ByteArray, grammar: ByteArray, contextSize: Int, threads: Int, lean: Boolean): Long
+    fun classify(handle: Long, userTurn: ByteArray, maxTokens: Int): ByteArray?
+    fun cancel(handle: Long)
+    fun free(handle: Long)
 }
 
 /** The C++ functions in safety_llama.cpp. Text is passed as UTF-8 bytes, because JNI strings break emoji. */
-object NativeLlama {
+object NativeLlama : Engine {
     /** False on phones without the needed CPU instructions, or when the app was built without llama.cpp. */
-    val available: Boolean by lazy {
+    override val available: Boolean by lazy {
         hasNeededInstructions() && try {
             System.loadLibrary("safety_llama")
             true
@@ -49,17 +68,18 @@ object NativeLlama {
         false
     }
 
-    external fun load(path: ByteArray, system: ByteArray, grammar: ByteArray, contextSize: Int, threads: Int): Long
-    external fun classify(handle: Long, userTurn: ByteArray, maxTokens: Int): ByteArray?
-    external fun cancel(handle: Long)
-    external fun free(handle: Long)
+    external override fun load(path: ByteArray, system: ByteArray, grammar: ByteArray, contextSize: Int, threads: Int, lean: Boolean): Long
+    external override fun classify(handle: Long, userTurn: ByteArray, maxTokens: Int): ByteArray?
+    external override fun cancel(handle: Long)
+    external override fun free(handle: Long)
 }
 
 /**
  * Runs the fine-tuned GGUF model on the phone's CPU.
  *
- * One message at a time on one background thread. The model loads on first use and is dropped after
- * a few quiet minutes, because 1 GB of memory is too much to hold for nothing.
+ * One message at a time on one background thread. The model loads on first use, if [room] says that there is space for it.
+ * It is dropped after a few quiet minutes, after one minute when the keyboard is closed, and at once when Android runs
+ * short of memory: 1 GB is too much to hold for nothing.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LlamaCppClassifier(
@@ -69,17 +89,26 @@ class LlamaCppClassifier(
     private val timeoutMs: Long = 12_000,
     private val draftTimeoutMs: Long = 5_000,
     private val idleUnloadMs: Long = 5 * 60_000,
+    private val closedUnloadMs: Long = 60_000,
+    private val room: () -> Room = { Room.Plenty },
+    private val native: Engine = NativeLlama,
+    background: CoroutineDispatcher = Dispatchers.Default,
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
 ) : SafetyClassifier {
 
-    private val worker = Dispatchers.Default.limitedParallelism(1)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val worker = background.limitedParallelism(1)
+    private val scope = CoroutineScope(SupervisorJob() + background)
     private val engine = Mutex()   // [worker] is free for a moment while a check ends, and nobody may unload then
     @Volatile private var handle = 0L
     @Volatile private var broken = false
+    @Volatile private var keyboardOpen = false
+    @Volatile private var tiredUntil = Long.MIN_VALUE
+    @Volatile override var shortOfMemory = false
+        private set
     private var unload: Job? = null
 
     override suspend fun classify(clean: String, direction: Direction): Verdict? {
-        if (broken || !modelFile.exists() || !NativeLlama.available) return null
+        if (broken || !modelFile.exists() || !native.available) return null
         if (direction == Direction.INCOMING) return ask(clean, direction).await(null)
         // Somebody is about to press Send. Loading takes too long for that, so the rules answer this time.
         if (handle == 0L) {
@@ -106,12 +135,12 @@ class LlamaCppClassifier(
             val watchdog = scope.launch {
                 withTimeoutOrNull(timeoutMs) { while (caller.isActive) delay(50) }
                 while (true) {
-                    NativeLlama.cancel(current)
+                    native.cancel(current)
                     delay(50)
                 }
             }
             val turn = SafetyContract.userTurn(clean, direction).encodeToByteArray()
-            val answer = NativeLlama.classify(current, turn, MAX_ANSWER_TOKENS)
+            val answer = native.classify(current, turn, MAX_ANSWER_TOKENS)
             // Wait until the watchdog has really gone, so it cannot stop the next message by mistake.
             withContext(NonCancellable) { watchdog.cancelAndJoin() }
             unloadLater()
@@ -120,7 +149,7 @@ class LlamaCppClassifier(
     }
 
     override fun warmUp() {
-        if (broken || handle != 0L || !modelFile.exists() || !NativeLlama.available) return
+        if (broken || handle != 0L || !modelFile.exists() || !native.available) return
         scope.launch(worker) { engine.withLock { if (load()) unloadLater() } }
     }
 
@@ -129,19 +158,42 @@ class LlamaCppClassifier(
         unload?.cancel()
         if (handle != 0L) return true
         if (broken) return false
+        val space = if (clock() < tiredUntil) Room.None else room()
+        shortOfMemory = space == Room.None
+        if (shortOfMemory) return false   // only for now: the next message asks again
         val threads = (Runtime.getRuntime().availableProcessors() - 2).coerceIn(2, 4)
-        handle = NativeLlama.load(
+        handle = native.load(
             modelFile.path.encodeToByteArray(), systemPrompt.encodeToByteArray(), grammar.encodeToByteArray(),
-            CONTEXT_TOKENS, threads,
+            CONTEXT_TOKENS, threads, lean = space == Room.Lean,
         )
         broken = handle == 0L   // a damaged file will not fix itself, so do not retry on every message
         return !broken
     }
 
     private fun unloadLater() {
+        unload?.cancel()
         unload = scope.launch {
-            delay(idleUnloadMs)
+            delay(if (keyboardOpen) idleUnloadMs else closedUnloadMs)
             withContext(worker) { engine.withLock { release() } }
+        }
+    }
+
+    override fun inUse(yes: Boolean) {
+        if (keyboardOpen == yes) return
+        keyboardOpen = yes
+        // The timer that is running was set for the other case.
+        scope.launch(worker) { engine.withLock { if (handle != 0L) unloadLater() } }
+    }
+
+    /** Lets go of the model, and leaves the phone alone for a while instead of loading it again at the next letter. */
+    override fun giveBack() {
+        tiredUntil = clock() + REST_MS
+        // Also when nothing is loaded yet: it may be loading at this moment.
+        scope.launch(worker) {
+            engine.withLock {
+                unload?.cancel()
+                release()
+            }
         }
     }
 
@@ -159,12 +211,13 @@ class LlamaCppClassifier(
     }
 
     private fun release() {
-        if (handle != 0L) NativeLlama.free(handle)
+        if (handle != 0L) native.free(handle)
         handle = 0L
     }
 
     private companion object {
         const val CONTEXT_TOKENS = 1024
         const val MAX_ANSWER_TOKENS = 96
+        const val REST_MS = 60_000L
     }
 }

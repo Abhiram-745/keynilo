@@ -11,6 +11,7 @@ import app.safetykeyboard.data.Settings
 import app.safetykeyboard.data.StatsStore
 import app.safetykeyboard.data.Vault
 import app.safetykeyboard.model.ModelManager
+import app.safetykeyboard.detect.SafetyPipeline
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +34,14 @@ class Graph(context: Context, sealer: Sealer) {
 
 open class SafetyApp : Application() {
     val graph: Graph by lazy { Graph(this, sealer()) }
+
+    /** The model is by far the biggest thing we hold, and the easiest to do without for a while. */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // Android 10 to 13 also send a first, mild warning, which loading the model can cause by itself.
+        @Suppress("DEPRECATION") val mild = level < TRIM_MEMORY_RUNNING_LOW
+        if (!mild && level != TRIM_MEMORY_UI_HIDDEN) SafetyPipeline.giveBack()   // that one only says that our screen was left
+    }
 
     /** Tests replace this, because the Keystore only exists on a real phone. */
     protected open fun sealer(): Sealer = KeystoreSealer()

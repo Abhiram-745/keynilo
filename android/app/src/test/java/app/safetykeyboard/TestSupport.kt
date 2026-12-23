@@ -24,6 +24,7 @@ import app.safetykeyboard.data.Settings
 import app.safetykeyboard.data.StatsStore
 import app.safetykeyboard.detect.Action
 import app.safetykeyboard.detect.Label
+import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.detect.Source
 import app.safetykeyboard.detect.Verdict
 import app.safetykeyboard.keyboard.Keys
@@ -32,6 +33,7 @@ import app.safetykeyboard.ui.theme.SafetyTheme
 import java.security.GeneralSecurityException
 import java.security.SecureRandom
 import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -53,6 +55,8 @@ class MemorySealer(private val key: SecretKeySpec = SecretKeySpec(ByteArray(32).
 /** Set as the application in robolectric.properties. */
 class TestApp : SafetyApp() {
     override fun onCreate() {
+        SafetyPipeline.background = Dispatchers.Unconfined   // so that a test does not have to guess when a check is ready
+        SafetyPipeline.use(null)
         Settings.forgetInstance()   // it is a singleton, and every test gets a new phone
         super.onCreate()
     }

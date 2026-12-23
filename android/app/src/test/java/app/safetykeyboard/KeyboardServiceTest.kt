@@ -331,11 +331,6 @@ class KeyboardServiceTest {
     private val words get() = keyboard.state.suggestions?.map { it.word }
     private fun tap(word: String) = keyboard.pick(keyboard.state.suggestions!!.first { it.word == word })
     private fun notes(options: Int = EditorInfo.IME_ACTION_SEND, app: String = OTHER) {
-        for (i in 0 until 100) {
-            shadowOf(Looper.getMainLooper()).idle()
-            if (keyboard.ready) break
-            Thread.sleep(50)   // the list is read on another thread
-        }
         open(PROSE, app, options)
     }
 

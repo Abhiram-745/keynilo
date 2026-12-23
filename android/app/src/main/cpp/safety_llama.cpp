@@ -110,7 +110,7 @@ std::string bytes_to_string(JNIEnv * env, jbyteArray a) {
 
 extern "C" JNIEXPORT jlong JNICALL
 Java_app_safetykeyboard_detect_NativeLlama_load(
-        JNIEnv * env, jobject, jbyteArray j_path, jbyteArray j_system, jbyteArray j_grammar, jint n_ctx, jint n_threads) {
+        JNIEnv * env, jobject, jbyteArray j_path, jbyteArray j_system, jbyteArray j_grammar, jint n_ctx, jint n_threads, jboolean lean) {
     llama_log_set([](ggml_log_level level, const char * text, void *) {
         if (level == GGML_LOG_LEVEL_ERROR) LOGE("%s", text);
     }, nullptr);
@@ -119,6 +119,9 @@ Java_app_safetykeyboard_detect_NativeLlama_load(
     auto * e = new Engine();
     llama_model_params mp = llama_model_default_params();
     mp.n_gpu_layers = 0;  // CPU only: predictable on every phone
+    // llama.cpp likes to make a second copy of the weights, laid out for this processor. It is faster, but it is memory
+    // that Android cannot take back. Without it the weights stay in the mapped file, which can be dropped at any time.
+    mp.use_extra_bufts = !lean;
     e->model = llama_model_load_from_file(bytes_to_string(env, j_path).c_str(), mp);
     if (!e->model) { LOGE("could not load the model file"); delete e; return 0; }
     e->vocab = llama_model_get_vocab(e->model);

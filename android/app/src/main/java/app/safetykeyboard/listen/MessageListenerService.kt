@@ -65,7 +65,7 @@ class MessageListenerService : NotificationListenerService() {
 
     private suspend fun check(app: String, message: Message) {
         if (graph.alerts.has(app, message.from, message.text, message.sent)) return
-        val verdict = SafetyPipeline.get(this).check(message.text, Direction.INCOMING)
+        val verdict = SafetyPipeline.ready(this).check(message.text, Direction.INCOMING)
         graph.stats.addChecked()
         if (verdict.action == Action.ALLOW) return   // a safe message is forgotten here
         val now = System.currentTimeMillis()

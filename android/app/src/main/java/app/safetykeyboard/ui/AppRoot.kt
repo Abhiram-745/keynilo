@@ -67,7 +67,6 @@ import app.safetykeyboard.graph
 import app.safetykeyboard.listen.ChatApps
 import app.safetykeyboard.listen.Warnings
 import app.safetykeyboard.model.Connection
-import app.safetykeyboard.model.ModelManager
 import app.safetykeyboard.model.ModelState
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.ConfirmationHost
@@ -299,7 +298,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                 composable(Routes.TURN_ON) {
                     TurnOnScreen(setup, ::back, ::step, onLater = ::home, onDone = {
                         settings.onboarded = true
-                        go(if (settingUp && ModelManager.offered && model !is ModelState.Ready) Routes.MODEL else Routes.ALL_SET)
+                        go(if (settingUp && model !is ModelState.Unsupported && model !is ModelState.Ready) Routes.MODEL else Routes.ALL_SET)
                     })
                 }
                 composable(Routes.MODEL) {
@@ -376,7 +375,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     val alert = alerts.firstOrNull { it.id == id }
                     if (alert != null) {
                         LaunchedEffect(alert.id) { Warnings.dismiss(context, alert) }
-                        val marks = remember(alert.text) { SafetyPipeline.get(context).highlights(alert.text) }
+                        val marks by produceState(emptyList(), alert.text) { value = SafetyPipeline.ready(context).highlights(alert.text) }
                         fun mark(state: AlertState, words: String) {
                             graph.alerts.mark(alert.id, state)
                             RiskStore.clear(alert.app)   // the keyboard need not bring it up again
@@ -394,18 +393,18 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         DetailPage("That alert is gone", ::back) { NothingYet() }
                     }
                 }
-                composable(Routes.PRIVACY) { AboutPrivacyScreen(ModelManager.offered, ::back) { go(Routes.LICENCES) } }
+                composable(Routes.PRIVACY) { AboutPrivacyScreen(model !is ModelState.Unsupported, ::back) { go(Routes.LICENCES) } }
                 composable(Routes.LICENCES) { LicencesScreen(::back) { go("${Routes.LICENCES}/$it") } }
                 composable("${Routes.LICENCES}/{index}") { LicenceScreen(it.arguments?.getString("index")?.toIntOrNull() ?: 0, ::back) }
                 composable(Routes.PRACTICE) { PracticeScreen(people.firstOrNull()?.name?.substringBefore(' ')?.take(10) ?: "Mum", ::back) }
                 composable(Routes.CHECK) {
-                    CheckScreen(shared, ::back, ::askSomeone, rulesOnly = ModelManager.offered && model !is ModelState.Ready) { text, direction ->
-                        val pipeline = SafetyPipeline.get(context)
+                    CheckScreen(shared, ::back, ::askSomeone, rulesOnly = model !is ModelState.Unsupported && model !is ModelState.Ready) { text, direction ->
+                        val pipeline = SafetyPipeline.ready(context)
                         val verdict = pipeline.check(text, direction)
                         val raw = if (app.safetykeyboard.BuildConfig.DEBUG && model is ModelState.Ready) {
                             pipeline.askModel(text, direction)?.let { "${it.label.id}, ${it.confidence}, ${it.reasons.joinToString()}" } ?: "no answer"
                         } else null
-                        CheckResult(verdict, text, pipeline.highlights(text, direction), raw)
+                        CheckResult(verdict, text, pipeline.highlights(text, direction), raw, model is ModelState.Ready && pipeline.shortOfMemory)
                     }
                 }
             }
