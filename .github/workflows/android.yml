@@ -106,7 +106,7 @@ jobs:
         include:
           - { api: 29, model: false }   # the oldest that we support
           - { api: 31, model: false }   # the first with blur
-          - { api: 34, model: false }
+          - { api: 34, model: false, release: true }   # also starts the shrunk release build
           - { api: 35, model: false }   # the first that draws behind the system bars
           - { api: 36, model: true }   # the newest, with the glass shader
     steps:
@@ -135,7 +135,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "ndk;29.0.14206865" "cmake;3.31.6" > /dev/null
       # Built before the emulator starts, so that the two do not fight over the processor.
       - name: Build
-        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -Psafety.abis=x86_64
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest ${{ matrix.release && ':app:assembleRelease' || '' }} -Psafety.abis=x86_64
       - name: Start Android and run the device tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -159,6 +159,7 @@ jobs:
             sleep 30
             adb logcat -c
             adb logcat > logcat.txt &
+            ${{ matrix.release && 'python3 ../tools/smoke_release.py app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/smoke' || 'true' }}
             ./gradlew :app:connectedDebugAndroidTest -Psafety.abis=x86_64 -Pandroid.testInstrumentationRunnerArguments.model=${{ matrix.model }}
       - name: Keep the pictures and reports
         if: always()
@@ -167,6 +168,7 @@ jobs:
           name: device-${{ matrix.api }}
           path: |
             android/app/build/outputs/connected_android_test_additional_output
+            android/app/build/outputs/smoke
             android/app/build/reports/androidTests
             android/logcat.txt
           if-no-files-found: ignore

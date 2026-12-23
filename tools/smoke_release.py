@@ -1,0 +1,111 @@
+"""Starts the shrunk release build on a connected Android and uses it, to catch what R8 can break.
+
+    python3 tools/smoke_release.py app-release-unsigned.apk pictures/
+
+Goes through the setup, checks that the native engine is loaded, and opens our keyboard in another app.
+Needs an emulator that allows `adb root`. The APK is signed with a throwaway key.
+"""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+
+APP = "app.safetykeyboard"
+apk, pictures = sys.argv[1:3]
+os.makedirs(pictures, exist_ok=True)
+
+
+def run(*command, check=True):
+    result = subprocess.run(command, capture_output=True, text=True)
+    if check and result.returncode:
+        sys.exit(f"{' '.join(command)}\n{result.stdout}{result.stderr}")
+    return result.stdout
+
+
+def adb(*command, check=True):
+    return run("adb", *command, check=check)
+
+
+def picture(name):
+    with open(os.path.join(pictures, name + ".png"), "wb") as f:
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, check=True).stdout)
+
+
+def alive():
+    pid = adb("shell", "pidof", APP, check=False).strip()
+    if not pid:
+        print(adb("logcat", "-d", "-b", "crash"))
+        sys.exit("the app is not running")
+    return pid.split()[0]
+
+
+def find(what, seconds=60):
+    """The middle of the first thing on the screen that `what` accepts."""
+    end = time.time() + seconds
+    while time.time() < end:
+        adb("shell", "uiautomator", "dump", "/sdcard/screen.xml", check=False)
+        screen = adb("shell", "cat", "/sdcard/screen.xml", check=False)
+        if screen.startswith("<?xml"):
+            for node in ET.fromstring(screen).iter("node"):
+                if what(node):
+                    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+                    return (x1 + x2) // 2, (y1 + y2) // 2
+        time.sleep(1)
+    picture("release missing")
+    alive()
+    sys.exit("not on the screen")
+
+
+def tap(text):
+    print("tap", text)
+    x, y = find(lambda n: n.get("text") == text)
+    adb("shell", "input", "tap", str(x), str(y))
+    time.sleep(2)
+
+
+with tempfile.TemporaryDirectory() as folder:
+    key, signed = os.path.join(folder, "key.jks"), os.path.join(folder, "signed.apk")
+    run("keytool", "-genkeypair", "-keystore", key, "-storepass", "throwaway", "-alias", "k", "-keyalg", "RSA", "-dname", "CN=Test")
+    tools = os.path.join(os.environ["ANDROID_HOME"], "build-tools")
+    newest = max(os.listdir(tools), key=lambda v: [int(n) for n in re.findall(r"\d+", v)])
+    run(os.path.join(tools, newest, "apksigner"), "sign", "--ks", key, "--ks-pass", "pass:throwaway", "--out", signed, apk)
+    adb("uninstall", APP, check=False)
+    adb("install", signed)
+
+adb("logcat", "-b", "crash", "-c", check=False)
+adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
+tap("Get started")
+tap("Skip")
+tap("Sounds good")
+tap("Do this later")
+find(lambda n: (n.get("text") or "").startswith(("Hi ", "Add the smarter")))
+picture("release 1 after setup")
+
+adb("root")
+adb("wait-for-device")
+pid = alive()
+if "libsafety_llama.so" not in adb("shell", f"cat /proc/{pid}/maps"):
+    sys.exit("the native engine is not loaded")
+print("the engine is loaded")
+
+keyboard = f"{APP}/.keyboard.SafetyKeyboardService"
+adb("shell", "ime", "enable", keyboard)
+adb("shell", "ime", "set", keyboard)
+adb("shell", "am", "start", "-W", "-a", "android.intent.action.INSERT", "-t", "vnd.android.cursor.dir/contact")
+x, y = find(lambda n: n.get("class") == "android.widget.EditText")
+adb("shell", "input", "tap", str(x), str(y))
+time.sleep(5)
+picture("release 2 keyboard in Contacts")
+alive()
+if "mInputShown=true" not in adb("shell", "dumpsys", "input_method"):
+    sys.exit("the keyboard did not open")
+if f"{APP}/" not in adb("shell", "settings", "get", "secure", "default_input_method"):
+    sys.exit("the keyboard was not chosen")
+
+crashes = adb("logcat", "-d", "-b", "crash")
+if APP in crashes:
+    sys.exit(crashes)
+print("the release build works")
