@@ -10,8 +10,8 @@ import java.security.MessageDigest
 /** The one file the app downloads. */
 data class ModelSpec(val url: String, val sha256: String, val bytes: Long)
 
-/** Why a download stopped. [retry] is false when trying again would end the same way. */
-enum class Failure(val retry: Boolean) { NETWORK(true), SERVER(true), NO_SPACE(true), WRONG_FILE(true), DISK(true) }
+/** Why a download stopped. After [NETWORK] it starts again by itself. */
+enum class Failure { NETWORK, SERVER, NO_SPACE, WRONG_FILE, DISK }
 
 class DownloadException(val failure: Failure, cause: Throwable? = null) : IOException(failure.name, cause)
 

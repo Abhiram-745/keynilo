@@ -2,16 +2,20 @@ package app.safetykeyboard.detect
 
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -63,19 +67,38 @@ class LlamaCppClassifier(
     private val grammar: String,
     private val systemPrompt: String = SafetyContract.SYSTEM_PROMPT,
     private val timeoutMs: Long = 12_000,
+    private val draftTimeoutMs: Long = 5_000,
     private val idleUnloadMs: Long = 5 * 60_000,
 ) : SafetyClassifier {
 
     private val worker = Dispatchers.Default.limitedParallelism(1)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val engine = Mutex()   // [worker] is free for a moment while a check ends, and nobody may unload then
     @Volatile private var handle = 0L
     @Volatile private var broken = false
     private var unload: Job? = null
 
     override suspend fun classify(clean: String, direction: Direction): Verdict? {
         if (broken || !modelFile.exists() || !NativeLlama.available) return null
-        return withContext(worker) {
-            if (!load()) return@withContext null
+        if (direction == Direction.INCOMING) return ask(clean, direction).await(null)
+        // Somebody is about to press Send. Loading takes too long for that, so the rules answer this time.
+        if (handle == 0L) {
+            warmUp()
+            return null
+        }
+        return ask(clean, direction).await(draftTimeoutMs)
+    }
+
+    /** Leaves at once when time is up or nobody waits any more. The native code follows a moment later. */
+    private suspend fun Deferred<Verdict?>.await(limitMs: Long?): Verdict? = try {
+        if (limitMs == null) await() else withTimeoutOrNull(limitMs) { await() }
+    } finally {
+        cancel()
+    }
+
+    private fun ask(clean: String, direction: Direction): Deferred<Verdict?> = scope.async(worker) {
+        engine.withLock {
+            if (!load()) return@withLock null
             // Coroutines cannot interrupt native code, so a watchdog asks it to stop when time is up, or
             // when nobody is waiting any more because the user typed another letter.
             val current = handle
@@ -98,7 +121,7 @@ class LlamaCppClassifier(
 
     override fun warmUp() {
         if (broken || handle != 0L || !modelFile.exists() || !NativeLlama.available) return
-        scope.launch(worker) { if (load()) unloadLater() }
+        scope.launch(worker) { engine.withLock { if (load()) unloadLater() } }
     }
 
     /** Runs on [worker]. The timer to unload is off until [unloadLater]. */
@@ -118,7 +141,7 @@ class LlamaCppClassifier(
     private fun unloadLater() {
         unload = scope.launch {
             delay(idleUnloadMs)
-            withContext(worker) { release() }
+            withContext(worker) { engine.withLock { release() } }
         }
     }
 
@@ -126,9 +149,11 @@ class LlamaCppClassifier(
     fun close() {
         scope.launch {
             withContext(worker) {
-                unload?.cancel()
                 broken = true   // a message that is already waiting must not open the file again
-                release()
+                engine.withLock {
+                    unload?.cancel()
+                    release()
+                }
             }
         }
     }

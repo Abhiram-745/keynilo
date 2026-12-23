@@ -24,6 +24,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 abstract class ComposeInputService : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
     private val registry = LifecycleRegistry(this)
     private val saved = SavedStateRegistryController.create(this)
+    private var view: ComposeView? = null
 
     override val lifecycle: Lifecycle get() = registry
     override val savedStateRegistry: SavedStateRegistry get() = saved.savedStateRegistry
@@ -57,7 +58,8 @@ abstract class ComposeInputService : InputMethodService(), LifecycleOwner, Saved
             it.setViewTreeLifecycleOwner(this)
             it.setViewTreeSavedStateRegistryOwner(this)
         }
-        return ComposeView(this).apply {
+        view?.disposeComposition()   // Android asks for a new view after every rotation, and never says so to the old one
+        return ComposeView(this).also { view = it }.apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent { Keyboard() }
         }

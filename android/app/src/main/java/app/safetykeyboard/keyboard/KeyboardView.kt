@@ -262,11 +262,11 @@ private fun TextRows(state: KeyboardState, keys: Keys, height: Dp) {
         IconKey(SafetyIcons.Backspace, "Delete", side, onHold = keys::deleteWord, onPress = keys::delete)
     }
     Row(Modifier.height(height)) {
-        WordKey(if (state.layer == Layer.Letters) "123" else "ABC", if (state.layer == Layer.Letters) "Numbers and symbols" else "Letters", Modifier.width(55.dp + KeyGap)) { state.toggleSymbols() }
+        if (state.layer == Layer.Letters) WordKey("123", "Numbers and symbols", Modifier.width(55.dp + KeyGap)) { state.toggleSymbols() } else HomeKey(state)
         val third = Modifier.width(48.dp + KeyGap)
         if (state.layer == Layer.Letters) IconKey(SafetyIcons.ShieldCheck, "Safety Keyboard", third, fill = SafetyColor.Green, onPress = keys::shield)
         else IconKey(SafetyIcons.Smile, "Emoji", third) { state.openEmoji() }
-        SpaceKey(Modifier.weight(1f), { type(" ") }, keys::switchKeyboard)
+        SpaceKey(Modifier.weight(1f), { type(" ") }, keys)
         WordKey(state.enterLabel, state.enterLabel, Modifier.width(74.dp + KeyGap), onPress = keys::enter)
     }
 }
@@ -280,10 +280,18 @@ private fun NumberRows(state: KeyboardState, keys: Keys, height: Dp) {
         IconKey(SafetyIcons.Backspace, "Delete", Modifier.weight(1f), onHold = keys::deleteWord, onPress = keys::delete)
     }
     Row(Modifier.height(height)) {
-        IconKey(SafetyIcons.Swap, "Change keyboard", Modifier.width(74.dp + KeyGap), onPress = keys::switchKeyboard)
-        SpaceKey(Modifier.weight(1f), { keys.type(" ") }, keys::switchKeyboard)
+        IconKey(SafetyIcons.Swap, "Change keyboard", Modifier.width(50.dp + KeyGap), onPress = keys::switchKeyboard)
+        WordKey("#+=", "Symbols", Modifier.width(55.dp + KeyGap), small = true) { state.toggleSymbols() }
+        SpaceKey(Modifier.weight(1f), { keys.type(" ") }, keys)
         WordKey(state.enterLabel, state.enterLabel, Modifier.width(74.dp + KeyGap), onPress = keys::enter)
     }
+}
+
+/** Back to the letters, or to the number pad in a number box. */
+@Composable
+private fun HomeKey(state: KeyboardState) {
+    val numbers = state.home == Layer.Numbers
+    WordKey(if (numbers) "123" else "ABC", if (numbers) "Numbers" else "Letters", Modifier.width(55.dp + KeyGap)) { state.toggleSymbols() }
 }
 
 @Composable
@@ -301,8 +309,8 @@ private fun EmojiRows(state: KeyboardState, keys: Keys, height: Dp) {
         }
     }
     Row(Modifier.height(height)) {
-        WordKey("ABC", "Letters", Modifier.width(55.dp + KeyGap)) { state.toggleSymbols() }
-        SpaceKey(Modifier.weight(1f), { keys.type(" ") }, keys::switchKeyboard)
+        HomeKey(state)
+        SpaceKey(Modifier.weight(1f), { keys.type(" ") }, keys)
         IconKey(SafetyIcons.Backspace, "Delete", Modifier.width(50.dp + KeyGap), onHold = keys::deleteWord, onPress = keys::delete)
         WordKey(state.enterLabel, state.enterLabel, Modifier.width(74.dp + KeyGap), onPress = keys::enter)
     }
@@ -392,12 +400,12 @@ private fun KeyBox(
     ) { KeyFace(pressed, fill, content) }
 }
 
-/** Space acts on release, because holding it down opens Android's list of keyboards. */
+/** Holding space opens Android's list of keyboards, and takes the space back. */
 @Composable
-private fun SpaceKey(modifier: Modifier, onSpace: () -> Unit, onHold: () -> Unit) {
+private fun SpaceKey(modifier: Modifier, onSpace: () -> Unit, keys: Keys) {
     var pressed by remember { mutableStateOf(false) }
     val space by rememberUpdatedState(onSpace)
-    val hold by rememberUpdatedState(onHold)
+    val now by rememberUpdatedState(keys)
     val view = LocalView.current
     Box(
         modifier
@@ -412,13 +420,13 @@ private fun SpaceKey(modifier: Modifier, onSpace: () -> Unit, onHold: () -> Unit
                     awaitFirstDown().consume()
                     pressed = true
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    space()
                     val up = withTimeoutOrNull(550) { waitForUpOrCancellation(); true }
                     if (up == null) {
                         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                        hold()
+                        now.delete()
+                        now.switchKeyboard()
                         waitForUpOrCancellation()
-                    } else {
-                        space()
                     }
                     pressed = false
                 }

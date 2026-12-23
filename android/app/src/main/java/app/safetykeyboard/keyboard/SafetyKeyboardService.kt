@@ -67,6 +67,15 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
     private var counted = false
     private var shownFor: Any? = null
 
+    /** What tells this text box from the next one, and its text when we last looked. */
+    private var field: Any? = null
+    private var seen = ""
+
+    override fun onCreate() {
+        super.onCreate()
+        graph.people.items   // read them now, so that the first card already knows who to ask
+    }
+
     @Composable
     override fun Keyboard() {
         val choices by settings.snapshot.collectAsStateWithLifecycle()
@@ -81,20 +90,25 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        val sameApp = app == info.packageName
         app = info.packageName.orEmpty()
         privateField = isPrivateField(info)
         // Drafts are only read in the apps the person picked, and never in private boxes.
         checkThisField = settings.checkOutgoing && app in settings.watchedApps && !privateField
-        // Some apps restart the keyboard when their text box changes. Leave an open card and the keys alone.
-        if (restarting && sameApp) return
+        // Some apps restart the keyboard while someone types. Leave an open card and the keys alone. But a restart can
+        // also mean another box: Compose screens and web pages have one view for all of theirs.
+        val same = field == fieldOf(info)
+        field = fieldOf(info)
+        if (restarting && same) return
+        pending?.cancel()
         newDraft()
         state.start(numbers = isNumberField(info), enter = enterLabel(info), extra = extraNumberKey(info))
         capitals()
         show(null)
         if (checkThisField) SafetyPipeline.get(this).warmUp()
         val risk = if (settings.checkIncoming && !privateField) RiskStore.get(app) else null
-        if (risk != null) beforeReply(risk) else checkSoon()   // there may be a saved draft in the box already
+        if (risk == null) return checkSoon()   // there may be a saved draft in the box already
+        seen = if (checkThisField) draft() else ""
+        beforeReply(risk)
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -110,12 +124,21 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
     override fun onUpdateSelection(oldStart: Int, oldEnd: Int, newStart: Int, newEnd: Int, composingStart: Int, composingEnd: Int) {
         super.onUpdateSelection(oldStart, oldEnd, newStart, newEnd, composingStart, composingEnd)
         capitals()
+        val text = if (checkThisField) draft() else return
+        // Pasted, filled in, or a reply that the app suggested: none of those come through our keys.
+        if (text.isNotBlank() && text != seen) return checkSoon()
+        if (text.isBlank()) seen = ""
         // The chat app has emptied the box, so the message has gone. Look at it once more, then start afresh.
-        if (newStart == 0 && newEnd == 0 && oldEnd > 0 && draft().isEmpty() && pending?.isActive != true) {
+        if (newStart == 0 && newEnd == 0 && oldEnd > 0 && text.isEmpty() && pending?.isActive != true) {
             newDraft()
             if (shownFor is Label) show(null)
         }
     }
+
+    private fun fieldOf(info: EditorInfo) = listOf(
+        info.packageName, info.fieldId, info.inputType and (InputType.TYPE_MASK_CLASS or InputType.TYPE_MASK_VARIATION),
+        action(info), info.hintText?.toString(),
+    )
 
     /** Never look at passwords, PINs or other number boxes. Those belong to the app, not to a chat. */
     private fun isPrivateField(info: EditorInfo): Boolean {
@@ -162,6 +185,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         state.enterLabel = enterLabel(currentInputEditorInfo)
         if (!checkThisField) return
         val typed = draft()
+        seen = typed
         pending = scope.launch {
             delay(700)
             val text = draft().ifBlank { typed }   // an empty box may mean that it was sent just now, so still check it
@@ -200,8 +224,9 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
     /** Our own Send key: check first, then send. Pressing it again never waits for the check. */
     override fun enter() {
         val text = draft()
+        pending?.cancel()   // also when it is pressed again, or the first press would send a second time
+        state.enterLabel = enterLabel(currentInputEditorInfo)
         if (!sends() || !checkThisField || text.isBlank() || sendWaiting) return finishSend()
-        pending?.cancel()
         sendWaiting = true
         pending = scope.launch {
             state.enterLabel = "…"
@@ -301,10 +326,11 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
 
     /** "Ask Mum", or whoever is first in the list. Opens a ready-made text that leaves the risky message out. */
     private fun askSomeone(): CardAction {
-        val person = graph.people.items.value.firstOrNull()
-            ?: return CardAction("Ask someone") { openApp { putExtra(MainActivity.EXTRA_TAB, "People") } }
-        val first = person.name.trim().substringBefore(' ').take(10)
-        return CardAction("Ask $first") { open(TrustedContact.request(person.number)) }
+        val first = graph.people.items.value.firstOrNull()?.name?.trim()?.substringBefore(' ')?.take(10)
+        return CardAction("Ask ${first ?: "someone"}") {
+            val person = graph.people.items.value.firstOrNull()
+            if (person != null) open(TrustedContact.request(person.number)) else openApp { putExtra(MainActivity.EXTRA_TAB, "People") }
+        }
     }
 
     /** The green shield key: what is switched on here, and the way out. */

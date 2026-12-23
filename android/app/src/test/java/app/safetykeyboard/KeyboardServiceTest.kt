@@ -10,11 +10,22 @@ import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import androidx.test.core.app.ApplicationProvider
+import app.safetykeyboard.data.Carefulness
+import app.safetykeyboard.detect.Action
+import app.safetykeyboard.detect.Direction
+import app.safetykeyboard.detect.Label
+import app.safetykeyboard.detect.PreFilter
 import app.safetykeyboard.detect.RiskStore
+import app.safetykeyboard.detect.SafetyClassifier
+import app.safetykeyboard.detect.SafetyPipeline
+import app.safetykeyboard.detect.Source
+import app.safetykeyboard.detect.Verdict
 import app.safetykeyboard.keyboard.Card
 import app.safetykeyboard.keyboard.Emoji
+import app.safetykeyboard.keyboard.Layer
 import app.safetykeyboard.keyboard.SafetyKeyboardService
 import java.time.Duration
+import kotlinx.coroutines.delay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -150,6 +161,76 @@ class KeyboardServiceTest {
         pause()
         assertEquals(listOf("my pin is 4821"), box.sent)
         assertNull(card)
+    }
+
+    /** A model that thinks for two seconds and then says that all is well. */
+    private object Slow : SafetyClassifier {
+        override suspend fun classify(clean: String, direction: Direction): Verdict {
+            delay(2_000)
+            return Verdict(Label.SAFE, .95, emptyList(), Action.ALLOW, Source.MODEL)
+        }
+    }
+
+    @Test
+    fun pressingSendTwiceSendsOnce() {
+        SafetyPipeline.use(SafetyPipeline(PreFilter(app.assets.open("prefilter_rules.json").bufferedReader().readText()), Slow, { Carefulness.BALANCED }, true))
+        try {
+            open()
+            keyboard.say("my pin is 4821")
+            keyboard.enter()
+            assertEquals("…", keyboard.state.enterLabel)
+            keyboard.enter()
+            assertEquals("send", keyboard.state.enterLabel)
+            assertEquals(listOf("my pin is 4821"), box.sent)
+            box.commitText("something else", 1)
+            pause(5_000)
+            assertEquals("the first press must not send what came later", listOf("my pin is 4821"), box.sent)
+        } finally {
+            SafetyPipeline.use(null)
+        }
+    }
+
+    private fun moved(from: Int, to: Int) = keyboard.onUpdateSelection(from, from, to, to, -1, -1)
+
+    @Test
+    fun pastedWordsAreCheckedToo() {
+        open()
+        box.commitText("my pin is 4821", 1)
+        moved(0, 14)
+        pause()
+        assertEquals("Hold on a sec", card?.nudge?.title)
+        press("It’s fine")
+        moved(14, 3)
+        pause()
+        assertNull("moving the cursor is not a new message", card)
+    }
+
+    @Test
+    fun aRestartInTheSameBoxKeepsTheCardAndAnotherBoxDoesNot() {
+        open()
+        keyboard.say("my pin is 4821")
+        pause()
+        keyboard.onStartInputView(box.info, true)
+        assertNotNull(card)
+        val phone = EditorInfo().apply {
+            packageName = CHAT
+            inputType = InputType.TYPE_CLASS_PHONE
+            imeOptions = EditorInfo.IME_ACTION_DONE
+        }
+        keyboard.box = ChatBox(View(app), phone)
+        keyboard.onStartInputView(phone, true)
+        assertNull(card)
+        assertEquals(Layer.Numbers, keyboard.state.layer)
+        assertEquals("done", keyboard.state.enterLabel)
+    }
+
+    @Test
+    fun theNumberPadCanReachTheSymbols() {
+        open(InputType.TYPE_CLASS_PHONE)
+        keyboard.state.toggleSymbols()
+        assertEquals(Layer.Symbols, keyboard.state.layer)
+        keyboard.state.toggleSymbols()
+        assertEquals("not the letters", Layer.Numbers, keyboard.state.layer)
     }
 
     @Test

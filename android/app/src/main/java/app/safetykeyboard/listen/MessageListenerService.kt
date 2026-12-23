@@ -33,11 +33,24 @@ class MessageListenerService : NotificationListenerService() {
     // Apps repost a notification whenever it changes. Hashes let us skip repeats without keeping any text.
     private val seen = ArrayDeque<Int>()
 
+    /** After a restart, look at what arrived while nobody was listening. Never at anything from before the switch was turned on. */
+    override fun onListenerConnected() {
+        val since = settings.listenedUntil
+        if (!settings.checkIncoming || since == 0L) return
+        val missed = try {
+            activeNotifications.orEmpty()
+        } catch (_: RuntimeException) {   // Android may have disconnected us again already
+            return
+        }
+        missed.filter { it.postTime > since }.sortedBy { it.postTime }.forEach(::onNotificationPosted)
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (!settings.checkIncoming || sbn.packageName !in settings.watchedApps) return
         val n = sbn.notification
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
-        val fresh = messages(n).filter { isNew(sbn.packageName, it) }
+        settings.listenedUntil = maxOf(settings.listenedUntil, sbn.postTime)
+        val fresh = messages(n, sbn.postTime).filter { isNew(sbn.packageName, it) }
         if (fresh.isEmpty()) return
         scope.launch { fresh.forEach { check(sbn.packageName, it) } }
     }
@@ -51,6 +64,7 @@ class MessageListenerService : NotificationListenerService() {
     }
 
     private suspend fun check(app: String, message: Message) {
+        if (graph.alerts.has(app, message.from, message.text, message.sent)) return
         val verdict = SafetyPipeline.get(this).check(message.text, Direction.INCOMING)
         graph.stats.addChecked()
         if (verdict.action == Action.ALLOW) return   // a safe message is forgotten here
@@ -61,13 +75,14 @@ class MessageListenerService : NotificationListenerService() {
         Warnings.show(this, alert)
     }
 
-    private class Message(val text: String, val from: String, val time: Long)
+    /** [time] tells two equal messages in one chat apart. It is 0 when the app does not say. */
+    private class Message(val text: String, val from: String, val time: Long, val sent: Long)
 
     /**
      * The newest messages from other people. Chat apps use MessagingStyle; others only give plain text.
      * More than one, because two quick messages can arrive in a single update, and scams are often split up.
      */
-    private fun messages(n: Notification): List<Message> {
+    private fun messages(n: Notification, postTime: Long): List<Message> {
         val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val chat = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
         if (chat != null) {
@@ -75,10 +90,10 @@ class MessageListenerService : NotificationListenerService() {
             return chat.messages
                 .filter { it.person != null && !it.text.isNullOrBlank() }
                 .takeLast(3)
-                .map { Message(it.text.toString(), it.person?.name?.toString() ?: title, it.timestamp) }
+                .map { Message(it.text.toString(), it.person?.name?.toString() ?: title, it.timestamp, it.timestamp) }
         }
         val text = n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: n.extras.getCharSequence(Notification.EXTRA_TEXT)
-        return if (text.isNullOrBlank()) emptyList() else listOf(Message(text.toString(), title, 0))
+        return if (text.isNullOrBlank()) emptyList() else listOf(Message(text.toString(), title, 0, if (n.`when` > 0) n.`when` else postTime))
     }
 
     override fun onListenerDisconnected() {

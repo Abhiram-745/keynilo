@@ -80,6 +80,11 @@ class SafetyPipeline internal constructor(
             instance ?: create(context.applicationContext).also { instance = it }
         }
 
+        /** For tests that need a slow or a wrong model. */
+        internal fun use(pipeline: SafetyPipeline?) {
+            instance = pipeline
+        }
+
         private fun create(context: Context): SafetyPipeline {
             val settings = Settings.get(context)
             return SafetyPipeline(

@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Process
 import android.service.notification.StatusBarNotification
 import androidx.test.core.app.ApplicationProvider
+import app.safetykeyboard.data.AlertState
 import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.listen.MessageListenerService
 import kotlinx.coroutines.runBlocking
@@ -28,7 +29,7 @@ import org.robolectric.Shadows.shadowOf
 @Config(sdk = [29, 35])   // the oldest that we support, and a recent one
 class ListenerTest {
     private val context = ApplicationProvider.getApplicationContext<TestApp>()
-    private val service = Robolectric.setupService(MessageListenerService::class.java)
+    private var service = Robolectric.setupService(MessageListenerService::class.java)
     private val settings get() = context.graph.settings
     private val shown get() = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications
     private val scam = "Hi mum new number, send £300 today please"
@@ -113,6 +114,17 @@ class ListenerTest {
         post(chat("Dan" to "ok see you", null to scam))
         checked(1)
         assertTrue(alerts().isEmpty())
+    }
+
+    @Test
+    fun aRestartDoesNotFlagTheSameMessageAgain() {
+        post(chat("Dan" to scam))
+        checked(1)
+        context.graph.alerts.mark(alerts().single().id, AlertState.FINE)
+        service = Robolectric.setupService(MessageListenerService::class.java)
+        post(chat("Dan" to scam, "Dan" to "are you there?"))
+        checked(2)
+        assertEquals(AlertState.FINE, alerts().single().state)
     }
 
     @Test

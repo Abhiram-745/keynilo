@@ -39,11 +39,16 @@ class KeyboardState {
     var numberExtra by mutableStateOf(".")
         private set
 
+    /** Where the key next to the shield goes back to: the letters, or the number pad in a number box. */
+    var home by mutableStateOf(Layer.Letters)
+        private set
+
     private var lastShiftTap = 0L
 
     fun start(numbers: Boolean, enter: String, extra: String = ".") {
         numberExtra = extra
-        layer = if (numbers) Layer.Numbers else Layer.Letters
+        home = if (numbers) Layer.Numbers else Layer.Letters
+        layer = home
         shift = Shift.Off
         enterLabel = enter
     }
@@ -65,7 +70,7 @@ class KeyboardState {
     }
 
     fun toggleSymbols() {
-        layer = if (layer == Layer.Letters) Layer.Symbols else Layer.Letters
+        layer = if (layer == home) Layer.Symbols else home
     }
 
     fun toggleMoreSymbols() {
@@ -79,10 +84,10 @@ class KeyboardState {
     /** The text that a letter key gives right now. */
     fun face(key: String): String = if (layer == Layer.Letters && shift != Shift.Off) key.uppercase() else key
 
-    /** Call after a key has been typed. One capital is used up, and a space or an apostrophe goes back to the letters. */
+    /** Call after a key has been typed. One capital is used up, and a space or an apostrophe leaves the symbols. */
     fun typed(text: String) {
         if (shift == Shift.Once) shift = Shift.Off
-        if ((layer == Layer.Symbols || layer == Layer.MoreSymbols) && (text == " " || text == "'")) layer = Layer.Letters
+        if ((layer == Layer.Symbols || layer == Layer.MoreSymbols) && (text == " " || text == "'")) layer = home
     }
 
     val rows: List<List<String>>

@@ -37,7 +37,15 @@ class Settings private constructor(context: Context) {
     /** What to call the person on the home screen. Optional. */
     var name by Text("name")
 
-    var checkIncoming by Flag("check_incoming")
+    var checkIncoming: Boolean
+        get() = prefs.getBoolean("check_incoming", false)
+        set(v) = prefs.edit().putBoolean("check_incoming", v).putLong("listened_until", System.currentTimeMillis()).apply()
+
+    /** When the newest notification that we looked at arrived. Nothing older than the person's last choice is ever read. */
+    var listenedUntil: Long
+        get() = prefs.getLong("listened_until", 0)
+        set(v) = prefs.edit().putLong("listened_until", v).apply()
+
     var checkOutgoing by Flag("check_outgoing")
 
     var carefulness: Carefulness
@@ -49,7 +57,7 @@ class Settings private constructor(context: Context) {
     /** Package names of the messaging apps to watch. Empty means none. */
     var watchedApps: Set<String>
         get() = prefs.getStringSet("watched_apps", emptySet()).orEmpty().toSet()
-        set(v) = prefs.edit().putStringSet("watched_apps", v).apply()
+        set(v) = prefs.edit().putStringSet("watched_apps", v).putLong("listened_until", System.currentTimeMillis()).apply()
 
     /** When the alert list was last opened, for the dot on the bell. */
     var alertsSeen: Long

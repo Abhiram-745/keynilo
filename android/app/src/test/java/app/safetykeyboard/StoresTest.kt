@@ -4,6 +4,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.safetykeyboard.data.AlertState
 import app.safetykeyboard.data.AlertStore
 import app.safetykeyboard.data.PeopleStore
+import app.safetykeyboard.data.Sealer
 import app.safetykeyboard.data.StatsStore
 import app.safetykeyboard.data.Vault
 import app.safetykeyboard.detect.Action
@@ -12,6 +13,7 @@ import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.detect.Source
 import app.safetykeyboard.detect.Verdict
 import java.io.File
+import java.security.ProviderException
 import java.time.LocalDate
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -47,6 +49,45 @@ class StoresTest {
         assertFalse(file.exists())
         vault.write("b", "secret")
         assertNull("another phone has another key", Vault(folder.root, MemorySealer()).read("b"))
+    }
+
+    /** A Keystore that can stop answering, as real ones sometimes do. */
+    private class Moody(private val inner: MemorySealer = MemorySealer()) : Sealer {
+        var broken: RuntimeException? = null
+        override fun seal(plain: ByteArray) = broken?.let { throw it } ?: inner.seal(plain)
+        override fun open(sealed: ByteArray) = broken?.let { throw it } ?: inner.open(sealed)
+    }
+
+    @Test
+    fun aKeystoreThatStopsAnsweringLosesNothing() = runTest {
+        val sealer = Moody()
+        val moody = Vault(folder.root, sealer)
+        PeopleStore(moody, this).save(Sample.people[0])
+        testScheduler.advanceUntilIdle()
+
+        sealer.broken = ProviderException("Keystore is not available")
+        val store = PeopleStore(moody, this)
+        assertTrue(store.loaded().isEmpty())
+        store.save(Sample.people[1])
+        testScheduler.advanceUntilIdle()
+        assertEquals("shown for now", 1, store.items.value.size)
+
+        sealer.broken = null
+        store.save(Sample.people[2])
+        testScheduler.advanceUntilIdle()
+        assertEquals(Sample.people.take(3).map { it.name }, PeopleStore(moody, this).loaded().map { it.name })
+    }
+
+    @Test
+    fun historyCanBeClearedEvenWhenItCannotBeRead() = runTest {
+        val sealer = Moody()
+        val moody = Vault(folder.root, sealer)
+        AlertStore(moody, this) { Sample.NOW }.add(Sample.bank)
+        testScheduler.advanceUntilIdle()
+        sealer.broken = ProviderException("Keystore is not available")
+        AlertStore(moody, this) { Sample.NOW }.clear()
+        testScheduler.advanceUntilIdle()
+        assertFalse(File(folder.root, "alerts").exists())
     }
 
     @Test

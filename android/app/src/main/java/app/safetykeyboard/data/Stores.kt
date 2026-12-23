@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONException
@@ -40,7 +41,26 @@ abstract class VaultList<T>(private val vault: Vault, private val file: String, 
     private val state = MutableStateFlow<List<T>>(emptyList())
 
     // Lazy, because it calls methods of the subclass, which does not exist yet at this point.
-    private val loading = io.launch(start = CoroutineStart.LAZY) { state.value = tidy(parse(vault.read(file))) }
+    private val loading = io.launch(start = CoroutineStart.LAZY) {
+        for (wait in listOf(0L, 100L, 400L)) {
+            delay(wait)
+            if (load()) break
+        }
+    }
+
+    /** False until the saved list has been read. Saving before that would replace it. */
+    @Volatile private var known = false
+
+    private fun load(): Boolean {
+        if (!known) try {
+            val saved = parse(vault.read(file))
+            state.update { tidy(saved + it) }   // with what was added while the saved list was out of reach
+            known = true
+        } catch (_: VaultBusyException) {
+        }
+        return known
+    }
+
     val items: StateFlow<List<T>>
         get() {
             loading.start()
@@ -55,9 +75,21 @@ abstract class VaultList<T>(private val vault: Vault, private val file: String, 
     protected fun change(edit: (List<T>) -> List<T>) {
         io.launch {
             loading.join()
+            val safe = load()
             state.update { tidy(edit(it)) }
             val now = state.value
+            if (!safe) return@launch
             if (now.isEmpty()) vault.delete(file) else vault.write(file, JSONArray(now.map(::toJson)).toString())
+        }
+    }
+
+    /** Works even when the saved list cannot be read. */
+    protected fun empty() {
+        io.launch {
+            loading.join()
+            vault.delete(file)
+            state.value = emptyList()
+            known = true
         }
     }
 
@@ -93,7 +125,11 @@ class AlertStore(vault: Vault, io: CoroutineScope, private val clock: () -> Long
     fun add(alert: Alert) = change { listOf(alert.copy(text = alert.text.take(MAX_TEXT))) + it }
     fun mark(id: String, state: AlertState) = change { list -> list.map { if (it.id == id) it.copy(state = state) else it } }
     fun remove(id: String) = change { list -> list.filter { it.id != id } }
-    fun clear() = change { emptyList() }
+    fun clear() = empty()
+
+    /** The same message is still in the notification, for example after a restart of the phone. */
+    suspend fun has(app: String, from: String, text: String, sentAt: Long): Boolean =
+        loaded().any { it.app == app && it.from == from && it.text == text.take(MAX_TEXT) && sentAt <= it.time }
 
     /** Newest first, and nothing older than 30 days. */
     override fun tidy(items: List<Alert>): List<Alert> =

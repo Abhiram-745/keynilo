@@ -37,21 +37,30 @@ sealed interface ModelState {
  * Starts, stops and reports the download. The work itself runs in [ModelDownloadJob], so Android keeps it going
  * when the person leaves the app, and starts it again when the network comes back.
  */
-class ModelManager(private val context: Context, private val settings: Settings, private val io: CoroutineScope) {
+class ModelManager internal constructor(
+    private val context: Context,
+    private val settings: Settings,
+    private val io: CoroutineScope,
+    private val possible: Boolean = offered,
+    source: ModelDownloader? = null,
+) {
     val spec = ModelSpec(BuildConfig.MODEL_URL, BuildConfig.MODEL_SHA256, BuildConfig.MODEL_BYTES)
     private val target = SafetyPipeline.modelFile(context)
-    private val downloader = ModelDownloader(spec, target)
+    private val downloader = source ?: ModelDownloader(spec, target)
     private val running = AtomicBoolean(false)
     private val stop = AtomicBoolean(false)
     private val state = MutableStateFlow(atRest())
     val status: StateFlow<ModelState> = state
 
     private fun atRest(): ModelState = when {
-        !offered -> ModelState.Unsupported
+        !possible -> ModelState.Unsupported
         target.exists() -> ModelState.Ready
+        scheduler.getPendingJob(JOB_ID) != null -> waiting()   // Android will start it again by itself
         downloader.part.length() > 0 -> ModelState.Paused(downloader.part.length())
         else -> ModelState.NotDownloaded
     }
+
+    private fun waiting() = ModelState.Waiting(downloader.saved, forWifi = !settings.mobileDataAllowed && !onWifi())
 
     init {
         // A model from an older version of the app is of no use any more, and it takes up 800 MB.
@@ -62,10 +71,10 @@ class ModelManager(private val context: Context, private val settings: Settings,
 
     /** The person pressed Download, Resume or Try again. */
     fun start(allowMobileData: Boolean = settings.mobileDataAllowed) {
-        if (!offered || state.value is ModelState.Ready) return
+        if (!possible || state.value is ModelState.Ready) return
         settings.mobileDataAllowed = allowMobileData
         stop.set(false)
-        state.value = ModelState.Waiting(downloader.saved, forWifi = !allowMobileData && !onWifi())
+        state.value = waiting()
         val job = JobInfo.Builder(JOB_ID, ComponentName(context, ModelDownloadJob::class.java))
             .setRequiredNetwork(
                 NetworkRequest.Builder()
@@ -74,11 +83,16 @@ class ModelManager(private val context: Context, private val settings: Settings,
                     .apply { if (!allowMobileData) addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) }
                     .build(),
             )
-            .setEstimatedNetworkBytes((spec.bytes - downloader.saved).coerceAtLeast(1), JobInfo.NETWORK_BYTES_UNKNOWN.toLong())
             .apply {
                 // Android 14 has a job type made for this: started by a tap, with its own notification and no time limit.
                 // Before that, an ordinary job runs for up to ten minutes at a time and then picks up where it stopped.
-                if (Build.VERSION.SDK_INT >= 34) setUserInitiated(true) else setBackoffCriteria(10_000, JobInfo.BACKOFF_POLICY_LINEAR)
+                // Do not tell those versions the size: they never start a job that will not finish within its time.
+                if (Build.VERSION.SDK_INT >= 34) {
+                    setUserInitiated(true)
+                    setEstimatedNetworkBytes((spec.bytes - downloader.saved).coerceAtLeast(1), JobInfo.NETWORK_BYTES_UNKNOWN.toLong())
+                } else {
+                    setBackoffCriteria(10_000, JobInfo.BACKOFF_POLICY_LINEAR)
+                }
             }
             .build()
         scheduler.schedule(job)
@@ -106,25 +120,28 @@ class ModelManager(private val context: Context, private val settings: Settings,
 
     /** Called by the job, on a worker thread. True means "run me again later". */
     internal fun work(stopped: () -> Boolean): Boolean {
-        if (!running.compareAndSet(false, true)) return false
-        val outcome: ModelState
+        if (!running.compareAndSet(false, true)) return true   // the last run is still letting go of a dead connection
         var again = false
         try {
-            stop.set(false)
             val finished = downloader.run(
                 keepGoing = { !stop.get() && !stopped() },
                 onProgress = { state.value = ModelState.Downloading(it) },
                 onVerify = { state.value = ModelState.Verifying(it) },
             )
             again = !finished && !stop.get()   // Android stopped us, not the person
-            outcome = when {
+            state.value = when {
                 finished -> ModelState.Ready.also { SafetyPipeline.reset() }
-                again -> ModelState.Waiting(downloader.saved, forWifi = !settings.mobileDataAllowed)
+                again -> waiting()
                 else -> ModelState.Paused(downloader.saved)
             }
-            state.value = outcome
         } catch (e: DownloadException) {
-            state.value = ModelState.Failed(e.failure, downloader.saved)
+            // A lost connection mends itself, so Android tries again. Anything else needs the person.
+            again = e.failure == Failure.NETWORK && !stop.get()
+            state.value = when {
+                stop.get() -> ModelState.Paused(downloader.saved)
+                again -> waiting()
+                else -> ModelState.Failed(e.failure, downloader.saved)
+            }
         } finally {
             running.set(false)
         }
