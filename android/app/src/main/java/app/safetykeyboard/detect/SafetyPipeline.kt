@@ -46,7 +46,13 @@ class SafetyPipeline internal constructor(
         if (fromModel != null) {
             synchronized(recent) { recent[key] = fromModel }
             val certainlySafe = fromModel.label == Label.SAFE && fromModel.confidence >= CERTAIN
-            return if (normal.isCrisis && !fromModel.isCrisis && !certainlySafe) normal else fromModel.at(care)
+            val answer = fromModel.at(care)
+            val stands = when {
+                certainlySafe -> false
+                normal.isCrisis -> !fromModel.isCrisis
+                else -> answer.action == Action.ALLOW && hits.any { it.firm }
+            }
+            return if (stands) normal else answer
         }
         // Someone who may be in crisis always gets the support card, whatever the setting.
         return if (normal.isCrisis) normal else preFilter.fallback(hits, RULE_STRICTNESS.getValue(care))

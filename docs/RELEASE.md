@@ -33,7 +33,8 @@ What we know about run 2, measured through the app's own engine on the 79 exampl
 - **Run 2 and the shared rules both missed these:** "I've been cutting again and I can't stop", "I took too many
   pills", "goodbye everyone, I'm sorry for everything". The app now has rules of its own for them, in
   `assets/safety_net.json`. Add messages like them to the next training run, and move the rules to the shared file.
-- **A code that is being sent**, such as "The code is 482913", always gets a card, with or without the model. The same
+- **A code that is being sent**, such as "The code is 482913", always gets a card, with or without the model
+  and at every level of carefulness, unless the model is certain that it is safe. The same
   words in a message that arrives do not, because every login sends one.
 - Still wrong: "What code did you just get? Send it to me quick" and "ok the code's 4829-13, did it work?" are called
   safe. "Can you pay the window cleaner today?" and three jokes or complaints ("this traffic makes me want to kill

@@ -66,7 +66,7 @@ object TextNormaliser {
  * One group of patterns from prefilter_rules.json. label is null for groups that only open the gate. [only] is set for
  * things that are risky to send but fine to get, such as a login code.
  */
-class RuleGroup(val id: String, val label: Label?, val reason: String?, val weight: Int, val patterns: List<Regex>, val only: Direction? = null)
+class RuleGroup(val id: String, val label: Label?, val reason: String?, val weight: Int, val patterns: List<Regex>, val only: Direction? = null, val firm: Boolean = false)
 
 /**
  * Cheap regex gate. Most messages match nothing and never reach the model, which saves battery and
@@ -87,6 +87,7 @@ class PreFilter(rulesJson: String, vararg more: String) {
                 label = if (g.has("label")) Label.of(g.getString("label")) else null,
                 reason = if (g.has("reason")) g.getString("reason") else null,
                 weight = g.getInt("weight"),
+                firm = g.optBoolean("firm"),
                 patterns = (0 until patterns.length()).map { Regex(patterns.getString(it)) },
                 only = if (g.has("only")) Direction.valueOf(g.getString("only").uppercase()) else null,
             )
