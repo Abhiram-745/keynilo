@@ -68,12 +68,14 @@ class RuleGroup(val id: String, val label: Label?, val reason: String?, val weig
 /**
  * Cheap regex gate. Most messages match nothing and never reach the model, which saves battery and
  * means ordinary chat is not analysed at all. The rules live in assets/prefilter_rules.json and are
- * shared with the Python scripts, so evaluate.py measures exactly what runs here.
+ * shared with the Python scripts, so evaluate.py measures them exactly as they run here. The app adds a few of its own
+ * in [more], from assets/safety_net.json.
  */
-class PreFilter(rulesJson: String) {
+class PreFilter(rulesJson: String, vararg more: String) {
     private val spec = JSONObject(rulesJson)
     private val fallbackMin = spec.getInt("fallback_min")
-    private val groups: List<RuleGroup> = spec.getJSONArray("groups").let { list ->
+    private val groups: List<RuleGroup> = (listOf(spec) + more.map(::JSONObject)).flatMap { file ->
+        val list = file.getJSONArray("groups")
         (0 until list.length()).map { i ->
             val g = list.getJSONObject(i)
             val patterns = g.getJSONArray("patterns")

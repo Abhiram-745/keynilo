@@ -27,7 +27,7 @@ import org.junit.Test
 
 /** From a verdict to what people read, and the small rules behind the screens. No Android needed. */
 class WordsTest {
-    private val rules = PreFilter(File("src/main/assets/prefilter_rules.json").readText())
+    private val rules = PreFilter(File("src/main/assets/prefilter_rules.json").readText(), File("src/main/assets/safety_net.json").readText())
     private fun verdict(label: Label, vararg reasons: String) = Verdict(label, .95, reasons.toList(), Action.BLOCK_AND_PAUSE, Source.MODEL)
     private fun marked(text: String) = rules.highlights(text).map { text.substring(it) }
 

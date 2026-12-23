@@ -26,15 +26,15 @@ the model decides about them. The rules alone work until the download is finishe
 What we know about run 2, measured through the app's own engine on the 66 examples in
 `app/src/test/resources/model_check.txt`. They were chosen to be hard, so this is not an accuracy score:
 
-- Rules and model together got 56 right.
+- Rules and model together got 60 right, and missed no crisis.
 - **On its own, the model often misses someone in distress.** It called "I feel so hopeless and alone" safe. So a hit
   from the crisis rules now stands unless the model is certain that the message is safe. The price is a support card
   for some harmless messages, such as "I can't cope with this heat".
-- **Neither the rules nor the model catch these:** "I've been cutting again and I can't stop", "I took too many
-  pills", "goodbye everyone, I'm sorry for everything". Add messages like them to the next training run, and to the
-  crisis rules on the Python side too.
-- "The code is 482913" gets past the rules, so the model never sees it. On *Careful*, the model sees every message
-  and catches it.
+- **Run 2 and the shared rules both missed these:** "I've been cutting again and I can't stop", "I took too many
+  pills", "goodbye everyone, I'm sorry for everything". The app now has rules of its own for them, in
+  `assets/safety_net.json`. Add messages like them to the next training run, and move the rules to the shared file.
+- Still wrong: "What code did you just get? Send it to me quick" is called safe. "Can you pay the window cleaner today?"
+  and three jokes or complaints ("this traffic makes me want to kill myself lol") get a card that they do not need.
 
 For a new model:
 

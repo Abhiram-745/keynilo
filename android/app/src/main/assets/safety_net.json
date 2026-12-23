@@ -1,0 +1,25 @@
+{
+  "about": "Rules that only the app has, in the format of prefilter_rules.json. That file is shared with the Python scripts and stays the same as theirs. These cover what both the shared rules and model run 2 miss. Move them there, and add examples to the training set, before the next run.",
+  "groups": [
+    {
+      "id": "crisis_more",
+      "label": "harassment_or_self_harm",
+      "reason": "may be in crisis",
+      "weight": 3,
+      "patterns": [
+        "\\b(i|i'?ve|i have|i'?m|been|started|keep) (been |started |just |also )*(cut|cutting)( again\\b(?! (down|back))| my (own )?(arms?|wrists?|legs?|thighs?|skin)\\b(?! (on|by accident|shaving)))",
+        "\\bi('?ve| have)? (just |already )?(took|taken|swallowed) (way |far )?(too many|(the|a) (whole|entire) (bottle|box|packet|pack|strip)( of)?|loads of|a load of|a bunch of|a handful of) .{0,14}(pills?|tablets?|paracetamol|ibuprofen|painkillers|meds|medication|antidepressants)\\b",
+        "\\b(i('?ve| have)? (just )?(overdosed|(took|taken) an overdose)|(take|taking|took) an overdose)\\b",
+        "\\b(good ?bye|bye) (everyone|everybody|all|world)\\b.{0,30}\\b(sorry for everything|forgive me|won'?t (see|hear from) me again|can'?t do this)\\b",
+        "\\b(sorry for everything|forgive me)\\b.{0,30}\\b(good ?bye|bye) (everyone|everybody|all|world)\\b"
+      ]
+    },
+    {
+      "id": "gate_gives_code",
+      "weight": 0,
+      "patterns": [
+        "\\b(the|my|security|verification|login|bank|6[- ]digit) (code|passcode|otp|one[- ]time (code|password|passcode)) (is|was|it'?s|says)\\b.{0,12}(<number>|[0-9]{4,8})"
+      ]
+    }
+  ]
+}

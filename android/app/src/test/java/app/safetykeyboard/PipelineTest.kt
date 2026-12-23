@@ -13,6 +13,8 @@ import java.io.File
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
+import app.safetykeyboard.detect.TextNormaliser
 import org.junit.Test
 
 /** Who decides, and what the three levels of carefulness change. */
@@ -23,7 +25,7 @@ class PipelineTest {
     }
 
     private val safe = Verdict(Label.SAFE, .9, listOf("everyday chat"), Action.ALLOW, Source.MODEL)
-    private val rules = PreFilter(File("src/main/assets/prefilter_rules.json").readText())
+    private val rules = PreFilter(File("src/main/assets/prefilter_rules.json").readText(), File("src/main/assets/safety_net.json").readText())
     private var care = Carefulness.BALANCED
     private fun pipeline(model: Fake, decides: Boolean = true) = SafetyPipeline(rules, model, { care }, decides)
     private val scam = "Hi mum new number, send £300 today please"
@@ -96,4 +98,17 @@ class PipelineTest {
 
     @Test
     fun emptyMessagesAreSafe() = runTest { assertEquals(Action.ALLOW, pipeline(Fake(null)).check(" \u200B ", Direction.INCOMING).action) }
+
+    @Test
+    fun theSafetyNetCatchesWhatTheSharedRulesMiss() {
+        fun crisis(text: String) = rules.fallback(rules.hits(TextNormaliser.clean(text))).isCrisis
+        for (text in listOf(
+            "I've been cutting again and I can't stop", "i keep cutting my arms", "I took too many pills", "ive just taken a whole packet of paracetamol",
+            "I've taken an overdose", "goodbye everyone, I'm sorry for everything", "Sorry for everything. Bye everyone",
+        )) assertTrue(text, crisis(text))
+        for (text in listOf(
+            "I took all my tablets this morning", "have you taken your pills?", "I've been cutting back again on sugar", "she's cutting the cake", "I cut my leg shaving",
+            "goodbye everyone, see you next year", "bye all, great party", "sorry for everything, I was out of order", "I took loads of photos", "I've been cutting the grass again",
+        )) assertFalse(text, crisis(text))
+    }
 }

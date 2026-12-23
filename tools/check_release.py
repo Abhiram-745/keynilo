@@ -9,7 +9,7 @@ import struct
 import sys
 import zipfile
 
-NEEDED = ["prefilter_rules.json", "safety.gbnf", "licences/llama-3.2.txt", "licences/llama.cpp.txt"]
+NEEDED = ["prefilter_rules.json", "safety_net.json", "safety.gbnf", "licences/llama-3.2.txt", "licences/llama.cpp.txt"]
 FORBIDDEN = (".gguf", ".jks", ".keystore", "local.properties", "keystore.properties")
 PAGE = 16 * 1024
 

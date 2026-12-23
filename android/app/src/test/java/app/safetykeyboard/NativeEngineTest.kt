@@ -48,7 +48,7 @@ class NativeEngineTest {
             override suspend fun classify(clean: String, direction: Direction) =
                 NativeLlama.classify(handle, SafetyContract.userTurn(clean, direction).toByteArray(), 96)?.let { SafetyContract.parse(String(it)) }
         }
-        val rules = PreFilter(File("src/main/assets/prefilter_rules.json").readText())
+        val rules = PreFilter(File("src/main/assets/prefilter_rules.json").readText(), File("src/main/assets/safety_net.json").readText())
         val pipeline = SafetyPipeline(rules, model, { Carefulness.BALANCED }, true)
         try {
             val cases = File("src/test/resources/model_check.txt").readLines().filter { it.isNotBlank() && !it.startsWith("#") }

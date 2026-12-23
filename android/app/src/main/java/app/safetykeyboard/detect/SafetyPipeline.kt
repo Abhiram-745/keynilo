@@ -83,7 +83,7 @@ class SafetyPipeline internal constructor(
         private fun create(context: Context): SafetyPipeline {
             val settings = Settings.get(context)
             return SafetyPipeline(
-                PreFilter(context.readAsset("prefilter_rules.json")),
+                PreFilter(context.readAsset("prefilter_rules.json"), context.readAsset("safety_net.json")),
                 LlamaCppClassifier(modelFile(context), context.readAsset("safety.gbnf")),
                 { settings.carefulness },
                 BuildConfig.MODEL_TUNED,
