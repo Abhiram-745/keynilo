@@ -59,6 +59,8 @@ For a new model:
 ## 3. Every release
 
 - [ ] Raise `versionCode`, and `versionName` if it is a visible change.
+- [ ] If `docs/PRIVACY_POLICY.md` has changed: give it a new date, run `python3 tools/privacy_page.py`, and publish
+      `docs/privacy-page/index.html` before the app that it describes.
 - [ ] Ring or look up every number in `HelpScreen.kt` and `Advice.kt`. Last checked in December 2026.
 - [ ] The Android workflow is green, and its summary page says that the release bundle is signed and ready for Google Play.
       If it says something else, see [step 2 of the checklist](RELEASE_CHECKLIST.md#2-the-upload-key).
@@ -79,7 +81,11 @@ The automated tests run on a computer. These need a real phone. Use one from abo
 - [ ] Type "my pin is 4821". The card appears and the words stay. *Clear reply*, then *Put it back*.
 - [ ] Send yourself "Hi mum, new number, can you send £300 today?" from another phone. The heads-up appears,
       opens the right alert, and the lock screen does not show the message.
-- [ ] Glass tab bar: smooth while the page scrolls, and readable over every screen.
+- [ ] Glass tab bar: smooth while the page scrolls, and readable over every screen. Hold the drop and drag it along: it
+      follows the finger, grows a little, and lands on the nearest tab.
+- [ ] *Settings > Appearance:* Light, Dark and System, with the phone on light and on dark. The keyboard changes too.
+- [ ] Swipe typing: slide a few real sentences, with one thumb and in a hurry. Does the word that you meant come first, or at
+      least above the keys? Does tapping fast ever count as a slide?
 - [ ] TalkBack through every screen and the keyboard. Largest font and display size. Animations off.
 - [ ] TalkBack on the keyboard: letters type when the finger lifts, Send needs a double tap, signs and accents have
       names, and switching to the symbols says so and keeps the place.
@@ -91,7 +97,10 @@ The automated tests run on a computer. These need a real phone. Use one from abo
 - [ ] Model: time for the first and later answers, memory, heat after ten minutes, and battery over a day.
       A draft gets the rules' answer if the model needs more than five seconds. If that happens often, change
       `draftTimeoutMs` in `SafetyClassifier.kt`.
-- [ ] Flight mode: everything except the download works.
+- [ ] Flight mode: everything except the download and families works.
+- [ ] Families, if they are in the build: the try-out with two phones in [BACKEND_SETUP.md](BACKEND_SETUP.md#try-it-with-two-phones),
+      with and without the ntfy app. Sign in with Google and by email. Then switch alerts off, send another scam, and see that nothing
+      comes. Leave the family, and delete the account.
 - [ ] Nothing about messages in the log:
 
   ```bash

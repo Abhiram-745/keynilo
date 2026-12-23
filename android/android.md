@@ -1,6 +1,6 @@
 # Android app
 
-Kotlin and Jetpack Compose, Android 10 and later, one module. Everything is checked on the phone.
+Kotlin and Jetpack Compose, Android 10 and later, one module. Every message is checked on the phone, and stays there.
 
 ![Welcome, home, alert detail and the keyboard warning](screens.png)
 
@@ -38,6 +38,7 @@ flowchart LR
     V -- incoming --> W[Heads-up and encrypted alert]
     V -- outgoing --> B[Card above the keys]
     W --> B2[Reminder before the reply]
+    W -. high risk, and the member said yes .-> G2[Family: only the kind of risk and the time]
 ```
 
 ## Where things are
@@ -47,13 +48,15 @@ In `app/src/main/java/app/safetykeyboard/`:
 | Folder | What it holds |
 |---|---|
 | `detect/` | The contract from `docs/schema.md`, the rules, the pipeline, and the wrapper around llama.cpp |
-| `model/` | The download: resume, SHA-256, pause, and the background job. The only code that goes online |
-| `keyboard/` | The keyboard service, its keys, and the warning card |
+| `model/` | The download: resume, SHA-256, pause, and the background job |
+| `family/` | Optional: signing in, families, and alerts for guardians. With `model/`, the only code that goes online. [BACKEND_SETUP.md](../docs/BACKEND_SETUP.md) says how it works and how to switch it on |
+| `keyboard/` | The keyboard service, its keys, word suggestions, swipe typing, and the warning card |
 | `listen/` | The notification listener, the chat apps it knows, and our own heads-up |
 | `data/` | Settings, encrypted alerts and people, and daily counts |
 | `advice/` | Turns a verdict into plain words, highlights and helplines |
 | `ui/screens/` | One file per group of screens, numbered as in the design |
-| `ui/components/` | Buttons, rows, sheets, headlines, and the liquid glass tab bar |
+| `ui/components/` | Buttons, switches, rows, sheets, headlines, and the liquid glass tab bar |
+| `ui/theme/` | Type, shapes, and the light and dark colours |
 | `ui/art/` | Mascot, icons and animated scenes |
 
 `app/src/main/cpp/` is the small bridge to llama.cpp. `assets/` holds the rules and the grammar, which are shared
@@ -83,8 +86,10 @@ For an emulator on a PC, build the engine for it too:
 - **Notifications miss** chats that are open on screen, muted chats, and messages that the app hides.
 - **Android 15 and later** hide one-time codes from notification listeners, so the app never sees them.
 - **Photos, voice notes and stickers** are not checked.
-- **The keyboard is simple:** letters, numbers, symbols, accents (hold a key) and a page of emoji, with no autocorrect
-  or swipe typing.
+- **The keyboard knows English only:** its suggestions, mended slips and swipe typing use a British word list. Swipe typing was
+  measured on 4,816 real slides by volunteers: 91% gave the right word at once, and for 98% it was at least offered.
+- **Family alerts** only tell about messages that arrive, never about what somebody types. They are for high risks, and the rules
+  alone never call a scam that: this takes the downloaded model.
 - **Phones from before about 2019** lack the processor instructions that the engine needs. They use the rules.
 
 ## Device tests

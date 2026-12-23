@@ -55,9 +55,11 @@ npx supabase@3 db push --remote --dry-run
 npx supabase@3 db push --remote
 ```
 
-It asks for the database password that you chose when you made the project. This makes five tables (`families`, `members`,
-`invites`, `alerts`, `push_addresses`), the rules about who may read what, the functions that the app calls, and a job that
-deletes old alerts every night.
+If it wants a password, that is the database password from when you made the project. A forgotten one can be reset in the
+dashboard, under *Database > Settings*.
+
+This makes five tables (`families`, `members`, `invites`, `alerts`, `push_addresses`), the rules about who may read what, the
+functions that the app calls, and a job that deletes old alerts every night.
 
 Never change these tables by hand in the dashboard. Add another file to `supabase/migrations/` and push again.
 

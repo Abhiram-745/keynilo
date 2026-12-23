@@ -17,7 +17,7 @@ everything off. The code is `Disclosure.notifications` in `SettingsScreen.kt`.
 > Messages are checked on this phone. Safe ones are forgotten straight away. Flagged ones are kept here for
 > 30 days, encrypted, so that you can look at them again.
 >
-> Nothing is sent to us or to anyone else. You can switch this off at any time in Settings.
+> Your messages are never sent to us or to anyone else. You can switch this off at any time in Settings.
 
 **If Play asks why the app needs it:**
 
@@ -42,6 +42,51 @@ picking apps, Android's setting, a test message and the warning.
 > Android shows a warning about every new keyboard, saying that it may collect what you type. This one sends nothing to
 > anyone.
 
+## Family alerts: consent
+
+Whoever joins a family as a member sees this on their own phone, before anything can be sent. *Join without alerts* is a
+full answer: they are in the family, and nobody hears anything. It is asked again when somebody switches alerts on later. The
+code is `FamilyConsentScreen` in `FamilyScreens.kt`.
+
+> **Join The Shahs?** Priya and Dev would like to know when a high-risk message reaches this phone. It's up to you.
+>
+> *(a picture of the alert: "Possible scam message detected. Sam · 14:32")*
+>
+> **What they get.** The kind of risk, your name and the time. Four kinds: a scam, a "keep this secret", a threat or bullying,
+> or a cry for help. At most one of each in ten minutes.
+>
+> **What they never get.** *The message:* Not a word of it, not who sent it, and not which app it was in. That stays on this
+> phone. *Anything you type:* Only messages that reach you count. What you write is never passed on.
+>
+> **How it gets there.** Through two services. Supabase keeps your name, and each alert for 30 days. ntfy.sh carries the note to
+> your guardians, and forgets it after 12 hours.
+>
+> **You stay in charge.** Stop at any time. Switch alerts off or leave, without asking. Guardians can see whether alerts are on.
+>
+> *Join and share alerts* / *Join without alerts*
+
+## Family alerts and Google's rules on monitoring
+
+**Read this before you send the app to Google. It is the biggest risk of a refusal.**
+
+Google's [Malware policy](https://support.google.com/googleplay/android-developer/answer/9888380) has a part on stalkerware. An app
+may send personal data about the person who uses a phone to somebody else "for monitoring purposes" only if it is made and
+marketed *exclusively* for parents to monitor their children, or for employers. It may not do so with anybody else, "even with
+their knowledge and permission".
+
+Our case is that this is not monitoring. The person whose phone it is decides, on that phone, to let somebody know that a risky
+message came in, much like asking a friend. They can stop at any time, the People page shows that it is on, and no message,
+sender or app is ever sent. The reviewer may still see it differently, above all because a guardian can look after an adult.
+Pick one of these:
+
+| Choice | What to do | What it means |
+|---|---|---|
+| **Families later** (safest for the first release) | Leave `supabase.url=` empty in `android/gradle.properties` | The family pages and all their traffic are gone. The data safety form stays at *No*. Take what the public policy says about families and accounts out until then. Add families in an update, when the app is in the store and you have asked Google |
+| **Ask first** | Describe the feature to Play support from Play Console, with the consent text above | Slow, but then you know |
+| **Go ahead as it is** | Say openly in the store text what families do (it is in the draft below). Consider the flag `isMonitoringTool` with the value `other`, which [Google](https://support.google.com/googleplay/android-developer/answer/12955211) has for apps that are neither for parents nor for employers, and that its reviewers then look at | It can be refused. With the flag, Play Protect tells people that a monitoring app is on their phone, and the policy also wants a notification that never goes away. The app has neither now |
+
+Never describe the app as a way to see somebody's messages, or to watch them without their knowledge. It can do neither.
+
 ## User-initiated data transfer (`RUN_USER_INITIATED_JOBS`)
 
 > The user taps Download to fetch one 808 MB file that makes the on-device checker smarter. The job shows a
@@ -51,9 +96,10 @@ picking apps, Android's setting, a test message and the warning.
 
 | Permission | Used for |
 |---|---|
-| `INTERNET`, `ACCESS_NETWORK_STATE` | The model download, and nothing else. `PrivacyTest` fails if another file opens a connection |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | The model download, and families for those who want one. `PrivacyTest` fails if another file opens a connection |
 | `RUN_USER_INITIATED_JOBS` | Lets that download carry on in the background |
-| `POST_NOTIFICATIONS` | The heads-up about a risky message, and the download's progress |
+| `POST_NOTIFICATIONS` | The heads-up about a risky message, the download's progress, and family alerts for guardians |
+| `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` | Come with Android's WorkManager. A guardian's phone looks for alerts every 15 minutes, also after a restart |
 | `VIBRATE` | A small tap on each key |
 | `BIND_NOTIFICATION_LISTENER_SERVICE`, `BIND_INPUT_METHOD` | Held by Android, so that only the system can start the two services |
 
@@ -67,13 +113,16 @@ advertising ID.
 - **Content rating:** no violence, sexual content, gambling or purchases. The app shows messages that other
   people sent, and nothing that users share publicly.
 - **Ads:** none.
-- **Not a monitoring tool:** it is for the phone's own user, so `isMonitoringTool` is not set. Do not
-  describe it as a way for parents to see a child's messages.
+- **Monitoring:** see [above](#family-alerts-and-googles-rules-on-monitoring). `isMonitoringTool` is not set.
 - **Not a medical device:** it points to helplines and does not assess anyone's mental health.
 
 ## Store listing
 
 **Name:** Safety Keyboard
+
+**Contact email:** abhiramkakarla1@gmail.com
+
+**Privacy policy:** https://raw.githack.com/Abhiram-745/safety-keyboard-privacy/main/
 
 **Short description** (80 characters at most):
 
@@ -88,9 +137,15 @@ advertising ID.
 > • Get a pause before you send a code, PIN or bank details
 > • Ask someone you trust with one tap
 > • Find help fast: Samaritans, Childline, Shout and 159
+> • Type by tapping or by sliding over the keys, with suggestions that learn on your phone only
 >
 > PRIVATE BY DESIGN
-> Messages are checked on your phone and never sent to us. No account, no ads, no tracking.
+> Messages are checked on your phone and never sent to us. No account needed, no ads, no tracking.
+>
+> FAMILY ALERTS, IF YOU WANT THEM
+> Join a family with a code, and choose whether its guardians hear when a high-risk message reaches you. They get the kind of
+> risk, your first name and the time. Never the message, and never who sent it. You can stop at any time. This is the only part
+> that needs an account.
 >
 > SETTING IT UP
 > 1. Turn on the Safety Keyboard in Android settings
