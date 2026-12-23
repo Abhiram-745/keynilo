@@ -10,4 +10,7 @@ import app.safetykeyboard.BuildConfig
  */
 object PolicyPage {
     val intent: Intent? get() = BuildConfig.PRIVACY_URL.takeIf { it.startsWith("https://") }?.let { Intent(Intent.ACTION_VIEW, it.toUri()) }
+
+    /** An empty letter to us, in the person's own mail app. */
+    val letter: Intent get() = Intent(Intent.ACTION_SENDTO, "mailto:${BuildConfig.CONTACT_EMAIL}".toUri()).putExtra(Intent.EXTRA_SUBJECT, "Safety Keyboard")
 }

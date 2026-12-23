@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -54,6 +53,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.advice.Advice
 import app.safetykeyboard.advice.TrustedContact
 import app.safetykeyboard.advice.open
@@ -78,6 +78,7 @@ import app.safetykeyboard.ui.components.SafetyButton
 import app.safetykeyboard.ui.components.SafetyField
 import app.safetykeyboard.ui.components.SheetHost
 import app.safetykeyboard.ui.components.Tab
+import app.safetykeyboard.ui.components.aboveSystemGestures
 import app.safetykeyboard.ui.components.backdropSource
 import app.safetykeyboard.ui.components.rememberBackdrop
 import app.safetykeyboard.ui.screens.AboutPrivacyScreen
@@ -118,6 +119,7 @@ import app.safetykeyboard.ui.screens.rememberSetupStatus
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyMotion
+import app.safetykeyboard.ui.theme.SafetySpace
 import app.safetykeyboard.ui.theme.SafetyTransitions
 import app.safetykeyboard.ui.theme.SafetyType
 import kotlinx.coroutines.delay
@@ -127,6 +129,7 @@ sealed interface Request {
     data class OpenAlert(val id: String) : Request
     data class OpenTab(val tab: Tab) : Request
     data class CheckText(val text: String) : Request
+    data object OpenFamily : Request
 }
 
 /** Everything that can come up in the bottom sheet. */
@@ -146,7 +149,7 @@ private sealed interface Sheet {
     class OnePerson(val person: Person) : Sheet {
         override val title = person.name
     }
-    class EditPerson(val person: Person?) : Sheet {
+    class EditPerson(val person: Person?, val likely: String? = null) : Sheet {
         override val title = if (person == null) "Add a person" else "Change ${person.name}"
     }
     object Ask : Sheet {
@@ -168,6 +171,9 @@ private sealed interface Sheet {
         override val title = "Delete alert history?"
     }
 }
+
+/** A build without a family server has no family pages either. */
+private val familiesOffered = BuildConfig.SUPABASE_URL.isNotBlank()
 
 private object Routes {
     const val WELCOME = "welcome"
@@ -198,6 +204,8 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     val people by graph.people.items.collectAsStateWithLifecycle()
     val alerts by graph.alerts.items.collectAsStateWithLifecycle()
     val week by graph.stats.week.collectAsStateWithLifecycle()
+    val families by graph.family.items.collectAsStateWithLifecycle()
+    val family = families.firstOrNull()
     val model by graph.model.status.collectAsStateWithLifecycle()
     val connection by graph.model.connection.collectAsStateWithLifecycle(remember { graph.model.connectionNow() })
     val offline = connection == Connection.OFFLINE
@@ -273,6 +281,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
             null -> return@LaunchedEffect
             is Request.OpenAlert -> go("${Routes.ALERT}/${android.net.Uri.encode(request.id)}")
             is Request.OpenTab -> if (settings.onboarded) show(request.tab)
+            is Request.OpenFamily -> if (familiesOffered) go(FamilyRoutes.HOME)
             is Request.CheckText -> {
                 shared = request.text
                 nav.popBackStack(Routes.CHECK, inclusive = true)
@@ -282,6 +291,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
         onHandled()
     }
 
+    val familyFlow = rememberFamilyFlow({ graph.families }, { graph.guardianFeed })
     val entry by nav.currentBackStackEntryAsState()
     CompositionLocalProvider(LocalConfirmations provides confirmations) {
         Box(Modifier.fillMaxSize().background(SafetyColor.Page)) {
@@ -333,7 +343,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                                     model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") },
                                 ),
                             )
-                            Tab.People -> PeopleScreen(people, { sheet = Sheet.EditPerson(null) }) { sheet = Sheet.OnePerson(it) }
+                            Tab.People -> PeopleScreen(people, { sheet = Sheet.EditPerson(null, it) }, family, if (familiesOffered) ({ go(FamilyRoutes.HOME) }) else null) { sheet = Sheet.OnePerson(it) }
                             Tab.Help -> HelpScreen(::open)
                             Tab.Settings -> SettingsScreen(
                                 choices, setup, remember(choices.watchedApps) { ChatApps.installed(context).count { it.id in choices.watchedApps } }, model,
@@ -352,15 +362,18 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                                         go(Routes.CHECK)
                                     },
                                     setup = { go(Routes.TURN_ON) }, model = { go(Routes.MODEL) },
-                                    largerText = { settings.largerText = it }, language = { sheet = Sheet.Language },
+                                    appearance = { settings.appearance = it }, largerText = { settings.largerText = it }, language = { sheet = Sheet.Language },
                                     privacy = { go(Routes.PRIVACY) }, clearHistory = { sheet = Sheet.ClearHistory },
-                                    suggestWords = { settings.suggestWords = it }, fixTypos = { settings.fixTypos = it }, learnWords = { settings.learnWords = it },
+                                    suggestWords = { settings.suggestWords = it }, fixTypos = { settings.fixTypos = it }, glideTyping = { settings.glideTyping = it }, learnWords = { settings.learnWords = it },
                                     clearWords = { sheet = Sheet.ClearWords }, licences = { go(Routes.LICENCES) },
                                 ),
                                 offline, learned.size,
                             )
                         }
                     }
+                }
+                if (familiesOffered) familyPages(nav, familyFlow, choices.name, now, model is ModelState.Ready || model is ModelState.Unsupported, confirmations, ::back, ::open, { go(Routes.MODEL) }) {
+                    if (Build.VERSION.SDK_INT >= 33) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
                 composable(Routes.ALERTS) {
                     LaunchedEffect(alerts) { settings.alertsSeen = System.currentTimeMillis() }
@@ -390,11 +403,11 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                             undo = { graph.alerts.mark(alert.id, AlertState.OPEN) }, call = { open(it.intent()) },
                         ))
                     } else if (loaded) {
-                        DetailPage("That alert is gone", ::back) { NothingYet() }
+                        DetailPage("That alert is gone", ::back) { NothingYet("Nothing left to see", "Alerts stay for 30 days, unless you delete them first.") }
                     }
                 }
                 composable(Routes.PRIVACY) {
-                    AboutPrivacyScreen(model !is ModelState.Unsupported, ::back, PolicyPage.intent?.let { { open(it) } }) { go(Routes.LICENCES) }
+                    AboutPrivacyScreen(model !is ModelState.Unsupported, familiesOffered, ::back, PolicyPage.intent?.let { { open(it) } }, { open(PolicyPage.letter) }) { go(Routes.LICENCES) }
                 }
                 composable(Routes.LICENCES) { LicencesScreen(::back) { go("${Routes.LICENCES}/$it") } }
                 composable("${Routes.LICENCES}/{index}") { LicenceScreen(it.arguments?.getString("index")?.toIntOrNull() ?: 0, ::back) }
@@ -403,7 +416,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     CheckScreen(shared, ::back, ::askSomeone, rulesOnly = model !is ModelState.Unsupported && model !is ModelState.Ready) { text, direction ->
                         val pipeline = SafetyPipeline.ready(context)
                         val verdict = pipeline.check(text, direction)
-                        val raw = if (app.safetykeyboard.BuildConfig.DEBUG && model is ModelState.Ready) {
+                        val raw = if (BuildConfig.DEBUG && model is ModelState.Ready) {
                             pipeline.askModel(text, direction)?.let { "${it.label.id}, ${it.confidence}, ${it.reasons.joinToString()}" } ?: "no answer"
                         } else null
                         CheckResult(verdict, text, pipeline.highlights(text, direction), raw, model is ModelState.Ready && pipeline.shortOfMemory)
@@ -411,7 +424,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                 }
             }
             val overTabs = entry?.destination?.route == Routes.MAIN
-            ConfirmationHost(confirmations, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (overTabs) 80.dp else 24.dp))
+            ConfirmationHost(confirmations, Modifier.align(Alignment.BottomCenter).aboveSystemGestures().padding(bottom = if (overTabs) SafetySpace.tabBar + 12.dp else 16.dp))
         }
     }
 
@@ -445,7 +458,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                 graph.people.save(it)
                 sheet = null
                 confirmations.show(if (current.person == null) "${it.name} added" else "Saved")
-            }, onRemove = {
+            }, likely = current.likely, onRemove = {
                 val gone = current.person ?: return@EditPersonContent
                 graph.people.remove(gone.id)
                 sheet = null
@@ -575,9 +588,10 @@ fun MainTabs(tab: Tab, onTab: (Tab) -> Unit, arriving: Boolean = false, content:
                 transitionSpec = { if (still) EnterTransition.None togetherWith ExitTransition.None else SafetyTransitions.tabIn(rise) togetherWith SafetyTransitions.tabOut },
             ) { current -> saved.SaveableStateProvider(current.name) { content(current) } }
             // Rows melt away under the bar, so there is no half a line left between the glass and the edge of the phone.
+            val page = SafetyColor.Page
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-                Spacer(Modifier.fillMaxWidth().height(58.dp).background(Brush.verticalGradient(listOf(SafetyColor.Page.copy(alpha = 0f), SafetyColor.Page.copy(alpha = .94f)))))
-                Spacer(Modifier.fillMaxWidth().background(SafetyColor.Page.copy(alpha = .94f)).navigationBarsPadding())
+                Spacer(Modifier.fillMaxWidth().height(SafetySpace.tabBar + 8.dp).background(Brush.verticalGradient(0f to page.copy(alpha = 0f), .5f to page.copy(alpha = .7f), .85f to page)))
+                Spacer(Modifier.fillMaxWidth().background(page).aboveSystemGestures())
             }
         }
         GlassTabBar(

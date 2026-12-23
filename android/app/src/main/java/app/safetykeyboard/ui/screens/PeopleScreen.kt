@@ -13,20 +13,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,64 +38,62 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.data.Person
+import app.safetykeyboard.family.Family
 import app.safetykeyboard.ui.art.PeopleScene
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.Avatar
 import app.safetykeyboard.ui.components.ButtonKind
-import app.safetykeyboard.ui.components.Divider
+import app.safetykeyboard.ui.components.LinkRow
+import app.safetykeyboard.ui.components.PageTop
+import app.safetykeyboard.ui.components.RowCard
+import app.safetykeyboard.ui.components.Rows
 import app.safetykeyboard.ui.components.SafetyButton
 import app.safetykeyboard.ui.components.SafetyField
-import app.safetykeyboard.ui.components.ScreenTitle
 import app.safetykeyboard.ui.components.ScrollPage
-import app.safetykeyboard.ui.components.SectionTitle
+import app.safetykeyboard.ui.components.Section
 import app.safetykeyboard.ui.components.TextLink
-import app.safetykeyboard.ui.components.TwoLines
 import app.safetykeyboard.ui.components.focusRing
-import app.safetykeyboard.ui.components.pressable
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetySpace
 import app.safetykeyboard.ui.theme.SafetyType
 
-/** 08 */
+/** 08. [onAdd] gets what the new person is likely to be, if that is clear from what was tapped. Without [onFamily], this app has no families. */
 @Composable
-fun PeopleScreen(people: List<Person>, onAdd: () -> Unit, onOpen: (Person) -> Unit) = ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
-    ScreenTitle("Trusted people")
-    Spacer(Modifier.height(8.dp))
-    Text("Pick who to ask when something feels off. They only see what you send them.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
-    Spacer(Modifier.height(20.dp))
+fun PeopleScreen(people: List<Person>, onAdd: (relation: String?) -> Unit, family: Family? = null, onFamily: (() -> Unit)? = null, onOpen: (Person) -> Unit) = ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
+    PageTop("Trusted people", "Pick who to ask when something feels off. They only see what you send them.")
     PeopleScene(Modifier.fillMaxWidth().height(137.dp))
     Spacer(Modifier.height(20.dp))
-    SafetyButton("Add a person", Modifier.fillMaxWidth(), icon = SafetyIcons.Plus, onClick = onAdd)
-    Spacer(Modifier.height(24.dp))
+    SafetyButton("Add a person", Modifier.fillMaxWidth(), icon = SafetyIcons.Plus) { onAdd(null) }
     if (people.isEmpty()) {
-        Text(
-            "A parent, a friend, a neighbour or a teacher. Someone who picks up the phone.",
-            style = SafetyType.bodyLarge, color = SafetyColor.Grey,
-        )
+        Section("Who could it be?", card = true)
+        RowCard(rows = starters.map { (relation, title, help) -> { LinkRow(title, help) { onAdd(relation) } } })
     } else {
-        SectionTitle("Your people")
-        Spacer(Modifier.height(4.dp))
-        people.forEachIndexed { i, person ->
-            PersonRow(person, i) { onOpen(person) }
-            if (i < people.lastIndex) Divider()
-        }
+        Section("Your people")
+        Rows(people, Person::id) { PersonRow(it) { onOpen(it) } }
+    }
+    if (onFamily != null) {
+        Section("Family", card = true)
+        RowCard(rows = listOf { LinkRow(family?.name ?: "Family alerts", describe(family), onClick = onFamily) })
     }
 }
 
-@Composable
-private fun PersonRow(person: Person, index: Int, onClick: () -> Unit) {
-    Row(
-        Modifier.pressable(SafetyShape.Field, onClick = onClick).fillMaxWidth().padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Avatar(person.name, index)
-        Spacer(Modifier.width(16.dp))
-        TwoLines(person.name, describe(person), Modifier.weight(1f))
-        Spacer(Modifier.width(8.dp))
-        Icon(SafetyIcons.Chevron, null, Modifier.size(24.dp).offset(x = 2.dp), SafetyColor.Title)
-    }
+private fun describe(family: Family?) = when {
+    family == null -> "Tell a guardian when something risky arrives"
+    family.guarding -> "You’re a guardian"
+    family.sharing -> "You share alerts"
+    else -> "You don’t share alerts"
 }
+
+/** Nobody has been added yet. Three ideas are easier to answer than an empty page. */
+private val starters = listOf(
+    Triple("Family", "Someone in your family", "A parent, a son, an aunt"),
+    Triple("Friend", "A friend or a neighbour", "Someone who picks up the phone"),
+    Triple("Teacher", "A teacher or a carer", "Someone you see most weeks"),
+)
+
+@Composable
+private fun PersonRow(person: Person, onClick: () -> Unit) = LinkRow(person.name, describe(person), leading = { Avatar(person.name, person.id) }, onClick = onClick)
 
 private fun describe(person: Person) = listOf(person.relation, person.number).filter { it.isNotBlank() }.joinToString(" · ")
 
@@ -129,10 +122,7 @@ fun AskSheetContent(people: List<Person>, onPick: (Person) -> Unit) {
         style = SafetyType.bodyLarge, color = SafetyColor.Grey,
     )
     Spacer(Modifier.height(8.dp))
-    people.forEachIndexed { i, person ->
-        PersonRow(person, i) { onPick(person) }
-        if (i < people.lastIndex) Divider()
-    }
+    Rows(people, Person::id) { PersonRow(it) { onPick(it) } }
 }
 
 private val relations = listOf("Family", "Friend", "Carer", "Teacher", "Other")
@@ -141,10 +131,10 @@ internal fun isPhoneNumber(number: String) = number.count { it.isDigit() } in 3.
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ColumnScope.EditPersonContent(person: Person?, onSave: (Person) -> Unit, onRemove: () -> Unit) {
+fun ColumnScope.EditPersonContent(person: Person?, onSave: (Person) -> Unit, likely: String? = null, onRemove: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(person?.name.orEmpty()) }
     var number by rememberSaveable { mutableStateOf(person?.number.orEmpty()) }
-    var relation by rememberSaveable { mutableStateOf(person?.relation ?: relations.first()) }
+    var relation by rememberSaveable { mutableStateOf(person?.relation ?: likely ?: relations.first()) }
     var tried by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val contacts = rememberLauncherForActivityResult(PickNumber) { uri ->
@@ -186,12 +176,12 @@ fun ColumnScope.EditPersonContent(person: Person?, onSave: (Person) -> Unit, onR
                     .selectable(option == relation, source, null, role = Role.RadioButton) { relation = option }
                     .heightIn(min = 48.dp)
                     .background(if (option == relation) SafetyColor.Green else SafetyColor.Card, SafetyShape.Pill)
-                    .padding(horizontal = 18.dp),
+                    .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) { Text(option, style = SafetyType.titleSmall, color = if (option == relation) SafetyColor.Forest else SafetyColor.Title) }
         }
     }
-    Spacer(Modifier.height(28.dp))
+    Spacer(Modifier.height(24.dp))
     SafetyButton("Save", Modifier.fillMaxWidth(), onClick = ::save)
     if (person != null) {
         Spacer(Modifier.height(8.dp))

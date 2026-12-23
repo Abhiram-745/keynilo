@@ -2,14 +2,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- INTERNET has one use: downloading the model file (model/ModelDownloader.kt). PrivacyTest fails the
-         build if any other file in the app opens a connection. -->
+    <!-- INTERNET has two uses: downloading the model file (model/ModelDownloader.kt), and families, for those who want one
+         (family/). No message goes either way. PrivacyTest fails the build if any other file in the app opens a connection. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Lets that download carry on when the person leaves the app (Android 14 and later). -->
     <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Libraries bring these along: fingerprints for signing in, and work that shows a notification of its own. We use neither. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
     <!-- The chat apps we offer to watch. Listed one by one, so we never see everything on the phone. -->
     <queries>
@@ -52,7 +56,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
             android:launchMode="singleTask"
             android:theme="@style/Theme.Safety.Splash"
             android:windowSoftInputMode="adjustResize">
@@ -96,6 +100,33 @@
                 android:name="android.view.im"
                 android:resource="@xml/method" />
         </service>
+
+        <!-- Takes family alerts from the ntfy app, on the phones of guardians who have it. -->
+        <service
+            android:name=".family.AlertPushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.PUSH_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- Work in the background starts when a family needs it (SafetyApp), and never with the app. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
+        <!-- The sign-in library could share an account between apps. There is nobody to share ours with. -->
+        <provider
+            android:name="com.clerk.api.sharedsession.SharedSessionSyncProvider"
+            android:authorities="${applicationId}.clerk.shared-session-sync"
+            tools:node="remove" />
 
         <!-- Downloads the model, and nothing else. -->
         <service

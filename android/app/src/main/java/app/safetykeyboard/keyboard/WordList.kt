@@ -39,6 +39,20 @@ internal class Lines(private val bytes: ByteArray) {
         return if (marked) -n else n
     }
 
+    /**
+     * How a finger slides over the first word: its letters as numbers from 0 for a, without signs, and a double letter once.
+     * They go [into] the array, because thousands are read for one glide. Returns how many there are.
+     */
+    fun slide(i: Int, into: ByteArray): Int {
+        var n = 0
+        var at = starts[i]
+        while (bytes[at] != SPACE && n < into.size) {
+            val letter = (bytes[at++].toInt() or 32) - 'a'.code
+            if (letter in 0..25 && (n == 0 || into[n - 1].toInt() != letter)) into[n++] = letter.toByte()
+        }
+        return n
+    }
+
     /** The line for this word in small letters, or -1. */
     fun find(word: CharSequence): Int = first(word).let { if (it < size && compare(it, word, whole = true) == 0) it else -1 }
 

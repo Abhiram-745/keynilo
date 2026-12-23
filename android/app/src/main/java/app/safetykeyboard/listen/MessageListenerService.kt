@@ -73,6 +73,7 @@ class MessageListenerService : NotificationListenerService() {
         graph.alerts.add(alert)
         RiskStore.put(app, RiskStore.Risk(verdict, message.from, alert.id, now))
         Warnings.show(this, alert)
+        graph.guardianAlerts.about(verdict)   // nothing, unless this person is in a family and said yes. Look at what goes in: not the message
     }
 
     /** [time] tells two equal messages in one chat apart. It is 0 when the app does not say. */

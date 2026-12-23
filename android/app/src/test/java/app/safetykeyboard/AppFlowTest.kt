@@ -1,6 +1,8 @@
 package app.safetykeyboard
 
+import android.graphics.drawable.ColorDrawable
 import android.provider.Settings as Android
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
@@ -14,10 +16,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.core.view.WindowCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import app.safetykeyboard.data.AlertState
+import app.safetykeyboard.data.Appearance
 import app.safetykeyboard.data.Carefulness
+import app.safetykeyboard.ui.theme.DarkPalette
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -46,7 +51,7 @@ class AppFlowTest {
     private fun launch() = ActivityScenario.launch(MainActivity::class.java)
     private fun tap(text: String) = rule.onNodeWithText(text).performClick()
     private fun sees(text: String) = rule.onAllNodesWithText(text, substring = true).onFirst().assertIsDisplayed()
-    private fun until(what: () -> Boolean) = rule.waitUntil(5_000) { what() }
+    private fun until(what: () -> Boolean) = rule.waitUntil(PATIENCE) { what() }
 
     @Test
     fun firstRun() {
@@ -159,6 +164,24 @@ class AppFlowTest {
         sees("Careful flags anything")
         rule.onNodeWithText("Larger text").scrollClear(rule).performClick()
         assertTrue(settings.largerText)
+    }
+
+    @Test
+    fun theWholeAppTurnsDark() {
+        settings.onboarded = true
+        launch().use { app ->
+            rule.onNodeWithText("Settings").performClick()
+            rule.onNodeWithText("System").assertIsSelected()
+            rule.onNodeWithText("Dark").scrollClear(rule).performClick().assertIsSelected()
+            assertEquals(Appearance.DARK, settings.appearance)
+            app.onActivity {
+                assertFalse("the clock is light, on a dark page", WindowCompat.getInsetsController(it.window, it.window.decorView).isAppearanceLightStatusBars)
+                assertEquals(DarkPalette.page.toArgb(), (it.window.decorView.background as ColorDrawable).color)
+            }
+            rule.onNodeWithText("Light").performClick()
+            rule.waitForIdle()
+            app.onActivity { assertTrue(WindowCompat.getInsetsController(it.window, it.window.decorView).isAppearanceLightStatusBars) }
+        }
     }
 
     @Test

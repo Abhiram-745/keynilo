@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.getBoundsInRoot
@@ -19,12 +20,14 @@ import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
 import androidx.lifecycle.Lifecycle
@@ -32,6 +35,8 @@ import app.safetykeyboard.advice.Explain
 import app.safetykeyboard.keyboard.Alternates
 import app.safetykeyboard.keyboard.Card
 import app.safetykeyboard.keyboard.CardAction
+import app.safetykeyboard.keyboard.Glide
+import app.safetykeyboard.keyboard.GlidePath
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
 import app.safetykeyboard.keyboard.Suggestion
@@ -39,6 +44,8 @@ import app.safetykeyboard.keyboard.Keys
 import app.safetykeyboard.keyboard.SafetyKeyboardService
 import app.safetykeyboard.keyboard.Shift
 import app.safetykeyboard.keyboard.Spoken
+import app.safetykeyboard.data.Appearance
+import app.safetykeyboard.keyboard.WordList
 import app.safetykeyboard.ui.theme.SafetyTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -77,13 +84,26 @@ class KeyboardWindowTest {
                         override fun switchKeyboard() { picker++ }
                         override fun pick(suggestion: Suggestion) { picked += suggestion.word }
                         override fun hold(suggestion: Suggestion) { picked += "held ${suggestion.word}" }
+                        override fun glide(landed: String, path: GlidePath) { typed.append("<$landed ${reader.read(path, "").firstOrNull()}>") }
                     },
                 )
             }
         }
     }
 
+    private val reader by lazy { Glide(WordList.get(rule.activity)) }
     private fun key(face: String) = rule.onNodeWithContentDescription(Spoken.of(face))
+
+    /** Slides a finger over these letters without lifting it, as fast as people do. */
+    private fun slideOver(letters: String, finger: Int = 0) {
+        val spots = letters.map { key("$it").fetchSemanticsNode().boundsInRoot.center }
+        rule.onRoot().performTouchInput {
+            down(finger, spots[0])
+            for ((from, to) in spots.zipWithNext()) for (i in 1..8) moveTo(finger, from + (to - from) * (i / 8f))
+        }
+    }
+
+    private fun lift(finger: Int = 0) = rule.onRoot().performTouchInput { up(finger) }
     private fun later(ms: Long) { rule.mainClock.advanceTimeBy(ms) }
 
     @Test
@@ -117,6 +137,144 @@ class KeyboardWindowTest {
         later(500)
         key("U").performTouchInput { moveBy(Offset((-40).dp.toPx(), 0f)); up() }
         assertEquals("a capital has capital accents", "éeÚ", typed.toString())
+    }
+
+    @Test
+    fun slidingOverTheLettersWritesAWord() {
+        state.glides = true
+        show()
+        slideOver("helo")
+        assertEquals("the first letter is there at once", "h", typed.toString())
+        lift()
+        assertEquals("h<h hello>", typed.toString())
+        typed.clear()
+        slideOver("as")
+        lift()
+        assertEquals("also to the next key", "a<a as>", typed.toString())
+        typed.clear()
+        state.tapShift(1_000)
+        rule.waitForIdle()
+        key("P").performTouchInput { down(center) }
+        val spots = "peace".map { key("$it").fetchSemanticsNode().boundsInRoot.center }
+        rule.onRoot().performTouchInput {
+            for ((from, to) in spots.zipWithNext()) for (i in 1..8) moveTo(from + (to - from) * (i / 8f))
+            up()
+        }
+        assertEquals("the word needs to know that it began with a capital", "P<P peace>", typed.toString())
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land-xxhdpi")
+    fun slidingWorksWithThePhoneOnItsSide() {
+        state.glides = true
+        show()
+        slideOver("thanks")
+        lift()
+        assertEquals("t<t thanks>", typed.toString())
+    }
+
+    @Test
+    fun aSlipOfTheFingerIsStillATap() {
+        state.glides = true
+        show()
+        val wide = key("g").fetchSemanticsNode().boundsInRoot.width
+        for ((from, by) in listOf(0f to .4f, -.45f to .9f, .4f to .5f)) {   // from there, in keys from the middle, and how far it slips
+            typed.clear()
+            key("g").performTouchInput { down(center + Offset(from * wide, 0f)); moveBy(Offset(by * wide, 0f)); up() }
+            assertEquals("$from and $by", "g", typed.toString())
+        }
+    }
+
+    @Test
+    fun slidingWritesNothingWhereItIsOff() {
+        show()
+        slideOver("helo")
+        lift()
+        assertEquals("h", typed.toString())
+        state.glides = true
+        key("Numbers and symbols").performClick()
+        rule.waitForIdle()
+        typed.clear()
+        slideOver("1234")
+        lift()
+        assertEquals("only over letters", "1", typed.toString())
+    }
+
+    /** Fast thumbs: the next key goes down before the finger that writes has lifted. */
+    @Test
+    fun theWordComesBeforeWhatTheOtherThumbTypes() {
+        state.glides = true
+        show()
+        slideOver("helo")
+        key("Space").performTouchInput { down(1, center); up(1) }
+        assertEquals("h<h hello> ", typed.toString())
+        slideOver("p", finger = 1)
+        lift(1)
+        lift()
+        assertEquals("and the first finger has nothing more to say", "h<h hello> p", typed.toString())
+        typed.clear()
+        key("t").performTouchInput { down(0, center) }
+        key("o").performTouchInput { down(1, center); up(1) }
+        key("t").performTouchInput { moveBy(0, Offset(400f, 0f)); up(0) }
+        assertEquals("a letter that is not the last one any more is not taken back", "to", typed.toString())
+    }
+
+    /** A busy phone hears of the moves when it has time again, all at once. By then the key looks as if it had been held. */
+    @Test
+    @OptIn(ExperimentalTestApi::class)
+    fun aSlideThatThePhoneHearsOfTooLateIsStillASlide() {
+        state.glides = true
+        show()
+        /** A finger that begins to slide after [wait] ms, on a phone that sees nothing for a while. */
+        fun slideOn(letters: String, wait: Long) {
+            val busy = 600L
+            val spots = letters.map { key("$it").fetchSemanticsNode().boundsInRoot.center }
+            val moves = spots.zipWithNext().flatMap { (from, to) -> (1..8).map { from + (to - from) * (it / 8f) } }
+            rule.onRoot().performTouchInput {
+                down(spots[0])
+                updatePointerTo(0, spots.last())
+                moveWithHistory(moves.indices.map { wait - busy + 4 * it }, moves, busy)
+                up()
+            }
+        }
+        slideOn("helo", wait = 40L)
+        assertEquals("h<h hello>", typed.toString())
+        typed.clear()
+        slideOn("er", wait = 400L)
+        assertTrue("held for a while, and only then slid to the choice next to it: $typed", typed.toString() in listOf("é", "3", "è"))
+    }
+
+    @Test
+    fun aGlideThatAndroidTakesAwayWritesNothing() {
+        state.glides = true
+        show()
+        slideOver("helo")
+        rule.onRoot().performTouchInput { cancel() }
+        assertEquals("h", typed.toString())
+        slideOver("is")
+        lift()
+        assertEquals("hi<i is>", typed.toString())
+    }
+
+    /** From the signs of a number box straight to a chat: the keys stay where they are and only change their faces. */
+    @Test
+    fun theLettersAreFoundAfterEveryChangeOfKeys() {
+        state.glides = true
+        state.start(numbers = true, enter = "next")
+        show()
+        state.toggleSymbols()
+        rule.waitForIdle()
+        state.start(numbers = false, enter = "send")
+        rule.waitForIdle()
+        slideOver("helo")
+        lift()
+        assertEquals("h<h hello>", typed.toString())
+    }
+
+    @Test
+    fun holdingAKeyIsTheSameWhenSlidingWrites() {
+        state.glides = true
+        slidingChoosesAnAccentAndMovingAwayKeepsTheLetter()
     }
 
     @Test
@@ -351,6 +509,24 @@ class KeyboardWindowTest {
         space.performTouchInput { longClick(durationMillis = 700) }
         assertEquals("holding it opens the list, and types nothing", "o w", typed.toString())
         assertEquals(1, picker)
+    }
+
+    /** Also while it is open, because the settings page has a text box of its own. */
+    @Test
+    fun theKeyboardIsAsLightOrDarkAsThePersonChose() {
+        val settings = rule.activity.graph.settings
+        val service = Robolectric.buildService(SafetyKeyboardService::class.java).create().get()
+        rule.runOnUiThread { rule.activity.setContentView(service.onCreateInputView()) }
+        /** Android's own buttons under the keys are dark on a light keyboard. */
+        fun light(): Boolean {
+            rule.waitForIdle()
+            return service.window.window!!.let { WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightNavigationBars }
+        }
+        assertTrue("a phone by day", light())
+        settings.appearance = Appearance.DARK
+        assertFalse(light())
+        settings.appearance = Appearance.SYSTEM
+        assertTrue(light())
     }
 
     /** Android 12 hides the window after it has destroyed the service. */

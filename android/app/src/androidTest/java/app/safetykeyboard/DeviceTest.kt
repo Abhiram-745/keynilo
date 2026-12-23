@@ -6,6 +6,9 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -14,6 +17,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiObject2
 import app.safetykeyboard.keyboard.Spoken
+import app.safetykeyboard.data.Appearance
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.detect.Direction
 import app.safetykeyboard.detect.Label
@@ -118,13 +122,28 @@ class DeviceTest {
         find(By.text("Hi Sam"))
         picture("1 home")
         for ((tab, words) in listOf("People" to "Add a person", "Help" to "Call Samaritans", "Settings" to "Check notifications")) {
-            // The home screen has a People button too, so take the lowest one, which is the tab.
-            find(By.text(tab))
-            steady { device.findObjects(By.text(tab)).maxBy { it.visibleBounds.top }.click() }
+            steady { tab(tab).click() }
             find(By.text(words))
             Thread.sleep(800)
             picture("2 ${tab.lowercase()}")
         }
+    }
+
+    /** The home screen has a People button too. The lowest one is the tab. */
+    private fun tab(name: String): UiObject2 {
+        find(By.text(name))
+        return device.findObjects(By.text(name)).maxBy { it.visibleBounds.top }
+    }
+
+    @Test
+    fun theTabBarCanBeDragged() {
+        open()
+        find(By.text("Hi Sam"))
+        val (home, settings) = listOf("Home", "Settings").map { steady { tab(it).visibleCenter } }
+        device.swipe(home.x, home.y, settings.x, settings.y, 60)
+        find(By.text("Check notifications"))
+        device.swipe(settings.x, settings.y, home.x, home.y, 60)
+        find(By.text("Hi Sam"))
     }
 
     /** The two buttons in the setup open the right pages, and Android lists us on both. */
@@ -227,6 +246,33 @@ class DeviceTest {
     }
 
     @Test
+    fun aFingerThatSlidesWritesAWord() {
+        type("hi")
+        slide("thanks")
+        typed("hi thanks ")
+        slide("morning")
+        typed("hi thanks morning ")
+        picture("10 slid words")
+        press("Delete")
+        typed("hi thanks ")
+    }
+
+    /** Not with the finger of UiDevice: that one waits after every move until the app has seen it. People do not wait for a slow phone. */
+    private fun slide(word: String) {
+        val keys = word.map { letter -> steady { find(key("$letter")).visibleCenter } }
+        val landed = SystemClock.uptimeMillis()
+        fun touch(action: Int, x: Float, y: Float) {
+            val touch = MotionEvent.obtain(landed, SystemClock.uptimeMillis(), action, x, y, 0).apply { source = InputDevice.SOURCE_TOUCHSCREEN }
+            assertTrue("a finger can touch the screen", tools.uiAutomation.injectInputEvent(touch, false))
+            touch.recycle()
+            Thread.sleep(8)
+        }
+        touch(MotionEvent.ACTION_DOWN, keys[0].x.toFloat(), keys[0].y.toFloat())
+        for ((from, to) in keys.zipWithNext()) for (i in 1..12) touch(MotionEvent.ACTION_MOVE, from.x + (to.x - from.x) * i / 12f, from.y + (to.y - from.y) * i / 12f)
+        touch(MotionEvent.ACTION_UP, keys.last().x.toFloat(), keys.last().y.toFloat())
+    }
+
+    @Test
     fun darkThemeReachesTheKeyboard() {
         shell("cmd uimode night yes")
         try {
@@ -241,6 +287,22 @@ class DeviceTest {
             }
         } finally {
             shell("cmd uimode night no")
+        }
+    }
+
+    /** Chosen in our own settings, on a phone that is light. */
+    @Test
+    fun aDarkAppAndKeyboardOnALightPhone() {
+        graph.settings.appearance = Appearance.DARK
+        try {
+            type("hi")
+            Thread.sleep(1_500)   // the old colours fade away
+            picture("11 dark by choice")
+            val screen = tools.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
+            assertTrue("the page is dark", Color.luminance(screen.getPixel(3, screen.height / 3)) < .1f)
+            assertTrue("the keyboard is dark", Color.luminance(screen.getPixel(3, steady { find(ours("Space")).visibleBounds.centerY() })) < .1f)
+        } finally {
+            graph.settings.appearance = Appearance.SYSTEM
         }
     }
 
@@ -261,7 +323,8 @@ class DeviceTest {
         find(By.text("Hold on a sec"))
     }
 
-    private fun press(key: String) = tap(By.desc(java.util.regex.Pattern.compile("(capital )?" + java.util.regex.Pattern.quote(Spoken.of(key)), java.util.regex.Pattern.CASE_INSENSITIVE)).pkg(app.packageName))
+    private fun key(face: String) = By.desc(java.util.regex.Pattern.compile("(capital )?" + java.util.regex.Pattern.quote(Spoken.of(face)), java.util.regex.Pattern.CASE_INSENSITIVE)).pkg(app.packageName)
+    private fun press(face: String) = tap(key(face))
 
     @Test
     fun aNotificationBecomesAnAlert() {

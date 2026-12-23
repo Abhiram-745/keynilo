@@ -72,14 +72,14 @@ fun WholeWords(text: String, style: TextStyle, color: Color, modifier: Modifier 
     }
 }
 
-/** One short label that shrinks instead of breaking in the middle of a word. */
+/** One short label that shrinks instead of breaking in the middle of a word. Labels that stand [among] others all get the size of the longest. */
 @Composable
-fun FitLabel(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+fun FitLabel(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, among: List<String> = listOf(text)) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints(modifier) {
         val room = constraints.maxWidth.toFloat()
-        val fitted = remember(text, style, density, room) { measurer.fit(listOf(text), style, room) }
+        val fitted = remember(among, style, density, room) { measurer.fit(among, style, room) }
         Text(text, style = fitted, color = color, maxLines = 1, softWrap = false)
     }
 }

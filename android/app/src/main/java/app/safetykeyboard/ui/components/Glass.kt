@@ -2,7 +2,6 @@ package app.safetykeyboard.ui.components
 
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
-import android.graphics.Shader
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
@@ -27,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -39,8 +39,10 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.ui.theme.SafetyColor
+import kotlin.math.roundToInt
 
 /** A live recording of whatever scrolls underneath the glass. */
 class Backdrop(internal val layer: GraphicsLayer) {
@@ -69,92 +71,74 @@ fun Modifier.backdropSource(backdrop: Backdrop, page: Color): Modifier = this
     }
 
 /**
- * Liquid glass, in the order of the handoff sheet, back to front:
+ * Frosted glass after the iOS 26 tab bar, back to front:
  *
- *  1. Colour: saturation 1.8, darkened to 65%
- *  2. Frost in the middle: blur 11, so the words behind it cannot be read
- *  3. Bend at the rim: the outer 15 bends light by up to 23, with a blur of 1.2 so that the bend stays visible
- *  4. Tint: #102E00 at 68%, which keeps white labels at 7.9:1 over a white screen
- *  5. Bright rim: 92% along the top, 24% at the sides, 40% below
+ *  1. The page behind it, a little more colourful, with a blur of 24
+ *  2. The fill: white by day and #1C1C1E by night, at 82%
+ *  3. A hairline just inside the edge: white at 12%
  *
- * The bend needs AGSL (Android 13). Android 12 gets everything else. Android 10 and 11 cannot blur, so there the bar is
- * nearly solid, because half-readable text behind it would be worse than no glass at all.
+ * Android 10 and 11 cannot blur. There the fill lets very little through, because half-readable words behind the tabs
+ * would be worse than no glass at all.
  */
-fun Modifier.liquidGlass(backdrop: Backdrop): Modifier = composed {
+fun Modifier.frostedGlass(backdrop: Backdrop): Modifier = composed {
     val frost = rememberGraphicsLayer()
-    val rim = rememberGraphicsLayer()
     var origin by remember { mutableStateOf(Offset.Zero) }
-    val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val lens = remember { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Lens() else null }
+    val fill = SafetyColor.Glass
 
     onGloballyPositioned { origin = it.positionInRoot() }.drawWithCache {
         val pill = Path().apply { addRoundRect(RoundRect(size.toRect(), CornerRadius(size.height / 2))) }
         val hairline = 1.dp.toPx()
-        val rimLight = Brush.verticalGradient(
-            0f to Color.White.copy(alpha = .92f), .35f to Color.White.copy(alpha = .24f), 1f to Color.White.copy(alpha = .40f),
-        )
-        if (canBlur) {
-            frost.colorFilter = glassColour
-            frost.renderEffect = BlurEffect(11.dp.toPx(), 11.dp.toPx(), TileMode.Clamp)
-            if (lens != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                rim.colorFilter = glassColour
-                rim.renderEffect = lens.effect(size, rim = 15.dp.toPx(), bend = 23.dp.toPx(), blur = 1.2.dp.toPx())
-            }
+        // What lies just outside the glass shines in as well, so a row comes in slowly instead of jumping in at the edge.
+        val beyond = 48.dp.roundToPx()
+        val wide = IntSize(size.width.roundToInt() + 2 * beyond, size.height.roundToInt() + 2 * beyond)
+        if (CAN_BLUR) {
+            frost.colorFilter = vivid
+            frost.renderEffect = BlurEffect(24.dp.toPx(), 24.dp.toPx(), TileMode.Clamp)
         }
         onDrawBehind {
             backdrop.frame   // read it, so the glass redraws whenever the screen behind it does
             clipPath(pill) {
-                if (canBlur) {
-                    val shift = backdrop.origin - origin
-                    fun GraphicsLayer.copyBackdrop() = record { translate(shift.x, shift.y) { drawLayer(backdrop.layer) } }
-                    frost.copyBackdrop()
-                    drawLayer(frost)
-                    if (lens != null) {
-                        rim.copyBackdrop()
-                        drawLayer(rim)
-                    }
+                if (CAN_BLUR) {
+                    val shift = backdrop.origin - origin + Offset(beyond.toFloat(), beyond.toFloat())
+                    frost.record(wide) { translate(shift.x, shift.y) { drawLayer(backdrop.layer) } }
+                    translate(-beyond.toFloat(), -beyond.toFloat()) { drawLayer(frost) }
                 }
-                drawRect(SafetyColor.GlassTint.copy(alpha = if (canBlur) .68f else .96f))
+                drawRect(fill.copy(alpha = if (CAN_BLUR) .82f else .97f))
             }
-            drawRim(rimLight, hairline)
+            drawRim(SolidColor(Color.White.copy(alpha = .12f)), hairline)
         }
     }
 }
 
+private val CAN_BLUR = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+/** Blurring turns colours to mud. This gives some of it back, as Apple's glass does. */
+private val vivid = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.6f) })
+
 /** A hairline that sits just inside the edge, so it stays the same width all the way round. */
-internal fun DrawScope.drawRim(light: Brush, width: Float) {
+internal fun DrawScope.drawRim(light: Brush, width: Float, size: Size = this.size) {
     drawRoundRect(
         light, topLeft = Offset(width / 2, width / 2), size = Size(size.width - width, size.height - width),
         cornerRadius = CornerRadius((size.height - width) / 2), style = Stroke(width),
     )
 }
 
-/**
- * Saturation 1.8, then darkened to about 65%. The design files render this in a browser, which works in another order
- * and comes out greener. These three amounts give the same colour as the design: #3C572B over a white screen.
- */
-private val glassColour = ColorFilter.colorMatrix(
-    ColorMatrix().apply {
-        setToSaturation(1.8f)
-        listOf(.60f, .686f, .527f).forEachIndexed { row, light -> for (column in 0..2) this[row, column] = this[row, column] * light }
-    },
-)
-
+/** The edge of a drop of glass, which bends whatever lies under it. Needs AGSL, which came with Android 13. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private class Lens {
+internal class Lens {
     private val shader = RuntimeShader(AGSL)
 
-    fun effect(size: Size, rim: Float, bend: Float, blur: Float) = shader.run {
+    /** Light within [rim] of the round ends of a pill of this [size] comes from up to [bend] further inside. */
+    fun effect(size: Size, rim: Float, bend: Float) = shader.run {
         setFloatUniform("size", size.width, size.height)
         setFloatUniform("rim", rim)
         setFloatUniform("bend", bend)
-        val lens = RenderEffect.createRuntimeShaderEffect(this, "content")
-        RenderEffect.createChainEffect(lens, RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP)).asComposeRenderEffect()
+        RenderEffect.createRuntimeShaderEffect(this, "content").asComposeRenderEffect()
     }
 
     private companion object {
-        // Distance to the edge of a pill is distance to its spine. Close to the edge, light comes from further
-        // inside, following the curve of a quarter circle. Further in, this layer fades out and the frost shows.
+        // Distance to the edge of a pill is distance to its spine. Close to the edge, light comes from further inside,
+        // following the curve of a quarter circle. Only at the two ends: a word that lies along the long sides must stay a word.
         const val AGSL = """
             uniform shader content;
             uniform float2 size;
@@ -165,17 +149,13 @@ private class Lens {
                 float2 middle = size * 0.5;
                 float radius = middle.y;
                 float2 fromMiddle = p - middle;
-                float spine = clamp(fromMiddle.x, radius - middle.x, middle.x - radius);
+                float spine = clamp(fromMiddle.x, min(radius - middle.x, 0.0), max(middle.x - radius, 0.0));
                 float2 away = fromMiddle - float2(spine, 0.0);
                 float distance = length(away);
-                float inside = radius - distance;
-                if (inside > rim) return half4(0.0);
-
-                float t = clamp(1.0 - inside / rim, 0.0, 1.0);
-                float pull = bend * (1.0 - sqrt(1.0 - t * t));
+                float t = clamp(1.0 - (radius - distance) / rim, 0.0, 1.0);
                 float2 outward = away / max(distance, 0.001);
-                half4 colour = content.eval(p - outward * pull);
-                return colour * half(smoothstep(0.0, 0.45, t));
+                float pull = bend * (1.0 - sqrt(1.0 - t * t)) * outward.x * outward.x;
+                return content.eval(p - outward * pull);
             }
         """
     }

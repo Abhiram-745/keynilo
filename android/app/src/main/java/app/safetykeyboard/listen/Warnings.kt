@@ -18,10 +18,12 @@ import app.safetykeyboard.data.Alert
 object Warnings {
     private const val CHANNEL = "warnings"
 
+    /** Android 13 and later ask the person first. */
+    fun allowed(context: Context): Boolean =
+        Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
     fun show(context: Context, alert: Alert) {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) return   // the alert is still on the home screen, and the keyboard still speaks up
+        if (!allowed(context)) return   // the alert is still on the home screen, and the keyboard still speaks up
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, "Heads-ups", NotificationManager.IMPORTANCE_HIGH).apply {
@@ -54,7 +56,7 @@ object Warnings {
     fun dismiss(context: Context, alert: Alert) =
         context.getSystemService(NotificationManager::class.java).cancel(alert.app.hashCode())
 
-    private fun base(context: Context) = Notification.Builder(context, CHANNEL)
+    internal fun base(context: Context, channel: String = CHANNEL): Notification.Builder = Notification.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_shield_check)
         .setColor(context.getColor(R.color.forest))
         .setCategory(Notification.CATEGORY_RECOMMENDATION)

@@ -1,0 +1,79 @@
+/**
+ * Tells the guardians of a family that a high-risk message came in on a member's phone.
+ *
+ * The phone sends two things: the kind of risk and the time. The guardians get those two and the member's name. There is no
+ * message, no sender and no app name in here, and a request that brings anything else is refused.
+ */
+
+export type Settings = {
+  supabase: string
+  publishableKey: string
+  secretKey: string
+  /** Where alerts are posted, without a slash at the end. */
+  ntfy: string
+  /** Only for an ntfy server, or an account there, that wants to know who is posting. */
+  ntfyToken?: string
+}
+
+/** The same words as in RiskKind.kt. The app shows nothing that does not start with one of these. */
+export const titles: Record<string, string> = {
+  scam: 'Possible scam message detected',
+  secrecy: 'Possible “keep this secret” message detected',
+  threat: 'Possible threat or bullying in a message',
+  distress: 'Possible cry for help in a message',
+}
+
+/** The time as it was on the member's phone, with that phone's distance from Greenwich. */
+const time = /^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2}):\d{2}(?:Z|[+-]\d{2}:\d{2})$/
+
+const answer = (status: number, body: unknown = {}) => Response.json(body, { status })
+
+/** Null for anything but a known kind and a time. */
+function read(body: string): { kind: string; at: string; clock: string } | null {
+  if (body.length > 200) return null
+  try {
+    const { kind, at, ...more } = JSON.parse(body)
+    const clock = typeof at === 'string' ? time.exec(at)?.[1] : undefined
+    return clock && typeof kind === 'string' && Object.hasOwn(titles, kind) && Object.keys(more).length === 0 ? { kind, at, clock } : null
+  } catch {
+    return null
+  }
+}
+
+export async function handle(request: Request, settings: Settings, fetch: typeof globalThis.fetch = globalThis.fetch): Promise<Response> {
+  if (request.method !== 'POST') return answer(405)
+  const member = request.headers.get('authorization')
+  if (!member?.startsWith('Bearer ')) return answer(401)
+  const alert = read(await request.text())
+  if (!alert) return answer(400)
+
+  const post = (url: string, headers: Record<string, string>, body: string) => fetch(url, { method: 'POST', headers, body, signal: AbortSignal.timeout(10_000) })
+  const database = (what: string, headers: Record<string, string>, body: unknown) =>
+    post(`${settings.supabase}/rest/v1/rpc/${what}`, { 'content-type': 'application/json', ...headers }, JSON.stringify(body))
+  // A key of the old kind is a token as well, and goes in both places.
+  const server = { apikey: settings.secretKey, ...(settings.secretKey.startsWith('eyJ') && { authorization: `Bearer ${settings.secretKey}` }) }
+
+  // The database looks at the token, at whether this person said yes, and at when the last alert of this kind was.
+  const raised = await database('raise_alert', { apikey: settings.publishableKey, authorization: member }, { risk: alert.kind, happened: alert.at })
+  if (!raised.ok) return answer(raised.status === 401 || raised.status === 403 ? 401 : 503)
+  const id = await raised.json()
+  if (id === null) return answer(200, { sent: false })
+
+  const about = await database('alert_to_send', server, { alert: id })
+  const { name, topic, addresses } = about.ok ? await about.json() : { name: '', topic: '', addresses: [] }
+  const title = titles[alert.kind]
+  const line = `${name} · ${alert.clock}`
+  const pass = settings.ntfyToken ? { authorization: `Bearer ${settings.ntfyToken}` } : {}
+
+  // "firebase=no": ntfy does not hand it on to Google.
+  const sent = topic !== '' && await post(`${settings.ntfy}/${topic}?title=${encodeURIComponent(title)}&priority=high&firebase=no`, pass, line).then((r) => r.ok, () => false)
+  if (!sent) {
+    // The phone tries again later. That must not count as the second one in ten minutes.
+    await fetch(`${settings.supabase}/rest/v1/alerts?id=eq.${id}`, { method: 'DELETE', headers: server }).catch(() => {})
+    return answer(503)
+  }
+  // The same words, straight to phones that have the ntfy app. Never to another server. If one does not get it, that phone finds it on the topic.
+  const near = (addresses as string[]).filter((address) => address.startsWith(`${settings.ntfy}/up`))
+  await Promise.allSettled(near.map((address) => post(address, pass, `${title}\n${line}`)))
+  return answer(200, { sent: true })
+}

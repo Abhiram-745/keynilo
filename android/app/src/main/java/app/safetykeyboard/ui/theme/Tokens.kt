@@ -31,6 +31,7 @@ class Palette(
     val accent: Color, val onAccent: Color, val hero: Color, val bar: Color,
     val warn: Color, val mark: Color, val edge: Color, val switchOff: Color,
     val keyBoard: Color, val key: Color, val keyFunction: Color, val keyPressed: Color,
+    val glass: Color, val tabIdle: Color,
 )
 
 val LightPalette = Palette(
@@ -40,6 +41,7 @@ val LightPalette = Palette(
     accent = Color(0xFF163300), onAccent = Color(0xFF9FE870), hero = Color(0xFF163300), bar = Color(0xFF9FE870),
     warn = Color(0xFFFFF0A8), mark = Color(0xFFFFE15C), edge = Color(0xFF7B8573), switchOff = Color(0xFF76806F),
     keyBoard = Color(0xFFE3E8DE), key = Color(0xFFFFFFFF), keyFunction = Color(0xFFCFD7C7), keyPressed = Color(0xFFBCC7B2),
+    glass = Color(0xFFFFFFFF), tabIdle = Color(0xFF6C6C70),
 )
 
 /** The same greens after dark. Every text colour keeps at least 7:1 on the surfaces it is used on. */
@@ -50,6 +52,7 @@ val DarkPalette = Palette(
     accent = Color(0xFF9FE870), onAccent = Color(0xFF163300), hero = Color(0xFF1C3F04), bar = Color(0xFF557A3C),
     warn = Color(0xFF3C360F), mark = Color(0xFF665800), edge = Color(0xFF8A9581), switchOff = Color(0xFF6F7968),
     keyBoard = Color(0xFF171F12), key = Color(0xFF3B4732), keyFunction = Color(0xFF28321F), keyPressed = Color(0xFF52614A),
+    glass = Color(0xFF1C1C1E), tabIdle = Color(0xFFAEAEB2),
 )
 
 val LocalPalette = staticCompositionLocalOf { LightPalette }
@@ -62,7 +65,10 @@ object SafetyColor {
     val White = Color(0xFFFFFFFF)        // drawn on Hero
     val OnBright = Color(0xFF0E130A)     // reading text on green
     val Yellow = Color(0xFFFFE15C)
-    val GlassTint = Color(0xFF102E00)    // drawn at 68%
+    val Blue = Color(0xFF007AFF)         // the open tab, and nothing else
+    val BlueDay = Color(0xFF0040DD)
+    val BlueNight = Color(0xFF409CFF)
+    val SwitchOn = Color(0xFF34C759)
     val Scrim = Color(0x8C0B1A00)
 
     /** Behind everything. */
@@ -82,7 +88,7 @@ object SafetyColor {
     /** Supporting text. */
     val Grey: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.grey
 
-    /** Whatever has to stand out: a switch that is on, progress, the next step. */
+    /** Whatever has to stand out: progress, today, the next step. */
     val Accent: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.accent
     val OnAccent: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.onAccent
 
@@ -104,6 +110,14 @@ object SafetyColor {
     val KeyFunction: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.keyFunction
     val KeyPressed: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.keyPressed
 
+    /** The tab bar. Its colours are Apple's: the glass is drawn at 82%, and the greys are the ones for increased contrast. */
+    val Glass: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.glass
+    val TabIdle: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.tabIdle
+
+    /** Apple's blue is a little pale for small letters, so whoever asks for larger text gets the version for increased contrast. */
+    val TabOpen: Color
+        @Composable @ReadOnlyComposable get() = if (!LocalLargerText.current) Blue else if (LocalPalette.current.dark) BlueNight else BlueDay
+
     /** The icon or letter colour for a filled shape. */
     @Composable @ReadOnlyComposable
     fun on(fill: Color): Color = if (fill == Green || fill == Yellow) Forest else Title
@@ -118,18 +132,24 @@ object SafetySpace {
     val screen = 24.dp
     val section = 32.dp
 
-    /** The floating tab bar, plus air above it, so the last row can always scroll clear. */
-    val tabBarClearance = 68.dp + 8.dp + 24.dp
+    /** Above and below the words of a row. With a title and one line of help that makes a row of 72. */
+    val row = 13.dp
+
+    val tabBar = 56.dp
+
+    /** The floating tab bar, plus air under it and above it, so the last row can always scroll clear. */
+    val tabBarClearance = tabBar + 8.dp + 24.dp
 }
 
 object SafetyShape {
     val Key = RoundedCornerShape(8.dp)
     val Field = RoundedCornerShape(16.dp)
-    val Avatar = RoundedCornerShape(22.dp)
+    val Avatar = RoundedCornerShape(20.dp)
     val Card = RoundedCornerShape(24.dp)
     val Hero = RoundedCornerShape(28.dp)
     val Sheet = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
     val Message = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomEnd = 24.dp, bottomStart = 8.dp)
+    val MyMessage = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomEnd = 8.dp, bottomStart = 24.dp)
     val Pill = CircleShape
 }
 
@@ -153,13 +173,13 @@ private val NoFontPadding = PlatformTextStyle(includeFontPadding = false)
 
 private fun display(size: Float, line: Float, weight: FontWeight = FontWeight.ExtraBold) = TextStyle(
     fontFamily = DisplayFamily, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp,
-    letterSpacing = (-0.02).em,
+    letterSpacing = (-0.02).em, lineBreak = LineBreak.Heading,
     lineHeightStyle = CenteredLine, platformStyle = NoFontPadding,
 )
 
 private fun text(size: Float, line: Float, weight: FontWeight = FontWeight.Normal) = TextStyle(
     fontFamily = TextFamily, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp,
-    letterSpacing = if (size >= 18f) (-0.01).em else 0.em,
+    letterSpacing = if (size >= 18f) (-0.01).em else 0.em, lineBreak = LineBreak.Heading,
     lineHeightStyle = CenteredLine, platformStyle = NoFontPadding,
 )
 
@@ -168,6 +188,9 @@ private fun text(size: Float, line: Float, weight: FontWeight = FontWeight.Norma
  *
  * It also follows Android's own font size. Reading text grows all the way with it. Headlines are
  * already big, so they stop at [DISPLAY_LIMIT] and never push the message off the screen.
+ *
+ * Everything the app says is a sentence or two, so it is broken into lines of about the same length, and no word is left
+ * alone on the last one. Only what somebody else wrote is broken the way a chat does it.
  */
 fun safetyTypography(larger: Boolean, fontScale: Float = 1f): Typography {
     val d = if (fontScale > DISPLAY_LIMIT) DISPLAY_LIMIT / fontScale else 1f
@@ -179,12 +202,13 @@ fun safetyTypography(larger: Boolean, fontScale: Float = 1f): Typography {
         headlineLarge = big(38, 40, 44, 46),                                   // screen titles
         headlineMedium = big(32, 36, 37, 41),                                  // protection card, privacy, sheets
         titleLarge = big(24, 28, 28, 32, FontWeight.Bold),                     // sections, warnings
-        titleMedium = text(size(18, 23), size(24, 31), FontWeight.SemiBold).copy(lineBreak = LineBreak.Heading),   // rows, buttons
+        titleMedium = text(size(18, 23), size(24, 31), FontWeight.SemiBold),   // rows, buttons
         titleSmall = text(size(16, 21), size(22, 29), FontWeight.SemiBold),    // chips, small buttons
         bodyLarge = text(size(18, 23), size(26, 34)),                          // all reading text
-        bodyMedium = text(size(18, 23), size(28, 36)),                         // a quoted message, with room for the marker
+        bodyMedium = text(size(18, 23), size(28, 36)).copy(lineBreak = LineBreak.Simple),   // a quoted message, with room for the marker
         bodySmall = text(size(16, 21), size(22, 29)),                          // supporting text
-        labelMedium = text(size(14, 16), size(18, 20), FontWeight.Medium),     // tab bar and chart labels only
+        labelMedium = text(size(14, 16), size(18, 20), FontWeight.Medium),     // chart labels only
+        labelSmall = text(size(12, 14), size(14, 16), FontWeight.SemiBold),    // tab bar only
     )
 }
 

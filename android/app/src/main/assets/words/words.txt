@@ -2176,7 +2176,7 @@ are 89
 area 74
 areal 30
 areas 69
-aren't 70
+aren't 74
 arena 55
 arenas 41
 areolas 27
@@ -6120,7 +6120,7 @@ cams 53
 camshaft 31
 Camus 32
 can 84
-can't 70
+can't 85
 Canaan 38
 Canada 72
 Canadian 64
@@ -9677,7 +9677,7 @@ coughing 37
 coughs 31
 could 75
 could've 48
-couldn't 70
+couldn't 74
 coulomb 33
 coulter 41
 council 69
@@ -11859,7 +11859,7 @@ dictum 29
 did 74
 didactic 33
 didgeridoo 28
-didn't 70
+didn't 85
 dido 37
 didst 31
 die 63
@@ -12713,7 +12713,7 @@ doe 51
 doer 29
 doers 29
 does 75
-doesn't 70
+doesn't 80
 dog 66
 dogged 31
 doggie 38!
@@ -12787,7 +12787,7 @@ Dominique 40
 domino 48
 dominoes 34
 don 59
-don't 70
+don't 89
 dona 35
 Donahue 35
 Donal 32
@@ -19103,7 +19103,7 @@ had 78
 haddock 32
 haddocks 30
 hades 34
-hadn't 48
+hadn't 70
 Hadrian 30
 hadron 32
 hadrons 28
@@ -19476,7 +19476,7 @@ hashes 33
 hashing 33
 hashish 27
 Haskell 41
-hasn't 48
+hasn't 70
 Hassan 58
 hassle 46
 hassles 37
@@ -19539,7 +19539,7 @@ have 86
 Havel 29
 havelock 31
 haven 53
-haven't 70
+haven't 74
 havens 35
 havering 31
 haves 34
@@ -19584,8 +19584,9 @@ hazmat 35
 hazy 34
 hbu 72
 he 82
-he'd 48
-he'll 48
+he'd 70
+he'll 70
+he's 80
 head 69
 headache 47
 headaches 44
@@ -19878,6 +19879,7 @@ herder 31
 herding 33
 herds 37
 here 80
+here's 74
 hereafter 41
 hereafters 30
 hereby 51
@@ -19936,7 +19938,6 @@ Hersey 27
 Hershey 41
 hertz 41
 Herzegovina 48
-hes 41
 hesitant 36
 hesitate 46
 hesitated 34
@@ -20589,6 +20590,7 @@ hovered 29
 hovering 35
 hovers 28
 how 79
+how's 74
 Howard 58
 howdy 36
 Howe 44
@@ -20927,10 +20929,10 @@ hysterical 36
 hysterically 27
 Hyundai 50
 I 90
-I'd 70
-I'll 70
-I'm 70
-I've 70
+I'd 74
+I'll 85
+I'm 89
+I've 80
 Iago 27
 Ian 55
 Iberia 37
@@ -22715,7 +22717,7 @@ ism 40
 Ismael 28
 Ismail 35
 isms 30
-isn't 70
+isn't 80
 isobaric 33
 isolate 43
 isolated 52
@@ -22757,7 +22759,8 @@ isthmuses 30
 Isuzu 46
 it 90
 it'd 48
-it'll 48
+it'll 70
+it's 89
 Italian 62
 Italians 37
 italic 50
@@ -24548,6 +24551,7 @@ lessors 31
 lest 42
 Lester 44
 let 70
+let's 80
 letdown 27
 letdowns 30
 lethal 45
@@ -30533,6 +30537,7 @@ palate 40
 palatine 35
 palazzo 37
 pale 49
+paler 26
 Palermo 40
 pales 27
 Palestine 50
@@ -38420,8 +38425,9 @@ shay 36
 shaykh 29!
 shays 28
 she 76
-she'd 48
-she'll 48
+she'd 70
+she'll 70
+she's 80
 Shea 42
 sheaf 29
 shear 45
@@ -38501,7 +38507,6 @@ sherry 44
 Sherwin 32
 Sherwood 44
 Sheryl 39
-shes 38
 Shetland 40
 shew 32
 shh 66
@@ -38662,7 +38667,7 @@ should've 48
 shoulder 54
 shouldered 29
 shoulders 48
-shouldn't 48
+shouldn't 70
 shout 47
 shouted 41
 shouting 41
@@ -43072,6 +43077,7 @@ thanksgiving 50
 thar 29
 Tharp 28
 that 91
+that's 85
 thatch 30
 thatched 31
 thatcher 38
@@ -43129,6 +43135,7 @@ therapist 49!
 therapists 46!
 therapy 62
 there 81
+there's 80
 thereabouts 26
 thereafter 49
 thereby 52
@@ -43169,10 +43176,10 @@ Theseus 27
 thesis 53
 theta 48
 they 82
-they'd 48
-they'll 48
-they're 70
-they've 48
+they'd 70
+they'll 70
+they're 80
+they've 70
 thiamine 29
 thick 55
 thicken 28
@@ -46650,7 +46657,7 @@ washing 52
 Washington 69
 washout 27
 washroom 32
-wasn't 70
+wasn't 80
 wasp 40
 wasps 36
 wast 27
@@ -46760,10 +46767,10 @@ waysides 30
 wayward 35
 wbu 72
 we 85
-we'd 48
-we'll 48
-we're 70
-we've 48
+we'd 70
+we'll 74
+we're 74
+we've 74
 weak 55
 weaken 38
 weakened 40
@@ -46935,7 +46942,7 @@ Wendy 49
 went 65
 wept 35
 were 79
-weren't 48
+weren't 70
 werewolf 38
 werewolves 31
 Werner 44
@@ -46978,6 +46985,7 @@ whammy 28
 wharf 43
 Wharton 41
 what 81
+what's 80
 whatever 60
 whatnot 32
 WhatsApp 72
@@ -47000,16 +47008,17 @@ wheeling 40
 wheels 57
 wheezing 31
 when 80
+when's 74
 whence 39
 whenever 55
 where 76
+where's 74
 whereabouts 36
 whereas 55
 whereby 46
 wherefore 36
 wherein 47
 whereof 34
-wheres 29
 whereupon 35
 wherever 50
 wherewith 27
@@ -47101,6 +47110,7 @@ who 80
 who'd 48
 who'll 48
 who're 48
+who's 74
 who've 48
 whoa 39
 whoever 47
@@ -47427,7 +47437,7 @@ womb 39
 wombat 33
 women 74
 won 60
-won't 70
+won't 80
 wonder 58
 Wonderbra 28
 wondered 47
@@ -47575,7 +47585,7 @@ worthy 50
 wot 36
 would 79
 would've 48
-wouldn't 70
+wouldn't 74
 wouldnae 45
 woulds 30
 wouldst 27
@@ -47834,10 +47844,10 @@ Yorktown 37
 Yoruba 32
 Yosemite 42
 you 90
-you'd 48
-you'll 48
-you're 70
-you've 48
+you'd 70
+you'll 74
+you're 85
+you've 74
 young 70
 younger 54
 youngest 45

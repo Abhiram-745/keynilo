@@ -1,7 +1,6 @@
 package app.safetykeyboard.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,15 +45,17 @@ import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.DetailPage
 import app.safetykeyboard.ui.components.Divider
 import app.safetykeyboard.ui.components.IconChip
+import app.safetykeyboard.ui.components.InfoRow
 import app.safetykeyboard.ui.components.LinkRow
+import app.safetykeyboard.ui.components.OutlineCard
 import app.safetykeyboard.ui.components.ReadingWidth
 import app.safetykeyboard.ui.components.RevealHeadline
 import app.safetykeyboard.ui.components.RiskChip
+import app.safetykeyboard.ui.components.Rows
 import app.safetykeyboard.ui.components.SafetyButton
 import app.safetykeyboard.ui.components.ScrollPage
-import app.safetykeyboard.ui.components.SectionTitle
+import app.safetykeyboard.ui.components.Section
 import app.safetykeyboard.ui.components.TextLink
-import app.safetykeyboard.ui.components.TwoLines
 import app.safetykeyboard.ui.components.WholeWords
 import app.safetykeyboard.ui.components.roomForPinnedButtons
 import app.safetykeyboard.ui.theme.SafetyColor
@@ -63,15 +63,10 @@ import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetyType
 
 @Composable
-fun AlertListScreen(alerts: List<Alert>, now: Long, onBack: () -> Unit, onOpen: (Alert) -> Unit) = DetailPage("Alerts", onBack) {
-    Text("Flagged messages from the last 30 days. They are only on this phone.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
-    Spacer(Modifier.height(20.dp))
-    if (alerts.isEmpty()) NothingYet()
-    alerts.forEachIndexed { i, alert ->
-        AlertRow(alert, now) { onOpen(alert) }
-        if (i < alerts.lastIndex) Divider()
+fun AlertListScreen(alerts: List<Alert>, now: Long, onBack: () -> Unit, onOpen: (Alert) -> Unit) =
+    DetailPage("Alerts", onBack, "Flagged messages from the last 30\u00A0days. They are only on this phone.") {
+        if (alerts.isEmpty()) NothingYet() else Rows(alerts, Alert::id) { AlertRow(it, now) { onOpen(it) } }
     }
-}
 
 class AlertActions(
     val back: () -> Unit = {},
@@ -101,7 +96,7 @@ fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions
                 Spacer(Modifier.height(12.dp))
                 RevealHeadline(listOf(Explain.headline(alert.verdict)), SafetyType.displayMedium, reveal = false)
                 Spacer(Modifier.height(8.dp))
-                Text(Explain.sender(alert), style = SafetyType.bodySmall, color = SafetyColor.Grey)
+                WholeWords(Explain.sender(alert).keepNumbersWhole(), SafetyType.bodySmall, SafetyColor.Grey)
                 Spacer(Modifier.height(16.dp))
                 Box(
                     Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Message).padding(horizontal = 20.dp, vertical = 16.dp)
@@ -110,13 +105,8 @@ fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions
                 Spacer(Modifier.height(12.dp))
                 ReasonCard(Explain.reasons(alert.verdict, alert.text))
                 if (showHelp) {
-                    Spacer(Modifier.height(28.dp))
-                    SectionTitle("Talk to someone")
-                    Spacer(Modifier.height(4.dp))
-                    help.forEachIndexed { i, line ->
-                        LinkRow(line.text.keepNumbersWhole(), null, leading = { IconChip(SafetyIcons.Phone, size = 44.dp) }) { actions.call(line) }
-                        if (i < help.lastIndex) Divider()
-                    }
+                    Section("Talk to someone")
+                    Rows(help, Help::text) { line -> LinkRow(line.text.keepNumbersWhole(), null, leading = { IconChip(SafetyIcons.Phone) }) { actions.call(line) } }
                 }
                 Spacer(Modifier.height(24.dp))
                 if (!pinned) AlertButtons(alert, crisis, help, actions)
@@ -147,10 +137,10 @@ private fun AlertButtons(alert: Alert, crisis: Boolean, help: List<Help>, action
         TextLink("It’s fine", onClick = actions.fine)
     } else {
         Row(
-            Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(start = 16.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            IconChip(SafetyIcons.Check, size = 40.dp, fill = SafetyColor.Green)
+            IconChip(SafetyIcons.Check, fill = SafetyColor.Green)
             WholeWords(if (alert.state == AlertState.FINE) "You said it’s fine" else "Marked as blocked", SafetyType.titleMedium, SafetyColor.Ink, Modifier.weight(1f))
             TextLink("Undo", onClick = actions.undo)
         }
@@ -160,8 +150,8 @@ private fun AlertButtons(alert: Alert, crisis: Boolean, help: List<Help>, action
     if (alert.state != AlertState.OPEN) Spacer(Modifier.height(8.dp))
 }
 
-/** A phone number that is split over two lines is hard to read out and to dial. */
-internal fun String.keepNumbersWhole() = replace(Regex("(?<=\\d) (?=\\d)"), "\u00A0")
+/** A phone number that is split over two lines is hard to read out and to dial. No line begins with a dot either. */
+internal fun String.keepNumbersWhole() = replace(Regex("(?<=\\d) (?=\\d)"), "\u00A0").replace(" ·", "\u00A0·")
 
 /** The message with yellow marker behind the risky words: 26 high, 6 round, and 5 of air at each end. */
 @Composable
@@ -202,20 +192,10 @@ private fun DrawScope.drawMark(layout: TextLayoutResult, mark: IntRange, yellow:
 }
 
 @Composable
-private fun ReasonCard(reasons: List<Reason>) {
-    Column(Modifier.fillMaxWidth().border(1.5.dp, SafetyColor.Line, SafetyShape.Card).padding(20.dp)) {
-        reasons.forEachIndexed { i, reason ->
-            if (i > 0) {
-                Spacer(Modifier.height(16.dp))
-                Divider()
-                Spacer(Modifier.height(16.dp))
-            }
-            Row(Modifier.semantics(mergeDescendants = true) {}) {
-                IconChip(reason.icon, size = 40.dp)
-                Spacer(Modifier.width(12.dp))
-                TwoLines(reason.title, reason.body, Modifier.weight(1f))
-            }
-        }
+private fun ReasonCard(reasons: List<Reason>) = OutlineCard {
+    reasons.forEachIndexed { i, reason ->
+        if (i > 0) Divider(picture = true)
+        InfoRow(reason.icon, reason.title, reason.body)
     }
 }
 

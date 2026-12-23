@@ -2,6 +2,12 @@
 94 | hi hey ok okay yeah yes no thanks love sorry please tomorrow today tonight mum dad good home
 88 | lol haha hello morning night weekend later soon maybe really pretty phone call text dinner lunch tea school class work bus train busy late early fun funny nice cool happy birthday miss see want going need know think come back ready
 80 | yep nah nope yay wow aww omg gonna wanna gotta mate babe bro sis nan nana grandad granddad gran grandma auntie uncle mummy daddy cuz cos coz bye cheers sure awesome amazing brilliant lovely gorgeous cute gross weird annoying boring tired hungry sleepy poorly homework revision exam teacher uni college netflix youtube video photo pic pics selfie email website online download app apps laptop charger wifi password group chat snap story post meme emoji pizza chips crisps biscuit takeaway pub gym football rugby netball match shopping
+# What everybody says and texts. The counts are of words without an apostrophe, so these have none of their own.
+89 | I'm it's don't
+85 | that's can't I'll you're didn't
+80 | what's he's I've there's she's let's won't they're isn't doesn't wasn't
+74 | we're I'd you've we'll you'll we've couldn't wouldn't haven't who's here's how's where's when's aren't
+70 | they'll he'll she'll it'll you'd we'd they'd he'd she'd they've shouldn't weren't hasn't hadn't
 72 | hiya heya alright alrite xx xxx thx ty tysm pls plz np tbh idk idc ngl brb btw lmao rofl wbu hbu wyd wya rn fr ikr smh imo asap ffs jk omw ttyl gtg ily bff dm dms pm eta diy tv bbq nhs gp ps bday whatsapp instagram insta snapchat tiktok facebook messenger telegram discord spotify google amazon tesco asda lidl aldi sainsbury's uber paypal roblox minecraft fortnite playstation xbox iphone android
 66 | ya lil tho thru til tmrw tmr tonite kinda sorta dunno lemme gimme innit bruh dude lads hun hon chill vibe vibes banter peng lit slay sus cringe legit rizz bestie finna ok'd oops whoops ouch ugh ew yum yummy hmm mmm shh phew duh meh yikes blimey crikey bloody knackered gutted chuffed dodgy cheeky loo telly brolly wellies trainers jumper cuppa brekkie prezzie hoover bin queue fortnight dentist optician prescription paracetamol ibuprofen carer pension bungalow allotment
 # Names, so that they get their capital and are never "corrected".

@@ -2,6 +2,7 @@ package app.safetykeyboard
 
 import android.app.Application
 import android.content.Context
+import androidx.work.Configuration
 import app.safetykeyboard.data.AlertStore
 import app.safetykeyboard.data.KeystoreSealer
 import app.safetykeyboard.data.OwnWords
@@ -10,8 +11,19 @@ import app.safetykeyboard.data.Sealer
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.data.StatsStore
 import app.safetykeyboard.data.Vault
-import app.safetykeyboard.model.ModelManager
 import app.safetykeyboard.detect.SafetyPipeline
+import app.safetykeyboard.family.Account
+import app.safetykeyboard.family.ClerkAccount
+import app.safetykeyboard.family.Families
+import app.safetykeyboard.family.FamilyBackend
+import app.safetykeyboard.family.FamilyNotes
+import app.safetykeyboard.family.FamilyStore
+import app.safetykeyboard.family.FamilyWork
+import app.safetykeyboard.family.GuardianAlerts
+import app.safetykeyboard.family.GuardianFeed
+import app.safetykeyboard.family.Ntfy
+import app.safetykeyboard.family.SupabaseBackend
+import app.safetykeyboard.model.ModelManager
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +31,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 
 /** Everything the screens, the keyboard and the listener share. They all run in one process. */
-class Graph(context: Context, sealer: Sealer) {
+class Graph(context: Context, sealer: Sealer, account: () -> Account, families: (Account) -> FamilyBackend) {
     @OptIn(ExperimentalCoroutinesApi::class)
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val vault = Vault(File(context.filesDir, "vault"), sealer)
@@ -30,10 +42,22 @@ class Graph(context: Context, sealer: Sealer) {
     val words = OwnWords(vault, io)
     val stats = StatsStore(context)
     val model by lazy { ModelManager(context, settings, io) }
+
+    // Families are optional, so nothing here starts by itself. Without one, all that ever happens is a look at an empty file.
+    val family = FamilyStore(vault, io)
+    val guardianFeed by lazy { GuardianFeed(context, Ntfy(BuildConfig.NTFY_URL)) { FamilyNotes.show(context, it) } }
+    val families by lazy {
+        val me = account()
+        Families(me, families(me), family, guardianFeed) { FamilyWork.follow(context, it?.guarding == true) }
+    }
+    val guardianAlerts = GuardianAlerts({ family.loaded().firstOrNull() }) { kind, at -> FamilyWork.raise(context, kind, at) }
 }
 
-open class SafetyApp : Application() {
-    val graph: Graph by lazy { Graph(this, sealer()) }
+open class SafetyApp : Application(), Configuration.Provider {
+    val graph: Graph by lazy { Graph(this, sealer(), ::account, ::familyBackend) }
+
+    /** Android's helper for work in the background. It starts when a family first needs it, and not with the app. It numbers its jobs well away from the download's. */
+    override val workManagerConfiguration = Configuration.Builder().setJobSchedulerJobIdRange(10_000, 20_000).build()
 
     /** The model is by far the biggest thing we hold, and the easiest to do without for a while. */
     override fun onTrimMemory(level: Int) {
@@ -45,6 +69,10 @@ open class SafetyApp : Application() {
 
     /** Tests replace this, because the Keystore only exists on a real phone. */
     protected open fun sealer(): Sealer = KeystoreSealer()
+
+    /** And these two, so that no test needs an account or a server. */
+    protected open fun account(): Account = ClerkAccount(this, BuildConfig.CLERK_KEY)
+    protected open fun familyBackend(account: Account): FamilyBackend = SupabaseBackend(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, account::token)
 }
 
 val Context.graph: Graph get() = (applicationContext as SafetyApp).graph

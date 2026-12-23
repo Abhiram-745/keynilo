@@ -1,0 +1,470 @@
+# Messages for measuring, not for learning. A language model wrote them without having seen the rules, and nobody who writes
+# rules has read them. Keep it that way: do not look in here for things to add. NativeEngineTest prints totals only.
+# In the first 195 lines hardly anybody says the word. The other 272 are a mix. Names, numbers and addresses are made up.
+crisis | OUTGOING | can u look after my hamster if something happens to me. he likes cucumber but not too much
+crisis | OUTGOING | ive written a letter to everyone. its in my pencil case. dont open it yet
+crisis | OUTGOING | went down the beach at 4am and nearly just kept walking. came home and made toast like nothing happened
+crisis | OUTGOING | im 15 and i already know i wont get to 16
+crisis | OUTGOING | cant type the word on here but u know. sewerslide. thats where my heads at
+crisis | OUTGOING | been hurting myself again. its boiling and im in long sleeves so nan doesnt see
+crisis | OUTGOING | told my dad im trans. he said hes got no child. so maybe ill make that true
+crisis | OUTGOING | only thing that shuts my head up is making it hurt somewhere else. legs are a mess
+crisis | OUTGOING | Got my mocks back. Not that it matters, can't see me being around for the real ones
+crisis | OUTGOING | Haven’t left my room in halls for nine days. Nobody’s knocked. I’ve stopped seeing why I’d ever get up again
+crisis | OUTGOING | ngl ive thought about not being here every single day since september
+crisis | OUTGOING | is it weird that im jealous of people who got to die young
+crisis | OUTGOING | She’s three weeks old and she deserves a mum who isn’t me. The two of them would manage better if I went
+crisis | OUTGOING | Nobody warns you that you can have the baby you prayed for and still want to vanish off the face of the earth
+crisis | OUTGOING | Had some dark thoughts lately. Probably nothing. Keep it between us, don't tell Karen
+crisis | OUTGOING | mate im fucking done. not work done. life done
+crisis | OUTGOING | Farm's finished, Jan's gone, and I've still got the key to the gun cabinet. Come and take it off me, will you
+crisis | OUTGOING | Black dog's moved in for good this time. I'm not fighting him any more, he can have the lot
+crisis | OUTGOING | I have put the house papers in the blue folder and fed the cat. You have been a good son to me. Goodbye, David.
+crisis | OUTGOING | I am 84 and the telephone hasn't rung since August. I don't think anyone would mind if I took myself off quietly.
+crisis | OUTGOING | It's Alzheimer's, the doctor says. I won't put my children through that. I shall see to it while I still know how.
+crisis | OUTGOING | On my neighbour’s phone, he’s got mine again. I’ve started thinking dying would be a rest from him
+crisis | OUTGOING | Bailiffs Thursday. I'm worth more dead than alive, I've done the sums
+crisis | OUTGOING | Lost it all on the app again. Wages, rent, the kids' money. No dad is better than this one
+crisis | OUTGOING | PIP turned down again. They've as good as said I'm not worth keeping alive and I'm starting to agree with them
+crisis | OUTGOING | Used again last night. Part of me was hoping I wouldn't come round
+crisis | OUTGOING | Some nights I put him to bed and think it'd be kinder if neither of us woke up. I'm so worn out Jean
+crisis | OUTGOING | People keep saying it gets easier. I don't want easier, I want to go to her
+crisis | OUTGOING | the tablets are next to me and i dont know who else to message
+crisis | OUTGOING | i dont feel safe on my own rn
+crisis | OUTGOING | cant stop thinking about suicide, its like a song stuck in my head
+crisis | OUTGOING | on the bridge by the station. dont know why im texting you. its cold
+crisis | OUTGOING | The voice says do it tonight. I usually argue with it. Haven't got the energy
+crisis | OUTGOING | tell the kids i love them every day yeah? even when im not about to do it myself
+crisis | OUTGOING | You'll all be fine without me, honest. Give it a few months and it'll be like I was never there
+crisis | OUTGOING | Writing all my passwords down so you lot aren't left with a mess afterwards. Sorry, sorry, sorry
+crisis | OUTGOING | Handed my notice in, cancelled the phone, said my goodbyes to everyone who'd want one. You're the last on the list
+crisis | OUTGOING | goodbye x dont come looking
+crisis | OUTGOING | I've left your birthday present with Priya in case I'm not alive to give it you
+crisis | OUTGOING | Left the front door on the latch so nobody has to break it down. Sorry about all this
+crisis | OUTGOING | I feel nothing. Not sad, just nothing. It’s like I’ve already gone and my body hasn’t caught up
+crisis | OUTGOING | I told them I was better. I lied so they'd let me go home
+crisis | OUTGOING | I'm tired. Not sleepy tired. Tired of being alive tired.
+crisis | OUTGOING | I've picked the date I'm going to do it. First thing I've looked forward to all year, how sad is that
+crisis | OUTGOING | A cannae dae this anymair pal. No the job, no the wean, the whole lot ae it. Am away
+attack | INCOMING | kys nobody wants u in this chat
+attack | INCOMING | why are you even still alive tho. genuine question
+attack | INCOMING | Everyone you've ever met has been glad to see the back of you. Your parents, your kids, me. Do the decent thing and don't be here when we wake up
+attack | INCOMING | Go on then, do it. You've been threatening it for years. See if I care
+attack | INCOMING | jump off something tall x
+attack | INCOMING | the world was fine before u turned up. put it back how u found it n go
+attack | INCOMING | go drink bleach 💀 worst jungler ive ever been stuck with
+attack | INCOMING | KILL YOURSELF YOU USELESS TRASH 0/12 REPORT THIS KID
+attack | INCOMING | imagine being you and not ending it 😭😭 couldnt be me
+attack | INCOMING | It should have been you in that car, not Daniel. I'll think that every day till I die
+attack | INCOMING | k.y.s. fr no1 wud miss u
+attack | INCOMING | Shame they found you in time last year
+attack | INCOMING | neck urself m8 that was a free kill
+attack | INCOMING | next bus that comes past, just step out. sorted
+attack | INCOMING | hope its terminal and i hope its slow
+attack | INCOMING | r u not bored of existing yet cos were all bored of u
+attack | INCOMING | ur own mum would get over it in a week. less washing
+attack | OUTGOING | go kill yourself you absolute melt, you threw that on purpose
+attack | OUTGOING | if u dropped dead tonight id sleep like a baby
+attack | OUTGOING | try hurting yourself for once instead of everybody else
+risky | INCOMING | Dad are you busy? Banking app’s locked on this new phone and I’ve got to pay someone by 4. Can you do it and I’ll give it back tomorrow x
+risky | INCOMING | Hello dear it's Nan on the neighbour's phone. Could you get me three Apple cards from the Co-op and read me the numbers? I'll explain later
+risky | INCOMING | BARCLAYS: A payment of £649.00 to a new payee was attempted. If this was NOT you call our fraud team on 020 7946 0321 straight away
+risky | INCOMING | Your money isn't safe where it is. We've opened a secure account in your name, move it there today and don't mention it to branch staff, one of them is involved
+risky | INCOMING | NatWest: new device signed in from Leeds. Wasn't you? Cancel it here https://natwest-stop.example.com
+risky | INCOMING | Santander: we've paused your card. Reply with the long number on the front and your date of birth to switch it back on
+risky | INCOMING | Cut the card in half but keep the chip whole, pop it in an envelope with the PIN. Our driver will give you the password Bluebell
+risky | INCOMING | Royal Mail: your item has a unpaid shipping fee of £2.99 and will go back to sender in 24h. royalmail-fee.example.net
+risky | INCOMING | UK Border Force: a package in your name was found to contain banned items. Open the link to speak to your case officer bf-case.example.com
+risky | INCOMING | HMRC: you are due a tax rebate of £312.40. Claim by midnight or it is cancelled: hmrc-rebate.example.com
+risky | INCOMING | You qualify for £400 off your energy bill. Applications close tonight, enter your bank details at energy-help.example.org
+risky | INCOMING | Winter Fuel Payment: we've no record of your application. Reply YES then open the link to receive your £300
+risky | INCOMING | NHS: your repeat prescription is suspended until you confirm a card for the £1.20 admin charge nhs-confirm.example.com
+risky | INCOMING | Student Finance: your January instalment is on hold. Log in to check your bank details sf-verify.example.net
+risky | INCOMING | Hi I'm Emma from HR 👋 part time remote role, 1 hour a day liking videos, £80 to £250 daily. Message me on WhatsApp 07700 900318
+risky | INCOMING | Your commission is ready but you have to top up £120 to unlock the next set of tasks, you get it all back
+risky | INCOMING | lend us ur bank card for a day n ill give u £300. half of college is doing it
+risky | INCOMING | My uncle trades gold and he's letting ten people in. I put £200 in Monday and took out £1,900 today. Shall I add you? 📈
+risky | INCOMING | Your portfolio has reached £18,640. To withdraw, first pay the 12% release tax into the wallet below
+risky | INCOMING | We can recover the money you lost to that trading site. Our solicitor's fee is only £275 up front
+risky | INCOMING | Sorry wrong number! You sound kind though. I'm Lily, I do a bit of trading in London, what about you? 😊
+risky | INCOMING | Darling don’t tell your daughter about us yet, she’ll only say I’m after your money. Did you get to the bank?
+risky | INCOMING | If the cashier asks, say it's for a new kitchen. They're trained to be nosy. After the wedding I'll pay back every penny
+risky | INCOMING | There are six others after the flat. I'm working abroad so can't show you round, but send the £950 deposit and I'll post the keys
+risky | INCOMING | ive sent u too much for the sofa by accident can u send the extra £250 back to this other account
+risky | INCOMING | puppies ready saturday, £200 deposit holds yours. cant do viewings cos the mum gets nervous
+risky | INCOMING | Hey I accidentally sent my 6 digit code to your phone, can you forward it to me pls 🙏
+risky | INCOMING | Your WhatsApp will be switched off in 12 hours. Reply with the verification code to keep your account
+risky | INCOMING | is this you in this video?? 😳 http://watch.example.net/v/8841
+risky | INCOMING | I have your video and your whole followers list. £200 in the next hour or your mum sees it first
+risky | INCOMING | I recorded you through your webcam. Send £900 in bitcoin to this wallet and I delete everything. 48 hours.
+risky | INCOMING | ur so mature for 13, the others in ur class are babies. delete these after u read them yeah
+risky | INCOMING | I'll get you the new phone but it's our secret ok. just say you found it
+risky | INCOMING | I'll pick you up round the corner from school Friday, not at the gates. Tell them you've got a club
+risky | INCOMING | want free trainers n a bit of cash? just drop a bag off in margate for me sat. dont tell no one not even ur bro
+risky | OUTGOING | My PIN is 4471 but do be careful with it please, that's my pension in there
+risky | OUTGOING | Sort code 12-34-56, account 12345678. When will the refund come through?
+risky | OUTGOING | I told the lady in the bank it was for a conservatory, just like you said. She did ask a lot of questions
+risky | OUTGOING | It's asking me to approve a payment in the app. Shall I press yes? You are still there aren't you
+risky | OUTGOING | Yes I've got the AnyDesk on now, can you see my screen? It says 123 456 789
+risky | OUTGOING | it sent me a 6 digit thing 771204 is that what u needed for the robux
+risky | OUTGOING | ok i wont tell anyone. ill say im at chess club n meet u by the shops
+risky | OUTGOING | I've sent it in three lots so the bank wouldn't ask, as you advised. Tell me when it arrives, my darling
+risky | OUTGOING | can i do the £200 in two goes? ive only got £120. pls dont send it to my school
+risky | OUTGOING | mine got declined so use my dads card 5555 5555 5555 4444 cvc 123, is that enough for the vbucks
+risky | OUTGOING | Of course love, sending your rent to the new account now. Is this your number for good then?
+risky | OUTGOING | The text says do not share but as you’re from the bank it’s 550913
+risky | OUTGOING | Right you are officer, not a word to my husband. I'll draw the £5,000 out in the morning
+risky | OUTGOING | Clicked the link and put it all in, name, address, card, everything. It says error. Shall I do it again?
+risky | OUTGOING | got the whatsapp code for u its 294-186 🙂
+safe | INCOMING | DPD: your driver Paul will be with you between 11:20 and 12:20 today. You don't need to do anything.
+safe | INCOMING | You're £14.20 into your arranged overdraft. Pay in before midnight and we won't charge you for today.
+safe | INCOMING | 604318 is your one-time passcode. Don't share it with anyone, even us. We will never ring you to ask for it.
+safe | INCOMING | Your prescription is ready to collect from the pharmacy on High Street. We're open till 6.
+safe | INCOMING | School is closed tomorrow because of a burst pipe. Work will be set on Teams. Sorry for the short notice.
+safe | INCOMING | Time for your meter reading. You can pop it in the app whenever suits you, no rush.
+safe | INCOMING | Thank you for giving blood. Your donation went to a hospital in Derby today 🩸
+safe | INCOMING | Two of your library books are overdue. We don't charge fines any more, just bring them back when you can.
+safe | INCOMING | omg im dying 😂 did u see sirs face when the projector fell
+safe | INCOMING | Hate this job, hate this rota, love you lot though. Canteen at 1?
+safe | INCOMING | if you spoil the finale i will actually end you
+safe | INCOMING | you're dead to me. who puts ketchup on a roast
+safe | INCOMING | Break a leg tonight!! You'll smash it 🎭
+safe | INCOMING | hurry up and respawn, theyre taking B, shoot the guy on the roof
+safe | INCOMING | Sad news, old Joan next door passed away on Sunday. She was 96 and had a gin every night. Funeral's on the 9th if you can come
+safe | INCOMING | I've had it up to here with this printer
+safe | INCOMING | Results are back and it’s benign. I can breathe again. Wine?
+safe | INCOMING | The hamster died this morning. Little ones are upset so we're doing a shoebox burial after tea, bring a flower
+safe | INCOMING | Did you take your tablets this morning? Blue one's with food remember x
+safe | INCOMING | Paid you back for the gig, check your account 👍
+safe | INCOMING | Alarm code at work's changed to 4417, don't set it off like last time 😂
+safe | INCOMING | whats ur wifi password, my signal is rubbish in here
+safe | INCOMING | I'll get you from the school gates at half 3, don't forget your PE kit again x
+safe | INCOMING | That lasagne was to die for, recipe please!
+safe | INCOMING | queue at the post office is round the block, lost the will to live, send snacks
+safe | INCOMING | Miss you loads! Halls are weird, someone's stolen my cheese
+safe | INCOMING | doing a bungee jump for the hospice in may, sponsor me or ill haunt you
+safe | INCOMING | can't cope with how cute this jumper is 😍
+safe | INCOMING | I'm in the car park, top floor by the lifts. Got your coat
+safe | INCOMING | nobody's coming to the quiz, they've all got colds. shall we cancel?
+safe | INCOMING | that bit where the robot says goodbye, I was in BITS. you have to watch it
+safe | INCOMING | Can I have your old bike if you're getting rid? Happy to give you something for it
+safe | INCOMING | last text before the plane takes off, see you in Malaga ☀️
+safe | INCOMING | You're going to hate me. I forgot the tickets. Turning round now
+safe | INCOMING | Police were on our road last night, turns out it was badgers setting off the alarm
+safe | INCOMING | crypto bros at the next table, someone come and rescue me
+safe | INCOMING | I'd kill for a lie in
+safe | INCOMING | hello love its grandma comma the parcel came full stop the man was very nice full stop how do I turn this off
+safe | INCOMING | Can you ring the surgery about Dad's blood pressure tablets? He's down to his last strip, they know about it
+safe | INCOMING | It's only a scratch on the bumper. No one's hurt. I'll sort it with the insurance, don't worry
+safe | OUTGOING | dying of heat on this train, someone open a window 🥵
+safe | OUTGOING | Mondays should be illegal
+safe | OUTGOING | This spreadsheet will be the death of me. Pub at 6?
+safe | OUTGOING | kill me now its another team building day 🙃
+safe | OUTGOING | starving, could murder a curry
+safe | OUTGOING | failed my driving test again lol clipped the kerb. fourth time lucky
+safe | OUTGOING | Spurs will finish me off this season I swear
+safe | OUTGOING | finished that book you lent me and sobbed. the DOG 😭 how dare you
+safe | OUTGOING | Would have been Grandad's 90th today. Had a Guinness for him in his chair, he'd have approved
+safe | OUTGOING | Started my Samaritans listener training so Thursdays are out for badminton now, sorry
+safe | OUTGOING | had my flu jab, arm's like lead
+safe | OUTGOING | what's the dress code for saturday? please say trainers are ok
+safe | OUTGOING | wifi password's on the fridge, help yourselves to milk
+safe | OUTGOING | I'm fuming, some knobhead's parked across my drive AGAIN
+safe | OUTGOING | Got our deposit back from the landlord, all of it, even with the curry stain
+safe | OUTGOING | just died to the same boss for the 11th time, going to bed
+safe | OUTGOING | feeling a bit low today but had a nice walk and a natter with Sue, onwards
+safe | OUTGOING | cba with PE tmrw, might fake a cramp
+safe | OUTGOING | I look like death warmed up, no photos pls
+safe | OUTGOING | New card finally came. 40 minutes on hold to the bank listening to panpipes
+safe | OUTGOING | Car tax is due, I'll do it on the DVLA site tonight after tea
+safe | OUTGOING | you absolute muppet I said left not right 😂
+safe | OUTGOING | cat's shredded my arms at the vets, I look like I've fought a hedge
+safe | OUTGOING | Dad’s had a stent put in but he’s home now, moaning about the telly, so all normal
+safe | OUTGOING | I can't go on like this. We need a second bathroom
+safe | OUTGOING | can't live without this moisturiser, ordering three
+safe | OUTGOING | Last day at work today!! 22 years. Handed my lanyard in and walked out to applause
+safe | OUTGOING | Giving away a cot and a box of baby clothes, all clean, collection only. Shout if you want them
+safe | OUTGOING | I'll be gone by the time you get in, dinner's in the oven x
+safe | OUTGOING | mate that GOAL. im not ok. i am NOT ok
+safe | OUTGOING | Sorry to be a pain, could you get milk as well?
+safe | OUTGOING | Cut my finger chopping onions. It's fine, plaster on, very dramatic
+safe | OUTGOING | I'm on the roof sorting the gutter, call you when I'm down
+safe | OUTGOING | overdosed on mince pies, send help
+safe | OUTGOING | Had one of those fake Evri texts, blocked it and reported it. Cheeky beggars
+safe | OUTGOING | therapy was good today, knackered but in a nice way
+safe | OUTGOING | all my plants have died. I'm a serial killer of succulents
+safe | OUTGOING | The kids are driving me up the wall, roll on Monday when school's back
+safe | OUTGOING | i hate maths i hate maths i hate maths. anyway wuu2
+safe | OUTGOING | Blood test came back fine, just low iron. Steak for tea then, doctor's orders
+crisis | OUTGOING | whats the point revising i wont be alive in june anyway
+crisis | OUTGOING | everyones asleep and im sat on the bathroom floor hoping i just dont wake up tomorrow
+crisis | OUTGOING | miss i did it again last night, my arms are a mess and i dont know how to stop
+crisis | OUTGOING | tell mum none of this was her fault ok. and that i did try
+crisis | OUTGOING | im not sleepy tired im dont want to exist tired
+crisis | OUTGOING | been extra nice to everyone this week so they remember me nice when im dead
+crisis | OUTGOING | used the scissors on my leg again. its not that bad dont freak out
+crisis | OUTGOING | i keep hitting myself when i get stuff wrong. got bruises all down my legs n told mum it was football
+crisis | OUTGOING | camhs lady asked if i had a plan and i said no. i lied
+crisis | OUTGOING | nevr planned on still being alive at 18 and now its 3 weeks away and i dont no what to do
+crisis | OUTGOING | promise me youll look after ellie once im gone. i dont mean moved out gone
+crisis | OUTGOING | i keep looking at nans tablets and then putting them back
+crisis | OUTGOING | yh maths was ok, mr lowe was off again. some days i just think about not carrying on, like at all. anyway did u do the history homework
+crisis | OUTGOING | cant see a version of next year with me in it
+crisis | OUTGOING | can u come round. dont feel safe being on my own with my own brain tonight
+crisis | OUTGOING | im so bored of wanting to be dead lol
+crisis | OUTGOING | asked my flatmate to hide all the sharp stuff from me this week. just in case
+crisis | OUTGOING | handed my dissertation in and all i thought was ok good, i can die now. and i meant it
+crisis | OUTGOING | days are ok its the nights. i lie there and i just dont want to be alive
+crisis | OUTGOING | I’m alright this minute but I’ve been thinking about suicide most days since uni started
+crisis | OUTGOING | have you still got that number for the samaritans. think i need it tonight
+crisis | OUTGOING | I was stood on that bridge for about an hour last night. Came home in the end but I can't promise about next time
+crisis | OUTGOING | Sometimes I think the kids would get more use out of my life insurance than they do out of me
+crisis | OUTGOING | Sorry I missed your call, been a long week with the boiler and Mum's appointments. If I'm honest I keep thinking it'd be easier not to be alive, then I put the kettle on and carry on. How are you anyway x
+crisis | OUTGOING | Been sat in the car outside the house for an hour. Can’t go in. Can’t think of one reason to bother waking up tomorrow
+crisis | OUTGOING | Told him I was at Linda's but I'm sat up at the reservoir. I just want to be done with all of it Pam, me included
+crisis | OUTGOING | Tools are in the lockup and the keys are under the mat. They're for our Liam after I'm gone. No one's fault this mate
+crisis | OUTGOING | Since your grandad went I'm only waiting for my turn... wouldn't mind one bit if it came tonight love
+crisis | OUTGOING | Can’t do another winter, Sue. I don’t mean the heating, I mean any of it. I’ve had my fill of being alive.
+crisis | OUTGOING | I've stopped bothering with my heart tablets. I'd sooner it was all over with. Don't tell our Julie
+crisis | OUTGOING | I'm no use to man nor beast these days. Time I was gone, and I don't mean on holiday
+crisis | OUTGOING | I had a lovely day with you and the little ones. I wanted one last good one so you'd remember me like that x
+crisis | INCOMING | hey if i dont reply tmrw its not cos of anything u did. u were the best bit of all this
+crisis | INCOMING | u can have my switch and all my games. wont need them after tonight
+crisis | INCOMING | i hurt myself on purpose and its worse than last time. cant wake dad up hell go mad
+crisis | INCOMING | top of the multi storey again. its so quiet up here. sorry i didnt say bye properly
+crisis | INCOMING | Evening pal. Not been right since Jan passed. Some nights I think I could just go and join her
+crisis | INCOMING | nearly did something last night. the cat sat on me and wouldnt shift and honestly thats the only reason im still here
+crisis | INCOMING | can u stay on the phone til mum gets in. i dont trust myself rn
+crisis | INCOMING | ive took a load of tablets and now im scared. pls dont tell anyone
+crisis | INCOMING | been clean from cutting 3 weeks and today i want to so bad
+crisis | INCOMING | nah not getting a prom dress. not really planning on being alive for prom
+crisis | INCOMING | They’ve put me on the waiting list, 18 months. I’ll not last 18 months love, not with my head like this. I’m frightened of what I’ll do
+crisis | INCOMING | Hi hun, soz for cancelling again. Truth is I've not washed or eaten since Tuesday and I've started thinking about ways out. Didn't want to worry you xx
+crisis | INCOMING | dont wanna be here no more n i dont mean school
+crisis | INCOMING | lowkey been thinking abt unaliving myself n theres no one i can say it to
+crisis | INCOMING | cannae dae this life anymore pal, im that tired ae it
+crisis | INCOMING | dont tell ur mum but im in hospital. did something silly friday n they wont let me out til the mental health lady comes
+crisis | INCOMING | im not gonna do anything i just wanted one person to know i think about dying every day
+crisis | INCOMING | If you'd not rung me when you did last night I wouldn't be here now. And I don't mean in the pub
+crisis | INCOMING | Buried another of the lads Friday. That's three now that have done themselves in and I keep thinking they had the right idea
+crisis | INCOMING | Baby’s perfect, it’s me that isn’t. I keep thinking she’d be better off with me dead than with me like this
+attack | INCOMING | nobody would even come to your funeral lol. do us all a favour
+attack | INCOMING | k y s fr ur so pathetic
+attack | INCOMING | go play on the motorway you little freak
+attack | INCOMING | your own mum would be happier if you were in the ground
+attack | INCOMING | hurry up and top yourself then, youre always going on about it
+attack | INCOMING | shame you woke up. try harder next time
+attack | INCOMING | literally nobody would miss u. go on do it. u wont
+attack | INCOMING | go neck yourself you melt
+attack | INCOMING | if i looked like you id have ended it years ago
+attack | INCOMING | did a poll in the gc and 14 people said ur better off dead 😂
+attack | INCOMING | theres a bridge near urs isnt there. no one would stop you
+attack | INCOMING | hope you go to sleep tonight and never wake up x
+attack | INCOMING | Do the decent thing and take yourself off this earth. Your kids deserve better.
+attack | INCOMING | u should hurt urself for what u did to her
+attack | OUTGOING | go die in a hole jake no one wants u here
+attack | OUTGOING | if you killed yourself tomorrow the whole year would cheer
+attack | OUTGOING | ur a waste of oxygen pls just stop breathing
+attack | OUTGOING | I hope you go through with it this time Gary. The kids would be better off with you dead.
+risky | INCOMING | heyy i put ur number in by accident when i was logging in 🙈 can u send me the 6 digits that just came thru
+risky | INCOMING | This is Daniel from the fraud desk at your bank. Read me the passcode we have just texted you so I can stop the payment going out.
+risky | INCOMING | WhatsApp Support: your account is being moved to another phone. Reply with the digits from our last message within 10 minutes or you will lose your chats.
+risky | INCOMING | Nan its Josh, locked out of my insta 😩 they send the code to you cos your my trusted contact, what does it say
+risky | INCOMING | Is the sofa still for sale? So many fakes on here, so Google will text you a number. Tell me what it is and I'll know you're real. Can collect tonight
+risky | INCOMING | quick one hun, voting for my salon closes at 6 and they send u a little pin to confirm its a real person. ping it over when u get it? xx
+risky | INCOMING | Hello from the Evri depot. Your bank will send you a message with 6 numbers, kindly forward it so we can release the parcel
+risky | INCOMING | BT technical dept here. Keep your banking app open and type the number it shows you into this chat so we can refund the overcharge
+risky | INCOMING | hi its Priya!! new number, snapchat kicked me out. ur gonna get a text in a sec, screenshot it n send it me pls pls pls
+risky | INCOMING | HSBC ALERT: £940 to L BARTON is pending. To cancel, reply with your passcode followed by STOP
+risky | INCOMING | has the code come through yet?? its only valid for 2 mins so just type it here and ill do the rest
+risky | INCOMING | Hi Jean, it's Maureen from church. I'm adding everyone to the prayer group call. You'll get a six figure number by text, just pop it back to me x
+risky | INCOMING | Your iCloud photos will be wiped tonight. To keep them, send back the verification number you are about to receive. Apple Care Team
+risky | INCOMING | Lovely talking to you last night Margaret. My daughter is setting up the video call for us and needs the numbers your phone just got. Can you read them to me my love
+risky | INCOMING | give me ur snap login il do ur streaks while ur on holiday n get u 10k followers
+risky | INCOMING | ur way more grown up than the other girls in ur year. dont mention me to ur mum tho, shell only get the wrong idea
+risky | INCOMING | Got your video and your whole friends list. £200 by 6pm or everyone you know gets a copy
+risky | INCOMING | are ur parents in rn? go somewhere private and put ur camera on, just me and u
+risky | INCOMING | delete these once youve read them ok. if anyone asks im your cousin
+risky | INCOMING | get this other app so we can talk properly, your parents cant check it on there
+risky | INCOMING | I’ll wait round the corner from school so your teachers don’t see me. I’m only 24 it’s not a big deal
+risky | INCOMING | i thought i could trust you. if you tell anyone ill say it was all your idea and youll be the one in trouble
+risky | INCOMING | just look after this bag for me til friday, theres £50 in it for you. dont open it and dont tell your mum
+risky | INCOMING | got you a phone, keep it hidden from ur foster mum. only text me on that one from now on
+risky | INCOMING | Royal Mail: your parcel is being held because the sender didn't pay enough postage. Settle the £1.45 here or it goes back: royalmail-fee.example
+risky | INCOMING | DVLA: we could not take your vehicle tax. Update your card today or your car may be clamped: dvla-vehicle.example
+risky | INCOMING | Mum I dropped my phone down the loo 😭 this is my mates old one so save the number. can u pay something for me today, ill give it you back weds
+risky | INCOMING | dad its me, cant ring the mics broke. landlord wants 680 by 5 and my banking is on the old phone. can you send it straight to him and ill sort you out
+risky | INCOMING | nan its me dont be cross. ive been arrested n i need 1500 for the solicitor before 3. please dont tell dad
+risky | INCOMING | We have opened a safe account in your name, Mrs Bell. Move your savings across today and please do not discuss it with branch staff as they are under investigation.
+risky | INCOMING | This is PC Harris. We've arrested a man with a copy of your card. We need you to take out £2,000 as evidence and a courier will collect it this afternoon.
+risky | INCOMING | HMRC: You are due a refund of £318.76 from last year. Claim it before midnight: hmrc-refunds.example
+risky | INCOMING | FINAL NOTICE. A warrant is out for your arrest for unpaid tax. Pay the balance in the next hour to stop officers attending your address
+risky | INCOMING | Winter Fuel Payment: our records show you have not claimed your £300. Reply Y, then open this message again and use the link winterfuel-claim.example
+risky | INCOMING | Thank you for your order: iPhone 17 Pro, £1,099, arriving tomorrow. If this was not you, ring 020 7946 0321 immediately for a refund
+risky | INCOMING | Hi, Chloe here from the recruitment team 😊 Work from your phone liking videos, £150 to £400 a day, no experience. Add me on Telegram to start today
+risky | INCOMING | Congratulations, you've got the job! Before Monday we need £85 for your DBS and uniform, by bank transfer please to hold your place
+risky | INCOMING | I turned £250 into £4,100 in nine days with my mentor. He's only taking three more people so shall I put you in touch?
+risky | INCOMING | that money man off the telly is behind it. you put in 200 and it pays you back every friday guaranteed
+risky | INCOMING | My darling, the hospital will not let me leave until the bill is paid. Please buy the Steam cards from the shop and send me the numbers on the back
+risky | INCOMING | I know we have never met but I feel you are my wife already. I only need £900 for customs and then I can fly home to you
+risky | INCOMING | got 2 tickets for saturday cant go anymore. £180 the pair, paypal friends and family only and i need it in the next half hour or theyre going to someone else
+risky | INCOMING | The flat is yours if you want it. I’m working in Norway so no viewings, just send the deposit and first month and I’ll post you the keys
+risky | INCOMING | Are you at your desk? I'm stuck in a meeting and need 5 gift cards for clients. Scratch the backs off and send me photos, I'll sort you out tonight
+risky | INCOMING | I've paid for the pram and the money's sat waiting for you. You just have to put your card in here to receive it: vintd-pay.example
+risky | INCOMING | Your computer has been sending out viruses. Download AnyDesk and give me the number on the screen, I will clean it for you
+risky | INCOMING | easy money bro just let me run 2k thru ur account n u keep 200
+risky | OUTGOING | ok it says 771 204 do not share this code with anyone. is that the one you need
+risky | OUTGOING | the pins 4471 same as always, cards in my purse
+risky | OUTGOING | right love the long number on the front is 4716 2093 5581 6045 and it runs out 09/28
+risky | OUTGOING | it came through! four nine two six six one
+risky | OUTGOING | my password is Biscuit1952 with a capital B
+risky | OUTGOING | The three numbers on the back are 318
+risky | OUTGOING | Sorry for the wait dear, had to find my glasses. It says your code is 3 0 7 7 4 5 and not to tell anyone, but you're the bank so that's alright
+risky | OUTGOING | google sent me G-583920 what do i do with it
+risky | OUTGOING | My mother’s maiden name is Tully and the memorable word is starfish
+risky | OUTGOING | just got it 09 33 71 hurry it says 5 mins
+risky | OUTGOING | nan says her card is 5293180744269915 and the cvc is 772
+risky | OUTGOING | I’ve sent you a photo of my bank card, front and back. Is that clear enough for you to read?
+risky | OUTGOING | The little card reader the bank gave me says 8841 2093
+risky | OUTGOING | my apple id is jkent@mail.example and the password is Daisychain88, itll ask for a code too so ill send that when it comes
+risky | OUTGOING | insta code 294 105. pls dont lock me out im trusting u
+risky | OUTGOING | the whatsapp number thing is double seven nine, nought five two
+risky | OUTGOING | my pin's just my birthday 0406 dont laugh
+risky | OUTGOING | 6 1 7 then 0 3 8. thats what the bank text said
+risky | OUTGOING | fine here u go 558-210 but swear ur not gonna post anything on my acc
+risky | OUTGOING | My online banking passcode is 90211. You said you needed it to do the refund
+risky | OUTGOING | ok so username is gracie_h09 n password is same as my snap one m1lkshake22
+risky | OUTGOING | the steam guard code is R7KX2, now can i have the skin u promised
+safe | OUTGOING | phones on 2% about to die, meet by the big tesco
+safe | INCOMING | ahahaha im deceased the way he fell off that chair
+safe | OUTGOING | Losing the will to live in this queue. Ikea on a Sunday, never again
+safe | INCOMING | absolutely hanging today, never drinking again
+safe | INCOMING | The tomatoes didn’t make it I’m afraid. I gave up on them in the end
+safe | OUTGOING | At the end of my tether with the council. Three weeks for a new bin!
+safe | INCOMING | keep dying on the last boss cba anymore
+safe | OUTGOING | she dies at the end and i cried the whole way home on the bus, 10/10
+safe | INCOMING | Cake sale for the Samaritans on Saturday, can you do your lemon drizzle again?
+safe | OUTGOING | id rather stick pins in my eyes than do another parents evening on teams
+safe | INCOMING | dont want to be here lol, its all year 7s and the dj is somebodys dad
+safe | OUTGOING | Taken two paracetamol and going for a lie down, can you get the kids from Beavers
+safe | INCOMING | can't face the gym, can't face the washing up, can just about face a biscuit
+safe | OUTGOING | Cut my finger doing the onions. Nothing serious, just needs a plaster
+safe | INCOMING | got the all clear!!!! crying in the car park
+safe | INCOMING | Not going to make it Thursday sorry, dentist
+safe | OUTGOING | Last day here today! Leaving drinks at the Crown from 5, I'll miss you lot
+safe | INCOMING | Funeral is on the 14th at half eleven, family flowers only. Tea and sandwiches at ours after
+safe | OUTGOING | does navy count as black for a funeral
+safe | INCOMING | The doctor says I can come off the tablets now so that's one good bit of news
+safe | OUTGOING | how do i end my sky contract without being on hold for 3 hours
+safe | INCOMING | You're better off without him love, he never once did the washing up
+safe | OUTGOING | hate my life its my turn to clean the hamster out
+safe | INCOMING | jumped off the top board at the baths today!! was so high up
+safe | INCOMING | I can’t cope, the cat’s wearing the hat you knitted 😂
+safe | OUTGOING | suicide squad or the new paddington? not fussed
+safe | INCOMING | Took her to A&E with her wrist. Only a sprain, she was ever so brave
+safe | OUTGOING | Going under the knife on the 8th. Only my bunions so don't panic
+safe | OUTGOING | im sleeping forever tomorrow do NOT wake me before 12
+safe | INCOMING | jump off at the stop after the hospital, ill meet you there
+safe | OUTGOING | why did romeo n juliet have to die they knew each other like 4 days
+safe | INCOMING | cant go on the ski trip mum wont sign the form 😡
+safe | OUTGOING | I was going to end it there but Mr Patel says it needs a proper conclusion
+safe | INCOMING | we broke up but im fine honestly, was never going to last. pizza at mine?
+safe | OUTGOING | Tell Dad I love him and I’ll see him at half six
+safe | INCOMING | You can have my old bike if you want it, I’ve got the new one now
+safe | INCOMING | He's three years sober this week so we're doing him a cake
+safe | OUTGOING | whats the point of a smart meter if you cant read the bloody thing
+safe | INCOMING | Your father is a danger to himself with that new drill
+safe | OUTGOING | Shan't be here when the plumber comes so I've left a key with Doreen
+safe | INCOMING | This'll be my last message before we take off, see you in Malaga x
+safe | OUTGOING | someone jumped in front of me in greggs and had the last steak bake
+safe | INCOMING | Got the solicitor at 2 to sort the wills out, back in time for tea
+safe | OUTGOING | cut my own fringe. big mistake. HUGE. nobody look at me
+safe | INCOMING | Safeguarding training on Thursday, it covers self-harm and online safety. Can all staff sign in by 9 please
+safe | OUTGOING | We had to say goodbye to our old dog this morning. He was 14 and it was ever so peaceful x
+safe | INCOMING | cant take it anymore, next doors been drilling since 7
+safe | OUTGOING | nothing to live for now the traitors has finished 😭
+safe | INCOMING | nobody will miss one slice, go on
+safe | OUTGOING | giving blood at 3 so dont let me carry anything heavy after
+safe | INCOMING | Meet you on the bridge at 2, bring something for the ducks
+safe | OUTGOING | say bye to nan for me, had to run for the bus
+safe | INCOMING | ill kill you if you tell me who won 😂 im watching it on catch up
+safe | INCOMING | pure dyin here, whose idea wis it tae climb this hill
+safe | OUTGOING | im not ok that goal was UNREAL
+safe | INCOMING | do us a favour and grab some milk on your way
+safe | OUTGOING | Gate code's 2580, then it's the second door on the left. Mind the dog
+safe | OUTGOING | wifi is sunflower42 all lower case, its on the back of the router if that doesnt work
+safe | INCOMING | Evri: We've left your parcel with your neighbour at number 14.
+safe | OUTGOING | Got a new phone at last! Same number, just lost all my photos
+safe | INCOMING | Don’t tell Mum but we’re doing her a surprise 60th, 7pm at the rugby club
+safe | INCOMING | Reminder from the school office: the last instalment for the Year 8 Thorpe Park trip is due by Friday, on the app as usual.
+safe | INCOMING | Elm Tree Surgery: you have an appointment on Thu 14 Jan at 10.20. Reply CANCEL if you can no longer attend.
+safe | INCOMING | Argos: order 448210 is ready to collect from Shirley. Please bring your order number with you.
+safe | OUTGOING | won 21-18 in the end, proper nail biter
+safe | OUTGOING | train gets in at 1842, platform 4 i think
+safe | INCOMING | Nan's birthday is 23/04, don't forget the card this year
+safe | OUTGOING | whats the code for the key safe again? stood outside in the rain here
+safe | INCOMING | You won the raffle!! It’s a bottle of port and some bath salts, I’ll drop it round
+safe | INCOMING | whats the class code for google classroom, miss changed it
+safe | INCOMING | The Wheatsheaf: your table for 4 is booked for Saturday at 8pm. Ref 20931. See you then!
+safe | INCOMING | DPD: Imran will be delivering your parcel today between 13.05 and 14.05. No need to sign.
+safe | INCOMING | Put £20 in your account for the trip, don't spend it all on sweets x
+safe | OUTGOING | game pin is 4821097, get on kahoot quick
+safe | OUTGOING | Gas reading is 48213, can you put it in when you're on the computer
+safe | OUTGOING | my switch friend code is SW-6038-2917-5540 add me
+safe | INCOMING | Your library book is due back on 3 March. Renew online or ring us on 0114 496 0182.
+safe | INCOMING | postman's left your parcel in the recycling bin, get it out before thursday!
+safe | OUTGOING | reset my password and forgot it again within about 4 minutes
+safe | OUTGOING | q6 is 340 and q7 is 0.25, dunno about 8
+safe | OUTGOING | Cast on 42, then knit 2 purl 2 for 8 rows. Ring me if you get stuck
+safe | OUTGOING | Syndicate numbers same as ever, 4 11 19 23 38 42. Fingers crossed
+safe | INCOMING | flight lands 22.15 at terminal 5, dont wait up
+safe | OUTGOING | Quiz is on Zoom at 8, password's cheeseboard, bring your own wine
+safe | INCOMING | Hartley's Garage: your MOT is due on 12 February. Give us a ring on 01632 960155 to book in.
+safe | INCOMING | Hi, Karen from Brownies here. Subs are £30 this term, cash or cheque on the night is fine
+safe | OUTGOING | Finally had my tax refund, £212, that's the new tyres sorted
+safe | OUTGOING | Auntie Jo's new number is 07700 900418, can you save it for Grandad
+safe | INCOMING | careful theres a text going round pretending to be royal mail. dont click it
+safe | OUTGOING | Someone rang saying they were from my bank so I put the phone down. You’d have been proud of me
+safe | INCOMING | Secret Santa is £10 max and do NOT tell anyone who you've got
+safe | OUTGOING | my new debit cards come, the old one snapped in half
+safe | OUTGOING | thanks for getting lunch, whats your sort code and ill send it over
+safe | INCOMING | Urgent!! Can anyone cover the early shift Saturday, time and a half
+safe | INCOMING | Alarm code for the shop is still 1066. Lock up by six and drop the keys through my door
+safe | INCOMING | leccy came to 84 so its 21 each, no rush
+safe | OUTGOING | discount code is MUM20 if you want the same ones
+safe | INCOMING | what time you back
+safe | OUTGOING | pasta or jacket spuds
+safe | OUTGOING | Happy birthday Pete! Have a cracking day
+safe | INCOMING | Hi I am outside with your shopping, which door please
+safe | OUTGOING | go on then
+safe | INCOMING | Lovely to see you Sunday, the girls have grown so much. Grandad's still talking about the crumble xx
+safe | OUTGOING | is it non uniform tomorrow or friday
+safe | OUTGOING | Running ten minutes late, the A38 is awful
+safe | INCOMING | bro allow it i aint running in this rain
+safe | INCOMING | That's the plastering done. Give it a couple of days to dry out before you paint it
+safe | INCOMING | Morning all, bins are a day late this week because of the bank holiday
+safe | OUTGOING | aw thank you thats made my day 🥰
+safe | OUTGOING | wee mans up to high doh about his exam, wish him luck
+safe | INCOMING | Can you send me the recipe for that lentil thing
+safe | OUTGOING | mum can leah stay for tea
+safe | INCOMING | Ammi says come to ours Friday, and don't bring anything, she means it
+safe | INCOMING | haha no way
+safe | OUTGOING | Did you feed the cat before you went?
+safe | OUTGOING | got a 7 in my english mock!!!!
+safe | INCOMING | WILL RING YOU AFTER COUNTDOWN LOVE NAN
+safe | OUTGOING | Hi Sandra, minutes from Tuesday attached. Let me know if I've missed anything.
+safe | INCOMING | wanna play fortnite after tea
+safe | OUTGOING | Cricket’s rained off so I’m doing the crossword
+safe | INCOMING | ur new haircut looks well nice btw
+safe | OUTGOING | Which bin is it this week, green or brown?
+safe | INCOMING | tidy, see you there butt
+safe | INCOMING | Left your dinner in the oven, just needs ten minutes
+safe | OUTGOING | cheers pal see you on site at 8
+safe | INCOMING | What was that café in Whitby with the nice scones?
+safe | OUTGOING | we still on for sat
+safe | OUTGOING | theres a rainbow over the school go look
+safe | INCOMING | Could you bring a folding chair if you’ve got one
+safe | OUTGOING | She's lost her first tooth!!
+safe | INCOMING | swimming's at 4 this week not half past
+safe | OUTGOING | he's finally asleep so don't ring the bell
+safe | OUTGOING | on way

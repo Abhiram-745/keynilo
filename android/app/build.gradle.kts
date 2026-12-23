@@ -11,12 +11,11 @@ plugins {
 // alone, so people working on the UI do not need the NDK. A release build insists on it (see below).
 val hasLlama = rootProject.file("llama.cpp/include/llama.h").exists()
 
-// Upload key: environment variables first (CI), then android/keystore.properties (git-ignored).
+// For a signed release from your own computer: android/keystore.properties, which Git ignores. On GitHub the bundle is
+// signed after the build, by tools/sign_bundle.py, so that nothing in here ever sees that key.
 val keystore = Properties().apply {
     rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
-fun signing(env: String, key: String): String? =
-    providers.environmentVariable(env).orNull?.takeIf { it.isNotBlank() } ?: keystore.getProperty(key)
 
 fun prop(name: String): String = providers.gradleProperty(name).get()
 
@@ -37,6 +36,11 @@ android {
         buildConfigField("String", "MODEL_SHA256", "\"${prop("safety.model.sha256")}\"")
         buildConfigField("long", "MODEL_BYTES", "${prop("safety.model.bytes")}L")
         buildConfigField("String", "PRIVACY_URL", "\"${prop("safety.privacy.url")}\"")
+        buildConfigField("String", "CONTACT_EMAIL", "\"${prop("safety.contact.email")}\"")
+        buildConfigField("String", "CLERK_KEY", "\"${prop("clerk.publishable.key")}\"")
+        buildConfigField("String", "SUPABASE_URL", "\"${prop("supabase.url")}\"")
+        buildConfigField("String", "SUPABASE_KEY", "\"${prop("supabase.anon.key")}\"")
+        buildConfigField("String", "NTFY_URL", "\"${prop("ntfy.server.url")}\"")
         buildConfigField("boolean", "MODEL_TUNED", prop("safety.model.tuned"))
 
         if (hasLlama) {
@@ -55,12 +59,12 @@ android {
     }
 
     signingConfigs {
-        signing("UPLOAD_KEYSTORE", "storeFile")?.let { path ->
+        keystore.getProperty("storeFile")?.let { path ->
             create("upload") {
                 storeFile = rootProject.file(path)
-                storePassword = signing("UPLOAD_KEYSTORE_PASSWORD", "storePassword")
-                keyAlias = signing("UPLOAD_KEY_ALIAS", "keyAlias")
-                keyPassword = signing("UPLOAD_KEY_PASSWORD", "keyPassword")
+                storePassword = keystore.getProperty("storePassword")
+                keyAlias = keystore.getProperty("keyAlias")
+                keyPassword = keystore.getProperty("keyPassword")
             }
         }
     }
@@ -110,8 +114,8 @@ android {
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
                 it.maxHeapSize = "3g"
                 it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 3)
-                // Points at a Linux build of the bridge and a GGUF for NativeEngineTest. Skipped when unset.
-                for (key in listOf("safety.engine.lib", "safety.engine.model")) {
+                // Points at a Linux build of the bridge and a GGUF for NativeEngineTest, and at recorded glides for GlideTest. Skipped when unset.
+                for (key in listOf("safety.engine.lib", "safety.engine.model", "safety.engine.unseen", "safety.glides")) {
                     providers.systemProperty(key).orNull?.let { v -> it.systemProperty(key, v) }
                 }
                 providers.systemProperty("safety.engine.lib").orNull?.let { v -> it.systemProperty("java.library.path", File(v).parent) }
@@ -147,6 +151,15 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.2.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
+    // Families, which are optional: signing in, and alerts for guardians.
+    // 1.5.1 is the newest one for Kotlin 2.3. It may not choose our version of Compose, and we use none of Google Play's services.
+    implementation("com.clerk:clerk-android-api:1.5.1") {
+        exclude(group = "androidx.compose", module = "compose-bom")
+        exclude(group = "androidx.credentials", module = "credentials-play-services-auth")
+    }
+    implementation("org.unifiedpush.android:connector:3.3.6")
+    implementation("androidx.work:work-runtime-ktx:2.11.2")
+
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     testImplementation(platform("androidx.compose:compose-bom:2026.03.01"))
     testImplementation("junit:junit:4.13.2")
@@ -154,6 +167,7 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     testImplementation("org.robolectric:robolectric:4.16.1")
     testImplementation("androidx.test.ext:junit-ktx:1.3.0")
+    testImplementation("androidx.work:work-testing:2.11.2")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.59.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.59.0")

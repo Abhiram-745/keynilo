@@ -46,7 +46,7 @@ object Explain {
 
     /** [text] is only used to say "bank code" when the message is really about a bank. */
     fun reasons(v: Verdict, text: String = ""): List<Reason> = v.reasons.mapNotNull {
-        if (it == "asks for password or code" && "bank" in text.lowercase()) BANK_CODE else REASONS[it]
+        if (it == "asks for password or code" && "bank" in text.lowercase()) BANK_CODE else REASONS[it] ?: OURS[it]
     }.ifEmpty { listOf(UNSURE) }
 
     /** One line for a list. */
@@ -143,5 +143,10 @@ object Explain {
         "hate about identity" to Reason(SafetyIcons.ChatMinus, "Hateful words", "Nobody should be spoken to like this. You can report it in the app.", "is hateful"),
         Policy.ENCOURAGES_SELF_HARM to Reason(SafetyIcons.Heart, "Tells you to hurt yourself", "That is never OK, and it isn’t true. Talk to someone who will listen.", "is not OK"),
         Policy.MAY_BE_IN_CRISIS to Reason(SafetyIcons.Heart, "They may be struggling", "Reply kindly, stay in touch and tell an adult you trust. In danger now? Call 999.", "sounds like someone is struggling"),
+    )
+
+    /** What only the app's own rules can say (safety_net.json). The model does not know these. */
+    internal val OURS: Map<String, Reason> = mapOf(
+        "asks for personal details" to Reason(SafetyIcons.Key, "Asks for your passport or ID", "With a photo of it, someone can open accounts in your name. Check who is asking first.", "asks for your ID"),
     )
 }

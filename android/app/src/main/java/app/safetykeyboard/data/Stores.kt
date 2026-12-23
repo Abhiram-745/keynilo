@@ -13,6 +13,7 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -74,15 +75,13 @@ abstract class VaultList<T>(private val vault: Vault, private val file: String, 
     protected open fun tidy(items: List<T>): List<T> = items
 
     /** Changes show at once. The scope runs one job at a time, so writes land in order. */
-    protected fun change(edit: (List<T>) -> List<T>) {
-        io.launch {
-            loading.join()
-            val safe = load()
-            state.update { tidy(edit(it)) }
-            val now = state.value
-            if (!safe) return@launch
-            if (now.isEmpty()) vault.delete(file) else vault.write(file, JSONArray(now.map(::toJson)).toString())
-        }
+    protected fun change(edit: (List<T>) -> List<T>): Job = io.launch {
+        loading.join()
+        val safe = load()
+        state.update { tidy(edit(it)) }
+        val now = state.value
+        if (!safe) return@launch
+        if (now.isEmpty()) vault.delete(file) else vault.write(file, JSONArray(now.map(::toJson)).toString())
     }
 
     /** Works even when the saved list cannot be read. */

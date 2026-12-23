@@ -1,5 +1,7 @@
 package app.safetykeyboard
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Insets
 import android.view.View
 import android.view.ViewGroup
@@ -27,16 +29,27 @@ import app.safetykeyboard.detect.Label
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.detect.Source
 import app.safetykeyboard.detect.Verdict
+import app.safetykeyboard.family.Account
+import app.safetykeyboard.keyboard.GlidePath
 import app.safetykeyboard.keyboard.Keys
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyTheme
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.RoborazziTaskType
+import com.github.takahirom.roborazzi.captureRoboImage
+import java.io.File
 import java.security.GeneralSecurityException
 import java.security.SecureRandom
 import java.time.LocalDate
+import java.util.Random
 import kotlinx.coroutines.Dispatchers
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
+
+/** How long a test waits for a page before it gives up. Long, because the computer may be busy with other tests. */
+const val PATIENCE = 20_000L
 
 /** The same cipher as on the phone, with a key in memory: the Keystore only exists on a real device. */
 class MemorySealer(private val key: SecretKeySpec = SecretKeySpec(ByteArray(32).also(SecureRandom()::nextBytes), "AES")) : Sealer {
@@ -62,6 +75,11 @@ class TestApp : SafetyApp() {
     }
 
     override fun sealer(): Sealer = MemorySealer()
+
+    val account = FakeAccount()
+    val server = FakeBackend()
+    override fun account() = account
+    override fun familyBackend(account: Account) = server
 }
 
 /** The people and messages from the design screens. */
@@ -97,6 +115,14 @@ fun Frame(larger: Boolean = false, fontScale: Float = 1f, still: Boolean = true,
     }
 }
 
+/** What is on the screen now. The test tools of Compose have captureToImage for this, but it waits for ever without a phone. */
+@OptIn(ExperimentalRoborazziApi::class)
+fun SemanticsNodeInteraction.picture(): Bitmap {
+    val file = File.createTempFile("picture", ".png")
+    captureRoboImage(file, RoborazziOptions(taskType = RoborazziTaskType.Record))
+    return BitmapFactory.decodeFile(file.path).also { file.delete() }
+}
+
 /** Scrolls the page until this is well clear of the tab bar, as a finger would. */
 fun SemanticsNodeInteraction.scrollClear(rule: ComposeTestRule): SemanticsNodeInteraction = performScrollTo().also {
     rule.onAllNodes(hasScrollAction()).onFirst().performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 260f) }
@@ -115,6 +141,29 @@ fun <A : ComponentActivity> AndroidComposeTestRule<*, A>.phoneInsets(top: Int = 
         if (view is ViewGroup) for (i in 0 until view.childCount) send(view.getChildAt(i))
     }
     send(activity.findViewById(android.R.id.content))
+}
+
+/** Where the letters are when a key is 100 wide and so [high]. */
+fun letterKeys(high: Float = 133f) = FloatArray(52).also {
+    listOf("qwertyuiop" to 50f, "asdfghjkl" to 100f, "zxcvbnm" to 200f).forEachIndexed { row, (keys, left) ->
+        keys.forEachIndexed { i, letter ->
+            it[2 * (letter - 'a')] = left + 100 * i
+            it[2 * (letter - 'a') + 1] = (row + .5f) * high
+        }
+    }
+}
+
+/** A finger that slides over the letters of a word and cuts the corners. A [shaky] one misses every letter by about this many keys. */
+fun slide(word: String, shaky: Double = 0.0, random: Random = Random(word.hashCode().toLong())): GlidePath {
+    val keys = letterKeys()
+    fun miss() = (random.nextGaussian() * shaky * 100).toFloat()
+    val corners = word.lowercase().filter { it in 'a'..'z' }.map { floatArrayOf(keys[2 * (it - 'a')] + miss(), keys[2 * (it - 'a') + 1] + miss()) }
+    val sharp = corners.zipWithNext().flatMap { (a, b) -> (0 until 12).map { i -> FloatArray(2) { a[it] + (b[it] - a[it]) * i / 12 } } } + corners.last()
+    val round = sharp.indices.flatMap { i ->
+        val near = minOf(3, i, sharp.lastIndex - i).let { sharp.subList(i - it, i + it + 1) }
+        listOf(near.map { it[0] }.average().toFloat(), near.map { it[1] }.average().toFloat())
+    }
+    return GlidePath(round.toFloatArray(), keys, 100f)
 }
 
 /** A keyboard that types nowhere. */

@@ -1,0 +1,355 @@
+package app.safetykeyboard.ui
+
+import android.content.Intent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.composable
+import app.safetykeyboard.BuildConfig
+import app.safetykeyboard.advice.open
+import app.safetykeyboard.family.Families
+import app.safetykeyboard.family.Family
+import app.safetykeyboard.family.FamilyException
+import app.safetykeyboard.family.GuardianFeed
+import app.safetykeyboard.family.Invitation
+import app.safetykeyboard.family.Invite
+import app.safetykeyboard.family.Member
+import app.safetykeyboard.family.Push
+import app.safetykeyboard.family.Role
+import app.safetykeyboard.family.Trouble
+import app.safetykeyboard.listen.Warnings
+import app.safetykeyboard.ui.components.Confirmations
+import app.safetykeyboard.ui.components.SheetHost
+import app.safetykeyboard.ui.screens.CodeScreen
+import app.safetykeyboard.ui.screens.CreateFamilyScreen
+import app.safetykeyboard.ui.screens.FamilyActions
+import app.safetykeyboard.ui.screens.FamilyConsentScreen
+import app.safetykeyboard.ui.screens.FamilyIntroScreen
+import app.safetykeyboard.ui.screens.FamilyScreen
+import app.safetykeyboard.ui.screens.FamilyWaitScreen
+import app.safetykeyboard.ui.screens.InstantScreen
+import app.safetykeyboard.ui.screens.InviteContent
+import app.safetykeyboard.ui.screens.JoinScreen
+import app.safetykeyboard.ui.screens.SignInScreen
+import app.safetykeyboard.ui.screens.SureContent
+import app.safetykeyboard.ui.screens.invitation
+import app.safetykeyboard.ui.screens.removal
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+object FamilyRoutes {
+    const val HOME = "family"
+    const val SIGN_IN = "family_sign_in"
+    const val CODE = "family_code"
+    const val CREATE = "family_create"
+    const val JOIN = "family_join"
+    const val CONSENT = "family_consent"
+    const val INSTANT = "family_instant"
+}
+
+private sealed interface Sure {
+    val title: String
+
+    object Invite : Sure {
+        override val title = "Invite somebody"
+    }
+    class Remove(val member: Member) : Sure {
+        override val title = "Remove ${member.name}?"
+    }
+    class Leave(val family: Family) : Sure {
+        override val title = "Leave ${family.name}?"
+    }
+    object SignOut : Sure {
+        override val title = "Sign out?"
+    }
+    object Delete : Sure {
+        override val title = "Delete your account?"
+    }
+}
+
+/**
+ * What the family pages remember while somebody goes from one to the next. The words outlive the app: people leave it to read
+ * their email, and Android may close it in the meantime.
+ */
+@Stable
+class FamilyFlow(val families: Families, val feed: GuardianFeed, private val scope: CoroutineScope, saved: List<String> = emptyList()) {
+    var busy by mutableStateOf(false)
+        private set
+    var trouble by mutableStateOf<Trouble?>(null)
+
+    /** Where signing in leads to, if there is no family yet. */
+    var next = saved.getOrElse(0) { FamilyRoutes.HOME }
+    var email = saved.getOrElse(1) { "" }
+    var name = ""
+    var code = ""
+    var invitation: Invitation? = null
+    var invite by mutableStateOf<Invite?>(null)
+
+    /** One thing at a time. What goes wrong is shown on the page that asked for it. */
+    fun start(work: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        trouble = null
+        scope.launch(Dispatchers.Main.immediate) {   // the work ends with going to another page, and only this thread may do that
+            try {
+                work()
+            } catch (e: FamilyException) {
+                trouble = e.trouble
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    /** What the page does by itself when it opens. It can take a while, so it never stands in the way of a tap. */
+    fun look() {
+        if (busy) return
+        trouble = null
+        scope.launch(Dispatchers.Main.immediate) {
+            try {
+                families.refresh()
+            } catch (e: FamilyException) {
+                if (!busy) trouble = e.trouble
+            }
+        }
+    }
+}
+
+/** Lazy, because for somebody without a family there is nothing to remember. */
+@Composable
+fun rememberFamilyFlow(families: () -> Families, feed: () -> GuardianFeed): Lazy<FamilyFlow> {
+    val scope = rememberCoroutineScope()
+    fun flow(saved: List<String> = emptyList()) = lazy { FamilyFlow(families(), feed(), scope, saved) }
+    return rememberSaveable(saver = listSaver({ if (it.isInitialized()) listOf(it.value.next, it.value.email) else emptyList() }, { flow(it) })) { flow() }
+}
+
+/** Every page about families. [myName] is what this person called themselves, if they did. */
+fun NavGraphBuilder.familyPages(
+    nav: NavHostController,
+    lazyFlow: Lazy<FamilyFlow>,
+    myName: String,
+    now: Long,
+    smart: Boolean,
+    confirmations: Confirmations,
+    onBack: () -> Unit,
+    onOpen: (Intent) -> Unit,
+    onModel: () -> Unit,
+    onAskToNotify: () -> Unit,
+) {
+    fun go(route: String) {
+        lazyFlow.value.trouble = null
+        nav.navigate(route) { launchSingleTop = true }
+    }
+    fun home() {
+        lazyFlow.value.trouble = null
+        if (!nav.popBackStack(FamilyRoutes.HOME, inclusive = false)) nav.navigate(FamilyRoutes.HOME)
+    }
+
+    /** Signed in. Whoever has a family already sees that, and everybody else goes on with what they came for. */
+    suspend fun FamilyFlow.arrive() {
+        val found = families.refresh()
+        home()
+        if (found != null) confirmations.show("Welcome back to ${found.name}")
+        else if (next != FamilyRoutes.HOME) go(next)
+        else confirmations.show("You’re signed in, but in no family yet")
+    }
+    fun FamilyFlow.after(route: String) {
+        next = route
+        if (families.account.user.value != null) go(route) else go(FamilyRoutes.SIGN_IN)
+    }
+
+    composable(FamilyRoutes.HOME) {
+        val flow = lazyFlow.value
+        val families = flow.families
+        val saved by families.saved.collectAsStateWithLifecycle()
+        val alerts by families.alerts.collectAsStateWithLifecycle()
+        val user by families.account.user.collectAsStateWithLifecycle()
+        val address by flow.feed.address.collectAsStateWithLifecycle()
+        val context = LocalContext.current
+        var sheet by remember { mutableStateOf<Sure?>(null) }
+        var mayNotify by remember { mutableStateOf(Warnings.allowed(context)) }
+        // Somebody who never signed in causes no traffic by reading about families.
+        LifecycleResumeEffect(Unit) {
+            mayNotify = Warnings.allowed(context)
+            if (families.account.known) flow.look()
+            onPauseOrDispose {}
+        }
+        val family = saved.firstOrNull()
+        val onPage = flow.trouble.takeIf { sheet == null }
+        when {
+            family != null -> {
+                LaunchedEffect(family.guarding) { if (family.guarding && !mayNotify) onAskToNotify() }
+                FamilyScreen(
+                    family, alerts, user?.email, now, address != null, mayNotify, onPage,
+                    FamilyActions(
+                        back = onBack,
+                        share = { on ->
+                            if (on) {
+                                flow.invitation = null
+                                go(FamilyRoutes.CONSENT)
+                            } else flow.start {
+                                families.share(false)
+                                confirmations.show("Alerts are off. Nobody is told")
+                            }
+                        },
+                        invite = {
+                            flow.invite = null
+                            sheet = Sure.Invite
+                        },
+                        person = { sheet = Sure.Remove(it) }, instant = { go(FamilyRoutes.INSTANT) },
+                        notifications = {
+                            onOpen(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
+                        },
+                        leave = { sheet = Sure.Leave(family) }, signOut = { sheet = Sure.SignOut }, delete = { sheet = Sure.Delete }, model = onModel,
+                    ), smart,
+                )
+            }
+            user != null || !families.account.known -> FamilyIntroScreen(
+                user, onBack, onCreate = { flow.after(FamilyRoutes.CREATE) }, onJoin = { flow.after(FamilyRoutes.JOIN) }, onSignIn = { flow.after(FamilyRoutes.HOME) },
+                onSignOut = { sheet = Sure.SignOut }, onDelete = { sheet = Sure.Delete },
+            )
+            else -> FamilyWaitScreen(onPage, onBack) { flow.start { families.refresh() } }
+        }
+        FamilySheets(sheet, family, flow, onOpen, confirmations) {
+            sheet = null
+            flow.trouble = null
+        }
+    }
+    composable(FamilyRoutes.SIGN_IN) {
+        val flow = lazyFlow.value
+        SignInScreen(flow.busy, flow.trouble, onBack, onGoogle = { flow.start { if (flow.families.account.withGoogle()) flow.arrive() } }) { email ->
+            flow.start {
+                flow.families.account.sendCode(email)
+                flow.email = email
+                go(FamilyRoutes.CODE)
+            }
+        }
+    }
+    composable(FamilyRoutes.CODE) {
+        val flow = lazyFlow.value
+        CodeScreen(flow.email, flow.busy, flow.trouble, onBack, onAgain = {
+            flow.start {
+                flow.families.account.sendCode(flow.email)
+                confirmations.show("A new code is on its way")
+            }
+        }) { code ->
+            flow.start {
+                flow.families.account.enterCode(code)
+                flow.arrive()
+            }
+        }
+    }
+    composable(FamilyRoutes.CREATE) {
+        val flow = lazyFlow.value
+        CreateFamilyScreen(myName, flow.busy, flow.trouble, onBack) { family, me ->
+            flow.start {
+                flow.families.create(family, me)
+                home()
+                confirmations.show("$family is ready. Invite somebody")
+            }
+        }
+    }
+    composable(FamilyRoutes.JOIN) {
+        val flow = lazyFlow.value
+        JoinScreen(myName, flow.busy, flow.trouble, onBack) { code, me ->
+            flow.start {
+                flow.invitation = flow.families.look(code)
+                flow.code = code
+                flow.name = me
+                go(FamilyRoutes.CONSENT)
+            }
+        }
+    }
+    composable(FamilyRoutes.CONSENT) {
+        val flow = lazyFlow.value
+        val mine by flow.families.saved.collectAsStateWithLifecycle()
+        val invitation = remember { flow.invitation }
+        val family = remember { mine.firstOrNull() }
+        if (invitation == null && family == null) {   // Android closed the app in the meantime
+            LaunchedEffect(Unit) { home() }
+            return@composable
+        }
+        FamilyConsentScreen(
+            invitation?.family ?: family?.name.orEmpty(), invitation?.guardians ?: family?.guardians.orEmpty().map { it.name },
+            if (invitation != null) flow.name else family?.mine?.name.orEmpty(), invitation?.role ?: Role.MEMBER, joining = invitation != null, flow.busy, flow.trouble, onBack,
+        ) { yes ->
+            if (invitation != null) flow.start {
+                flow.families.join(flow.code, flow.name, yes)
+                home()
+                confirmations.show("You’re in ${invitation.family}")
+            } else if (yes) flow.start {
+                flow.families.share(true)
+                home()
+                confirmations.show("Alerts are on")
+            } else onBack()
+        }
+    }
+    composable(FamilyRoutes.INSTANT) {
+        val flow = lazyFlow.value
+        val context = LocalContext.current
+        val address by flow.feed.address.collectAsStateWithLifecycle()
+        var installed by remember { mutableStateOf(Push.installed(context)) }
+        val scope = rememberCoroutineScope()
+        LifecycleResumeEffect(Unit) {
+            installed = Push.installed(context)
+            onPauseOrDispose {}
+        }
+        InstantScreen(installed, address != null && installed, BuildConfig.NTFY_URL, onBack, onGet = { if (Push.pages.none(context::open)) onOpen(Push.pages.last()) }) {
+            Push.connect(context)
+            scope.launch {
+                val answer = withTimeoutOrNull(ANSWER_MS) { flow.feed.address.filterNotNull().first() }
+                confirmations.show(if (answer != null) "Connected" else "ntfy didn’t answer. Open it once, then try again")
+            }
+        }
+    }
+}
+
+private const val ANSWER_MS = 10_000L
+
+@Composable
+private fun FamilySheets(sheet: Sure?, family: Family?, flow: FamilyFlow, onOpen: (Intent) -> Unit, confirmations: Confirmations, onClose: () -> Unit) {
+    val families = flow.families
+    SheetHost(sheet, { it.title }, onClose) { current ->
+        fun sure(done: String, work: suspend () -> Unit) = flow.start {
+            work()
+            onClose()
+            confirmations.show(done)
+        }
+        when (current) {
+            is Sure.Invite -> InviteContent(flow.invite, flow.busy, flow.trouble, onMake = { role -> flow.start { flow.invite = families.invite(role) } }, onShare = { invite ->
+                onOpen(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, invitation(family?.name.orEmpty(), invite)), null))
+            }, onDone = onClose)
+            is Sure.Remove -> SureContent(removal(current.member), "Remove them", "Keep them", flow.busy, flow.trouble, { sure("${current.member.name} removed") { families.remove(current.member) } }, onClose)
+            is Sure.Leave -> SureContent(
+                if (current.family.guarding && current.family.guardians.size == 1) "You’re the only guardian, so the family ends for everybody. Its alerts are deleted."
+                else "It happens at once, and nobody has to agree. Your alerts are deleted from the server.",
+                "Leave", "Stay", flow.busy, flow.trouble, { sure("You’ve left ${current.family.name}") { families.leave() } }, onClose,
+            )
+            is Sure.SignOut -> SureContent(
+                if (family != null) "You stay in ${family.name}, but this phone sends no alerts and gets none until you sign in again."
+                else "Your account stays, for when you want to join a family.",
+                "Sign out", "Stay signed in", flow.busy, flow.trouble, { sure("You’re signed out") { families.signOut() } }, onClose,
+            )
+            is Sure.Delete -> SureContent(
+                "You leave your family, and your name, your alerts and your email address are deleted from our servers. You can’t undo it. The keyboard and the checks carry on as before.",
+                "Delete it", "Keep it", flow.busy, flow.trouble, { sure("Your account is gone") { families.deleteAccount() } }, onClose,
+            )
+        }
+    }
+}
