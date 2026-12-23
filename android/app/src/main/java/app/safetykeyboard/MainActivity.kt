@@ -82,11 +82,13 @@ class MainActivity : ComponentActivity() {
     private fun read(intent: Intent): Request? {
         if (intent.action == Intent.ACTION_SEND) return intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.let { Request.CheckText(it.toString().take(2_000)) }
         intent.getStringExtra(EXTRA_ALERT)?.let { return Request.OpenAlert(it.take(64)) }
+        if (intent.getBooleanExtra(EXTRA_FAMILY, false)) return Request.OpenFamily
         return Tab.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_TAB) }?.let { Request.OpenTab(it) }
     }
 
     companion object {
         const val EXTRA_ALERT = "alert"
         const val EXTRA_TAB = "tab"
+        const val EXTRA_FAMILY = "family"
     }
 }

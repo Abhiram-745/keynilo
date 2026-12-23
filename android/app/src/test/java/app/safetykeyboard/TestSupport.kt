@@ -29,6 +29,7 @@ import app.safetykeyboard.detect.Label
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.detect.Source
 import app.safetykeyboard.detect.Verdict
+import app.safetykeyboard.family.Account
 import app.safetykeyboard.keyboard.GlidePath
 import app.safetykeyboard.keyboard.Keys
 import app.safetykeyboard.ui.theme.LocalReducedMotion
@@ -46,6 +47,9 @@ import kotlinx.coroutines.Dispatchers
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
+
+/** How long a test waits for a page before it gives up. Long, because the computer may be busy with other tests. */
+const val PATIENCE = 20_000L
 
 /** The same cipher as on the phone, with a key in memory: the Keystore only exists on a real device. */
 class MemorySealer(private val key: SecretKeySpec = SecretKeySpec(ByteArray(32).also(SecureRandom()::nextBytes), "AES")) : Sealer {
@@ -71,6 +75,11 @@ class TestApp : SafetyApp() {
     }
 
     override fun sealer(): Sealer = MemorySealer()
+
+    val account = FakeAccount()
+    val server = FakeBackend()
+    override fun account() = account
+    override fun familyBackend(account: Account) = server
 }
 
 /** The people and messages from the design screens. */

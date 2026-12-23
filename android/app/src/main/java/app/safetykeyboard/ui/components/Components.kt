@@ -312,6 +312,15 @@ fun InfoRow(icon: ImageVector, title: String, text: String? = null, air: Dp = Sa
     }
 }
 
+/** One step of several. Its number stands where other rows have a picture. */
+@Composable
+fun StepRow(number: Int, title: String, text: String) = Row(Modifier.fillMaxWidth().padding(vertical = SafetySpace.s).semantics(mergeDescendants = true) {}) {
+    Box(Modifier.width(TextStart)) {
+        Box(Modifier.size(44.dp).background(SafetyColor.Card, CircleShape), Alignment.Center) { Text("$number", style = SafetyType.titleMedium, color = SafetyColor.Title) }
+    }
+    TwoLines(title, text, Modifier.weight(1f))
+}
+
 /** A row that leads somewhere. */
 @Composable
 fun LinkRow(

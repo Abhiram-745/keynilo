@@ -7,8 +7,22 @@ import android.content.Context
 import android.os.Process
 import android.service.notification.StatusBarNotification
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.Configuration
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.WorkQuery
+import androidx.work.testing.SynchronousExecutor
+import androidx.work.testing.WorkManagerTestInitHelper
 import app.safetykeyboard.data.AlertState
+import app.safetykeyboard.detect.Action
+import app.safetykeyboard.detect.Direction
+import app.safetykeyboard.detect.Label
+import app.safetykeyboard.detect.PreFilter
 import app.safetykeyboard.detect.RiskStore
+import app.safetykeyboard.detect.SafetyClassifier
+import app.safetykeyboard.detect.SafetyPipeline
+import app.safetykeyboard.detect.Source
+import app.safetykeyboard.detect.Verdict
 import app.safetykeyboard.listen.MessageListenerService
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -132,6 +146,53 @@ class ListenerTest {
         post(Notification.Builder(context, "x").setContentText(scam).setGroup("g").setGroupSummary(true).build())
         Thread.sleep(300)
         assertEquals(0, context.graph.stats.week.value.last().checked)
+    }
+
+    // ── Families ──────────────────────────────────────────────────────────────────────────────────────
+
+    /** A model that is certain, a member of a family, and the work in the background done at once. */
+    private fun inFamily(shares: Boolean) = runBlocking {
+        SafetyPipeline.use(SafetyPipeline(PreFilter(asset("prefilter_rules.json"), asset("safety_net.json")), certain, { settings.carefulness }, true))
+        WorkManagerTestInitHelper.initializeTestWorkManager(context, Configuration.Builder().setExecutor(SynchronousExecutor()).build())
+        context.server.family = Shahs.seenBy(Shahs.sam.copy(shares = shares), Shahs.priya, Shahs.sam.copy(shares = shares))
+        context.graph.families.refresh()
+        context.server.calls.clear()
+    }
+
+    private fun asset(name: String) = context.assets.open(name).bufferedReader().readText()
+    private val certain = object : SafetyClassifier {
+        override suspend fun classify(clean: String, direction: Direction) = Verdict(Label.FINANCIAL, .95, listOf("asks for money"), Action.BLOCK_AND_PAUSE, Source.MODEL)
+    }
+
+    /** Android waits for a connection before it starts the work. */
+    private fun online() {
+        val work = WorkManager.getInstance(context)
+        val waiting = work.getWorkInfos(WorkQuery.fromStates(WorkInfo.State.ENQUEUED)).get()
+        for (job in waiting) WorkManagerTestInitHelper.getTestDriver(context)!!.setAllConstraintsMet(job.id)
+    }
+
+    @Test
+    fun guardiansHearAboutAScamButNotWhatItSaid() {
+        inFamily(shares = true)
+        post(chat("Dan" to scam))
+        checked(1)
+        online()
+        val sent = context.server.calls.single()
+        assertTrue(sent, Regex("""raise scam \d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(Z|[+-]\d\d:\d\d)""").matches(sent))
+        post(chat("Dan" to scam, "Dan" to "are you there? send the £300 now"))
+        checked(2)
+        online()
+        assertEquals("not twice in ten minutes", 1, context.server.calls.size)
+    }
+
+    @Test
+    fun guardiansHearNothingFromSomebodyWhoSaidNo() {
+        inFamily(shares = false)
+        post(chat("Dan" to scam))
+        checked(1)
+        online()
+        assertEquals(1, alerts().size)
+        assertEquals(emptyList<String>(), context.server.calls)
     }
 
     private companion object {

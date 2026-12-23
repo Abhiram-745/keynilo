@@ -36,6 +36,11 @@ android {
         buildConfigField("String", "MODEL_SHA256", "\"${prop("safety.model.sha256")}\"")
         buildConfigField("long", "MODEL_BYTES", "${prop("safety.model.bytes")}L")
         buildConfigField("String", "PRIVACY_URL", "\"${prop("safety.privacy.url")}\"")
+        buildConfigField("String", "CONTACT_EMAIL", "\"${prop("safety.contact.email")}\"")
+        buildConfigField("String", "CLERK_KEY", "\"${prop("clerk.publishable.key")}\"")
+        buildConfigField("String", "SUPABASE_URL", "\"${prop("supabase.url")}\"")
+        buildConfigField("String", "SUPABASE_KEY", "\"${prop("supabase.anon.key")}\"")
+        buildConfigField("String", "NTFY_URL", "\"${prop("ntfy.server.url")}\"")
         buildConfigField("boolean", "MODEL_TUNED", prop("safety.model.tuned"))
 
         if (hasLlama) {
@@ -146,6 +151,15 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.2.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
+    // Families, which are optional: signing in, and alerts for guardians.
+    // 1.5.1 is the newest one for Kotlin 2.3. It may not choose our version of Compose, and we use none of Google Play's services.
+    implementation("com.clerk:clerk-android-api:1.5.1") {
+        exclude(group = "androidx.compose", module = "compose-bom")
+        exclude(group = "androidx.credentials", module = "credentials-play-services-auth")
+    }
+    implementation("org.unifiedpush.android:connector:3.3.6")
+    implementation("androidx.work:work-runtime-ktx:2.11.2")
+
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     testImplementation(platform("androidx.compose:compose-bom:2026.03.01"))
     testImplementation("junit:junit:4.13.2")
@@ -153,6 +167,7 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     testImplementation("org.robolectric:robolectric:4.16.1")
     testImplementation("androidx.test.ext:junit-ktx:1.3.0")
+    testImplementation("androidx.work:work-testing:2.11.2")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.59.0")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.59.0")

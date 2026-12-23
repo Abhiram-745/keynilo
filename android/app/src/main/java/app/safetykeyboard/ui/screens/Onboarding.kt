@@ -236,7 +236,7 @@ fun PromiseScreen(onBack: () -> Unit, onNext: () -> Unit) = SetupPage(
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         InfoRow(SafetyIcons.DeviceCheck, "Checked on your phone", "Even with no internet.", air = 0.dp)
         InfoRow(SafetyIcons.CloudOff, "Nothing is uploaded", "We don’t see your messages.", air = 0.dp)
-        InfoRow(SafetyIcons.People, "Sharing is your choice", "Nobody is told unless you tap to ask.", air = 0.dp)
+        InfoRow(SafetyIcons.People, "Sharing is your choice", "Nobody is told unless you choose it.", air = 0.dp)
     }
 }
 

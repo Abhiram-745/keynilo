@@ -51,7 +51,7 @@ class AppFlowTest {
     private fun launch() = ActivityScenario.launch(MainActivity::class.java)
     private fun tap(text: String) = rule.onNodeWithText(text).performClick()
     private fun sees(text: String) = rule.onAllNodesWithText(text, substring = true).onFirst().assertIsDisplayed()
-    private fun until(what: () -> Boolean) = rule.waitUntil(5_000) { what() }
+    private fun until(what: () -> Boolean) = rule.waitUntil(PATIENCE) { what() }
 
     @Test
     fun firstRun() {

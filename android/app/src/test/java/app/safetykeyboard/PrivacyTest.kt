@@ -1,13 +1,18 @@
 package app.safetykeyboard
 
+import android.content.pm.PackageManager
+import androidx.test.core.app.ApplicationProvider
 import app.safetykeyboard.ui.screens.licences
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /** The promises of the privacy screen, checked against the source. If one of these fails, the promise is what counts. */
+@RunWith(RobolectricTestRunner::class)
 class PrivacyTest {
     private val code = File("src/main/java").walk().filter { it.extension == "kt" }.associate { it.name to it.readText().withoutComments() }
     private val manifest = File("src/main/AndroidManifest.xml").readText().replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
@@ -16,13 +21,28 @@ class PrivacyTest {
     private fun filesWith(pattern: String) = code.filterValues { Regex(pattern).containsMatchIn(it) }.keys
 
     @Test
-    fun onlyTheModelDownloadGoesOnline() {
+    fun onlyTheModelAndFamiliesGoOnline() {
         assertTrue(code.size > 20)
-        assertEquals(setOf("ModelDownloader.kt"), filesWith("""HttpURLConnection|openConnection|java\.net|Socket|WebView|okhttp|DownloadManager"""))
-        assertEquals("no other file opens a web page", setOf("PolicyPage.kt"), filesWith("""ACTION_VIEW|https?://"""))
-        assertEquals("and that one only opens the policy", 1, Regex("ACTION_VIEW").findAll(code.getValue("PolicyPage.kt")).count())
-        val address = File("../gradle.properties").readLines().single { it.startsWith("safety.privacy.url=") }.substringAfter('=')
-        assertTrue("empty, or a safe address: $address", address.isEmpty() || address.startsWith("https://"))
+        assertEquals("our own connections", setOf("ModelDownloader.kt", "Web.kt"), filesWith("""HttpURLConnection|openConnection|java\.net|Socket|WebView|okhttp|DownloadManager"""))
+        assertEquals("the sign-in library goes online by itself, so one file holds it", setOf("ClerkAccount.kt"), filesWith("""com\.clerk"""))
+        assertEquals("the family server, and ntfy", setOf("SupabaseBackend.kt", "Ntfy.kt"), filesWith("""\bWeb\.(get|post)\("""))
+        assertEquals("web pages open in the browser: the policy, and where to get the ntfy app", setOf("PolicyPage.kt", "Push.kt"), filesWith("ACTION_VIEW"))
+        assertEquals("no address is hidden in the code", setOf("PolicyPage.kt", "Push.kt", "FamilyScreens.kt"), filesWith("https?://"))
+        for (name in listOf("safety.privacy.url", "safety.model.url", "supabase.url", "ntfy.server.url")) {
+            val address = File("../gradle.properties").readLines().single { it.startsWith("$name=") }.substringAfter('=')
+            assertTrue("$name: empty, or a safe address: $address", address.isEmpty() || address.startsWith("https://"))
+        }
+    }
+
+    /** What reads and writes messages, and what talks to the family server, know nothing of each other. A kind and a time are all that goes across. */
+    @Test
+    fun noMessageCanReachTheFamilyServer() {
+        val family = File("src/main/java/app/safetykeyboard/family").listFiles()!!.associate { it.name to it.readText().withoutComments() }
+        val messages = Regex("""app\.safetykeyboard\.(listen\.MessageListener|keyboard|data\.Alert|detect\.(SafetyPipeline|RiskStore|PreFilter))|highlights|\.text\b""")
+        assertEquals(emptySet<String>(), family.filterValues { messages.containsMatchIn(it) }.keys)
+        assertEquals("a verdict goes in at one place", setOf("RiskKind.kt", "Families.kt"), family.filterValues { "Verdict" in it }.keys)
+        assertEquals("and only the listener hands one over", setOf("MessageListenerService.kt"), filesWith("""guardianAlerts\.about\("""))
+        assertTrue("with nothing else", "guardianAlerts.about(verdict)" in code.getValue("MessageListenerService.kt"))
     }
 
     @Test
@@ -34,8 +54,11 @@ class PrivacyTest {
 
     @Test
     fun theManifestAsksForNothingExtra() {
-        val permissions = Regex("""<uses-permission[^>]*android:name="android\.permission\.(\w+)"""").findAll(manifest).map { it.groupValues[1] }.toSet()
-        assertEquals(setOf("INTERNET", "ACCESS_NETWORK_STATE", "RUN_USER_INITIATED_JOBS", "POST_NOTIFICATIONS", "VIBRATE"), permissions)
+        val app = ApplicationProvider.getApplicationContext<TestApp>()
+        val asked = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!.map { it.removePrefix("android.permission.") }.toSet()
+        val ours = setOf("INTERNET", "ACCESS_NETWORK_STATE", "RUN_USER_INITIATED_JOBS", "POST_NOTIFICATIONS", "VIBRATE")
+        val inTheBackground = setOf("WAKE_LOCK", "RECEIVE_BOOT_COMPLETED")   // WorkManager, for families: a look every 15 minutes, also after a restart
+        assertEquals("libraries included", ours + inTheBackground + "${app.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION", asked)
         assertFalse("AccessibilityService" in manifest || "BIND_ACCESSIBILITY" in manifest)
         assertTrue("""android:allowBackup="false"""" in manifest)
         assertTrue("cleartextTrafficPermitted=\"false\"" in File("src/main/res/xml/network_security.xml").readText())
@@ -43,8 +66,24 @@ class PrivacyTest {
 
     @Test
     fun noTrackersAreBuiltIn() {
-        val build = File("build.gradle.kts").readText().lowercase()
+        val build = File("build.gradle.kts").readLines().filter { "exclude(" !in it }.joinToString("\n").lowercase()
         for (name in listOf("firebase", "analytics", "crashlytics", "sentry", "play-services", "facebook")) assertFalse(name, name in build)
+        // A library could bring one along. If it did, its classes would be here.
+        for (name in listOf("com.google.firebase.FirebaseApp", "com.google.android.gms.common.GoogleApiAvailability", "io.sentry.Sentry", "com.facebook.FacebookSdk", "com.google.android.gms.ads.identifier.AdvertisingIdClient")) {
+            assertTrue(name, runCatching { Class.forName(name, false, javaClass.classLoader) }.isFailure)
+        }
+    }
+
+    /** docs/privacy-page/index.html is what everybody else gets to read. tools/privacy_page.py makes it. */
+    @Test
+    fun thePolicyAndItsPageSayTheSame() {
+        fun words(text: String) = Regex("[A-Za-z0-9@./'-]+").findAll(text).map { it.value.trim('.', '-', '/') }.filter { it.isNotEmpty() }.toList()
+        val policy = File("../../docs/PRIVACY_POLICY.md").readText().replace(Regex("\\]\\(https://[^)]+\\)"), "").replace(Regex("(?m)^#+ |^\\|[-|]+\\|$|[*|\\[\\]]"), " ")
+        val page = File("../../docs/privacy-page/index.html").readText().substringAfter("<main>").substringBefore("</main>")
+            .replace(Regex("</?(strong|em|a)\\b[^>]*>"), "").replace(Regex("<[^>]+>"), " ").replace("&gt;", ">").replace("&amp;", "&")
+        assertEquals("run tools/privacy_page.py", words(policy), words(page))
+        val contact = File("../gradle.properties").readLines().single { it.startsWith("safety.contact.email=") }.substringAfter('=')
+        assertTrue(contact in policy)
     }
 
     @Test

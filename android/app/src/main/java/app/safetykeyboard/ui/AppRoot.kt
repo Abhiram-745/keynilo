@@ -53,6 +53,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.advice.Advice
 import app.safetykeyboard.advice.TrustedContact
 import app.safetykeyboard.advice.open
@@ -128,6 +129,7 @@ sealed interface Request {
     data class OpenAlert(val id: String) : Request
     data class OpenTab(val tab: Tab) : Request
     data class CheckText(val text: String) : Request
+    data object OpenFamily : Request
 }
 
 /** Everything that can come up in the bottom sheet. */
@@ -170,6 +172,9 @@ private sealed interface Sheet {
     }
 }
 
+/** A build without a family server has no family pages either. */
+private val familiesOffered = BuildConfig.SUPABASE_URL.isNotBlank()
+
 private object Routes {
     const val WELCOME = "welcome"
     const val HOW = "how"
@@ -199,6 +204,8 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     val people by graph.people.items.collectAsStateWithLifecycle()
     val alerts by graph.alerts.items.collectAsStateWithLifecycle()
     val week by graph.stats.week.collectAsStateWithLifecycle()
+    val families by graph.family.items.collectAsStateWithLifecycle()
+    val family = families.firstOrNull()
     val model by graph.model.status.collectAsStateWithLifecycle()
     val connection by graph.model.connection.collectAsStateWithLifecycle(remember { graph.model.connectionNow() })
     val offline = connection == Connection.OFFLINE
@@ -274,6 +281,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
             null -> return@LaunchedEffect
             is Request.OpenAlert -> go("${Routes.ALERT}/${android.net.Uri.encode(request.id)}")
             is Request.OpenTab -> if (settings.onboarded) show(request.tab)
+            is Request.OpenFamily -> if (familiesOffered) go(FamilyRoutes.HOME)
             is Request.CheckText -> {
                 shared = request.text
                 nav.popBackStack(Routes.CHECK, inclusive = true)
@@ -283,6 +291,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
         onHandled()
     }
 
+    val familyFlow = rememberFamilyFlow({ graph.families }, { graph.guardianFeed })
     val entry by nav.currentBackStackEntryAsState()
     CompositionLocalProvider(LocalConfirmations provides confirmations) {
         Box(Modifier.fillMaxSize().background(SafetyColor.Page)) {
@@ -334,7 +343,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                                     model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") },
                                 ),
                             )
-                            Tab.People -> PeopleScreen(people, { sheet = Sheet.EditPerson(null, it) }) { sheet = Sheet.OnePerson(it) }
+                            Tab.People -> PeopleScreen(people, { sheet = Sheet.EditPerson(null, it) }, family, if (familiesOffered) ({ go(FamilyRoutes.HOME) }) else null) { sheet = Sheet.OnePerson(it) }
                             Tab.Help -> HelpScreen(::open)
                             Tab.Settings -> SettingsScreen(
                                 choices, setup, remember(choices.watchedApps) { ChatApps.installed(context).count { it.id in choices.watchedApps } }, model,
@@ -362,6 +371,9 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                             )
                         }
                     }
+                }
+                if (familiesOffered) familyPages(nav, familyFlow, choices.name, now, model is ModelState.Ready || model is ModelState.Unsupported, confirmations, ::back, ::open, { go(Routes.MODEL) }) {
+                    if (Build.VERSION.SDK_INT >= 33) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
                 composable(Routes.ALERTS) {
                     LaunchedEffect(alerts) { settings.alertsSeen = System.currentTimeMillis() }
@@ -395,7 +407,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     }
                 }
                 composable(Routes.PRIVACY) {
-                    AboutPrivacyScreen(model !is ModelState.Unsupported, ::back, PolicyPage.intent?.let { { open(it) } }) { go(Routes.LICENCES) }
+                    AboutPrivacyScreen(model !is ModelState.Unsupported, familiesOffered, ::back, PolicyPage.intent?.let { { open(it) } }, { open(PolicyPage.letter) }) { go(Routes.LICENCES) }
                 }
                 composable(Routes.LICENCES) { LicencesScreen(::back) { go("${Routes.LICENCES}/$it") } }
                 composable("${Routes.LICENCES}/{index}") { LicenceScreen(it.arguments?.getString("index")?.toIntOrNull() ?: 0, ::back) }
@@ -404,7 +416,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     CheckScreen(shared, ::back, ::askSomeone, rulesOnly = model !is ModelState.Unsupported && model !is ModelState.Ready) { text, direction ->
                         val pipeline = SafetyPipeline.ready(context)
                         val verdict = pipeline.check(text, direction)
-                        val raw = if (app.safetykeyboard.BuildConfig.DEBUG && model is ModelState.Ready) {
+                        val raw = if (BuildConfig.DEBUG && model is ModelState.Ready) {
                             pipeline.askModel(text, direction)?.let { "${it.label.id}, ${it.confidence}, ${it.reasons.joinToString()}" } ?: "no answer"
                         } else null
                         CheckResult(verdict, text, pipeline.highlights(text, direction), raw, model is ModelState.Ready && pipeline.shortOfMemory)

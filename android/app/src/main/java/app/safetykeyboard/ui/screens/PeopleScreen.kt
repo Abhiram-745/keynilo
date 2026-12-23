@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.data.Person
+import app.safetykeyboard.family.Family
 import app.safetykeyboard.ui.art.PeopleScene
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.Avatar
@@ -57,9 +58,9 @@ import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetySpace
 import app.safetykeyboard.ui.theme.SafetyType
 
-/** 08. [onAdd] gets what the new person is likely to be, if that is clear from what was tapped. */
+/** 08. [onAdd] gets what the new person is likely to be, if that is clear from what was tapped. Without [onFamily], this app has no families. */
 @Composable
-fun PeopleScreen(people: List<Person>, onAdd: (relation: String?) -> Unit, onOpen: (Person) -> Unit) = ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
+fun PeopleScreen(people: List<Person>, onAdd: (relation: String?) -> Unit, family: Family? = null, onFamily: (() -> Unit)? = null, onOpen: (Person) -> Unit) = ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
     PageTop("Trusted people", "Pick who to ask when something feels off. They only see what you send them.")
     PeopleScene(Modifier.fillMaxWidth().height(137.dp))
     Spacer(Modifier.height(20.dp))
@@ -71,6 +72,17 @@ fun PeopleScreen(people: List<Person>, onAdd: (relation: String?) -> Unit, onOpe
         Section("Your people")
         Rows(people, Person::id) { PersonRow(it) { onOpen(it) } }
     }
+    if (onFamily != null) {
+        Section("Family", card = true)
+        RowCard(rows = listOf { LinkRow(family?.name ?: "Family alerts", describe(family), onClick = onFamily) })
+    }
+}
+
+private fun describe(family: Family?) = when {
+    family == null -> "Tell a guardian when something risky arrives"
+    family.guarding -> "You’re a guardian"
+    family.sharing -> "You share alerts"
+    else -> "You don’t share alerts"
 }
 
 /** Nobody has been added yet. Three ideas are easier to answer than an empty page. */

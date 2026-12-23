@@ -156,6 +156,6 @@ object Disclosure {
     val notifications = listOf(
         "Safety Keyboard reads new message notifications from the chat apps you pick, to look for signs of scams, pressure and bullying. It does this even when the app is closed.",
         "Messages are checked on this phone. Safe ones are forgotten straight away. Flagged ones are kept here for 30 days, encrypted, so that you can look at them again.",
-        "Nothing is sent to us or to anyone else. You can switch this off at any time in Settings.",
+        "Your messages are never sent to us or to anyone else. You can switch this off at any time in Settings.",
     )
 }
