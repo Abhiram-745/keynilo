@@ -1,0 +1,180 @@
+-- The promises of the family database, tried out one by one. tools/test_backend.sh runs this on an empty Postgres.
+\set ON_ERROR_STOP on
+\set QUIET on
+create schema test;
+grant usage on schema test to anon, authenticated, service_role;
+
+-- From here on, whatever runs is asked by this person. Empty for nobody.
+create function test.as_person(id text) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', case when id = '' then '' else json_build_object('sub', id, 'role', 'authenticated')::text end, false);
+  execute 'set role ' || case when id = '' then 'anon' else 'authenticated' end;
+end $$;
+
+create function test.is(what text, got anyelement, wanted anyelement) returns void language plpgsql as $$
+begin
+  if got is distinct from wanted then raise exception 'FAILED: % (got %, wanted %)', what, got, wanted; end if;
+  raise notice 'ok  %', what;
+end $$;
+
+-- Runs a command that must be refused, with these words or this code.
+create function test.refused(what text, command text, why text) returns void language plpgsql as $$
+begin
+  begin
+    execute command;
+  exception when others then
+    if sqlerrm like '%' || why || '%' or sqlstate = why then raise notice 'ok  %', what; return; end if;
+    raise exception 'FAILED: % (refused with % %)', what, sqlstate, sqlerrm;
+  end;
+  raise exception 'FAILED: % (it was allowed)', what;
+end $$;
+grant execute on all functions in schema test to anon, authenticated, service_role;
+create table test.notes (key text primary key, value text);
+grant all on test.notes to anon, authenticated, service_role;
+create function test.note(k text, v text) returns void language sql as $$ insert into test.notes values (k, v) on conflict (key) do update set value = excluded.value $$;
+create function test.noted(k text) returns text language sql stable as $$ select value from test.notes where key = k $$;
+grant execute on all functions in schema test to anon, authenticated, service_role;
+
+-- ── Somebody who is not signed in gets nothing ──
+select test.as_person('');
+select test.refused('no table without signing in: ' || t, 'select * from public.' || t, '42501') from unnest(array['families', 'members', 'invites', 'alerts', 'push_addresses']) t;
+select test.refused('no function without signing in', $$select public.create_family('A', 'B')$$, '42501');
+select test.refused('not even a look', 'select public.my_family()', '42501');
+
+-- ── A family begins with one guardian ──
+select test.as_person('user_priya');
+select test.is('nobody starts in a family', public.my_family(), null::jsonb);
+select public.create_family('  The Shahs ', 'Priya');
+select test.is('the name is tidied', public.my_family() ->> 'name', 'The Shahs');
+select test.is('who makes a family is its guardian', public.my_family() #>> '{members,0,role}', 'guardian');
+select test.is('a topic is long and random', (public.my_family() ->> 'topic') ~ '^[A-Za-z0-9_-]{43}$', true);
+select test.note('topic', public.my_family() ->> 'topic');
+select test.refused('one family at a time', $$select public.create_family('B', 'Priya')$$, 'already_in_a_family');
+select test.refused('a guardian has no alerts to share', $$update public.members set shares_alerts = true$$, '42501');
+
+-- ── Codes ──
+select test.note('code', public.create_invite('member') ->> 'code');
+select test.is('a code can be read out', test.noted('code') ~ '^[2-9A-HJ-NP-Z]{8}$', true);
+select test.refused('no other role', $$select public.create_invite('owner')$$, '23514');
+
+select test.as_person('user_sam');
+select test.refused('a wrong code', $$select public.look_at_invite('AAAA-AAAA')$$, 'code_unknown');
+select test.is('whose family it is, before joining', public.look_at_invite(lower(substr(test.noted('code'), 1, 4)) || ' - ' || substr(test.noted('code'), 5)),
+  '{"family": "The Shahs", "role": "member", "guardians": ["Priya"]}'::jsonb);
+select test.is('looking is not joining', public.my_family(), null::jsonb);
+select test.refused('a name is needed', format('select public.join_family(%L, %L)', test.noted('code'), '  '), '23514');
+select test.refused('a name has one line', format('select public.join_family(%L, %L)', test.noted('code'), E'Sam\nhttps://bad.example'), '23514');
+select public.join_family(lower(test.noted('code')), 'Sam');
+select test.is('they are in', public.my_family() #>> '{members,1,name}', 'Sam');
+select test.note('sam', public.my_family() ->> 'me');
+select test.is('and nothing is shared yet', (public.my_family() #>> '{members,1,shares_alerts}')::boolean, false);
+select test.is('a member can read the topic', public.my_family() ->> 'topic', test.noted('topic'));
+
+select test.as_person('user_mallory');
+select test.refused('a code works once', format('select public.join_family(%L, %L)', test.noted('code'), 'M'), 'code_unknown');
+
+-- ── Strangers, and what each of them can see ──
+select public.create_family('Others', 'Mallory');
+select test.is('another family sees only itself', (select count(*) from public.families), 1::bigint);
+select test.is('and only its own people', (select count(*) from public.members), 1::bigint);
+select test.is('and its own topic', (select topic from public.families) = test.noted('topic'), false);
+select test.refused('nobody reads a Clerk ID', 'select user_id from public.members', '42501');
+select test.refused('no direct changes', $$update public.families set name = 'x'$$, '42501');
+select test.refused('no direct members', $$insert into public.members (family_id, user_id, name, role) select id, 'x', 'x', 'guardian' from public.families$$, '42501');
+select test.refused('no direct alerts', $$delete from public.alerts$$, '42501');
+select test.refused('the server''s own function is closed', $$select public.alert_to_send(gen_random_uuid())$$, '42501');
+
+select test.as_person('user_sam');
+select test.refused('members do not invite', $$select public.create_invite('guardian')$$, 'only_for_guardians');
+select test.refused('members do not remove', format('select public.remove_member(%L)', public.my_family() #>> '{members,0,id}'), 'only_for_guardians');
+select test.refused('members get no alerts pushed', $$select public.set_push_address('https://ntfy.sh/upAAAAAAAAAAAA')$$, 'only_for_guardians');
+select test.is('members see no codes', (select count(*) from public.invites), 0::bigint);
+
+-- ── Alerts: only after a yes, one of a kind in ten minutes, and nothing but the kind and the time ──
+select test.is('nothing goes out before they agree', public.raise_alert('scam', now()), null::uuid);
+select public.share_alerts(true);
+select test.is('they agreed', (public.my_family() #>> '{members,1,shares_alerts}')::boolean, true);
+select test.note('alert', public.raise_alert('scam', now())::text);
+select test.is('an alert goes out', test.noted('alert') is not null, true);
+select test.is('the same kind waits for ten minutes', public.raise_alert('scam', now()), null::uuid);
+select test.is('another kind does not', public.raise_alert('threat', now()) is not null, true);
+select test.refused('words do not fit in an alert', $$select public.raise_alert('Hi mum, send me the code', now())$$, '23514');
+select test.is('nothing from yesterday', public.raise_alert('secrecy', now() - interval '1 day'), null::uuid);
+select test.is('nothing from the future', public.raise_alert('secrecy', now() + interval '1 hour'), null::uuid);
+select test.is('members see their own', (select count(*) from public.alerts), 2::bigint);
+reset role;
+select test.is('there is no place for a message', (select string_agg(column_name, ' ' order by ordinal_position) from information_schema.columns where table_schema = 'public' and table_name = 'alerts'),
+  'id family_id member_id kind at sent_at');
+
+select test.as_person('user_priya');
+select test.is('guardians see them', (select count(*) from public.alerts), 2::bigint);
+select test.is('with the name', (select string_agg(distinct m.name, ',') from public.alerts a join public.members m on m.id = a.member_id), 'Sam');
+select public.set_push_address('https://ntfy.sh/upAAAAAAAAAAAA?up=1');
+select test.refused('only a web address', $$select public.set_push_address('file:///etc/passwd')$$, '23514');
+
+select test.as_person('user_mallory');
+select test.is('strangers do not see them', (select count(*) from public.alerts), 0::bigint);
+select test.is('nor where to push', (select count(*) from public.push_addresses), 0::bigint);
+select public.remove_member(test.noted('sam')::uuid);
+select test.as_person('user_sam');
+select test.is('nor can they remove anybody', public.my_family() ->> 'name', 'The Shahs');
+
+reset role;
+set role service_role;
+select test.is('what the server sends', public.alert_to_send(test.noted('alert')::uuid),
+  jsonb_build_object('kind', 'scam', 'name', 'Sam', 'topic', test.noted('topic'), 'addresses', jsonb_build_array('https://ntfy.sh/upAAAAAAAAAAAA?up=1')));
+reset role;
+update public.alerts set sent_at = now() - interval '11 minutes' where kind = 'scam';
+select test.as_person('user_sam');
+select test.is('after ten minutes there is another', public.raise_alert('scam', now()) is not null, true);
+select public.share_alerts(false);
+select test.is('a no counts at once', public.raise_alert('distress', now()), null::uuid);
+
+-- ── Leaving ──
+select test.as_person('user_priya');
+select test.note('second', public.create_invite('guardian') ->> 'code');
+select test.as_person('user_dev');
+select public.join_family(test.noted('second'), 'Dev');
+select test.as_person('user_sam');
+select public.leave_family();
+select test.is('gone at once', public.my_family(), null::jsonb);
+select test.as_person('user_priya');
+select test.is('the family stays', jsonb_array_length(public.my_family() -> 'members'), 2);
+select test.is('with a new topic', public.my_family() ->> 'topic' = test.noted('topic'), false);
+select test.is('and without their alerts', (select count(*) from public.alerts), 0::bigint);
+select public.remove_member((public.my_family() ->> 'me')::uuid);
+select test.is('nobody removes themselves by accident', jsonb_array_length(public.my_family() -> 'members'), 2);
+select public.remove_member((public.my_family() #>> '{members,1,id}')::uuid);
+select test.is('a guardian can remove somebody', jsonb_array_length(public.my_family() -> 'members'), 1);
+select test.note('last', public.create_invite('member') ->> 'code');
+select test.as_person('user_sam');
+select public.join_family(test.noted('last'), 'Sam');
+select test.as_person('user_priya');
+select public.leave_family();
+reset role;
+select test.is('without a guardian the family ends', (select count(*) from public.families where name = 'The Shahs'), 0::bigint);
+select test.is('for everybody in it', (select count(*) from public.members where user_id = 'user_sam'), 0::bigint);
+
+-- ── Codes run out ──
+select test.as_person('user_mallory');
+select test.note('old', public.create_invite('member') ->> 'code');
+reset role;
+update public.invites set expires_at = now() - interval '1 second' where code = test.noted('old');
+select test.as_person('user_sam');
+select test.refused('after a week a code is worth nothing', format('select public.join_family(%L, %L)', test.noted('old'), 'Sam'), 'code_unknown');
+select test.as_person('user_mallory');
+select test.note('codes', count(public.create_invite('member'))::text) from generate_series(1, 10);
+select test.refused('ten open codes are enough', $$select public.create_invite('member')$$, 'too_many_invites');
+reset role;
+
+-- ── What is old is forgotten, every night ──
+insert into public.alerts (family_id, member_id, kind, at)
+  select family_id, id, 'scam', now() - age from public.members, unnest(array[interval '29 days', interval '31 days']) age where user_id = 'user_mallory';
+insert into public.invites (code, family_id, role, expires_at) select 'AAAA2222', family_id, 'member', now() - interval '1 day' from public.members where user_id = 'user_mallory';
+select private.forget();
+select test.is('alerts go after 30 days', (select count(*) from public.alerts), 1::bigint);
+select test.is('and codes when they have run out', (select count(*) from public.invites where expires_at < now()), 0::bigint);
+select test.as_person('user_mallory');
+select test.refused('the app cannot start that', 'select private.forget()', '42501');
+reset role;
+\echo All of it holds.

@@ -1,0 +1,11 @@
+# For the Supabase command line. docs/BACKEND_SETUP.md says what to run.
+project_id = "safety-keyboard"
+
+# People sign in with Clerk. On supabase.com this is set in the dashboard, under Authentication > Third-party auth.
+[auth.third_party.clerk]
+enabled = true
+domain = "internal-krill-1266.clerk.accounts.dev"
+
+# The platform's own check only knows tokens from Supabase. This function hands the token to the database, which knows Clerk's.
+[functions.alert]
+verify_jwt = false

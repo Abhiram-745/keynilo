@@ -24,6 +24,12 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+      # The family database on an empty Postgres, which the runner has already, and the function that sends the alerts.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Who may read and do what in a family
+        run: ../tools/test_backend.sh
       - name: Unit, screen and lint checks
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug --continue --stacktrace
       - name: Keep the reports
