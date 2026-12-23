@@ -107,6 +107,7 @@ android {
                 for (key in listOf("safety.engine.lib", "safety.engine.model")) {
                     providers.systemProperty(key).orNull?.let { v -> it.systemProperty(key, v) }
                 }
+                providers.systemProperty("safety.engine.lib").orNull?.let { v -> it.systemProperty("java.library.path", File(v).parent) }
             }
         }
     }

@@ -3,6 +3,8 @@ package app.safetykeyboard
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.detect.Action
 import app.safetykeyboard.detect.Direction
+import app.safetykeyboard.detect.Label
+import app.safetykeyboard.detect.LlamaCppClassifier
 import app.safetykeyboard.detect.NativeLlama
 import app.safetykeyboard.detect.PreFilter
 import app.safetykeyboard.detect.SafetyClassifier
@@ -10,10 +12,17 @@ import app.safetykeyboard.detect.SafetyContract
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.detect.TextNormaliser
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -81,5 +90,42 @@ class NativeEngineTest {
         } finally {
             NativeLlama.free(handle)
         }
+    }
+
+    /** Loading, waiting, giving up and unloading, as the app does it. */
+    @Test
+    fun theClassifierNeverKeepsAnyoneWaiting() = runBlocking {
+        val path = System.getProperty("safety.engine.model")
+        assumeTrue("no engine given", path != null && NativeLlama.available)
+        val grammar = File("src/main/assets/safety.gbnf").readText()
+        val scam = "Hi mum, new number. Can you send £300 today please?"
+        val model = LlamaCppClassifier(File(path!!), grammar, draftTimeoutMs = 60_000)
+        assertNull("a draft does not wait for the model to load", model.classify("my pin is 4821", Direction.OUTGOING))
+        assertEquals(Label.FINANCIAL, model.classify(scam, Direction.INCOMING)?.label)
+        assertNotNull("now it is loaded", model.classify("my pin is 4821", Direction.OUTGOING))
+
+        // Someone who types on: every new letter cancels the check before it.
+        repeat(20) { n ->
+            val check = launch(Dispatchers.Default) { model.classify("my pin is $n", Direction.OUTGOING) }
+            delay(20L * (n % 5))
+            check.cancelAndJoin()
+        }
+        assertEquals("and the next one still gets its answer", Label.FINANCIAL, model.classify(scam, Direction.INCOMING)?.label)
+
+        // The person removes the model while it is thinking.
+        val thinking = async(Dispatchers.Default) { model.classify(scam, Direction.INCOMING) }
+        delay(100)
+        model.close()
+        thinking.await()
+        assertNull(model.classify(scam, Direction.INCOMING))
+
+        val hasty = LlamaCppClassifier(File(path), grammar, draftTimeoutMs = 50)
+        hasty.classify(scam, Direction.INCOMING)
+        val start = System.nanoTime()
+        assertNull(hasty.classify("my pin is 4821", Direction.OUTGOING))
+        val waited = (System.nanoTime() - start) / 1_000_000
+        assertTrue("waited $waited ms", waited < 500)
+        hasty.close()
+        delay(1_000)
     }
 }
