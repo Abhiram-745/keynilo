@@ -44,6 +44,33 @@ def xf(d, s=1, tx=0, ty=0, rot=0, M=None):
     return out
 
 
+def tight(d):
+    """The same path with relative steps. Android reads each path again for every size, and this makes it a third shorter."""
+    out, cur, start, last = '', np.zeros(2), np.zeros(2), ''
+    for c, args in re.findall(r'([MLCVHZ])([^MLCVHZ]*)', d):
+        v = [float(x) for x in re.findall(r'-?\d*\.?\d+', args)]
+        if c == 'Z':
+            out, cur, last = out + 'z', start, 'z'
+            continue
+        if c in 'VH':
+            c, v = 'L', [cur[0], v[0]] if c == 'V' else [v[0], cur[1]]
+        n = 6 if c == 'C' else 2
+        for i in range(0, len(v), n):
+            q = np.round(np.array(v[i:i + n]).reshape(-1, 2), 1)
+            if c == 'M' and i == 0:
+                out, start, last = out + 'M' + ' '.join(_n(x) for x in q[0]), q[0], 'M'
+            else:
+                k = 'l' if c == 'M' else c.lower()
+                t = ''
+                for x in np.round((q - cur).ravel(), 1):
+                    x = _n(x).replace('0.', '.', 1) if abs(x) < 1 and x else _n(x)
+                    t += x if not t or x[0] == '-' else ' ' + x
+                out += t if k == last and t[0] == '-' else (' ' if k == last else k) + t
+                last = k
+            cur = q[-1]
+    return out
+
+
 # On a dark page the dark hair and clothes would sink in, so those are lifted. The rest stays as it is.
 LIFT = {'#2D1D16': '#5A3D2E', '#1B100B': '#3A261C', '#1F4A1C': '#33752E', '#143A10': '#265C21', '#255228': '#3A7A3E', '#183C1A': '#275A2A'}
 
@@ -93,8 +120,10 @@ class Scene:
         x0, y0, x1, y1 = self.crop
         W, H = x1 - x0, y1 - y0
         w, h = W * self.k, H * self.k
+        # Its own size stays under 200 dp, which Android asks for. How large it is on the page is up to Scenes.kt.
+        own = 200 / max(w, h)
         size = 'android:width="%sdp" android:height="%sdp" android:viewportWidth="%s" android:viewportHeight="%s"' % (
-            _n(w), _n(h), _n(W), _n(H))
+            _n(w * own), _n(h * own), _n(W), _n(H))
         os.makedirs(RES, exist_ok=True)
         os.makedirs(NIGHT, exist_ok=True)
         os.makedirs(os.path.join(HERE, 'svg'), exist_ok=True)
@@ -106,11 +135,11 @@ class Scene:
             for o in ops:
                 d = xf(o[1], 1, -x0, -y0)
                 if o[0] == 'f':
-                    v += '    <path android:fillColor="%s" android:pathData="%s" />\n' % (o[2], d)
+                    v += '    <path android:fillColor="%s" android:pathData="%s" />\n' % (o[2], tight(d))
                     g += '<path fill="%s" d="%s"/>' % (o[2], d)
                 else:
                     v += ('    <path android:strokeColor="%s" android:strokeWidth="%s" android:strokeLineCap="round" '
-                          'android:strokeLineJoin="round" android:pathData="%s" />\n') % (o[2], _n(o[3]), d)
+                          'android:strokeLineJoin="round" android:pathData="%s" />\n') % (o[2], _n(o[3]), tight(d))
                     g += '<path fill="none" stroke="%s" stroke-width="%s" stroke-linecap="round" stroke-linejoin="round" d="%s"/>' % (
                         o[2], _n(o[3]), d)
             v += '</vector>\n'

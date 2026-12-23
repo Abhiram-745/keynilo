@@ -3,7 +3,7 @@ package app.safetykeyboard.advice
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import app.safetykeyboard.detect.Label
 import app.safetykeyboard.detect.Policy
 import app.safetykeyboard.detect.Verdict
@@ -14,9 +14,9 @@ class Help(val text: String, val intent: () -> Intent)
 /** What to say for each kind of risk. Plain words, short sentences, no blame. Have real users read these. */
 class Advice(val title: String, val summary: String, val help: List<Help>, val calm: Boolean = false) {
     companion object {
-        fun dial(number: String) = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))
+        fun dial(number: String) = Intent(Intent.ACTION_DIAL, "tel:$number".toUri())
         fun text(number: String, body: String) =
-            Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).putExtra("sms_body", body)
+            Intent(Intent.ACTION_SENDTO, "smsto:$number".toUri()).putExtra("sms_body", body)
 
         private val samaritans = Help("Call Samaritans: 116 123 (free, day or night)") { dial("116123") }
         private val childline = Help("Under 19? Call Childline: 0800 1111 (free)") { dial("08001111") }

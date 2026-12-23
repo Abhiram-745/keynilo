@@ -9,6 +9,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.Build
+import android.os.storage.StorageManager
 import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.detect.NativeLlama
@@ -59,7 +60,11 @@ class ModelManager internal constructor(
 ) {
     val spec = ModelSpec(BuildConfig.MODEL_URL, BuildConfig.MODEL_SHA256, BuildConfig.MODEL_BYTES)
     private val target = SafetyPipeline.modelFile(context)
-    private val downloader = source ?: ModelDownloader(spec, target)
+    private val downloader = source ?: ModelDownloader(
+        spec, target,
+        freeSpace = { storage.getAllocatableBytes(storage.getUuidForPath(context.filesDir)) },
+        makeRoom = { storage.allocateBytes(storage.getUuidForPath(context.filesDir), it) },
+    )
     private val running = AtomicBoolean(false)
     private val stop = AtomicBoolean(false)
     private val state = MutableStateFlow(atRest())
@@ -179,6 +184,7 @@ class ModelManager internal constructor(
         else -> Connection.MOBILE
     }
 
+    private val storage get() = context.getSystemService(StorageManager::class.java)
     private val networks get() = context.getSystemService(ConnectivityManager::class.java)
     private val scheduler get() = context.getSystemService(JobScheduler::class.java)
 

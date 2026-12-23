@@ -39,8 +39,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
@@ -102,11 +102,11 @@ private class ClearOfTheBar(private val covered: Float) : BringIntoViewSpec {
  * explain them, so they move to the end of the page instead.
  */
 @Composable
-fun roomForPinnedButtons(): Boolean = !LocalLargerText.current || LocalConfiguration.current.screenHeightDp >= 700
+fun roomForPinnedButtons(): Boolean = !LocalLargerText.current || LocalWindowInfo.current.containerDpSize.height >= 700.dp
 
 /** False when two cards side by side would be too narrow for the longest words in them. */
 @Composable
-fun roomForTwo(): Boolean = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale >= 250
+fun roomForTwo(): Boolean = LocalWindowInfo.current.containerDpSize.width / LocalDensity.current.fontScale >= 250.dp
 
 /** A page of its own, with a back button and a title. */
 @Composable

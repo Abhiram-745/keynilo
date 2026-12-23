@@ -30,8 +30,10 @@ class DownloadException(val failure: Failure, cause: Throwable? = null) : IOExce
 class ModelDownloader(
     private val spec: ModelSpec,
     private val target: File,
-    private val freeSpace: () -> Long = { target.parentFile?.usableSpace ?: 0L },
+    private val freeSpace: () -> Long,
     private val requireHttps: Boolean = true,
+    /** Asks Android to empty the caches of other apps, if that is what it takes. */
+    private val makeRoom: (Long) -> Unit = {},
 ) {
     val part = File(target.path + ".part")
 
@@ -47,7 +49,13 @@ class ModelDownloader(
         target.parentFile?.mkdirs()
         if (part.length() > spec.bytes) part.delete()
         if (part.length() < spec.bytes) {
-            if (freeSpace() < spec.bytes - part.length() + SPARE_BYTES) throw DownloadException(Failure.NO_SPACE)
+            val needed = spec.bytes - part.length() + SPARE_BYTES
+            if (freeSpace() < needed) throw DownloadException(Failure.NO_SPACE)
+            try {
+                makeRoom(needed)
+            } catch (e: IOException) {
+                throw DownloadException(Failure.NO_SPACE, e)
+            }
             if (!fetch(keepGoing, onProgress)) return false
         }
         return install(keepGoing, onVerify)

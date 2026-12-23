@@ -74,9 +74,9 @@ import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -181,7 +181,7 @@ fun WarningCard(card: Card, modifier: Modifier = Modifier) {
     val nudge = card.nudge
     val dark = nudge.support
     // The card may take what the keys leave. On a small phone with huge text it scrolls instead of hiding the keys.
-    val limit = (LocalConfiguration.current.screenHeightDp * .45f).dp
+    val limit = LocalWindowInfo.current.containerDpSize.height * .45f
     Column(
         modifier
             .fillMaxWidth()
@@ -261,7 +261,7 @@ private fun ButtonRow(content: @Composable () -> Unit) = Layout(content, Modifie
 @Composable
 private fun KeyRows(state: KeyboardState, keys: Keys, bubble: MutableState<Bubble?>, modifier: Modifier = Modifier) {
     // A phone on its side has little height. The keys get lower, so that the chat above them can still be read.
-    val low = LocalConfiguration.current.screenHeightDp < 480
+    val low = LocalWindowInfo.current.containerDpSize.height < 480.dp
     val height = (if (low) 36.dp else if (LocalLargerText.current) 48.dp else 44.dp) + RowGap
     val typing = remember(state, keys) { Typing(state, keys, bubble) }
     // Letters already have a size of their own. Android's font scale may still nudge them, but not off their keys.

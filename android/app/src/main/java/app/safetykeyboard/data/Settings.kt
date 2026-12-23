@@ -2,6 +2,7 @@ package app.safetykeyboard.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -39,30 +40,30 @@ class Settings private constructor(context: Context) {
 
     var checkIncoming: Boolean
         get() = prefs.getBoolean("check_incoming", false)
-        set(v) = prefs.edit().putBoolean("check_incoming", v).putLong("listened_until", System.currentTimeMillis()).apply()
+        set(v) = prefs.edit { putBoolean("check_incoming", v); putLong("listened_until", System.currentTimeMillis()) }
 
     /** When the newest notification that we looked at arrived. Nothing older than the person's last choice is ever read. */
     var listenedUntil: Long
         get() = prefs.getLong("listened_until", 0)
-        set(v) = prefs.edit().putLong("listened_until", v).apply()
+        set(v) = prefs.edit { putLong("listened_until", v) }
 
     var checkOutgoing by Flag("check_outgoing")
 
     var carefulness: Carefulness
         get() = Carefulness.entries.firstOrNull { it.name == prefs.getString("carefulness", null) } ?: Carefulness.BALANCED
-        set(v) = prefs.edit().putString("carefulness", v.name).apply()
+        set(v) = prefs.edit { putString("carefulness", v.name) }
 
     var largerText by Flag("larger_text")
 
     /** Package names of the messaging apps to watch. Empty means none. */
     var watchedApps: Set<String>
         get() = prefs.getStringSet("watched_apps", emptySet()).orEmpty().toSet()
-        set(v) = prefs.edit().putStringSet("watched_apps", v).putLong("listened_until", System.currentTimeMillis()).apply()
+        set(v) = prefs.edit { putStringSet("watched_apps", v); putLong("listened_until", System.currentTimeMillis()) }
 
     /** When the alert list was last opened, for the dot on the bell. */
     var alertsSeen: Long
         get() = prefs.getLong("alerts_seen", 0)
-        set(v) = prefs.edit().putLong("alerts_seen", v).apply()
+        set(v) = prefs.edit { putLong("alerts_seen", v) }
 
     /** The person agreed to use mobile data for the model download. */
     var mobileDataAllowed by Flag("mobile_data")
@@ -73,12 +74,12 @@ class Settings private constructor(context: Context) {
 
     private inner class Flag(private val key: String) {
         operator fun getValue(owner: Any?, p: Any?): Boolean = prefs.getBoolean(key, false)
-        operator fun setValue(owner: Any?, p: Any?, v: Boolean) = prefs.edit().putBoolean(key, v).apply()
+        operator fun setValue(owner: Any?, p: Any?, v: Boolean) = prefs.edit { putBoolean(key, v) }
     }
 
     private inner class Text(private val key: String) {
         operator fun getValue(owner: Any?, p: Any?): String = prefs.getString(key, "").orEmpty()
-        operator fun setValue(owner: Any?, p: Any?, v: String) = prefs.edit().putString(key, v.trim()).apply()
+        operator fun setValue(owner: Any?, p: Any?, v: String) = prefs.edit { putString(key, v.trim()) }
     }
 
     // Last in the class, because reading everything needs the properties above to exist first.

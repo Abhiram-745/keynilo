@@ -55,11 +55,11 @@ private fun Layer(@DrawableRes id: Int, modifier: Modifier = Modifier) =
 
 /** One layer that pops in around [x], [y] (fractions of the canvas), such as a figure's feet or the middle of a shield. */
 @Composable
-private fun Pop(@DrawableRes id: Int, at: Int, x: Float, y: Float, inner: Modifier = Modifier, from: GraphicsLayerScope.(Float) -> Unit) =
+private fun Pop(@DrawableRes id: Int, at: Int, x: Float, y: Float, modifier: Modifier = Modifier, from: GraphicsLayerScope.(Float) -> Unit) =
     PopIn(at, Modifier.fillMaxSize(), from = {
         transformOrigin = TransformOrigin(x, y)
         from(it)
-    }) { Layer(id, inner) }
+    }) { Layer(id, modifier) }
 
 /** 01. Teen and grandmother swing in from each side, then the bubble, the shield and the sparks. */
 @Composable
@@ -98,31 +98,24 @@ fun WelcomeScene(modifier: Modifier = Modifier) = Scene(370.dp, 268.5.dp, modifi
 /** 02a to 02c. The pager moves these as one piece. */
 @Composable
 fun ReadScene(modifier: Modifier = Modifier) =
-    Scene(R.drawable.ill_read, modifier) { Layer(R.drawable.ill_read) }
+    Scene(345.dp, 323.9.dp, modifier, Alignment.BottomCenter) { Layer(R.drawable.ill_read) }
 
 @Composable
-fun NudgeScene(modifier: Modifier = Modifier) = Scene(R.drawable.ill_nudge_teen, modifier) {
+fun NudgeScene(modifier: Modifier = Modifier) = Scene(289.dp, 336.dp, modifier, Alignment.BottomCenter) {
     Layer(R.drawable.ill_nudge_teen)
     Layer(R.drawable.ill_nudge_mascot)
 }
 
 @Composable
-fun ChooseScene(modifier: Modifier = Modifier) = Scene(R.drawable.ill_choose_gran, modifier) {
+fun ChooseScene(modifier: Modifier = Modifier) = Scene(332.dp, 337.8.dp, modifier, Alignment.BottomCenter) {
     Layer(R.drawable.ill_choose_gran)
     Layer(R.drawable.ill_choose_tiles)
     Layer(R.drawable.ill_choose_hand)
 }
 
-/** A scene that takes its size from its first layer. */
-@Composable
-private fun Scene(@DrawableRes sizeOf: Int, modifier: Modifier, align: Alignment = Alignment.BottomCenter, content: @Composable BoxScope.(Float) -> Unit) {
-    val size = painterResource(sizeOf).intrinsicSize
-    with(LocalDensity.current) { Scene(size.width.toDp(), size.height.toDp(), modifier, align, content) }
-}
-
 /** 03. The house pops up, then the lock drops onto the phone. */
 @Composable
-fun PrivacyScene(modifier: Modifier = Modifier) = Scene(R.drawable.ill_privacy_house, modifier, Alignment.Center) {
+fun PrivacyScene(modifier: Modifier = Modifier) = Scene(281.dp, 258.7.dp, modifier, Alignment.Center) {
     val grow: GraphicsLayerScope.(Float) -> Unit = { t ->
         scaleX = 1 - .18f * t
         scaleY = scaleX
@@ -138,7 +131,7 @@ fun PrivacyScene(modifier: Modifier = Modifier) = Scene(R.drawable.ill_privacy_h
 
 /** 04. A finger pushes the knob across, grey turns to green, and there are sparks. */
 @Composable
-fun TurnOnScene(modifier: Modifier = Modifier) = Scene(R.drawable.ill_turnon_keyboard, modifier, Alignment.Center) { fit ->
+fun TurnOnScene(modifier: Modifier = Modifier) = Scene(327.5.dp, 157.5.dp, modifier, Alignment.Center) { fit ->
     val still = LocalReducedMotion.current
     val push = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) {
@@ -164,7 +157,7 @@ private const val KNOB_TRAVEL = 66.4f
 
 /** 04b. Hands meet, sparks fly, then the shield drops in. */
 @Composable
-fun AllSetScene(modifier: Modifier = Modifier) = Scene(R.drawable.ill_allset_teen, modifier, Alignment.Center) { fit ->
+fun AllSetScene(modifier: Modifier = Modifier) = Scene(348.dp, 285.8.dp, modifier, Alignment.Center) { fit ->
     val px = with(LocalDensity.current) { 1.dp.toPx() } * fit
     Pop(R.drawable.ill_allset_grandad, 40, .85f, 1f) {
         translationX = 34 * px * it
@@ -187,10 +180,10 @@ fun AllSetScene(modifier: Modifier = Modifier) = Scene(R.drawable.ill_allset_tee
 
 /** 08 and 09. These pages open often, so the pictures are simply there. */
 @Composable
-fun PeopleScene(modifier: Modifier = Modifier) = Scene(R.drawable.ill_people, modifier) { Layer(R.drawable.ill_people) }
+fun PeopleScene(modifier: Modifier = Modifier) = Scene(340.dp, 137.4.dp, modifier, Alignment.BottomCenter) { Layer(R.drawable.ill_people) }
 
 @Composable
-fun HelpScene(modifier: Modifier = Modifier) = Scene(R.drawable.ill_help, modifier) {
+fun HelpScene(modifier: Modifier = Modifier) = Scene(340.dp, 154.5.dp, modifier, Alignment.BottomCenter) {
     Layer(R.drawable.ill_help)
     Pop(R.drawable.ill_help_heart, 260, .488f, .296f) {
         scaleX = 1 - .5f * it

@@ -2,6 +2,7 @@ package app.safetykeyboard.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import app.safetykeyboard.detect.Label
 import app.safetykeyboard.detect.Source
 import app.safetykeyboard.detect.Verdict
@@ -174,10 +175,10 @@ class StatsStore(context: Context, private val today: () -> LocalDate = LocalDat
     fun addChecked() {
         val key = today().toString()
         val oldest = today().minusDays(DAYS - 1L)
-        prefs.edit().apply {
+        prefs.edit {
             for (old in prefs.all.keys) if (runCatching { LocalDate.parse(old) < oldest }.getOrDefault(true)) remove(old)
             putInt(key, prefs.getInt(key, 0) + 1)
-        }.apply()
+        }
         state.value = read()
     }
 
@@ -186,7 +187,7 @@ class StatsStore(context: Context, private val today: () -> LocalDate = LocalDat
     }
 
     fun clear() {
-        prefs.edit().clear().apply()
+        prefs.edit { clear() }
         state.value = read()
     }
 

@@ -91,9 +91,12 @@ android {
         includeInBundle = false
     }
     lint {
-        warningsAsErrors = false
+        warningsAsErrors = true    // there are none, and this keeps it so
         abortOnError = true
         checkReleaseBuilds = false   // CI runs lintDebug as its own step
+        // Chromebooks with an Intel chip: the model would be too slow there, so there is no engine for them. The rules still work.
+        disable += "ChromeOsAbiSupport"
+        disable += "ObsoleteSdkInt"   // wants mipmap-anydpi without v26, and then the build cannot find the icon
         disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
     }
     testOptions {
@@ -103,6 +106,7 @@ android {
                 it.systemProperty("robolectric.graphicsMode", "NATIVE")
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
                 it.maxHeapSize = "3g"
+                it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 3)
                 // Points at a Linux build of the bridge and a GGUF for NativeEngineTest. Skipped when unset.
                 for (key in listOf("safety.engine.lib", "safety.engine.model")) {
                     providers.systemProperty(key).orNull?.let { v -> it.systemProperty(key, v) }
