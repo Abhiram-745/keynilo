@@ -44,6 +44,7 @@ class DeviceTest {
 
     @Before
     fun setUp() {
+        device.findObject(By.res("android", "aerr_wait"))?.click()   // left from the start of a slow emulator
         usualKeyboard = shell("settings get secure default_input_method").trim()
         if (Build.VERSION.SDK_INT >= 33) tools.uiAutomation.grantRuntimePermission(app.packageName, Manifest.permission.POST_NOTIFICATIONS)
         RiskStore.clearAll()

@@ -150,8 +150,13 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -camera-back none -gpu swiftshader_indirect
           disable-animations: true
           working-directory: android
+          # A slow emulator shows "System UI isn't responding" over the app, so those boxes are hidden. Crashes of the
+          # app itself still fail the tests.
           # The model test downloads 808 MB, so only the newest Android does it.
           script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb shell am wait-for-broadcast-idle || true
+            sleep 30
             adb logcat -c
             adb logcat > logcat.txt &
             ./gradlew :app:connectedDebugAndroidTest -Psafety.abis=x86_64 -Pandroid.testInstrumentationRunnerArguments.model=${{ matrix.model }}
