@@ -40,6 +40,8 @@ import app.safetykeyboard.data.AlertState
 import app.safetykeyboard.detect.Label
 import app.safetykeyboard.listen.ChatApps
 import app.safetykeyboard.ui.art.SafetyIcons
+import app.safetykeyboard.ui.art.Spot
+import app.safetykeyboard.ui.art.SpotIcon
 import app.safetykeyboard.ui.components.BackButton
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.DetailPage
@@ -106,7 +108,7 @@ fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions
                 ReasonCard(Explain.reasons(alert.verdict, alert.text))
                 if (showHelp) {
                     Section("Talk to someone")
-                    Rows(help, Help::text) { line -> LinkRow(line.text.keepNumbersWhole(), null, leading = { IconChip(SafetyIcons.Phone) }) { actions.call(line) } }
+                    Rows(help, Help::text) { line -> LinkRow(line.text.keepNumbersWhole(), null, leading = { SpotIcon(Spot.Call, size = 44.dp) }) { actions.call(line) } }
                 }
                 Spacer(Modifier.height(24.dp))
                 if (!pinned) AlertButtons(alert, crisis, help, actions)

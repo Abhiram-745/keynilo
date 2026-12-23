@@ -65,9 +65,6 @@ object SafetyColor {
     val White = Color(0xFFFFFFFF)        // drawn on Hero
     val OnBright = Color(0xFF0E130A)     // reading text on green
     val Yellow = Color(0xFFFFE15C)
-    val Blue = Color(0xFF007AFF)         // the open tab, and nothing else
-    val BlueDay = Color(0xFF0040DD)
-    val BlueNight = Color(0xFF409CFF)
     val SwitchOn = Color(0xFF34C759)
     val Scrim = Color(0x8C0B1A00)
 
@@ -114,9 +111,8 @@ object SafetyColor {
     val Glass: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.glass
     val TabIdle: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.tabIdle
 
-    /** Apple's blue is a little pale for small letters, so whoever asks for larger text gets the version for increased contrast. */
     val TabOpen: Color
-        @Composable @ReadOnlyComposable get() = if (!LocalLargerText.current) Blue else if (LocalPalette.current.dark) BlueNight else BlueDay
+        @Composable @ReadOnlyComposable get() = if (LocalPalette.current.dark) Color(0xFFB5F58A) else Color(0xFF074F31)
 
     /** The icon or letter colour for a filled shape. */
     @Composable @ReadOnlyComposable

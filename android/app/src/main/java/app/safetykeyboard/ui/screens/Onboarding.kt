@@ -145,12 +145,12 @@ fun WelcomeScreen(onStart: () -> Unit, onSkip: () -> Unit) = SetupPage(
 
 // ── 02a, 02b, 02c ─────────────────────────────────────────────────────────────────────────────────
 
-private class HowPage(val title: List<String>, val text: String, val art: @Composable (Modifier) -> Unit)
+private class HowPage(val title: List<String>, val text: String, val art: @Composable (Modifier, Boolean) -> Unit)
 
 private val howPages = listOf(
-    HowPage(listOf("We spot the signs"), "Scams, money or password asks, people pretending to be someone else, pressure and bullying.") { ReadScene(it) },
-    HowPage(listOf("You get a calm", "heads-up"), "A short note says why a message looks risky. No alarms. No blame.") { NudgeScene(it) },
-    HowPage(listOf("You stay in charge"), "Block, ask someone you trust, or say it’s fine. You always decide.") { ChooseScene(it) },
+    HowPage(listOf("We spot the signs"), "Scams, money or password asks, people pretending to be someone else, pressure and bullying.") { modifier, active -> ReadScene(modifier, active) },
+    HowPage(listOf("You get a calm", "heads-up"), "A short note says why a message looks risky. No alarms. No blame.") { modifier, active -> NudgeScene(modifier, active) },
+    HowPage(listOf("You stay in charge"), "Block, ask someone you trust, or say it’s fine. You always decide.") { modifier, active -> ChooseScene(modifier, active) },
 )
 
 @Composable
@@ -165,11 +165,11 @@ fun HowScreen(onBack: () -> Unit, onDone: () -> Unit, startPage: Int = 0) {
 
     Column(Modifier.fillMaxSize().background(SafetyColor.Page).statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp),
+            Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
         ) {
             BackButton { if (pager.currentPage > 0) go(pager.currentPage - 1) else onBack() }
-            Box(Modifier.pressable(SafetyShape.Pill, onClick = onDone).padding(horizontal = 12.dp), Alignment.Center) {
+            if (pager.currentPage < howPages.lastIndex) Box(Modifier.pressable(SafetyShape.Pill, onClick = onDone).padding(horizontal = 12.dp), Alignment.Center) {
                 Text("Skip", style = SafetyType.titleMedium, color = SafetyColor.Title)
             }
         }
@@ -178,7 +178,8 @@ fun HowScreen(onBack: () -> Unit, onDone: () -> Unit, startPage: Int = 0) {
             val offset = { i - (pager.currentPage + pager.currentPageOffsetFraction) }
             BoxWithConstraints(contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight), horizontalAlignment = Alignment.CenterHorizontally) {
-                    page.art(Modifier.weight(1f).fillMaxWidth().padding(top = 16.dp).pagerIllustration(offset))
+                    val art = Modifier.weight(1f).fillMaxWidth().padding(top = 16.dp)
+                    page.art(if (still) art else art.pagerIllustration(offset), pager.currentPage == i)
                     Spacer(Modifier.height(32.dp))
                     // The same height on every page, so the title does not jump when it runs to two lines.
                     Column(Modifier.widthIn(max = ReadingWidth).fillMaxWidth().heightIn(min = 188.dp).padding(horizontal = 24.dp).pagerText(offset)) {
@@ -193,7 +194,7 @@ fun HowScreen(onBack: () -> Unit, onDone: () -> Unit, startPage: Int = 0) {
         PageDots(pager)
         Spacer(Modifier.height(24.dp))
         SafetyButton(
-            if (pager.targetPage == howPages.lastIndex) "Got it" else "Next",
+            if (pager.currentPage == howPages.lastIndex) "Got it" else "Next",
             Modifier.widthIn(max = ReadingWidth).padding(horizontal = 24.dp).fillMaxWidth(),
         ) { if (pager.currentPage == howPages.lastIndex) onDone() else go(pager.currentPage + 1) }
         Spacer(Modifier.height(8.dp))

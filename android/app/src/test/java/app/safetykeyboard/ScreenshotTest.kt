@@ -104,6 +104,11 @@ class ScreenshotTest {
     @Test fun e_check() = shoot("extra Check a message") {
         CheckScreen(Sample.BANK, {}, {}) { text, _ -> CheckResult(Sample.bank.verdict, text, marks()) }
     }
+    @Test @Config(qualifiers = "+night") fun d_e_icons() = shoot("dark extra Icons") { IconSheet() }
+    @Test @Config(qualifiers = "+night") fun d_e_homeOff() = shoot("dark extra Home, off") {
+        MainTabs(Tab.Home, {}) { HomeScreen(home.copy(protection = Protection.Off), HomeActions()) }
+    }
+    @Test @Config(qualifiers = SMALL) fun h_privacy() = shoot("huge About your privacy", fontScale = 2f) { AboutPrivacyScreen(true, true, {}) {} }
     @Test fun e_icons() = shoot("extra Icons") { Box(Modifier.fillMaxSize(), Alignment.TopStart) { IconSheet() } }
 
     @Test @Config(qualifiers = SMALL) fun h_welcome() = shoot("huge 01 Welcome", fontScale = 2f) { WelcomeScreen({}, {}) }

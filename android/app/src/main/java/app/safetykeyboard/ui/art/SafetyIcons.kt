@@ -12,15 +12,31 @@ import androidx.compose.ui.unit.dp
  * The line icons. One rule set for all of them, so they sit together as a family:
  *
  *  - a 24 grid with a live area of about 18, so round and square icons look the same size
- *  - one 2-unit stroke, with round caps and joins, and no fills
+ *  - a 2-unit round stroke, with solid silhouettes for active controls
  *  - symmetric icons are symmetric about x = 12, and lopsided ones are centred by eye
  */
 object SafetyIcons {
     // Tabs
     val Home by lazy { line("M4 10.3L12 3.9L20 10.3V18.6A1.9 1.9 0 0 1 18.1 20.5H5.9A1.9 1.9 0 0 1 4 18.6Z", "M9.4 20.5V15.4A1 1 0 0 1 10.4 14.4H13.6A1 1 0 0 1 14.6 15.4V20.5") }
     val People by lazy { line(circle(9f, 7.8f, 3.6f), "M2.6 20.2A6.4 6.4 0 0 1 15.4 20.2", "M15.4 4.6A3.6 3.6 0 0 1 15.4 11", "M18.1 14.6A6.4 6.4 0 0 1 21.4 20.2") }
-    val Heart by lazy { line("M12 20.2C8 17.7 3.4 14 3.4 9.2C3.4 6.4 5.6 4.3 8.1 4.3C9.7 4.3 11.1 5.1 12 6.5C12.9 5.1 14.3 4.3 15.9 4.3C18.4 4.3 20.6 6.4 20.6 9.2C20.6 14 16 17.7 12 20.2Z") }
+    private const val HEART = "M12 20.2C8 17.7 3.4 14 3.4 9.2C3.4 6.4 5.6 4.3 8.1 4.3C9.7 4.3 11.1 5.1 12 6.5C12.9 5.1 14.3 4.3 15.9 4.3C18.4 4.3 20.6 6.4 20.6 9.2C20.6 14 16 17.7 12 20.2Z"
+    val Heart by lazy { line(HEART) }
     val Sliders by lazy { line("M3 7.8H12.8", "M18.4 7.8H21", circle(15.6f, 7.8f, 2.8f), "M3 16.2H5.6", "M11.2 16.2H21", circle(8.4f, 16.2f, 2.8f)) }
+
+    // Optical counterparts of the outlines. The door and gaps stay open at 24 dp.
+    val HomeFilled by lazy { solid("M3 10.7Q3 9.7 4 8.9L10.5 3.6Q12 2.4 13.5 3.6L20 8.9Q21 9.7 21 10.7V18.5Q21 21.5 18 21.5H14V16Q14 14.9 12.9 14.9H11.1Q10 14.9 10 16V21.5H6Q3 21.5 3 18.5Z") }
+    val PeopleFilled by lazy {
+        solid(circle(9f, 7.7f, 4.4f) + "M1.6 19.5C1.6 15.9 4.9 13.5 9 13.5S16.4 15.9 16.4 19.5Q16.4 21 14.9 21H3.1Q1.6 21 1.6 19.5Z" +
+            "M14 3.9C20.9 2.2 20.9 13.1 14 11.4C15.8 9.2 15.8 6.1 14 3.9ZM15.5 13.5C19.4 13.5 22.4 16.2 22.4 19.5Q22.4 21 20.9 21H18.3C18.9 18.1 17.9 15.5 15.5 13.5Z")
+    }
+    val HeartFilled by lazy { line(HEART, fill = true) }
+    val SlidersFilled by lazy {
+        line("M3 7.8H12.8", "M18.4 7.8H21", circle(15.6f, 7.8f, 3.2f), "M3 16.2H5.6", "M11.2 16.2H21", circle(8.4f, 16.2f, 3.2f), fill = true)
+    }
+
+    private fun solid(path: String): ImageVector = ImageVector.Builder(
+        defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f,
+    ).apply { addPath(addPathNodes(path), fill = SolidColor(Color.Black)) }.build()
 
     // Risks
     val Key by lazy { line(circle(7.9f, 16.1f, 4.1f), "M10.9 13.1L20 4", "M16.6 7.4L19.4 10.2", "M13.6 10.4L15.6 12.4") }

@@ -36,7 +36,8 @@ object SafetyMotion {
     fun <T> toggle() = spring<T>(dampingRatio = 0.72f, stiffness = 420f)
     fun <T> drop() = spring<T>(dampingRatio = 0.78f, stiffness = 340f)
     val Emphasised = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-    val press = tween<Float>(160, easing = Emphasised)
+    val press = tween<Float>(90, easing = Emphasised)
+    val release = spring<Float>(dampingRatio = .62f, stiffness = 490f)
 }
 
 /** True when the person has turned animations off in Android settings. Everything then appears in its final place. */
@@ -52,8 +53,8 @@ fun Context.animationsOff(): Boolean =
 @Composable
 fun rememberEntrance(delayMs: Int, spring: androidx.compose.animation.core.AnimationSpec<Float> = SafetyMotion.pop()): Animatable<Float, *> {
     val still = LocalReducedMotion.current
-    val t = remember { Animatable(if (still) 1f else 0f) }
-    LaunchedEffect(Unit) {
+    val t = remember(still) { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(t) {
         if (t.value < 1f) {
             delay(delayMs.toLong())
             t.animateTo(1f, spring)
@@ -75,13 +76,12 @@ fun PopIn(delayMs: Int, modifier: Modifier = Modifier, from: GraphicsLayerScope.
     ) { content() }
 }
 
-/** 02a to 02c: the picture travels further than the words, and turns a little. [offset] is page minus scroll position. */
+/** 02a to 02c: the picture travels further than the words, with a subtle change in depth. [offset] is page minus scroll position. */
 fun Modifier.pagerIllustration(offset: () -> Float) = graphicsLayer {
     val o = offset()
     val far = abs(o).coerceAtMost(1f)
     translationX = size.width * 0.18f * o
-    rotationZ = 7f * o
-    scaleX = 1f - 0.14f * far
+    scaleX = 1f - 0.04f * far
     scaleY = scaleX
     alpha = 1f - far
 }
@@ -91,11 +91,11 @@ fun Modifier.pagerText(offset: () -> Float) = graphicsLayer { alpha = (1f - 2.2f
 
 object SafetyTransitions {
     // Between set-up steps: a quick fade. New pieces then arrive by themselves, and the buttons hold still.
-    val setupIn = fadeIn(tween(1))
-    val setupOut = fadeOut(tween(150, easing = LinearEasing))
+    val setupIn = fadeIn(tween(215, easing = SafetyMotion.Emphasised))
+    val setupOut = fadeOut(tween(125, easing = LinearEasing))
 
     // Between tabs: fade through, never both screens at once.
-    fun tabIn(rise: Int) = fadeIn(tween(280, 90, SafetyMotion.Emphasised)) + slideInVertically(tween(280, 90, SafetyMotion.Emphasised)) { rise }
+    fun tabIn(rise: Int) = fadeIn(tween(235, 75, SafetyMotion.Emphasised)) + slideInVertically(tween(275, 75, SafetyMotion.Emphasised)) { rise }
     val tabOut = fadeOut(tween(90, easing = LinearEasing))
 
     // Into a detail screen, over the tab bar, and back out again.

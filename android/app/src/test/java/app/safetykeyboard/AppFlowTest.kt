@@ -32,8 +32,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 /** The whole app, tapped through like a person would. */
 @RunWith(RobolectricTestRunner::class)
@@ -54,12 +54,26 @@ class AppFlowTest {
     private fun until(what: () -> Boolean) = rule.waitUntil(PATIENCE) { what() }
 
     @Test
+    fun privacyOpensAndReturnsToHomeWithMotionOn() {
+        settings.onboarded = true
+        Android.Global.putFloat(app.contentResolver, Android.Global.ANIMATOR_DURATION_SCALE, 1f)
+        launch().use {
+            tap("Privacy")
+            sees("About your privacy")
+            rule.onNodeWithContentDescription("Back").performClick()
+            rule.onNodeWithText("Home").assertIsSelected()
+            sees("Hi there")
+        }
+    }
+
+    @Test
     fun firstRun() {
         launch()
         rule.onNodeWithContentDescription("CHAT SAFELY. STAY YOU.").assertIsDisplayed()
         tap("Get started")
         tap("Next")
         tap("Next")
+        rule.onNodeWithText("Skip").assertDoesNotExist()
         tap("Got it")
         rule.onNodeWithContentDescription("Your messages never leave your phone").assertIsDisplayed()
         tap("Sounds good")

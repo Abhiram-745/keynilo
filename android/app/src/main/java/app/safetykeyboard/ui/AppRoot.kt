@@ -1,16 +1,15 @@
 package app.safetykeyboard.ui
 
-import androidx.compose.ui.semantics.traversalIndex
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.isTraversalGroup
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -27,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,10 +37,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -68,6 +68,8 @@ import app.safetykeyboard.listen.ChatApps
 import app.safetykeyboard.listen.Warnings
 import app.safetykeyboard.model.Connection
 import app.safetykeyboard.model.ModelState
+import app.safetykeyboard.ui.art.Spot
+import app.safetykeyboard.ui.art.SpotImage
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.ConfirmationHost
 import app.safetykeyboard.ui.components.Confirmations
@@ -123,6 +125,16 @@ import app.safetykeyboard.ui.theme.SafetySpace
 import app.safetykeyboard.ui.theme.SafetyTransitions
 import app.safetykeyboard.ui.theme.SafetyType
 import kotlinx.coroutines.delay
+
+/** The same key travels from the quick action into the privacy card, in either direction. */
+@Composable
+internal fun SharedTransitionScope.PrivacyKey(page: AnimatedVisibilityScope) {
+    val transition = if (LocalReducedMotion.current) Modifier else Modifier.sharedElement(
+        rememberSharedContentState("privacy-key"), page,
+        boundsTransform = { _, _ -> SafetyMotion.slide() },
+    )
+    SpotImage(Spot.Key, transition.fillMaxSize())
+}
 
 /** What another part of the app, or another app, asked us to open. */
 sealed interface Request {
@@ -294,137 +306,141 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     val familyFlow = rememberFamilyFlow({ graph.families }, { graph.guardianFeed })
     val entry by nav.currentBackStackEntryAsState()
     CompositionLocalProvider(LocalConfirmations provides confirmations) {
-        Box(Modifier.fillMaxSize().background(SafetyColor.Page)) {
-            NavHost(
-                nav, startDestination = remember { if (settings.onboarded) Routes.MAIN else Routes.WELCOME },
-                enterTransition = { if (still) EnterTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupIn else SafetyTransitions.detailIn },
-                exitTransition = { if (still) ExitTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupOut else SafetyTransitions.behindOut },
-                popEnterTransition = { if (still) EnterTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupIn else SafetyTransitions.behindIn },
-                popExitTransition = { if (still) ExitTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupOut else SafetyTransitions.detailOut },
-            ) {
-                composable(Routes.WELCOME) { WelcomeScreen(onStart = { go(Routes.HOW) }, onSkip = ::home) }
-                composable(Routes.HOW) { HowScreen(::back, onDone = { go(Routes.PROMISE) }) }
-                composable(Routes.PROMISE) { PromiseScreen(::back, onNext = { go(Routes.TURN_ON) }) }
-                composable(Routes.TURN_ON) {
-                    TurnOnScreen(setup, ::back, ::step, onLater = ::home, onDone = {
-                        settings.onboarded = true
-                        go(if (settingUp && model !is ModelState.Unsupported && model !is ModelState.Ready) Routes.MODEL else Routes.ALL_SET)
-                    })
-                }
-                composable(Routes.MODEL) {
-                    val leave = { if (settingUp) go(Routes.ALL_SET) else back() }
-                    ModelScreen(
-                        model, graph.model.spec.bytes, connection, settingUp,
-                        ModelActions(::back, { graph.model.start(it) }, graph.model::pause, graph.model::delete, leave),
-                    )
-                }
-                composable(Routes.ALL_SET) {
-                    AllSetScreen(onAddPerson = {
-                        tab = Tab.People
-                        home()
-                        sheet = Sheet.EditPerson(null)
-                    }, onHome = {
-                        tab = Tab.Home
-                        home()
-                    })
-                }
-                composable(Routes.MAIN) {
-                    val arriving = remember { settingUp }
-                    LaunchedEffect(Unit) { settingUp = false }
-                    BackHandler(tab != Tab.Home) { tab = Tab.Home }
-                    MainTabs(tab, { tab = it }, arriving) { current ->
-                        when (current) {
-                            Tab.Home -> HomeScreen(
-                                HomeData(choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model, offline),
-                                HomeActions(
-                                    name = { sheet = Sheet.Name }, bell = { go(Routes.ALERTS) },
-                                    protection = { if (setup.done) tab = Tab.Settings else go(Routes.TURN_ON) },
-                                    people = { tab = Tab.People }, help = { tab = Tab.Help }, privacy = { go(Routes.PRIVACY) },
-                                    model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") },
-                                ),
-                            )
-                            Tab.People -> PeopleScreen(people, { sheet = Sheet.EditPerson(null, it) }, family, if (familiesOffered) ({ go(FamilyRoutes.HOME) }) else null) { sheet = Sheet.OnePerson(it) }
-                            Tab.Help -> HelpScreen(::open)
-                            Tab.Settings -> SettingsScreen(
-                                choices, setup, remember(choices.watchedApps) { ChatApps.installed(context).count { it.id in choices.watchedApps } }, model,
-                                SettingsActions(
-                                    carefulness = { settings.carefulness = it },
-                                    keyboardWarnings = { on ->
-                                        if (!on) settings.checkOutgoing = false else turnOnKeyboard { if (!setup.keyboardChosen) go(Routes.TURN_ON) }
-                                    },
-                                    checkNotifications = { on ->
-                                        if (!on) settings.checkIncoming = false else turnOnNotifications { if (!setup.notifications) step(2) }
-                                    },
-                                    apps = { sheet = Sheet.Apps("Save") {} },
-                                    example = { go(Routes.PRACTICE) },
-                                    checkMessage = {
-                                        shared = ""
-                                        go(Routes.CHECK)
-                                    },
-                                    setup = { go(Routes.TURN_ON) }, model = { go(Routes.MODEL) },
-                                    appearance = { settings.appearance = it }, largerText = { settings.largerText = it }, language = { sheet = Sheet.Language },
-                                    privacy = { go(Routes.PRIVACY) }, clearHistory = { sheet = Sheet.ClearHistory },
-                                    suggestWords = { settings.suggestWords = it }, fixTypos = { settings.fixTypos = it }, glideTyping = { settings.glideTyping = it }, learnWords = { settings.learnWords = it },
-                                    clearWords = { sheet = Sheet.ClearWords }, licences = { go(Routes.LICENCES) },
-                                ),
-                                offline, learned.size,
-                            )
+        SharedTransitionScope { overlay ->
+            Box(overlay.fillMaxSize().background(SafetyColor.Page)) {
+                NavHost(
+                    nav, startDestination = remember { if (settings.onboarded) Routes.MAIN else Routes.WELCOME },
+                    enterTransition = { if (still) EnterTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupIn else SafetyTransitions.detailIn },
+                    exitTransition = { if (still) ExitTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupOut else SafetyTransitions.behindOut },
+                    popEnterTransition = { if (still) EnterTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupIn else SafetyTransitions.behindIn },
+                    popExitTransition = { if (still) ExitTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupOut else SafetyTransitions.detailOut },
+                ) {
+                    composable(Routes.WELCOME) { WelcomeScreen(onStart = { go(Routes.HOW) }, onSkip = ::home) }
+                    composable(Routes.HOW) { HowScreen(::back, onDone = { go(Routes.PROMISE) }) }
+                    composable(Routes.PROMISE) { PromiseScreen(::back, onNext = { go(Routes.TURN_ON) }) }
+                    composable(Routes.TURN_ON) {
+                        TurnOnScreen(setup, ::back, ::step, onLater = ::home, onDone = {
+                            settings.onboarded = true
+                            go(if (settingUp && model !is ModelState.Unsupported && model !is ModelState.Ready) Routes.MODEL else Routes.ALL_SET)
+                        })
+                    }
+                    composable(Routes.MODEL) {
+                        val leave = { if (settingUp) go(Routes.ALL_SET) else back() }
+                        ModelScreen(
+                            model, graph.model.spec.bytes, connection, settingUp,
+                            ModelActions(::back, { graph.model.start(it) }, graph.model::pause, graph.model::delete, leave),
+                        )
+                    }
+                    composable(Routes.ALL_SET) {
+                        AllSetScreen(onAddPerson = {
+                            tab = Tab.People
+                            home()
+                            sheet = Sheet.EditPerson(null)
+                        }, onHome = {
+                            tab = Tab.Home
+                            home()
+                        })
+                    }
+                    composable(Routes.MAIN) {
+                        val page = this
+                        val arriving = remember { settingUp }
+                        LaunchedEffect(Unit) { settingUp = false }
+                        BackHandler(tab != Tab.Home) { tab = Tab.Home }
+                        MainTabs(tab, { tab = it }, arriving) { current ->
+                            when (current) {
+                                Tab.Home -> HomeScreen(
+                                    HomeData(choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model, offline),
+                                    HomeActions(
+                                        name = { sheet = Sheet.Name }, bell = { go(Routes.ALERTS) },
+                                        protection = { if (setup.done) tab = Tab.Settings else go(Routes.TURN_ON) },
+                                        people = { tab = Tab.People }, help = { tab = Tab.Help }, privacy = { go(Routes.PRIVACY) },
+                                        model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") },
+                                    ),
+                                    privacyKey = { PrivacyKey(page) },
+                                )
+                                Tab.People -> PeopleScreen(people, { sheet = Sheet.EditPerson(null, it) }, family, if (familiesOffered) ({ go(FamilyRoutes.HOME) }) else null) { sheet = Sheet.OnePerson(it) }
+                                Tab.Help -> HelpScreen(::open)
+                                Tab.Settings -> SettingsScreen(
+                                    choices, setup, remember(choices.watchedApps) { ChatApps.installed(context).count { it.id in choices.watchedApps } }, model,
+                                    SettingsActions(
+                                        carefulness = { settings.carefulness = it },
+                                        keyboardWarnings = { on ->
+                                            if (!on) settings.checkOutgoing = false else turnOnKeyboard { if (!setup.keyboardChosen) go(Routes.TURN_ON) }
+                                        },
+                                        checkNotifications = { on ->
+                                            if (!on) settings.checkIncoming = false else turnOnNotifications { if (!setup.notifications) step(2) }
+                                        },
+                                        apps = { sheet = Sheet.Apps("Save") {} },
+                                        example = { go(Routes.PRACTICE) },
+                                        checkMessage = {
+                                            shared = ""
+                                            go(Routes.CHECK)
+                                        },
+                                        setup = { go(Routes.TURN_ON) }, model = { go(Routes.MODEL) },
+                                        appearance = { settings.appearance = it }, largerText = { settings.largerText = it }, language = { sheet = Sheet.Language },
+                                        privacy = { go(Routes.PRIVACY) }, clearHistory = { sheet = Sheet.ClearHistory },
+                                        suggestWords = { settings.suggestWords = it }, fixTypos = { settings.fixTypos = it }, glideTyping = { settings.glideTyping = it }, learnWords = { settings.learnWords = it },
+                                        clearWords = { sheet = Sheet.ClearWords }, licences = { go(Routes.LICENCES) },
+                                    ),
+                                    offline, learned.size,
+                                )
+                            }
+                        }
+                    }
+                    if (familiesOffered) familyPages(nav, familyFlow, choices.name, now, model is ModelState.Ready || model is ModelState.Unsupported, confirmations, ::back, ::open, { go(Routes.MODEL) }) {
+                        if (Build.VERSION.SDK_INT >= 33) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    composable(Routes.ALERTS) {
+                        LaunchedEffect(alerts) { settings.alertsSeen = System.currentTimeMillis() }
+                        AlertListScreen(alerts, now, ::back) { go("${Routes.ALERT}/${it.id}") }
+                    }
+                    composable("${Routes.ALERT}/{id}") { page ->
+                        val id = page.arguments?.getString("id")
+                        val loaded by produceState(false) {
+                            graph.alerts.loaded()
+                            value = true
+                        }
+                        val alert = alerts.firstOrNull { it.id == id }
+                        if (alert != null) {
+                            LaunchedEffect(alert.id) { Warnings.dismiss(context, alert) }
+                            val marks by produceState(emptyList(), alert.text) { value = SafetyPipeline.ready(context).highlights(alert.text) }
+                            fun mark(state: AlertState, words: String) {
+                                graph.alerts.mark(alert.id, state)
+                                RiskStore.clear(alert.app)   // the keyboard need not bring it up again
+                                confirmations.show(words, "Undo") { graph.alerts.mark(alert.id, AlertState.OPEN) }
+                            }
+                            AlertDetailScreen(alert, marks, AlertActions(
+                                back = ::back, block = { sheet = Sheet.Block(alert) }, ask = ::askSomeone,
+                                fine = {
+                                    mark(AlertState.FINE, "OK, marked as fine")
+                                    back()
+                                },
+                                undo = { graph.alerts.mark(alert.id, AlertState.OPEN) }, call = { open(it.intent()) },
+                            ))
+                        } else if (loaded) {
+                            DetailPage("That alert is gone", ::back) { NothingYet("Nothing left to see", "Alerts stay for 30 days, unless you delete them first.") }
+                        }
+                    }
+                    composable(Routes.PRIVACY) {
+                        AboutPrivacyScreen(model !is ModelState.Unsupported, familiesOffered, ::back, PolicyPage.intent?.let { { open(it) } }, { open(PolicyPage.letter) }, privacyKey = { PrivacyKey(this) }) { go(Routes.LICENCES) }
+                    }
+                    composable(Routes.LICENCES) { LicencesScreen(::back) { go("${Routes.LICENCES}/$it") } }
+                    composable("${Routes.LICENCES}/{index}") { LicenceScreen(it.arguments?.getString("index")?.toIntOrNull() ?: 0, ::back) }
+                    composable(Routes.PRACTICE) { PracticeScreen(people.firstOrNull()?.name?.substringBefore(' ')?.take(10) ?: "Mum", ::back) }
+                    composable(Routes.CHECK) {
+                        CheckScreen(shared, ::back, ::askSomeone, rulesOnly = model !is ModelState.Unsupported && model !is ModelState.Ready) { text, direction ->
+                            val pipeline = SafetyPipeline.ready(context)
+                            val verdict = pipeline.check(text, direction)
+                            val raw = if (BuildConfig.DEBUG && model is ModelState.Ready) {
+                                pipeline.askModel(text, direction)?.let { "${it.label.id}, ${it.confidence}, ${it.reasons.joinToString()}" } ?: "no answer"
+                            } else null
+                            CheckResult(verdict, text, pipeline.highlights(text, direction), raw, model is ModelState.Ready && pipeline.shortOfMemory)
                         }
                     }
                 }
-                if (familiesOffered) familyPages(nav, familyFlow, choices.name, now, model is ModelState.Ready || model is ModelState.Unsupported, confirmations, ::back, ::open, { go(Routes.MODEL) }) {
-                    if (Build.VERSION.SDK_INT >= 33) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
-                composable(Routes.ALERTS) {
-                    LaunchedEffect(alerts) { settings.alertsSeen = System.currentTimeMillis() }
-                    AlertListScreen(alerts, now, ::back) { go("${Routes.ALERT}/${it.id}") }
-                }
-                composable("${Routes.ALERT}/{id}") { page ->
-                    val id = page.arguments?.getString("id")
-                    val loaded by produceState(false) {
-                        graph.alerts.loaded()
-                        value = true
-                    }
-                    val alert = alerts.firstOrNull { it.id == id }
-                    if (alert != null) {
-                        LaunchedEffect(alert.id) { Warnings.dismiss(context, alert) }
-                        val marks by produceState(emptyList(), alert.text) { value = SafetyPipeline.ready(context).highlights(alert.text) }
-                        fun mark(state: AlertState, words: String) {
-                            graph.alerts.mark(alert.id, state)
-                            RiskStore.clear(alert.app)   // the keyboard need not bring it up again
-                            confirmations.show(words, "Undo") { graph.alerts.mark(alert.id, AlertState.OPEN) }
-                        }
-                        AlertDetailScreen(alert, marks, AlertActions(
-                            back = ::back, block = { sheet = Sheet.Block(alert) }, ask = ::askSomeone,
-                            fine = {
-                                mark(AlertState.FINE, "OK, marked as fine")
-                                back()
-                            },
-                            undo = { graph.alerts.mark(alert.id, AlertState.OPEN) }, call = { open(it.intent()) },
-                        ))
-                    } else if (loaded) {
-                        DetailPage("That alert is gone", ::back) { NothingYet("Nothing left to see", "Alerts stay for 30 days, unless you delete them first.") }
-                    }
-                }
-                composable(Routes.PRIVACY) {
-                    AboutPrivacyScreen(model !is ModelState.Unsupported, familiesOffered, ::back, PolicyPage.intent?.let { { open(it) } }, { open(PolicyPage.letter) }) { go(Routes.LICENCES) }
-                }
-                composable(Routes.LICENCES) { LicencesScreen(::back) { go("${Routes.LICENCES}/$it") } }
-                composable("${Routes.LICENCES}/{index}") { LicenceScreen(it.arguments?.getString("index")?.toIntOrNull() ?: 0, ::back) }
-                composable(Routes.PRACTICE) { PracticeScreen(people.firstOrNull()?.name?.substringBefore(' ')?.take(10) ?: "Mum", ::back) }
-                composable(Routes.CHECK) {
-                    CheckScreen(shared, ::back, ::askSomeone, rulesOnly = model !is ModelState.Unsupported && model !is ModelState.Ready) { text, direction ->
-                        val pipeline = SafetyPipeline.ready(context)
-                        val verdict = pipeline.check(text, direction)
-                        val raw = if (BuildConfig.DEBUG && model is ModelState.Ready) {
-                            pipeline.askModel(text, direction)?.let { "${it.label.id}, ${it.confidence}, ${it.reasons.joinToString()}" } ?: "no answer"
-                        } else null
-                        CheckResult(verdict, text, pipeline.highlights(text, direction), raw, model is ModelState.Ready && pipeline.shortOfMemory)
-                    }
-                }
+                val overTabs = entry?.destination?.route == Routes.MAIN
+                ConfirmationHost(confirmations, Modifier.align(Alignment.BottomCenter).aboveSystemGestures().padding(bottom = if (overTabs) SafetySpace.tabBar + 12.dp else 16.dp))
             }
-            val overTabs = entry?.destination?.route == Routes.MAIN
-            ConfirmationHost(confirmations, Modifier.align(Alignment.BottomCenter).aboveSystemGestures().padding(bottom = if (overTabs) SafetySpace.tabBar + 12.dp else 16.dp))
         }
     }
 

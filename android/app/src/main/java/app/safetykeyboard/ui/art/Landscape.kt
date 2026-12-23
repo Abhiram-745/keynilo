@@ -1,0 +1,50 @@
+package app.safetykeyboard.ui.art
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import app.safetykeyboard.R
+import app.safetykeyboard.ui.theme.LocalPalette
+import app.safetykeyboard.ui.theme.SafetyMotion
+import app.safetykeyboard.ui.theme.rememberEntrance
+
+/** Keep the horizon low. Extend the sky to fit taller text and the wide layouts on tablets. */
+@Composable
+internal fun ProtectionLandscape(modifier: Modifier = Modifier, press: () -> Float = { 0f }) {
+    val dark = LocalPalette.current.dark
+    val sky = if (dark) Color(0xFF0C1B41) else Color(0xFFDFF8D1)
+    val appear = rememberEntrance(0, SafetyMotion.slide())
+    BoxWithConstraints(modifier.background(sky), contentAlignment = Alignment.BottomEnd) {
+        val width = minOf(maxWidth, maxHeight * 2.25f)
+        val height = minOf(maxHeight, maxWidth * .5f)
+        val extendTop = maxHeight > height
+        val haze = remember(sky) {
+            Brush.horizontalGradient(0f to sky, .25f to sky.copy(.63f), .48f to sky.copy(.46f), .73f to sky.copy(0f))
+        }
+        val top = remember(sky) {
+            Brush.verticalGradient(0f to sky, .24f to sky.copy(0f))
+        }
+        Image(
+            painterResource(if (dark) R.drawable.art_lake else R.drawable.art_meadow), null,
+            Modifier.size(width, height).drawWithContent {
+                drawContent()
+                drawRect(haze)
+                if (extendTop) drawRect(top)
+            }.graphicsLayer {
+                scaleX = 1f + .09f * (1f - appear.value).coerceAtLeast(0f) + .04f * press()
+                scaleY = scaleX
+            }, contentScale = ContentScale.FillBounds,
+        )
+    }
+}

@@ -85,6 +85,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import app.safetykeyboard.ui.art.AdviceIcon
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.theme.LocalLargerText
 import app.safetykeyboard.ui.theme.LocalReducedMotion
@@ -307,7 +308,7 @@ fun InfoRow(icon: ImageVector, title: String, text: String? = null, air: Dp = Sa
         Modifier.fillMaxWidth().padding(horizontal = LocalPlace.current.inset, vertical = air).semantics(mergeDescendants = true) {},
         verticalAlignment = if (text == null) Alignment.CenterVertically else Alignment.Top,
     ) {
-        Box(Modifier.width(TextStart)) { IconChip(icon) }
+        Box(Modifier.width(TextStart)) { AdviceIcon(icon) }
         TwoLines(title, text, Modifier.weight(1f))
     }
 }

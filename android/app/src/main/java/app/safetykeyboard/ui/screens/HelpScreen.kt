@@ -13,16 +13,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.advice.Advice
 import app.safetykeyboard.ui.art.HelpScene
 import app.safetykeyboard.ui.art.SafetyIcons
+import app.safetykeyboard.ui.art.Spot
+import app.safetykeyboard.ui.art.SpotIcon
 import app.safetykeyboard.ui.components.CircleButton
 import app.safetykeyboard.ui.components.DisplayText
 import app.safetykeyboard.ui.components.Divider
-import app.safetykeyboard.ui.components.IconChip
 import app.safetykeyboard.ui.components.InfoRow
 import app.safetykeyboard.ui.components.LinkRow
 import app.safetykeyboard.ui.components.PageTop
@@ -36,14 +36,14 @@ import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetySpace
 import app.safetykeyboard.ui.theme.SafetyType
 
-private class Line(val name: String, val about: String, val icon: ImageVector, val intent: () -> Intent)
+private class Line(val name: String, val about: String, val icon: Spot, val intent: () -> Intent)
 
 /** Free UK numbers. Check them before every release: see docs/RELEASE.md. */
 private val moreLines = listOf(
-    Line("Childline", "Under 19 · 0800 1111", SafetyIcons.Phone) { Advice.dial("08001111") },
-    Line("Shout", "Text SHOUT to 85258", SafetyIcons.Chat) { Advice.text("85258", "SHOUT") },
-    Line("The Silver Line", "Older people · 0800 4 70 80 90", SafetyIcons.Phone) { Advice.dial("08004708090") },
-    Line("Your bank", "Shared money details? Call 159", SafetyIcons.Key) { Advice.dial("159") },
+    Line("Childline", "Under 19 · 0800 1111", Spot.Call) { Advice.dial("08001111") },
+    Line("Shout", "Text SHOUT to 85258", Spot.Chats) { Advice.text("85258", "SHOUT") },
+    Line("The Silver Line", "Older people · 0800 4 70 80 90", Spot.Call) { Advice.dial("08004708090") },
+    Line("Your bank", "Shared money details? Call 159", Spot.Bank) { Advice.dial("159") },
 )
 
 /** 09 */
@@ -75,5 +75,5 @@ fun HelpScreen(onOpen: (Intent) -> Unit) = ScrollPage(top = 12.dp, bottom = Safe
         CircleButton(SafetyIcons.Phone, "Call 999", fill = SafetyColor.Green, size = 52.dp) { onOpen(Advice.dial("999")) }
     }
     Section("More people who listen")
-    Rows(moreLines) { line -> LinkRow(line.name, line.about.keepNumbersWhole(), leading = { IconChip(line.icon) }) { onOpen(line.intent()) } }
+    Rows(moreLines) { line -> LinkRow(line.name, line.about.keepNumbersWhole(), leading = { SpotIcon(line.icon, size = 44.dp) }) { onOpen(line.intent()) } }
 }

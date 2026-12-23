@@ -2,13 +2,13 @@ package app.safetykeyboard.ui.art
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -22,6 +22,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import app.safetykeyboard.R
+import app.safetykeyboard.ui.theme.LocalPalette
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyMotion
@@ -60,36 +64,44 @@ enum class Mood { On, Resting }
  * When [alive], the tick draws itself in and the eyes blink now and then. Reduced motion turns both off.
  */
 @Composable
-fun Mascot(modifier: Modifier = Modifier, mood: Mood = Mood.On, body: Color = SafetyColor.Green, ink: Color = SafetyColor.Forest, alive: Boolean = true) {
-    val still = LocalReducedMotion.current || !alive
-    val tick = remember(mood) { Animatable(if (still) 1f else 0f) }
-    var open by remember { mutableFloatStateOf(1f) }
+fun Mascot(modifier: Modifier = Modifier, mood: Mood = Mood.On, alive: Boolean = true) {
+    val still = LocalReducedMotion.current || !alive || mood == Mood.Resting
+    val tick = remember(mood, still) { Animatable(if (still) 1f else 0f) }
+    val lid = remember(mood, still) { Animatable(1f) }
     if (!still) {
-        LaunchedEffect(mood) {
+        LaunchedEffect(tick) {
             delay(420)
             tick.animateTo(1f, SafetyMotion.slide())
-        }
-        LaunchedEffect(Unit) {
-            val lid = Animatable(1f)
             while (true) {
                 delay(5200)
-                lid.animateTo(0.12f, androidx.compose.animation.core.tween(90)) { open = value }
-                lid.animateTo(1f, androidx.compose.animation.core.tween(130)) { open = value }
+                lid.animateTo(.12f, androidx.compose.animation.core.tween(90))
+                lid.animateTo(1f, androidx.compose.animation.core.tween(130))
             }
         }
     }
-    Canvas(modifier.aspectRatio(MascotShape.WIDTH / MascotShape.HEIGHT)) {
-        scale(size.width / MascotShape.WIDTH, size.height / MascotShape.HEIGHT, Offset.Zero) {
-            drawPath(MascotShape.shield, body)
-            // Without the tick there is only a face, so it moves down to the middle of what is left.
-            translate(top = if (mood == Mood.On) 0f else 12.5f) { drawFace(mood, ink, open, tick.value.coerceIn(0f, 1f)) }
+    val dark = LocalPalette.current.dark
+    val shell = when (mood) {
+        Mood.On -> if (dark) R.drawable.art_shield_night else R.drawable.art_shield
+        Mood.Resting -> if (dark) R.drawable.art_shield_lavender else R.drawable.art_shield_honey
+    }
+    val ink = if (dark) Color(0xFF0D2730) else SafetyColor.Forest
+    // Only the face needs to redraw during a blink.
+    Box(modifier.aspectRatio(MascotShape.WIDTH / MascotShape.HEIGHT)) {
+        Image(painterResource(shell), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+        Canvas(Modifier.fillMaxSize()) {
+            scale(size.width / MascotShape.WIDTH, size.height / MascotShape.HEIGHT, Offset.Zero) {
+                translate(top = if (mood == Mood.On) 0f else 12.5f) {
+                    drawFace(mood, ink, lid.value, tick.value.coerceIn(0f, 1f))
+                }
+            }
         }
     }
 }
 
 private fun DrawScope.drawFace(mood: Mood, ink: Color, open: Float, tick: Float) {
     val stroke = Stroke(MascotShape.STROKE, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    for (x in listOf(42f, 78f)) {
+    repeat(2) { eye ->
+        val x = 42f + 36f * eye
         if (mood == Mood.On) {
             val h = 13f * open
             drawOval(ink, Offset(x - 5f, MascotShape.EYES - h / 2), Size(10f, h.coerceAtLeast(3f)))
@@ -98,7 +110,9 @@ private fun DrawScope.drawFace(mood: Mood, ink: Color, open: Float, tick: Float)
         }
     }
     drawPath(MascotShape.smile, ink, style = stroke)
-    if (mood == Mood.On && tick > 0f) {
+    if (mood == Mood.On && tick >= 1f) {
+        drawPath(MascotShape.tick, ink, style = stroke)
+    } else if (mood == Mood.On && tick > 0f) {
         val measure = PathMeasure().apply { setPath(MascotShape.tick, false) }
         val drawn = Path()
         measure.getSegment(0f, measure.length * tick, drawn, true)

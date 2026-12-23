@@ -65,6 +65,7 @@ import app.safetykeyboard.keyboard.Emoji
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
 import app.safetykeyboard.keyboard.Keys
+import app.safetykeyboard.ui.art.AdviceIcon
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.CircleButton
@@ -72,7 +73,6 @@ import app.safetykeyboard.ui.components.Confirmations
 import app.safetykeyboard.ui.components.DetailPage
 import app.safetykeyboard.ui.components.DisplayText
 import app.safetykeyboard.ui.components.Divider
-import app.safetykeyboard.ui.components.IconChip
 import app.safetykeyboard.ui.components.LocalConfirmations
 import app.safetykeyboard.ui.components.SafetyButton
 import app.safetykeyboard.ui.components.SafetyField
@@ -268,7 +268,7 @@ private fun Answer(result: CheckResult, rulesOnly: Boolean, onAsk: () -> Unit) {
     ) {
         val category = Explain.category(result.verdict)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            IconChip(category.icon, fill = SafetyColor.Page)
+            AdviceIcon(category.icon)
             DisplayText(if (safe) "No warning signs" else category.title, Modifier.weight(1f).semantics { heading() }, style = SafetyType.titleLarge, color = SafetyColor.Title)
         }
         Spacer(Modifier.height(16.dp))

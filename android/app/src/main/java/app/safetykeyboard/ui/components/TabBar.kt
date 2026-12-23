@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.mandatorySystemGestures
@@ -42,10 +41,8 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
@@ -57,9 +54,9 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.toArgb
@@ -90,11 +87,11 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-enum class Tab(val label: String, val icon: ImageVector) {
-    Home("Home", SafetyIcons.Home),
-    People("People", SafetyIcons.People),
-    Help("Help", SafetyIcons.Heart),
-    Settings("Settings", SafetyIcons.Sliders),
+enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: ImageVector) {
+    Home("Home", SafetyIcons.Home, SafetyIcons.HomeFilled),
+    People("People", SafetyIcons.People, SafetyIcons.PeopleFilled),
+    Help("Help", SafetyIcons.Heart, SafetyIcons.HeartFilled),
+    Settings("Settings", SafetyIcons.Sliders, SafetyIcons.SlidersFilled),
 }
 
 private val tabLabels = Tab.entries.map { it.label }
@@ -161,7 +158,7 @@ fun GlassTabBar(backdrop: Backdrop, selected: Tab, onSelect: (Tab) -> Unit, modi
                     verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Icon(tab.icon, null, Modifier.size(24.dp), SafetyColor.TabIdle)
+                    Icon(if (tab == selected) tab.selectedIcon else tab.icon, null, Modifier.size(24.dp), SafetyColor.TabIdle)
                     FitLabel(tab.label, SafetyType.labelSmall, SafetyColor.TabIdle, Modifier.padding(horizontal = 2.dp), among = tabLabels)
                 }
             }
@@ -263,7 +260,7 @@ private const val RESTS = 180L
 private val FAR = 96.dp
 
 /**
- * Draws the tabs with the drop over them: blue inside it and grey outside, so a word changes colour letter by letter
+ * Draws the tabs with the drop over them: accented inside it and grey outside, so a word changes colour letter by letter
  * as the drop slides over it. While it moves it gets longer and thinner, and never leaves the bar.
  */
 private fun Modifier.dropOfGlass(drop: Drop, tabs: Int, rightToLeft: Boolean): Modifier = composed {
@@ -273,8 +270,8 @@ private fun Modifier.dropOfGlass(drop: Drop, tabs: Int, rightToLeft: Boolean): M
     val paint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG) }
     val lens = remember { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Lens() else null }
     val dark = LocalPalette.current.dark
-    val blue = SafetyColor.TabOpen
-    val tint = remember(blue) { ColorFilter.tint(blue, BlendMode.SrcIn) }
+    val activeInk = SafetyColor.TabOpen
+    val tint = remember(activeInk) { ColorFilter.tint(activeInk, BlendMode.SrcIn) }
 
     drawWithContent {
         words.record { this@drawWithContent.drawContent() }
@@ -295,7 +292,6 @@ private fun Modifier.dropOfGlass(drop: Drop, tabs: Int, rightToLeft: Boolean): M
 
         val lifted = lift.coerceIn(0f, 1f)
         drawIntoCanvas {
-            // By night it stays dark, because Apple's blue is hard to read on anything lighter.
             val fill = if (dark) Color.White.copy(alpha = lerp(.06f, .10f, lifted)) else lerp(DayDrop, Color.White, lifted)
             paint.color = fill.toArgb()
             // Its shadow, for as long as it is in the air.

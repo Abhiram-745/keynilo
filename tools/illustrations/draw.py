@@ -78,7 +78,7 @@ LIFT = {'#2D1D16': '#5A3D2E', '#1B100B': '#3A261C', '#1F4A1C': '#33752E', '#143A
 def night(xml, name):
     for a, b in LIFT.items():
         xml = xml.replace(a, b)
-    if name in ('ill_turnon_hand', 'ill_privacy_phone'):   # a sleeve and a phone right on the page
+    if name == 'ill_turnon_hand':  # keep the sleeve visible against the dark page
         xml = xml.replace('fillColor="#163300"', 'fillColor="#33752E"')
     return xml
 
@@ -144,10 +144,13 @@ class Scene:
                         o[2], _n(o[3]), d)
             v += '</vector>\n'
             fn = 'ill_' + self.name + ('_' + n if n else '')
-            open(os.path.join(RES, fn + '.xml'), 'w').write(v)
-            dark = night(v, fn)
-            if dark != v:
-                open(os.path.join(NIGHT, fn + '.xml'), 'w').write(dark)
+            # The original SVGs stay available for the design pack. For Android, only
+            # export the layers still used alongside the painted character artwork.
+            if fn.startswith('ill_turnon_') or fn == 'ill_help_heart':
+                open(os.path.join(RES, fn + '.xml'), 'w').write(v)
+                dark = night(v, fn)
+                if dark != v:
+                    open(os.path.join(NIGHT, fn + '.xml'), 'w').write(dark)
             svgs.append('<g id="%s">%s</g>' % (n or self.name, g))
         open(os.path.join(HERE, 'svg', self.name + '.svg'), 'w').write(
             '<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 %s %s">%s</svg>' % (

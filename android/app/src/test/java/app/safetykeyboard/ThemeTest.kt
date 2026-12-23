@@ -49,7 +49,7 @@ class ThemeTest {
             SafetyTheme(dark = appearance.isDark()) {
                 var taps by remember { mutableStateOf(0) }
                 dark = LocalPalette.current.dark
-                picture = TypedValue().also { LocalResources.current.getValue(R.drawable.ill_help, it, true) }.string.toString()
+                picture = TypedValue().also { LocalResources.current.getValue(R.drawable.ill_turnon_hand, it, true) }.string.toString()
                 textSize = LocalDensity.current.fontScale
                 SafetyButton("tapped $taps") { taps++ }
             }

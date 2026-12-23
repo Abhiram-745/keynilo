@@ -6,27 +6,34 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.BuildConfig
-import app.safetykeyboard.ui.art.Mascot
+import app.safetykeyboard.ui.art.PrivateMessages
 import app.safetykeyboard.ui.art.SafetyIcons
+import app.safetykeyboard.ui.art.Spot
+import app.safetykeyboard.ui.art.SpotImage
 import app.safetykeyboard.ui.components.DetailPage
 import app.safetykeyboard.ui.components.Divider
 import app.safetykeyboard.ui.components.InfoRow
 import app.safetykeyboard.ui.components.LinkRow
 import app.safetykeyboard.ui.components.Section
 import app.safetykeyboard.ui.components.WholeWords
+import app.safetykeyboard.ui.theme.LocalLargerText
+import app.safetykeyboard.ui.theme.LocalPalette
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetyType
@@ -35,13 +42,23 @@ import kotlinx.coroutines.withContext
 
 /** The privacy policy in the app's own words. Keep it in step with docs/PRIVACY_POLICY.md. */
 @Composable
-fun AboutPrivacyScreen(modelOffered: Boolean, familiesOffered: Boolean, onBack: () -> Unit, onPolicy: (() -> Unit)? = null, onWrite: () -> Unit = {}, onLicences: () -> Unit) = DetailPage("About your privacy", onBack) {
+fun AboutPrivacyScreen(modelOffered: Boolean, familiesOffered: Boolean, onBack: () -> Unit, onPolicy: (() -> Unit)? = null, onWrite: () -> Unit = {},
+    privacyKey: @Composable () -> Unit = { SpotImage(Spot.Key, Modifier.fillMaxSize()) },
+    onLicences: () -> Unit,
+) = DetailPage("About your privacy", onBack) {
+    val dark = LocalPalette.current.dark
+    val backdrop = if (dark) listOf(Color(0xFF272443), Color(0xFF443976))
+        else listOf(Color(0xFFFFF1C9), Color(0xFFFFCA9F))
     Row(
-        Modifier.fillMaxWidth().background(SafetyColor.Hero, SafetyShape.Hero).padding(24.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp),
+        Modifier.fillMaxWidth().background(Brush.linearGradient(backdrop), SafetyShape.Hero)
+            .padding(start = 22.dp, end = 13.dp, top = 16.dp, bottom = 16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        WholeWords("Your messages never leave your phone.", SafetyType.titleLarge, SafetyColor.Green, Modifier.weight(1f))
-        Mascot(Modifier.width(72.dp))
+        WholeWords(
+            "Your messages never leave your phone.", SafetyType.titleLarge,
+            if (dark) Color(0xFFFFF4D3) else SafetyColor.Forest, Modifier.weight(1f),
+        )
+        PrivateMessages(Modifier.size(if (LocalLargerText.current) 82.dp else 114.dp), privacyKey)
     }
     Section("What we look at")
     InfoRow(SafetyIcons.Bell, "New message notifications", "Only from the chat apps you picked, and only while “Check notifications” is on.")

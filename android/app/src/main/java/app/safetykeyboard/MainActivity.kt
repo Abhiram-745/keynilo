@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.safetykeyboard.data.Appearance
 import app.safetykeyboard.ui.AppRoot
@@ -43,7 +44,11 @@ class MainActivity : ComponentActivity() {
         colourTheWindow(graph.settings.appearance.isDark(resources.configuration))
         setContent {
             val choices by graph.settings.snapshot.collectAsStateWithLifecycle()
-            val still = remember { animationsOff() }
+            var still by remember { mutableStateOf(animationsOff()) }
+            LifecycleResumeEffect(Unit) {
+                still = animationsOff()
+                onPauseOrDispose {}
+            }
             LaunchedEffect(choices.appearance) { tellAndroid(choices.appearance) }
             FadeBetweenThemes(choices.appearance.isDark(), still, onChange = ::colourTheWindow) { dark ->
                 SafetyTheme(choices.largerText, dark) {
