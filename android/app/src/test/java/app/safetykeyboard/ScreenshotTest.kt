@@ -8,6 +8,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -111,6 +113,23 @@ class ScreenshotTest {
     @Test @Config(qualifiers = SMALL) fun h_offline() = shoot("huge Offline", fontScale = 2f) { ModelScreen(ModelState.Waiting(260_000_000, wifiOnly = true), 807_690_944, Connection.OFFLINE, true, ModelActions()) }
     @Test fun e_start() = shoot("extra Download on mobile data") { ModelScreen(ModelState.NotDownloaded, 807_690_944, Connection.MOBILE, true, ModelActions()) }
     @Test fun e_done() = shoot("extra Blocked alert") { AlertDetailScreen(Sample.bank.copy(state = app.safetykeyboard.data.AlertState.BLOCKED), marks(), AlertActions()) }
+
+    @Test fun e_tabHeld() = holdTheDrop("extra Tab bar, held")
+    @Test @Config(qualifiers = "+night") fun d_tabHeld() = holdTheDrop("dark extra Tab bar, held")
+
+    /** A finger has slid the drop of glass from Home towards the next tab, and has not let go yet. */
+    private fun holdTheDrop(name: String) {
+        rule.setContent { Frame(false, 1f, still = false) { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } } }
+        rule.phoneInsets()
+        rule.waitForIdle()
+        val (from, to) = listOf("Home", "People").map { rule.onAllNodesWithText(it).onLast().fetchSemanticsNode().boundsInRoot.center }
+        rule.onRoot().performTouchInput {
+            down(from)
+            for (i in 1..20) moveTo(from + (to - from) * (i / 20f * .8f))
+        }
+        rule.mainClock.advanceTimeBy(400)
+        capture(name)
+    }
 
     @Test fun k_letters() = shoot("keyboard Letters") { Keyboard {} }
     @Test fun k_held() {

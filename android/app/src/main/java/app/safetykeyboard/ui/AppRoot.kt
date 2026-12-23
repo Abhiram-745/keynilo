@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -78,6 +77,7 @@ import app.safetykeyboard.ui.components.SafetyButton
 import app.safetykeyboard.ui.components.SafetyField
 import app.safetykeyboard.ui.components.SheetHost
 import app.safetykeyboard.ui.components.Tab
+import app.safetykeyboard.ui.components.aboveSystemGestures
 import app.safetykeyboard.ui.components.backdropSource
 import app.safetykeyboard.ui.components.rememberBackdrop
 import app.safetykeyboard.ui.screens.AboutPrivacyScreen
@@ -118,6 +118,7 @@ import app.safetykeyboard.ui.screens.rememberSetupStatus
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyMotion
+import app.safetykeyboard.ui.theme.SafetySpace
 import app.safetykeyboard.ui.theme.SafetyTransitions
 import app.safetykeyboard.ui.theme.SafetyType
 import kotlinx.coroutines.delay
@@ -411,7 +412,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                 }
             }
             val overTabs = entry?.destination?.route == Routes.MAIN
-            ConfirmationHost(confirmations, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (overTabs) 80.dp else 24.dp))
+            ConfirmationHost(confirmations, Modifier.align(Alignment.BottomCenter).aboveSystemGestures().padding(bottom = if (overTabs) SafetySpace.tabBar + 12.dp else 16.dp))
         }
     }
 
@@ -575,9 +576,10 @@ fun MainTabs(tab: Tab, onTab: (Tab) -> Unit, arriving: Boolean = false, content:
                 transitionSpec = { if (still) EnterTransition.None togetherWith ExitTransition.None else SafetyTransitions.tabIn(rise) togetherWith SafetyTransitions.tabOut },
             ) { current -> saved.SaveableStateProvider(current.name) { content(current) } }
             // Rows melt away under the bar, so there is no half a line left between the glass and the edge of the phone.
+            val page = SafetyColor.Page
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-                Spacer(Modifier.fillMaxWidth().height(58.dp).background(Brush.verticalGradient(listOf(SafetyColor.Page.copy(alpha = 0f), SafetyColor.Page.copy(alpha = .94f)))))
-                Spacer(Modifier.fillMaxWidth().background(SafetyColor.Page.copy(alpha = .94f)).navigationBarsPadding())
+                Spacer(Modifier.fillMaxWidth().height(SafetySpace.tabBar + 8.dp).background(Brush.verticalGradient(0f to page.copy(alpha = 0f), .5f to page.copy(alpha = .7f), .85f to page)))
+                Spacer(Modifier.fillMaxWidth().background(page).aboveSystemGestures())
             }
         }
         GlassTabBar(

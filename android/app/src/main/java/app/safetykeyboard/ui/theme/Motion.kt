@@ -34,8 +34,7 @@ object SafetyMotion {
     fun <T> pop() = spring<T>(dampingRatio = 0.60f, stiffness = 260f)
     fun <T> slide() = spring<T>(dampingRatio = 0.86f, stiffness = 380f)
     fun <T> toggle() = spring<T>(dampingRatio = 0.72f, stiffness = 420f)
-    fun <T> pillLead() = spring<T>(dampingRatio = 0.74f, stiffness = 520f)
-    fun <T> pillTrail() = spring<T>(dampingRatio = 0.74f, stiffness = 230f)
+    fun <T> drop() = spring<T>(dampingRatio = 0.78f, stiffness = 340f)
     val Emphasised = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val press = tween<Float>(160, easing = Emphasised)
 }

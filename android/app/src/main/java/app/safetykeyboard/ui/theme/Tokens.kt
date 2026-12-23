@@ -31,6 +31,7 @@ class Palette(
     val accent: Color, val onAccent: Color, val hero: Color, val bar: Color,
     val warn: Color, val mark: Color, val edge: Color, val switchOff: Color,
     val keyBoard: Color, val key: Color, val keyFunction: Color, val keyPressed: Color,
+    val glass: Color, val tabIdle: Color,
 )
 
 val LightPalette = Palette(
@@ -40,6 +41,7 @@ val LightPalette = Palette(
     accent = Color(0xFF163300), onAccent = Color(0xFF9FE870), hero = Color(0xFF163300), bar = Color(0xFF9FE870),
     warn = Color(0xFFFFF0A8), mark = Color(0xFFFFE15C), edge = Color(0xFF7B8573), switchOff = Color(0xFF76806F),
     keyBoard = Color(0xFFE3E8DE), key = Color(0xFFFFFFFF), keyFunction = Color(0xFFCFD7C7), keyPressed = Color(0xFFBCC7B2),
+    glass = Color(0xFFFFFFFF), tabIdle = Color(0xFF6C6C70),
 )
 
 /** The same greens after dark. Every text colour keeps at least 7:1 on the surfaces it is used on. */
@@ -50,6 +52,7 @@ val DarkPalette = Palette(
     accent = Color(0xFF9FE870), onAccent = Color(0xFF163300), hero = Color(0xFF1C3F04), bar = Color(0xFF557A3C),
     warn = Color(0xFF3C360F), mark = Color(0xFF665800), edge = Color(0xFF8A9581), switchOff = Color(0xFF6F7968),
     keyBoard = Color(0xFF171F12), key = Color(0xFF3B4732), keyFunction = Color(0xFF28321F), keyPressed = Color(0xFF52614A),
+    glass = Color(0xFF1C1C1E), tabIdle = Color(0xFFAEAEB2),
 )
 
 val LocalPalette = staticCompositionLocalOf { LightPalette }
@@ -62,7 +65,9 @@ object SafetyColor {
     val White = Color(0xFFFFFFFF)        // drawn on Hero
     val OnBright = Color(0xFF0E130A)     // reading text on green
     val Yellow = Color(0xFFFFE15C)
-    val GlassTint = Color(0xFF102E00)    // drawn at 68%
+    val Blue = Color(0xFF007AFF)         // the open tab, and nothing else
+    val BlueDay = Color(0xFF0040DD)
+    val BlueNight = Color(0xFF409CFF)
     val Scrim = Color(0x8C0B1A00)
 
     /** Behind everything. */
@@ -104,6 +109,14 @@ object SafetyColor {
     val KeyFunction: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.keyFunction
     val KeyPressed: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.keyPressed
 
+    /** The tab bar. Its colours are Apple's: the glass is drawn at 82%, and the greys are the ones for increased contrast. */
+    val Glass: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.glass
+    val TabIdle: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.tabIdle
+
+    /** Apple's blue is a little pale for small letters, so whoever asks for larger text gets the version for increased contrast. */
+    val TabOpen: Color
+        @Composable @ReadOnlyComposable get() = if (!LocalLargerText.current) Blue else if (LocalPalette.current.dark) BlueNight else BlueDay
+
     /** The icon or letter colour for a filled shape. */
     @Composable @ReadOnlyComposable
     fun on(fill: Color): Color = if (fill == Green || fill == Yellow) Forest else Title
@@ -118,8 +131,10 @@ object SafetySpace {
     val screen = 24.dp
     val section = 32.dp
 
-    /** The floating tab bar, plus air above it, so the last row can always scroll clear. */
-    val tabBarClearance = 68.dp + 8.dp + 24.dp
+    val tabBar = 56.dp
+
+    /** The floating tab bar, plus air under it and above it, so the last row can always scroll clear. */
+    val tabBarClearance = tabBar + 8.dp + 24.dp
 }
 
 object SafetyShape {
@@ -184,7 +199,8 @@ fun safetyTypography(larger: Boolean, fontScale: Float = 1f): Typography {
         bodyLarge = text(size(18, 23), size(26, 34)),                          // all reading text
         bodyMedium = text(size(18, 23), size(28, 36)),                         // a quoted message, with room for the marker
         bodySmall = text(size(16, 21), size(22, 29)),                          // supporting text
-        labelMedium = text(size(14, 16), size(18, 20), FontWeight.Medium),     // tab bar and chart labels only
+        labelMedium = text(size(14, 16), size(18, 20), FontWeight.Medium),     // chart labels only
+        labelSmall = text(size(12, 14), size(14, 16), FontWeight.SemiBold),    // tab bar only
     )
 }
 
