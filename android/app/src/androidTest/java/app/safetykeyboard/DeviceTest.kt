@@ -50,7 +50,7 @@ class DeviceTest {
 
     @Before
     fun setUp() {
-        device.findObject(By.res("android", "aerr_wait"))?.click()   // left from the start of a slow emulator
+        steady { device.findObject(By.res("android", "aerr_wait"))?.click() }   // left from the start of a slow emulator
         shell("settings put secure show_ime_with_hard_keyboard 1")   // emulators say that they have a real keyboard
         usualKeyboard = shell("settings get secure default_input_method").trim()
         if (Build.VERSION.SDK_INT >= 33) tools.uiAutomation.grantRuntimePermission(app.packageName, Manifest.permission.POST_NOTIFICATIONS)
@@ -93,6 +93,20 @@ class DeviceTest {
         return found!!
     }
 
+    /**
+     * What we found can be redrawn before we look at it or tap it. Then nothing was read or tapped yet, so find it again.
+     * Every tap and every look goes through here.
+     */
+    private fun <T> steady(look: () -> T): T {
+        val end = System.currentTimeMillis() + 10_000
+        while (true) try { return look() } catch (e: StaleObjectException) {
+            if (System.currentTimeMillis() > end) throw e
+            Thread.sleep(100)
+        }
+    }
+
+    private fun tap(what: BySelector, holdMs: Long = 0) = steady { find(what).run { if (holdMs == 0L) click() else click(holdMs) } }
+
     private fun picture(name: String) {
         val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File) ?: app.getExternalFilesDir(null)!!
         device.takeScreenshot(File(folder.apply { mkdirs() }, "$name.png"))
@@ -106,7 +120,7 @@ class DeviceTest {
         for ((tab, words) in listOf("People" to "Add a person", "Help" to "Call Samaritans", "Settings" to "Check notifications")) {
             // The home screen has a People button too, so take the lowest one, which is the tab.
             find(By.text(tab))
-            device.findObjects(By.text(tab)).maxBy { it.visibleBounds.top }.click()
+            steady { device.findObjects(By.text(tab)).maxBy { it.visibleBounds.top }.click() }
             find(By.text(words))
             Thread.sleep(800)
             picture("2 ${tab.lowercase()}")
@@ -136,7 +150,7 @@ class DeviceTest {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, text)
         }
-        find(By.clazz("android.widget.EditText")).click()
+        tap(By.clazz("android.widget.EditText"))
         find(By.desc("Space"))
     }
 
@@ -148,12 +162,6 @@ class DeviceTest {
 
     private fun words(): String = steady { find(By.clazz("android.widget.EditText")).text.orEmpty() }
 
-    /** What we found can be redrawn before we look at it. Then nothing was read or tapped yet, so find it again. */
-    private fun <T> steady(look: () -> T): T {
-        repeat(4) { try { return look() } catch (_: StaleObjectException) { Thread.sleep(100) } }
-        return look()
-    }
-
     @Test
     fun everyKindOfKeyTypes() {
         type("Ok.")
@@ -162,7 +170,7 @@ class DeviceTest {
         press("e")
         press("s")
         typed("Ok. Yes")
-        find(By.desc("Shift")).click(800)   // held down: caps lock
+        tap(By.desc("Shift"), 800)   // held down: caps lock
         press("a")
         press("b")
         typed("Ok. YesAB")
@@ -172,12 +180,12 @@ class DeviceTest {
         press("Numbers and symbols")
         press("7")
         press("?")
-        find(By.desc(Spoken.of("£"))).click(800)   // held down: another currency
+        tap(By.desc(Spoken.of("£")), 800)   // held down: another currency
         typed("Ok. Yes7?€")
         press("Delete")
         typed("Ok. Yes7?")
         press("Emoji")
-        find(By.text("😀")).click()
+        tap(By.text("😀"))
         picture("7 emoji")
         typed("Ok. Yes7?😀")
         press("Delete")
@@ -198,7 +206,7 @@ class DeviceTest {
             // Android 10 and 11 can wait for the screen to go off before they change.
             if (Build.VERSION.SDK_INT >= 31) {
                 val screen = tools.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
-                val tray = screen.getPixel(3, find(By.desc("Space")).visibleBounds.centerY())
+                val tray = screen.getPixel(3, steady { find(By.desc("Space")).visibleBounds.centerY() })
                 assertTrue("the keyboard is dark", Color.luminance(tray) < .1f)
             }
         } finally {
@@ -218,12 +226,12 @@ class DeviceTest {
         // Android puts its own buttons below the keys, in a strip of 48 dp.
         val below = device.displayHeight - steady { find(By.desc("Space")).visibleBounds.bottom }
         assertTrue("only $below px below the keys", below >= 47 * android.content.res.Resources.getSystem().displayMetrics.density)
-        find(By.text("Clear reply")).click()
-        find(By.text("Put it back")).click()
+        tap(By.text("Clear reply"))
+        tap(By.text("Put it back"))
         find(By.text("Hold on a sec"))
     }
 
-    private fun press(key: String) = steady { find(By.desc(java.util.regex.Pattern.compile("(capital )?" + java.util.regex.Pattern.quote(Spoken.of(key)), java.util.regex.Pattern.CASE_INSENSITIVE))).click() }
+    private fun press(key: String) = tap(By.desc(java.util.regex.Pattern.compile("(capital )?" + java.util.regex.Pattern.quote(Spoken.of(key)), java.util.regex.Pattern.CASE_INSENSITIVE)))
 
     @Test
     fun aNotificationBecomesAnAlert() {
