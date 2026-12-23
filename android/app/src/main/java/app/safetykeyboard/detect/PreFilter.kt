@@ -62,8 +62,11 @@ object TextNormaliser {
     }
 }
 
-/** One group of patterns from prefilter_rules.json. label is null for groups that only open the gate. */
-class RuleGroup(val id: String, val label: Label?, val reason: String?, val weight: Int, val patterns: List<Regex>)
+/**
+ * One group of patterns from prefilter_rules.json. label is null for groups that only open the gate. [only] is set for
+ * things that are risky to send but fine to get, such as a login code.
+ */
+class RuleGroup(val id: String, val label: Label?, val reason: String?, val weight: Int, val patterns: List<Regex>, val only: Direction? = null)
 
 /**
  * Cheap regex gate. Most messages match nothing and never reach the model, which saves battery and
@@ -85,14 +88,15 @@ class PreFilter(rulesJson: String, vararg more: String) {
                 reason = if (g.has("reason")) g.getString("reason") else null,
                 weight = g.getInt("weight"),
                 patterns = (0 until patterns.length()).map { Regex(patterns.getString(it)) },
+                only = if (g.has("only")) Direction.valueOf(g.getString("only").uppercase()) else null,
             )
         }
     }
 
-    fun hits(clean: String): List<RuleGroup> {
+    fun hits(clean: String, direction: Direction = Direction.INCOMING): List<RuleGroup> {
         val (low, undone) = matchForms(clean)
         val views = if (undone == low) listOf(low) else listOf(low, undone)
-        return groups.filter { g -> g.patterns.any { p -> views.any { p.containsMatchIn(it) } } }
+        return groups.filter { g -> (g.only == null || g.only == direction) && g.patterns.any { p -> views.any { p.containsMatchIn(it) } } }
     }
 
     /**
@@ -115,10 +119,10 @@ class PreFilter(rulesJson: String, vararg more: String) {
      * The rules run on cleaned text, so this runs them again on the original in lower case, which keeps every
      * position the same. Links are found on their own, because the rules only know them as <url>.
      */
-    fun highlights(raw: String): List<IntRange> {
+    fun highlights(raw: String, direction: Direction = Direction.INCOMING): List<IntRange> {
         val low = String(CharArray(raw.length) { raw[it].lowercaseChar() }).replace('\u2019', '\'')
         fun IntRange.holds(other: IntRange) = other.first >= first && other.last <= last && other != this
-        val byGroup = groups.filter { it.label != null }.map { group ->
+        val byGroup = groups.filter { it.label != null && (it.only == null || it.only == direction) }.map { group ->
             // Rules that scan the whole message ("^(?!...)...") say that it is risky, not where.
             val all = group.patterns.filter { !it.pattern.startsWith("^") }.flatMap { p -> p.findAll(low).map { it.range }.filter { !it.isEmpty() } }
             all.filter { mine -> all.none { it.holds(mine) } }   // the longest reading of one sign: "send us the 6-digit code"

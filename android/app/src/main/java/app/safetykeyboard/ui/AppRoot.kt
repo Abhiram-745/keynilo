@@ -393,7 +393,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         val raw = if (app.safetykeyboard.BuildConfig.DEBUG && model is ModelState.Ready) {
                             pipeline.askModel(text, direction)?.let { "${it.label.id}, ${it.confidence}, ${it.reasons.joinToString()}" } ?: "no answer"
                         } else null
-                        CheckResult(verdict, text, pipeline.highlights(text), raw)
+                        CheckResult(verdict, text, pipeline.highlights(text, direction), raw)
                     }
                 }
             }

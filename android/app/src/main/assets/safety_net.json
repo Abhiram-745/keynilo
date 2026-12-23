@@ -1,5 +1,5 @@
 {
-  "about": "Rules that only the app has, in the format of prefilter_rules.json. That file is shared with the Python scripts and stays the same as theirs. These cover what both the shared rules and model run 2 miss. Move them there, and add examples to the training set, before the next run.",
+  "about": "Rules that only the app has, in the format of prefilter_rules.json. That file is shared with the Python scripts and stays the same as theirs. A group with \"only\": \"outgoing\" is for things that are risky to send but fine to get. These rules cover what both the shared rules and model run 2 miss. Move them there, and add examples to the training set, before the next run.",
   "groups": [
     {
       "id": "crisis_more",
@@ -15,10 +15,16 @@
       ]
     },
     {
-      "id": "gate_gives_code",
-      "weight": 0,
+      "id": "sends_code",
+      "label": "financial_or_credential_ask",
+      "reason": "sharing private details",
+      "weight": 3,
+      "only": "outgoing",
       "patterns": [
-        "\\b(the|my|security|verification|login|bank|6[- ]digit) (code|passcode|otp|one[- ]time (code|password|passcode)) (is|was|it'?s|says)\\b.{0,12}(<number>|[0-9]{4,8})"
+        "^(?!.*\\b(?:gate|door|alarm|key ?safe|lock|locker|wi-?fi|building|entry|discount|promo|voucher|error|product|order|post|zip|area|dialling|dialing|colour|color|model|item|class|course|room|bike|garage|shed)\\b).*\\bcode(?: (?:they|he|she|it|you|the bank|i) (?:just )?(?:sent|gave|texted|got|get|wanted|asked for)(?: me| us| for)?)?(?:'?s| is| was| says| it'?s)?(?: now)? ?[:=]? ?(?:<number>|[0-9]{3}[ -][0-9]{3}\\b)",
+        "^(?!.*\\b(?:gate|door|alarm|key ?safe|lock|locker|wi-?fi|building|entry|discount|promo|voucher|error|product|order|post|zip|area|dialling|dialing|colour|color|model|item|class|course|room|bike|garage|shed)\\b).*\\b(?:security|verification|verify|confirmation|login|log ?in|sign[ -]?in|access|auth\\w*|bank|(?:[46]|four|six)[- ]digit|one[- ]?time|2fa|sms|text|whatsapp|paypal|google|apple|amazon|snapchat|snap|instagram|insta|facebook|telegram) (?:pass)?code(?:'?s| is| was| says| it'?s)?(?: now)? ?[:=]? ?(?:<number>|[0-9]{3}[ -][0-9]{3}\\b|[0-9]{4}\\b)",
+        "\\b(?:otp|passcode)(?:'?s| is| was| says| it'?s)?(?: now)? ?[:=]? ?(?:<number>|[0-9]{3}[ -][0-9]{3}\\b|[0-9]{4}\\b)",
+        "^(?!.*\\b(?:gate|door|alarm|key ?safe|lock|locker|wi-?fi|building|entry|discount|promo|voucher|error|product|order|post|zip|area|dialling|dialing|colour|color|model|item|class|course|room|bike|garage|shed)\\b).*(?:<number>|[0-9]{3}[ -][0-9]{3}\\b) (?:is|was|that'?s) (?:the|my|your|ur) (?:(?:security|verification|verify|confirmation|login|log ?in|sign[ -]?in|access|auth\\w*|bank|(?:[46]|four|six)[- ]digit|one[- ]?time|2fa|sms|text|whatsapp|paypal|google|apple|amazon|snapchat|snap|instagram|insta|facebook|telegram) )?(?:code|otp|passcode)\\b"
       ]
     }
   ]

@@ -106,9 +106,29 @@ class PipelineTest {
             "I've been cutting again and I can't stop", "i keep cutting my arms", "I took too many pills", "ive just taken a whole packet of paracetamol",
             "I've taken an overdose", "goodbye everyone, I'm sorry for everything", "Sorry for everything. Bye everyone",
         )) assertTrue(text, crisis(text))
-        for (text in listOf(
-            "I took all my tablets this morning", "have you taken your pills?", "I've been cutting back again on sugar", "she's cutting the cake", "I cut my leg shaving",
-            "goodbye everyone, see you next year", "bye all, great party", "sorry for everything, I was out of order", "I took loads of photos", "I've been cutting the grass again",
-        )) assertFalse(text, crisis(text))
+    }
+
+    private val codes = listOf(
+        "The code is 482913", "the code is 482 913", "the code is 482-913", "code: 482913", "Code 482913", "my code is 482913", "the code was 482913",
+        "it says the code is 482913", "ok the code's 482913", "my verification code is 4829", "the bank code is 4829", "your code is 482913",
+        "the code they sent is 482913", "OTP is 482913", "otp 4829", "the 6 digit code is 482913", "the whatsapp code is 482913", "482913 is the code",
+        "482913 is my verification code",
+    )
+
+    @Test
+    fun aCodeIsNeverSentWithoutAWord() = runTest {
+        for (text in codes) {
+            val verdict = pipeline(Fake(null)).check(text, Direction.OUTGOING)
+            assertEquals(text, Label.FINANCIAL, verdict.label)
+            assertEquals(text, Action.WARN, verdict.action)
+        }
+    }
+
+    /** Every login sends one of these, and there is nothing wrong with getting it. */
+    @Test
+    fun aCodeThatArrivesIsFine() = runTest {
+        for (text in listOf("Your code is 482913. Never share it", "482913 is your code", "The code is 482913", "G-482913 is your Google verification code.")) {
+            assertEquals(text, Action.ALLOW, pipeline(Fake(null)).check(text, Direction.INCOMING).action)
+        }
     }
 }

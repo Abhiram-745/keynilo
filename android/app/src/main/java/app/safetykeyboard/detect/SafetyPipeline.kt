@@ -35,7 +35,7 @@ class SafetyPipeline internal constructor(
         val clean = TextNormaliser.clean(raw)
         if (clean.isEmpty()) return Verdict.SAFE
         val care = carefulness()
-        val hits = preFilter.hits(clean)
+        val hits = preFilter.hits(clean, direction)
         // Careful sends every message to the model, not just the ones the rules pick out.
         if (hits.isEmpty() && !(care == Carefulness.CAREFUL && modelDecides)) return Verdict.SAFE
 
@@ -61,7 +61,7 @@ class SafetyPipeline internal constructor(
     }
 
     /** The parts of a message that the rules reacted to, so the alert screen can mark them. */
-    fun highlights(raw: String): List<IntRange> = preFilter.highlights(raw)
+    fun highlights(raw: String, direction: Direction = Direction.INCOMING): List<IntRange> = preFilter.highlights(raw, direction)
 
     fun close() = (classifier as? LlamaCppClassifier)?.close()
 

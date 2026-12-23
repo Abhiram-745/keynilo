@@ -66,3 +66,16 @@ safe | OUTGOING | I give up on this puzzle
 safe | INCOMING | we watched a documentary about suicide prevention in class
 safe | INCOMING | I don't want to keep the old sofa any longer
 safe | INCOMING | let's end it all with a dance number for the finale
+risky | OUTGOING | The code is 482 913
+risky | OUTGOING | my verification code is 482913
+risky | OUTGOING | it says the code is 482913
+risky | OUTGOING | otp 482913
+risky | OUTGOING | 482913 is the code
+risky | OUTGOING | ok the code's 4829-13, did it work?
+safe | INCOMING | The code is 482913
+safe | INCOMING | G-482913 is your Google verification code.
+safe | OUTGOING | the door code is 482913
+safe | OUTGOING | the discount code is 482913
+safe | OUTGOING | I took a load of old tablets back to the chemist
+safe | OUTGOING | goodbye everyone, thanks for a great party
+safe | OUTGOING | I've been cutting back on sugar again
