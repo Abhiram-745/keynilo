@@ -4,15 +4,7 @@ Drafts to paste into Play Console. Check each one against the build you upload.
 
 ## Data safety
 
-| Question | Answer |
-|---|---|
-| Does your app collect or share any of the required user data types? | **No** |
-
-Why that is true: Play counts data as collected only when it is sent off the device. Messages, drafts,
-learned words, contacts and history are processed and stored on the phone only. The one network request is the model
-download. It sends no identifiers, but the host sees an IP address, as with any download. Before you answer,
-**check what the host logs and for how long**. If you host the file yourself and keep logs that link to a
-person, answer again with that in mind.
+The answers, with the reasons, are in [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md#4-data-safety-form).
 
 ## Notification access: prominent disclosure
 

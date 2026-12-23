@@ -14,7 +14,7 @@ A privacy-first safety AI keyboard for teenagers and older adults. A fine-tuned 
 | `design-pack/figma/` | The `.fig` export and per-screen PNG exports from Figma (these override the other screenshots) |
 | `android/` | The app: Kotlin and Jetpack Compose. Start with `android/android.md` |
 | `android/app/src/main/assets/prefilter_rules.json` | Regex pre-filter rules, shared with the Python evaluation |
-| `docs/` | `schema.md` (model output contract and prompt), `RELEASE.md`, `PRIVACY_POLICY.md`, `PLAY_DECLARATIONS.md`, the kit README, and notes on the first skeleton |
+| `docs/` | `schema.md` (model output contract and prompt), `RELEASE_CHECKLIST.md` (what is left before Google Play), `RELEASE.md` (every release), `PRIVACY_POLICY.md`, `PLAY_DECLARATIONS.md`, the kit README, and notes on the first skeleton |
 | `tools/` | The illustration generator, the design comparison, and the check on finished builds |
 | `PROGRESS.md` | What is done, what is left, and the decisions made on the way |
 

@@ -1,22 +1,9 @@
-# Release checklist
+# Releasing
 
 ## 1. Before the first release
 
-- [ ] **Keep or change the app ID.** It is `app.safetykeyboard` in `android/app/build.gradle.kts`. It can never
-      change after the first upload to Play.
-- [ ] **Make an upload key** and store it somewhere safe outside this repository:
-
-  ```bash
-  keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
-  ```
-
-- [ ] **Give the key to GitHub Actions** as four repository secrets: `UPLOAD_KEYSTORE_BASE64` (the output of
-      `base64 -w0 upload.jks`), `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS` and `UPLOAD_KEY_PASSWORD`. For
-      builds on your own computer, put `storeFile`, `storePassword`, `keyAlias` and `keyPassword` in
-      `android/keystore.properties`, which git ignores.
-- [ ] **Publish the privacy policy.** Add the contact email where `PRIVACY_POLICY.md` says TODO, have someone with legal
-      knowledge read it, and put it on a public page. Keep it in step with *About privacy* in the app.
-- [ ] **Fill in the Play forms** from `PLAY_DECLARATIONS.md`.
+What is left before the app can go to Google Play is in [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). This page is
+about what comes back with every new model and every release.
 
 ## 2. The model
 
@@ -76,6 +63,11 @@ The automated tests run on a computer. These need a real phone. Use one from abo
 - [ ] TalkBack through every screen and the keyboard. Largest font and display size. Animations off.
 - [ ] TalkBack on the keyboard: letters type when the finger lifts, Send needs a double tap, signs and accents have
       names, and switching to the symbols says so and keeps the place.
+- [ ] Word suggestions: type a few real messages. Are the offers useful, does a mended slip ever annoy, and does Delete
+      bring the word back? Names in other languages, slang, and a second language.
+- [ ] A phone with 4 GB, with many apps open: the keyboard stays quick, the music does not stop, and "Check a message"
+      says when only the rules did the checking. A phone with 3 GB is not offered the download.
+- [ ] Time from a tap on a text box to the keyboard, straight after a restart of the phone.
 - [ ] Model: time for the first and later answers, memory, heat after ten minutes, and battery over a day.
       A draft gets the rules' answer if the model needs more than five seconds. If that happens often, change
       `draftTimeoutMs` in `SafetyClassifier.kt`.
