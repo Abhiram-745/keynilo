@@ -116,6 +116,19 @@ class FamilyFlow(val families: Families, val feed: GuardianFeed, private val sco
             }
         }
     }
+
+    /** What the page does by itself when it opens. It can take a while, so it never stands in the way of a tap. */
+    fun look() {
+        if (busy) return
+        trouble = null
+        scope.launch(Dispatchers.Main.immediate) {
+            try {
+                families.refresh()
+            } catch (e: FamilyException) {
+                if (!busy) trouble = e.trouble
+            }
+        }
+    }
 }
 
 /** Lazy, because for somebody without a family there is nothing to remember. */
@@ -174,7 +187,7 @@ fun NavGraphBuilder.familyPages(
         // Somebody who never signed in causes no traffic by reading about families.
         LifecycleResumeEffect(Unit) {
             mayNotify = Warnings.allowed(context)
-            if (families.account.known) flow.start { families.refresh() }
+            if (families.account.known) flow.look()
             onPauseOrDispose {}
         }
         val family = saved.firstOrNull()

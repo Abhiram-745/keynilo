@@ -22,6 +22,7 @@ import app.safetykeyboard.family.Member
 import app.safetykeyboard.family.Role
 import app.safetykeyboard.family.Trouble
 import app.safetykeyboard.family.User
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -155,6 +156,23 @@ class FamilyFlowTest {
         rule.onNodeWithText("Share alerts").performClick()   // off again takes one tap
         sees("Nobody is told anything")
         assertEquals("share false", server.calls.last { it.startsWith("share") })
+    }
+
+    /** The page asks the server how things are whenever it opens, and that can take a while. */
+    @Test
+    fun aNoIsHeardWhileThePageIsStillAsking() {
+        inFamily(Shahs.sam)
+        runBlocking { app.graph.families.refresh() }
+        val answer = CompletableDeferred<Unit>()
+        server.slow = answer
+        launchInFamily("Guardians hear about high-risk messages")
+        rule.waitUntil(PATIENCE) { server.slow == null }   // it has asked
+        rule.onNodeWithText("Share alerts").performClick()
+        sees("Nobody is told anything")
+        assertTrue(server.calls.toString(), "share false" in server.calls)
+        answer.complete(Unit)   // now it hears how things were before, which must not count any more
+        rule.waitForIdle()
+        rule.onNodeWithText("Share alerts").assertIsOff()
     }
 
     @Test

@@ -12,6 +12,7 @@ import app.safetykeyboard.family.RiskKind
 import app.safetykeyboard.family.Role
 import app.safetykeyboard.family.Trouble
 import app.safetykeyboard.family.User
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The family from the design of these pages. */
@@ -83,6 +84,9 @@ class FakeBackend : FamilyBackend {
     var invited: Invitation? = null
     var past = emptyList<FamilyAlert>()
 
+    /** As on a slow connection: the next look at the family is answered when this is done, with how things were when it was asked. */
+    var slow: CompletableDeferred<Unit>? = null
+
     private fun asked(what: String) {
         calls += what
         trouble?.let {
@@ -91,7 +95,15 @@ class FakeBackend : FamilyBackend {
         }
     }
 
-    override suspend fun family(): Family? = asked("family").let { family }
+    override suspend fun family(): Family? {
+        asked("family")
+        val then = family
+        slow?.let {
+            slow = null
+            it.await()
+        }
+        return then
+    }
 
     override suspend fun create(family: String, me: String) {
         asked("create $family as $me")

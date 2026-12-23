@@ -6,9 +6,12 @@ import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.EnumMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import app.safetykeyboard.detect.Verdict
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** The family of this phone, for the screens and for the work in the background. Every change throws a [FamilyException] when it fails. */
 class Families(
@@ -29,26 +32,35 @@ class Families(
 
     suspend fun current(): Family? = store.loaded().firstOrNull()
 
+    /** Counts the looks at the server and the changes. An answer only counts if nothing came after its question. */
+    private val turns = AtomicInteger()
+    private val writing = Mutex()
+
     /** What the server says counts, also when somebody else in the family changed it. */
     suspend fun refresh(): Family? {
+        val turn = turns.incrementAndGet()
         val now = backend.family()
-        know(now)
+        if (!know(now, turn)) return current()   // somebody tapped something in the meantime, and this is how things were before
         if (now?.guarding == true) {   // the database tells nobody else where to push, or who raised what
             feed.newAddress()?.let { (address, sent) ->
                 backend.pushTo(address)
                 sent()
             }
-            past.value = backend.alerts()
+            val alerts = backend.alerts()
+            if (turn == turns.get()) past.value = alerts
         }
         return now
     }
 
-    private suspend fun know(family: Family?) {
+    /** False if the news is old. */
+    private suspend fun know(family: Family?, turn: Int = turns.incrementAndGet()): Boolean = writing.withLock {
+        if (turn != turns.get()) return false
         val guarding = family?.guarding == true
         store.keep(family)
         feed.open = guarding
         if (!guarding) past.value = emptyList()
         onKnown(family)
+        true
     }
 
     suspend fun create(family: String, me: String) {

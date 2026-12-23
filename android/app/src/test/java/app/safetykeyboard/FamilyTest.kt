@@ -24,7 +24,10 @@ import app.safetykeyboard.family.Role
 import app.safetykeyboard.family.SupabaseBackend
 import app.safetykeyboard.family.Trouble
 import java.time.ZoneId
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -359,6 +362,28 @@ class FamilyTest {
         assertEquals("sign out", app.account.calls.last())
         assertFalse(app.graph.guardianFeed.open)
         assertNull(kept())
+    }
+
+    /** A look at the server can still be under way when somebody taps something. Its answer is about how things were before. */
+    @Test
+    fun anOldAnswerDoesNotUndoWhatSomebodyJustDid() = runBlocking {
+        suspend fun whileLooking(act: suspend () -> Unit) {
+            families.refresh()
+            val answer = CompletableDeferred<Unit>()
+            app.server.slow = answer
+            val look = launch { families.lookForAlerts() }
+            while (app.server.slow != null) yield()
+            act()
+            answer.complete(Unit)
+            look.join()
+        }
+        app.server.family = Shahs.seenBy(Shahs.sam)
+        whileLooking { families.share(false) }
+        assertFalse(kept()!!.sharing)
+        app.server.family = Shahs.seenBy(Shahs.priya)
+        whileLooking { families.signOut() }
+        assertNull(kept())
+        assertFalse("and nobody tells this phone any more", app.graph.guardianFeed.open)
     }
 
     @Test
