@@ -108,10 +108,11 @@ private fun Section(title: String, gap: Dp = 23.dp) {
 
 private fun describe(model: ModelState) = when (model) {
     is ModelState.Ready -> "Ready, on this phone"
-    is ModelState.Downloading, is ModelState.Verifying -> "Downloading"
-    is ModelState.Waiting -> "Waiting for a connection"
-    is ModelState.Paused -> "Paused"
-    is ModelState.Failed -> "The download stopped"
+    is ModelState.Downloading -> "Downloading, ${model.percent()}% done"
+    is ModelState.Verifying -> "Nearly done"
+    is ModelState.Waiting -> if (model.wifiOnly) "Waiting for Wi‑Fi" else "Waiting for a connection"
+    is ModelState.Paused -> "Paused, ${model.percent()}% done"
+    is ModelState.Failed -> "The download stopped. Tap to try again"
     else -> "Not downloaded"
 }
 

@@ -83,7 +83,8 @@ import kotlinx.coroutines.launch
 
 /**
  * The frame of every set-up step. Buttons are fixed to the bottom, so they hold still from step to step. The words come
- * next, and the picture gets whatever is left. If the words need more than the screen has, they scroll.
+ * next, and the picture gets whatever is left. If the words need more than the screen has, they scroll. A picture that
+ * says something, like progress, asks for [artHeight]. It keeps that much, or about half of a small screen.
  */
 @Composable
 fun SetupPage(
@@ -91,6 +92,7 @@ fun SetupPage(
     buttons: @Composable ColumnScope.() -> Unit,
     top: (@Composable () -> Unit)? = null,
     buttonGap: androidx.compose.ui.unit.Dp = 32.dp,
+    artHeight: androidx.compose.ui.unit.Dp? = null,
     words: @Composable ColumnScope.() -> Unit,
 ) {
     val pinned = roomForPinnedButtons()
@@ -100,11 +102,16 @@ fun SetupPage(
     ) {
         if (top != null) Box(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp)) { top() }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            val room = maxHeight
             Column(
-                Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
+                Modifier.verticalScroll(rememberScrollState()).heightIn(min = room),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                art(Modifier.weight(1f).fillMaxWidth())
+                if (artHeight == null) art(Modifier.weight(1f).fillMaxWidth()) else {
+                    Spacer(Modifier.weight(1f))
+                    art(Modifier.height(artHeight.coerceAtMost((room * .52f).coerceAtLeast(120.dp))).fillMaxWidth())
+                    Spacer(Modifier.weight(1f))
+                }
                 Column(Modifier.widthIn(max = ReadingWidth).fillMaxWidth().padding(horizontal = 24.dp)) { words() }
                 Spacer(Modifier.height(buttonGap))
                 if (!pinned) Buttons(buttons)

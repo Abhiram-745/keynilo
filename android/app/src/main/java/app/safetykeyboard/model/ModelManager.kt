@@ -5,6 +5,7 @@ import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.Build
@@ -14,8 +15,12 @@ import app.safetykeyboard.detect.NativeLlama
 import app.safetykeyboard.detect.SafetyPipeline
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /** Where the model is on its way to the phone. The rules do the checking in every state except [Ready]. */
@@ -23,15 +28,23 @@ sealed interface ModelState {
     /** This phone or this build cannot run it, so there is nothing to offer. */
     data object Unsupported : ModelState
     data object NotDownloaded : ModelState
-    data class Waiting(val done: Long, val forWifi: Boolean) : ModelState
-    data class Downloading(val done: Long) : ModelState
-    data class Paused(val done: Long) : ModelState
-    data class Verifying(val done: Long) : ModelState
-    data class Failed(val why: Failure, val done: Long) : ModelState
+    /** [again] is true after a try that did not work out, so that the person can hurry the next one along. */
+    data class Waiting(override val done: Long, val wifiOnly: Boolean, val again: Boolean = false) : ModelState
+    data class Downloading(override val done: Long) : ModelState
+    data class Paused(override val done: Long) : ModelState
+    data class Verifying(override val done: Long) : ModelState
+    data class Failed(val why: Failure, override val done: Long) : ModelState
     data object Ready : ModelState
 
+    /** How many bytes are on the phone already. */
+    val done: Long get() = 0
     val busy: Boolean get() = this is Waiting || this is Downloading || this is Verifying
+
+    fun percent(total: Long = BuildConfig.MODEL_BYTES): Int = (done * 100 / total).toInt().coerceIn(0, 100)
 }
+
+/** What a download would use right now. A network without working internet, such as a hotel login page, is [OFFLINE]. */
+enum class Connection { OFFLINE, MOBILE, WIFI }
 
 /**
  * Starts, stops and reports the download. The work itself runs in [ModelDownloadJob], so Android keeps it going
@@ -60,7 +73,7 @@ class ModelManager internal constructor(
         else -> ModelState.NotDownloaded
     }
 
-    private fun waiting() = ModelState.Waiting(downloader.saved, forWifi = !settings.mobileDataAllowed && !onWifi())
+    private fun waiting(again: Boolean = false) = ModelState.Waiting(downloader.saved, !settings.mobileDataAllowed, again)
 
     init {
         // A model from an older version of the app is of no use any more, and it takes up 800 MB.
@@ -131,7 +144,7 @@ class ModelManager internal constructor(
             again = !finished && !stop.get()   // Android stopped us, not the person
             state.value = when {
                 finished -> ModelState.Ready.also { SafetyPipeline.reset() }
-                again -> waiting()
+                again -> waiting(again = true)
                 else -> ModelState.Paused(downloader.saved)
             }
         } catch (e: DownloadException) {
@@ -139,7 +152,7 @@ class ModelManager internal constructor(
             again = e.failure == Failure.NETWORK && !stop.get()
             state.value = when {
                 stop.get() -> ModelState.Paused(downloader.saved)
-                again -> waiting()
+                again -> waiting(again = true)
                 else -> ModelState.Failed(e.failure, downloader.saved)
             }
         } finally {
@@ -148,11 +161,25 @@ class ModelManager internal constructor(
         return again
     }
 
-    fun onWifi(): Boolean {
-        val network = context.getSystemService(ConnectivityManager::class.java)
-        return network.getNetworkCapabilities(network.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
+    /** Follows the phone on and off the network for as long as somebody looks at it. */
+    val connection: Flow<Connection> = callbackFlow {
+        val watcher = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, now: NetworkCapabilities) { trySend(kind(now)) }
+            override fun onLost(network: Network) { trySend(Connection.OFFLINE) }
+        }
+        networks.registerDefaultNetworkCallback(watcher)
+        awaitClose { networks.unregisterNetworkCallback(watcher) }
+    }.distinctUntilChanged()
+
+    fun connectionNow(): Connection = kind(networks.getNetworkCapabilities(networks.activeNetwork))
+
+    private fun kind(now: NetworkCapabilities?): Connection = when {
+        now == null || !now.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) || !now.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) -> Connection.OFFLINE
+        now.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) -> Connection.WIFI
+        else -> Connection.MOBILE
     }
 
+    private val networks get() = context.getSystemService(ConnectivityManager::class.java)
     private val scheduler get() = context.getSystemService(JobScheduler::class.java)
 
     companion object {

@@ -1,11 +1,17 @@
 package app.safetykeyboard
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -21,6 +27,10 @@ import androidx.compose.ui.unit.dp
 import app.safetykeyboard.data.AlertState
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
+import app.safetykeyboard.keyboard.KeyboardState
+import app.safetykeyboard.keyboard.KeyboardSurface
+import app.safetykeyboard.listen.ChatApps
+import app.safetykeyboard.model.Connection
 import app.safetykeyboard.model.Failure
 import app.safetykeyboard.model.ModelState
 import app.safetykeyboard.ui.MainTabs
@@ -58,10 +68,31 @@ class LayoutTest {
         "alert, done" to { AlertDetailScreen(Sample.chat.copy(state = AlertState.BLOCKED), emptyList(), AlertActions()) },
         "alerts" to { AlertListScreen(Sample.alerts, Sample.NOW, {}, {}) },
         "practice" to { PracticeScreen("Grandmother", {}, 0) },
-        "model" to { ModelScreen(ModelState.NotDownloaded, 807_694_368, false, true, ModelActions()) },
+        "model" to { Model(ModelState.NotDownloaded, Connection.MOBILE) },
+        "model, offline" to { Model(ModelState.NotDownloaded, Connection.OFFLINE) },
+        "model, waiting for the network" to { Model(ModelState.Waiting(5_000_000, wifiOnly = false), Connection.OFFLINE) },
+        "model, waiting for Wi-Fi" to { Model(ModelState.Waiting(5_000_000, wifiOnly = true), Connection.MOBILE) },
+        "model, dropped" to { Model(ModelState.Waiting(5_000_000, wifiOnly = true, again = true), Connection.WIFI) },
+        "model, downloading" to { Model(ModelState.Downloading(400_000_000), Connection.WIFI) },
+        "model, paused" to { Model(ModelState.Paused(400_000_000), Connection.MOBILE) },
+        "model, no space" to { Model(ModelState.Failed(Failure.NO_SPACE, 0), Connection.WIFI) },
+        "model, ready" to { Model(ModelState.Ready, Connection.WIFI) },
+        "sheet, person" to { Sheet { PersonSheetContent(Sample.people.first(), {}, {}, {}) } },
+        "sheet, new person" to { Sheet { EditPersonContent(null, {}, {}) } },
+        "sheet, ask" to { Sheet { AskSheetContent(Sample.people) {} } },
+        "sheet, block" to { Sheet { BlockSheetContent(Sample.bank, {}, {}) } },
+        "sheet, consent" to { Sheet { ConsentContent(Disclosure.notifications, {}, {}) } },
+        "sheet, apps" to { Sheet { AppsContent(ChatApps.known, setOf("com.whatsapp"), "Save") {} } },
+        "keyboard" to { Board {} },
+        "keyboard, signs" to { Board { toggleSymbols() } },
+        "keyboard, numbers" to { Board { start(numbers = true, enter = "search", extra = "+") } },
         "privacy" to { AboutPrivacyScreen(true, {}, {}) },
         "check" to { CheckScreen("", {}, {}) { t, _ -> CheckResult(Sample.bank.verdict, t, emptyList()) } },
     )
+
+    @Composable private fun Model(state: ModelState, connection: Connection) = ModelScreen(state, 807_690_944, connection, false, ModelActions())
+    @Composable private fun Sheet(content: @Composable ColumnScope.() -> Unit) = Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), content = content)
+    @Composable private fun Board(setUp: KeyboardState.() -> Unit) = KeyboardSurface(KeyboardState().apply { start(false, "search") }.apply(setUp), NoKeys)
 
     private fun onEach(larger: Boolean, fontScale: Float, look: (String) -> Unit) {
         var name by mutableStateOf(screens.keys.first())
@@ -122,8 +153,42 @@ class LayoutTest {
                 val size = with(rule.density) { node.size.let { it.width.toDp() to it.height.toDp() } }   // not the bounds, which are zero below the fold
                 if (words.isBlank() && SemanticsProperties.EditableText !in node.config) problems += "$screen: a button has no name"
                 // Keys are as wide as any keyboard's. Everything else is at least 48 by 48.
-                if (screen != "practice" && (size.first < 47.5.dp || size.second < 47.5.dp)) problems += "$screen: \"$words\" is only $size"
+                if (screen != "practice" && !screen.startsWith("keyboard") && (size.first < 47.5.dp || size.second < 47.5.dp)) problems += "$screen: \"$words\" is only $size"
             }
+        }
+        assertEquals(emptyList<String>(), problems)
+    }
+
+    /** TalkBack users jump from heading to heading, and hear what kind of thing they are on. */
+    @Test
+    fun screenReadersHearWhatThingsAre() {
+        val problems = mutableListOf<String>()
+        onEach(larger = false, fontScale = 1f) { screen ->
+            val all = rule.onAllNodes(SemanticsMatcher("any") { true }).fetchSemanticsNodes()
+            if (!screen.startsWith("sheet") && !screen.startsWith("keyboard") && all.none { SemanticsProperties.Heading in it.config }) problems += "$screen: no heading"
+            all.filter { SemanticsActions.OnClick in it.config && SemanticsProperties.EditableText !in it.config }.forEach { node ->
+                val name = node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.joinToString { it.text } + node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
+                if (SemanticsProperties.Role !in node.config) problems += "$screen: $name is not said to be a button"
+            }
+        }
+        assertEquals(emptyList<String>(), problems)
+    }
+
+    /** Long words leave little room for the ring. It may shrink, or scroll away, but not run into the title. */
+    @Test
+    fun theProgressRingStaysRoundAndClearOfTheWords() {
+        val problems = mutableListOf<String>()
+        var scale by mutableStateOf(1f)
+        var name by mutableStateOf("model")
+        rule.setContent { Frame(fontScale = scale) { key(name, scale) { screens.getValue(name)() } } }
+        for (size in listOf(1f, 1.3f, 1.6f, 2f)) for (screen in screens.keys.filter { it.startsWith("model") }) {
+            scale = size
+            name = screen
+            rule.waitForIdle()
+            val ring = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)).fetchSemanticsNode()
+            val title = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).onFirst().fetchSemanticsNode()
+            if (ring.size.width != ring.size.height || ring.size.width < 40 * rule.density.density) problems += "$screen at $size: the ring is ${ring.size}"
+            if (ring.positionInRoot.y + ring.size.height > title.positionInRoot.y) problems += "$screen at $size: the ring runs into the title"
         }
         assertEquals(emptyList<String>(), problems)
     }

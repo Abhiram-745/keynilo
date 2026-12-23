@@ -26,6 +26,7 @@ import app.safetykeyboard.detect.Action
 import app.safetykeyboard.detect.Label
 import app.safetykeyboard.detect.Source
 import app.safetykeyboard.detect.Verdict
+import app.safetykeyboard.keyboard.Keys
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyTheme
 import java.security.GeneralSecurityException
@@ -110,4 +111,14 @@ fun <A : ComponentActivity> AndroidComposeTestRule<*, A>.phoneInsets(top: Int = 
         if (view is ViewGroup) for (i in 0 until view.childCount) send(view.getChildAt(i))
     }
     send(activity.findViewById(android.R.id.content))
+}
+
+/** A keyboard that types nowhere. */
+object NoKeys : Keys {
+    override fun type(text: String) = Unit
+    override fun delete() = Unit
+    override fun deleteWord() = Unit
+    override fun enter() = Unit
+    override fun shield() = Unit
+    override fun switchKeyboard() = Unit
 }

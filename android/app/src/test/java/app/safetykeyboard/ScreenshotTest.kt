@@ -14,7 +14,7 @@ import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
-import app.safetykeyboard.keyboard.Keys
+import app.safetykeyboard.model.Connection
 import app.safetykeyboard.model.ModelState
 import app.safetykeyboard.ui.MainTabs
 import app.safetykeyboard.ui.components.Tab
@@ -79,7 +79,7 @@ class ScreenshotTest {
             HomeScreen(home.copy(name = "", protection = Protection.Unfinished, alerts = emptyList(), unseen = false, model = ModelState.Paused(300_000_000), week = Sample.week.map { it.copy(checked = 0) }), HomeActions())
         }
     }
-    @Test fun e_model() = shoot("extra Smarter checker") { ModelScreen(ModelState.Downloading(520_000_000), 807_694_368, true, true, ModelActions()) }
+    @Test fun e_model() = shoot("extra Smarter checker") { ModelScreen(ModelState.Downloading(520_000_000), 807_690_944, Connection.WIFI, true, ModelActions()) }
     @Test fun e_alerts() = shoot("extra Alerts") { AlertListScreen(Sample.alerts, Sample.NOW, {}, {}) }
     @Test fun e_alertChat() = shoot("extra Unkind message") { AlertDetailScreen(Sample.chat, emptyList(), AlertActions()) }
     @Test fun e_privacy() = shoot("extra About your privacy") { AboutPrivacyScreen(true, {}, {}) }
@@ -100,8 +100,11 @@ class ScreenshotTest {
 
     @Test fun e_people() = shoot("empty People") { MainTabs(Tab.People, {}) { PeopleScreen(emptyList(), {}, {}) } }
     @Test fun e_noAlerts() = shoot("empty Alerts") { AlertListScreen(emptyList(), Sample.NOW, {}, {}) }
-    @Test fun e_download() = shoot("error Download") { ModelScreen(ModelState.Failed(app.safetykeyboard.model.Failure.NETWORK, 260_000_000), 807_690_944, true, false, ModelActions()) }
-    @Test fun e_start() = shoot("extra Download on mobile data") { ModelScreen(ModelState.NotDownloaded, 807_690_944, false, true, ModelActions()) }
+    @Test fun e_download() = shoot("error Download") { ModelScreen(ModelState.Failed(app.safetykeyboard.model.Failure.NETWORK, 260_000_000), 807_690_944, Connection.WIFI, false, ModelActions()) }
+    @Test fun e_offline() = shoot("error Offline") { ModelScreen(ModelState.Waiting(260_000_000, wifiOnly = true), 807_690_944, Connection.OFFLINE, false, ModelActions()) }
+    @Test fun e_dropped() = shoot("error Connection dropped") { ModelScreen(ModelState.Waiting(260_000_000, wifiOnly = true, again = true), 807_690_944, Connection.WIFI, false, ModelActions()) }
+    @Test @Config(qualifiers = SMALL) fun h_offline() = shoot("huge Offline", fontScale = 2f) { ModelScreen(ModelState.Waiting(260_000_000, wifiOnly = true), 807_690_944, Connection.OFFLINE, true, ModelActions()) }
+    @Test fun e_start() = shoot("extra Download on mobile data") { ModelScreen(ModelState.NotDownloaded, 807_690_944, Connection.MOBILE, true, ModelActions()) }
     @Test fun e_done() = shoot("extra Blocked alert") { AlertDetailScreen(Sample.bank.copy(state = app.safetykeyboard.data.AlertState.BLOCKED), marks(), AlertActions()) }
 
     @Test fun k_letters() = shoot("keyboard Letters") { Keyboard {} }
@@ -122,15 +125,6 @@ class ScreenshotTest {
         KeyboardSurface(KeyboardState().apply { start(false, "send") }.apply(setUp), NoKeys)
     }
 
-    private object NoKeys : Keys {
-        override fun type(text: String) = Unit
-        override fun delete() = Unit
-        override fun deleteWord() = Unit
-        override fun enter() = Unit
-        override fun shield() = Unit
-        override fun switchKeyboard() = Unit
-    }
-
     // The same screens on a phone that is set to its dark theme.
     @Test @Config(qualifiers = "+night") fun d_s01_welcome() = shoot("dark 01 Welcome") { WelcomeScreen({}, {}) }
     @Test @Config(qualifiers = "+night") fun d_s02a_how() = shoot("dark 02a How it works 1") { HowScreen({}, {}, 0) }
@@ -145,7 +139,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "+night") fun d_s08_people() = shoot("dark 08 Trusted people") { MainTabs(Tab.People, {}) { PeopleScreen(Sample.people, {}, {}) } }
     @Test @Config(qualifiers = "+night") fun d_s09_help() = shoot("dark 09 Get help") { MainTabs(Tab.Help, {}) { HelpScreen {} } }
     @Test @Config(qualifiers = "+night") fun d_s10_settings() = shoot("dark 10 Settings") { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), on, 1, ModelState.Unsupported, SettingsActions()) } }
-    @Test @Config(qualifiers = "+night") fun d_e_model() = shoot("dark extra Smarter checker") { ModelScreen(ModelState.Downloading(520_000_000), 807_694_368, true, true, ModelActions()) }
+    @Test @Config(qualifiers = "+night") fun d_e_model() = shoot("dark extra Smarter checker") { ModelScreen(ModelState.Downloading(520_000_000), 807_690_944, Connection.WIFI, true, ModelActions()) }
     @Test @Config(qualifiers = "+night") fun d_e_alertChat() = shoot("dark extra Unkind message") { AlertDetailScreen(Sample.chat, emptyList(), AlertActions()) }
     @Test @Config(qualifiers = "+night") fun d_e_privacy() = shoot("dark extra About your privacy") { AboutPrivacyScreen(true, {}, {}) }
     @Test @Config(qualifiers = "+night") fun d_e_check() = shoot("dark extra Check a message") {

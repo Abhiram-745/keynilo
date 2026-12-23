@@ -261,15 +261,19 @@ private val BAR_MAX: Dp = 78.dp
 @Composable
 private fun ModelRow(state: ModelState, onClick: () -> Unit) {
     val (title, help) = when (state) {
-        is ModelState.Downloading -> "Getting the smarter checker" to "Built-in rules are checking until it’s ready"
-        is ModelState.Waiting -> "Smarter checker is waiting" to if (state.forWifi) "It will carry on when you’re on Wi‑Fi" else "It will carry on when you’re online"
+        is ModelState.Downloading -> "Getting the smarter checker" to "${state.percent()}% done. Built-in rules are checking until then"
+        is ModelState.Waiting -> "Smarter checker is waiting" to if (state.wifiOnly) "It will carry on when you’re on Wi‑Fi" else "It will carry on when you’re online"
         is ModelState.Verifying -> "Checking the download" to "Nearly done"
-        is ModelState.Paused -> "Smarter checker is paused" to "Tap to carry on"
+        is ModelState.Paused -> "Smarter checker is paused" to "${state.percent()}% done. Tap to carry on"
         is ModelState.Failed -> "The download stopped" to "Built-in rules are still checking. Tap to try again"
         else -> "Add the smarter checker" to "Built-in rules are checking for now"
     }
-    Box(Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(horizontal = 16.dp, vertical = 2.dp)) {
+    Column(Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(horizontal = 16.dp, vertical = 2.dp)) {
         LinkRow(title, help, leading = { IconChip(SafetyIcons.Download, size = 44.dp, fill = SafetyColor.Page) }, onClick = onClick)
+        // The words above say the same for people who do not see it.
+        if (state.done > 0 && state !is ModelState.Verifying) Box(Modifier.padding(bottom = 14.dp).fillMaxWidth().height(6.dp).background(SafetyColor.Line, SafetyShape.Pill)) {
+            Box(Modifier.fillMaxWidth(state.percent() / 100f).fillMaxHeight().background(SafetyColor.Accent, SafetyShape.Pill))
+        }
     }
 }
 

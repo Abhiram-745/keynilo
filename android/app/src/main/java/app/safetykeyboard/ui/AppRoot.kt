@@ -294,9 +294,9 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                 }
                 composable(Routes.MODEL) {
                     val leave = { if (settingUp) go(Routes.ALL_SET) else back() }
-                    val onWifi = remember(model) { graph.model.onWifi() }
+                    val connection by graph.model.connection.collectAsStateWithLifecycle(remember { graph.model.connectionNow() })
                     ModelScreen(
-                        model, graph.model.spec.bytes, onWifi, settingUp,
+                        model, graph.model.spec.bytes, connection, settingUp,
                         ModelActions(::back, { graph.model.start(it) }, graph.model::pause, graph.model::delete, leave),
                     )
                 }
