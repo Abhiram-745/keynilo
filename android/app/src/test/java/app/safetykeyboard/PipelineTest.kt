@@ -200,6 +200,8 @@ class PipelineTest {
         assertEquals(Action.ALLOW, pipeline(model).check(text, Direction.OUTGOING).action)
         model.answer = Verdict(Label.IMPERSONATION, .95, listOf("claims a new number", "asks to keep a secret"), Action.BLOCK_AND_PAUSE, Source.MODEL)
         assertEquals("a secret is still a warning sign", Action.BLOCK_AND_PAUSE, pipeline(model).check(text, Direction.OUTGOING).action)
+        model.answer = Verdict(Label.IMPERSONATION, .95, emptyList(), Action.BLOCK_AND_PAUSE, Source.MODEL)
+        assertEquals("no reason is not a good reason", Action.BLOCK_AND_PAUSE, pipeline(model).check(text, Direction.OUTGOING).action)
     }
 
     /** Every login brings one, and a phone without the model must not warn about each. */

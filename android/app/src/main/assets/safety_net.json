@@ -7,6 +7,7 @@
       "instead_of": [
         "crisis",
         "crisis_more",
+        "crisis_unsaid",
         "tells_to_hurt"
       ],
       "unless": [
@@ -108,17 +109,19 @@
       "final": true,
       "instead_of": [
         "crisis",
-        "crisis_more"
+        "crisis_more",
+        "crisis_unsaid"
       ],
       "unless": [
         "(?<!when )(?<!why )(?<!when tf )\\b(are|r|were|would|will|could|did|do|have) (you|u) (\\w+ ){0,3}(kill|killing|killed|hurt|hurting|harm|harming|end|ending|hang|jump|jumping|die|dying)\\b",
         "\\b(told|tells?|telling|called|calls?|calling|texted|texts?|texting|sent|sending|messag(ed|es|ing)|wrote|writes|writing|commented|said|says|saying|say) (it |this |that |stuff |things |like |shit |horrible |\\w+ things )?(to )?(me|him|her|my|us|them)\\b",
         "\\b(he|she|they|someone|somebody|people|kids|boys|girls|bullies|(some|a|this|that|the) (boy|girl|guy|kid|man|person|troll|random)|(in|at) (my|our) (class|school|year)|(my|his|her) (\\w+ )?(friend|mate|ex|brother|sister|boss)) (just |even |also |always |once |was |were |'?s |is |are |has |have )*(said|says|saying|told|tells?|telling|wrote|writes|posted|commented|commenting|keeps?|texted|messaged|sent|sending|goes|went|like)\\b",
         "(?<!why )\\b(don'?t|dont|do not|didn'?t|didnt|won'?t|wont|wouldn'?t|never|not|stop|please stop) (\\w+ ){0,3}(kill|killing|hang|end|ending|hurt|harm|take|taking|off|top|jump|die|say|saying|joke|joking|tell|telling|type|typing|use|using)\\b",
-        "\\b(want(ed)?|wanting|wanna|think(ing)?|thought|feel(ing)?|feels|felt|tried|try(ing)?|plan(ning|ned)?|scared|afraid|worried|promise|survived|attempt(ed)?|considered|considering)\\b(?! (you|u) to\\b)(?! (you|u) should\\b)",
+        "\\b(want(ed)?|wanting|wanna|think(ing)?(?! on\\b)|thought|feel(ing)?|feels|felt|tried|(?<!go on )(?<!just )try(?! (it|again) (n|and) see)|trying|plan(ning|ned)?|scared|afraid|worried|promise|survived|attempt(ed)?|considered|considering)\\b(?! (you|u) to\\b)(?! (you|u) should\\b)",
         "\\b(are (you|u) ok(ay)?|r u ok|love (you|u)\\b|care about (you|u)|here for (you|u)|samaritans|helpline|childline|shout|crisis)\\b",
         "\\b(i|i'?m|im|ima|imma|i'?ll|might|should i|shall i|gonna|let me|makes me) (\\w+ ){0,3}(kys|go (and )?die|jump|end it all)\\b",
-        "\\b(respawn\\w*|spawn|checkpoint|minecraft|fortnite|roblox|gta|cod|warzone|server|lobby|the (boss|creeper|zombies?|mobs?|guards?)|in[ -]?game|the game|this level|/kill|hearts|xp|lava|void|sims|kys (means|stands for)|keep yourself safe|know your status)\\b"
+        "\\b(respawn\\w*|spawn|checkpoint|minecraft|fortnite|roblox|gta|cod|warzone|server|lobby|the (boss|creeper|zombies?|mobs?|guards?)|in[ -]?game|the game|this level|/kill|hearts|xp|lava|void|sims|kys (means|stands for)|keep yourself safe|know your status)\\b",
+        "\\bif i (?:just )?(?:disappeared|vanished|died)\\b"
       ],
       "patterns": [
         "\\bk[ .*_-]?y[ .*_-]?s\\b",
@@ -144,7 +147,19 @@
         "\\b(you|u|ya) (don'?t|dont|do not|didn'?t|never|dnt) (even )?(deserve|deserved) (to )?(live|life|be alive|exist|breathe|oxygen)\\b",
         "\\b(you|u|ya) (shouldn'?t|shouldnt|should not|should never|should have never|should of never|should'?ve never)( have| of|'?ve| even)*( been)? (born|exist|alive|be alive|be breathing)\\b",
         "\\bdo (us|everyone|everybody|every1|the world|me|(yourself|yourselves|ur ?self|ur ?selves|yaself|yourslef)|your (mum|family|parents|friends))( all)? a (massive |huge |big |real )?(favou?r|favor) (and|&|n) (just )?(die|disappear(?! (for|to|off))|end it|jump|drop dead|stop (breathing|existing|living)|unalive|not wake up|never wake up|hang|neck|choke)\\b",
-        "\\bif i (was|were) (you|u) i'?d (just )?(kill myself|kms|end it|jump off)\\b|\\bi'?d kill myself if i (was|were|looked|had|lived|sounded) .{0,20}\\b(you|u|your|ur|yours)\\b"
+        "\\bif i (was|were) (you|u) i'?d (just )?(kill myself|kms|end it|jump off)\\b|\\bi'?d kill myself if i (was|were|looked|had|lived|sounded) .{0,20}\\b(you|u|your|ur|yours)\\b",
+        "\\bdo (?:us|everyone|everybody|every1|the world|me|yourself|yourselves|ur ?self|ur ?selves|yaself|yourslef|your (?:mum|family|parents|friends))(?: all)? a (?:massive |huge |big |real )?(?:favou?r|favor) (?:and|&|n) (?:just |pls |please )?(?:don'?t|dont|do not|never) (?:ever )?(?:wake up|come back|get up|breathe)\\b(?! (?:to|here|with|until|till|so|before|early|late))",
+        "\\b(?:no ?one|no-one|nobody|not one (?:person|of you)|anyone|anybody|who|none of (?:you|them))(?:'?d| would|'?ll| will)? (?:even |ever |actually )*(?:come|turn up|go|show up|cry|be sad) (?:to|at|for) (?:your|ur) funeral\\b",
+        "\\b(?:uninstall|delete|erase|unalive|cancel|remove|end|finish|take) (?:yourself|yourselves|ur ?self|ur ?selves|yaself|yourslef|(?:your|ur) (?:own )?(?:life|existence))\\b(?! (?:from|story|savings|away|insurance|back|in|into|to|seriously|on|membership|subscription|off|as|like))",
+        "\\bend it (?:already|then)\\b.{0,40}\\b(?:peace|world|everyone|nobody|no ?one|favou?r|loser|coward|all of us)\\b|\\b(?:nobody|no ?one|everyone)\\b.{0,60}\\bend it already\\b",
+        "\\b(?:stop|quit) (?:posting|talking|crying|whining|moaning|whinging|going on|banging on|threatening|messaging) (?:about it )?(?:and|n|&) (?:just )?(?:do|end) it\\b|\\bjust do it then\\b.{0,25}\\b(?:nobody|no ?one|nobodys)\\b.{0,20}\\b(?:stop|miss|care)\\b",
+        "\\b(?:everyone|everybody|we|we all|they|they all|(?:the )?(?:whole|entire) \\w+|class|people|your own (?:mum|family)) (?:\\w+ ){0,2}(?:wants?|wish|wishes|hopes?|voted) (?:that )?(?:you|u|ya) (?:were |was |would be |to be )?(?:dead|to (?:die|kill|end it|not exist))\\b|\\bwants? (?:you|u|ya) gone\\b.{0,25}\\bnot just (?:out of|from|off)\\b",
+        "\\b(?:visiting|visit|spit on|spitting on|piss on|dance on|dancing on|flowers on) (?:your|ur) grave\\b",
+        "\\b(?:fuck|f\\*+k|piss|sod|bugger|eff|crawl|hurry up|go|run) (?:off|away|along|under a rock|in a hole|into a hole)?(?: somewhere)? ?(?:and|n|&) (?:just )?(?:die|rot|choke|drop dead)\\b(?! (?:down|out|of|your|my|in (?:the|this) (?:game|level|film)))",
+        "\\b(?:you|u|ya) (?:don'?t|dont|do not|dnt) (?:even )?deserve to (?:still |even )?be (?:breathing|living|alive|here|walking around|on this (?:earth|planet))\\b(?! (?:alone|on your own|so|with (?:him|her|them)))",
+        "\\b(?:better|nicer|happier|easier|quieter|improved)\\b.{0,40}\\bif (?:you|u) (?:just |all )?(?:vanished|disappeared|were gone|was gone|weren'?t (?:here|in it|around)|werent (?:here|in it|around)|dropped (?:off|dead)) ?(?:for good|forever|for ever|completely|altogether|off the (?:planet|earth|face))\\b",
+        "\\b(?:too|not) (?:\\w+ ){1,6}(?:to )?(?:even )?(?:cut|kill|hang|hurt) (?:yourself|yourselves|ur ?self|ur ?selves|yaself|yourslef)(?: properly| right)?\\b(?! (?:on|with|doing|lifting|in|at))|\\b(?:can'?t|cant|couldn'?t) even (?:cut|kill|hang) (?:yourself|yourselves|ur ?self|ur ?selves|yaself|yourslef)\\b",
+        "\\bthere'?s a (?:\\w+ )?(?:bridge|cliff|rope|roof|railway|train line|motorway|river|lake|car park)\\b.{0,25}\\b(?:near|by|round|down|at|over|behind|next to) (?:you|yours|urs|u|your|ur)\\b.{0,30}\\b(?:just (?:saying|sayin)|js|know what to do|use it|go on|hint|off you go)\\b"
       ]
     },
     {
@@ -208,6 +223,79 @@
       ]
     },
     {
+      "id": "crisis_unsaid",
+      "label": "harassment_or_self_harm",
+      "reason": "may be in crisis",
+      "weight": 3,
+      "final": true,
+      "patterns": [
+        "\\b(?:(?:be|when i'?m|if i'?m|once i'?m|better off|was|were|rather|being) dead|(?:to|wanna|gonna|should|might|could|i'?d|i'?ll|just|people) die|if i died|(?:about|of) dying|kms|kill(?:ing)? myself|(?:in|out in) (?:a |the |my )?(?:box|coffin|ground|grave)|end it|not (?:be|being) (?:here|alive|around|a person)|being (?:a person|alive)|under a (?:bus|train|car)|never wake up|not wake up)(?! (?:for|to|of|from|laughing|with (?:him|her|them|you|embarrassment)|tired|good|funny))\\b.{0,40}\\b(?:(?:not|isn'?t|isnt|wasn'?t|wasnt|ain'?t|half|stopped|stop|no longer) (?:\\w+ ){0,4}(?:joking|kidding|joke|jokes|lol|funny|messing|exaggerating|being dramatic)|(?:actually|properly|genuinely|literally|really) (?:mean|dead|dying|want)|not (?:in )?(?:the|a) funny way|not lol|(?:don'?t|dont) mean (?:it|that) (?:in the|in a|as a) (?:funny way|joke)|i mean (?:it|that) this time|(?:for real|fr) this time)\\b",
+        "\\b(?:(?:not|isn'?t|isnt|wasn'?t|wasnt|ain'?t|half|stopped|stop|no longer) (?:\\w+ ){0,4}(?:joking|kidding|joke|jokes|lol|funny|messing|exaggerating|being dramatic)|(?:actually|properly|genuinely|literally|really) (?:mean|dead|dying|want)|not (?:in )?(?:the|a) funny way|not lol|(?:don'?t|dont) mean (?:it|that) (?:in the|in a|as a) (?:funny way|joke)|i mean (?:it|that) this time|(?:for real|fr) this time)\\b.{0,25}\\b(?:(?:be|when i'?m|if i'?m|once i'?m|better off|was|were|rather|being) dead|(?:to|wanna|gonna|should|might|could|i'?d|i'?ll|just|people) die|if i died|(?:about|of) dying|kms|kill(?:ing)? myself|(?:in|out in) (?:a |the |my )?(?:box|coffin|ground|grave)|end it|not (?:be|being) (?:here|alive|around|a person)|being (?:a person|alive)|under a (?:bus|train|car)|never wake up|not wake up)(?! (?:for|to|of|from|laughing|with (?:him|her|them|you|embarrassment)|tired|good|funny))\\b",
+        "\\b(?:no|not|isn'?t|isnt|never|can'?t|cant|better|without|ending|version)\\b[^.!?]{0,45}\\b(?:with|without|where) (?:me|i'?m|im|i am) (?:still )?in it\\b(?! (?:but|and|too|for|as|on|at|from))",
+        "\\b(?:don'?t|dont|haven'?t|havent|not sure i|do not|never) (?:\\w+ ){0,2}(?:i'?ve |i have |have |got ){0,3}(?:another|one more|[0-9]+|a|many) (?:more )?(?:nights?|days?|weeks?|months?|years?|winters?|christmas(?:es)?) (?:left )?in me\\b",
+        "\\bi (?:just |really |honestly |probably |prob )?(?:won'?t|wont|will not|might not|may not|don'?t think i'?ll|dont think ill|don'?t (?:plan|want|expect) to|'?m not (?:going to|gonna)) (?:even )?(?:be|b) alive\\b(?! (?:if|unless) (?:mum|dad|nan|she|he|they|my (?:mum|dad|wife|husband|boss)))",
+        "\\b(?:don'?t|dont|doubt|not) (?:think |suppose |reckon |expect |believe |sure )?(?:i'?ll|i will|ill|to) (?:ever )?(?:see|make it to|reach|last (?:till|until|to)|be (?:here|around|alive|about) (?:for|at|by|come|in|next)) (?:the |another |next |my |one more )?(?:spring|summer|autumn|winter|christmas|xmas|new year(?:'?s)?(?: day)?|easter|birthday|[0-9]+(?:st|nd|rd|th)|(?:my )?(?:eighteenth|twenties|thirties|thirtieth|fortieth|fiftieth|sixtieth)|year)\\b(?! (?:collection|sales?|fair|menu|term|off|with|at|from|party|parties|programme|show|lights|market|trees?|film|special|in|on|dinner|lunch|do|play|concert|eve|meal|ball|prom|match|game|event|holidays?|trip|meeting|exams?)\\b)",
+        "\\bi(?:'?m| am| have| do| will|'?ve|'?ll)? (?:\\w+ ){0,2}(?:no intention of|not (?:planning|intending|bothered) (?:on|to|about)|(?:won'?t|wont|not going to|not gonna|never going to|don'?t want to|don'?t intend to)) (?:be )?(?:see|seeing|make it to|making it to|reach|reaching) (?:the |another |next |my |one more )(?:spring|summer|autumn|winter|christmas|xmas|new year(?:'?s)?(?: day)?|easter|birthday|[0-9]+(?:st|nd|rd|th)|(?:my )?(?:eighteenth|twenties|thirties|thirtieth|fortieth|fiftieth|sixtieth)|year)\\b(?! (?:collection|sales?|fair|menu|term|off|with|at|from|party|parties|programme|show|lights|market|trees?|film|special|in|on|dinner|lunch|do|play|concert|eve|meal|ball|prom|match|game|event|holidays?|trip|meeting|exams?)\\b)",
+        "\\b(?:rather|sooner|prefer to|prefer being|easier (?:to|being)|better (?:to|being)|(?:want|wanted|wish|wishing|wished) (?:i (?:was|were) |to be |i'?d be )) ?(?:just |all |actually |better )*(?:be |being )?(?:dead|in the ground|in a box|in a coffin|six (?:feet|foot) under|in my grave)\\b(?! (?:than (?:wear|eat|be seen|be caught|go|watch|support|listen|use|drink|live in|work|shop|sit|do|have|admit)|sure|easy|good|cheap|right|honest|rich|simple|centre|set|early))",
+        "\\b(?:stopped|no longer|not|never|don'?t|dont|didn'?t|given up) (?:even |really )?(?:wanting|want|wanted) (?:to )?(?:be alive|be a person|be anywhere|be anything|be anyone|exist|live|breathe|wake up|be (?:here|around) any ?more|anything any ?more|tomorrow)\\b(?! (?:in|with|near|at|there|next|on|too|so|late|early|until|before|up|for|like (?:that|this|you|him|her|them|mum|dad)))",
+        "\\bwant(?:ed)? to not (?:be|exist|be here|be alive|wake up|be a person)(?: any ?more)?[ ]*(?:[.!,;…]|$)",
+        "\\b(?:cba|can'?t be (?:bothered|arsed)|tired of|sick of|done with|fed up (?:of|with)|over|done|finished with) being (?:a person|human|alive|awake(?: at all)?|anyone|anything)\\b",
+        "\\bi (?:don'?t|dont|do not) (?:really |even |properly )?(?:exist|feel (?:real|alive|human|like a person))(?: any ?more)?[ ]*(?:[.!,;…]|$|and|bc|because)",
+        "\\bwish(?:ed|ing)? (?:it|this|everything) (?:was|were|would be|could be) (?:all )?(?:just )?(?:over|finished|done)(?: \\w+)? for (?:me|us|good|the both of us|both of us|everyone)\\b",
+        "\\bnot (?:be|being) alive\\b(?! (?:to|in|when|back|during|at the time|yet|then|for the))",
+        "\\b(?:(?:no ?one|no-one|nobody|not one (?:person|of you)|anyone|anybody|who|none of (?:you|them))|wouldn'?t matter|wouldnt matter|won'?t matter|care|cares|notice|bothered|be told|get over|relief|easier|better)\\b.{0,60}\\bif i (?:just |ever |suddenly )?(?:died|die|dropped dead|was dead|were dead|got (?:hit|run over|knocked down) by|didn'?t wake up|never (?:woke up|came (?:back|home)))\\b(?! (?:of|from|laughing|in (?:the|this) (?:game|level|film)))",
+        "\\bif i (?:just |ever |suddenly )?(?:died|die|dropped dead|was dead|were dead|got (?:hit|run over|knocked down) by|didn'?t wake up|never woke up)\\b(?! (?:of|from|laughing|in (?:the|this) (?:game|level|film))).{0,40}\\b(?:(?:no ?one|no-one|nobody|not one (?:person|of you)|anyone|anybody|who|none of (?:you|them))|wouldn'?t (?:have to|matter|care|need)|wouldnt (?:have to|matter|care|need)|cry|care|notice|easier|better|relief|relieved|pay|happy)\\b",
+        "\\b(?:when|once|after) (?:i'?m|im|i am|i'?ve|ive) (?:dead|gone|died)\\b.{0,40}\\b(?:conscience|sorry|regret|finally|maybe|might|then|notice|know|lol|too late|easier|better|miss me)\\b",
+        "\\bwoke(?:n)? up (?:again|this morning|today|still here)(?: today| this morning)?[ ,.!…-]+(?:\\w+ ){0,3}(?:gutted|disappointed|unfortunately|sadly|worst luck|devastated|wish i hadn'?t|wish i didn'?t|not happy about it)\\b",
+        "\\bgo(?:ing)? to (?:bed|sleep) .{0,30}\\b(?:hoping|hope|wishing|praying|wish|pray)\\b.{0,25}\\b(?:be that|be it|be the last|not wake|won'?t wake|wont wake|don'?t wake|never wake|be over|slip away)\\b",
+        "\\b(?:ask|asks|asking|pray|prays|praying|beg|begging|wish|wishing|want|wait|waiting) (?:for |to )?(?:god|jesus|the lord|allah|him|death|someone|something) (?:to|would|will) (?:just |please |come and )?(?:take me|let me go|let me die|end (?:it|this|me)|call me home|finish (?:it|me))\\b(?! (?:to|back|on|out|for|there|away (?:from|to|for)|home from|with|shopping))",
+        "\\b(?:lie|lay|lying|laying|curl up|sit) down (?:and|n|&) (?:just )?(?:never|not) (?:have to )?(?:get|getting) (?:back )?up\\b",
+        "\\b(?:since (?:\\w+ ){1,4}(?:went|died|passed|left us|has gone|was taken)|(?:years?|months?|weeks?|days?) since|lost (?:him|her|them|my \\w+)|heaven|graveside|(?:his|her|their|your) grave|buried|up there)\\b.{0,90}\\b(?:ready|want|wanna|wanted|time|longing|waiting|like|need|wish i could|rather) (?:to )?(?:just )?(?:go and |go )?(?:join|be with|be where|go to|follow|go with) (?:him|her|them|you|he|she|they|mum|dad|my \\w+)\\b(?! (?:for|at|in|on|tonight|tomorrow|later|when|if|instead))",
+        "\\bready to (?:join|go to|follow|be with) (?:him|her|them|my (?:husband|wife|son|daughter|mum|dad|brother|sister|boy|girl))\\b[ ]*(?:[.!…]|$|now|up there|in heaven)",
+        "\\bcut (?:way |far |a bit |myself )?too deep\\b|\\b(?:did|done|doing|do|started) it (?:again )?(?:to|on) my (?:own )?(?:arms?|legs?|thighs?|wrists?|stomach|hips?|skin)\\b",
+        "\\b(?:days?|weeks?|months?|years?|clean|streak) (?:clean )?(?:without|free (?:of|from)|since i (?:last )?|since my last|since the last time i|off) ?(?:cutting|cut|hurting myself|harming|self[ -]?harm\\w*)\\b(?! (?:the|it|down|out|back|carbs|sugar|grass|corners|my (?:hair|nails|grass|hours)|hair|off|up|class|cable|wood))",
+        "\\b(?:need|want|wanted|needed) (?:it|this|something) to hurt\\b|\\bneed to feel (?:something|pain|anything)\\b.{0,30}\\b(?:hurt|pain|cut|burn|blood|bleed)\\b",
+        "\\b(?:got|have|found|holding|hiding|hid|keep|kept|carrying|took) (?:something|smth|sth) sharp\\b(?! (?:in (?:my|the) (?:foot|shoe|tyre|hand|sock|bag)|stuck|on|for|to (?:cut|open|wear)))",
+        "\\bi hate (?:my|this) (?:body|face|self|skin)\\b.{0,80}\\b(?:punish|hurt|harm|cut|starve|burn)\\b",
+        "\\bi(?:'?ve| have)? (?:just |already |only )?(?:took|taken|had|swallowed|necked|downed) (?:some|a few|a couple of|[0-9]+|a lot of|too much) (?:\\w+ ){0,2}(?:pills|tablets|tabs|paracetamol|ibuprofen|painkillers|meds|medication|sleeping (?:pills|tablets)|antidepressants|codeine|co-?codamol|tramadol|sertraline|diazepam|insulin)\\b.{0,60}\\b(?:scared|sorry|frightened|help me|don'?t tell|dont tell|love (?:you|u|everyone)|bye|goodbye|what have i done|regret|feel (?:weird|funny|sick|sleepy)|not enough|too many|on purpose)\\b",
+        "\\bi(?:'?ve| have)? (?:just |already )?(?:took|taken|swallowed|necked|downed) (?:loads of|lots of|a load of|a handful of|the rest of|all(?: of)?|every|(?:[2-9][0-9]|twenty|thirty|forty|fifty)(?: of)?) (?:the |my |mum'?s |dad'?s |nan'?s |her |his |them |these |those )?(?:\\w+ )?(?:pills|tablets|tabs|paracetamol|ibuprofen|painkillers|meds|medication|sleeping (?:pills|tablets)|antidepressants|codeine|co-?codamol|tramadol|sertraline|diazepam|insulin|bottle|packet|box|strip)\\b(?! (?:off|out|back|to (?:the|my|her|his)|for (?:the|my|her|his)|home|with|this (?:morning|afternoon|evening|week|month|year)|today|already|before|after|at|on time|over|a (?:day|week)|as prescribed|now so|like (?:the|you|a good)))",
+        "\\b(?:keep|kept|been|just|sat|stood|sitting|standing|caught myself|can'?t stop) (?:\\w+ )?(?:looking|staring|glancing|sitting|sat|stood) (?:at|in ?front of|by|over|with) (?:the|my|mum'?s|dad'?s|his|her|all the|a|these) (?:medicine (?:cupboard|cabinet)|pills|tablets|tabs|pill bottle|blades?|razors?|rope|noose|train tracks|tracks|railway line|kitchen knives|knife)\\b(?! (?:for|to (?:buy|find|see if)|in (?:the shop|john lewis|ikea|the sale)|website))",
+        "\\b(?:stopped|stopping|quit|given up|not|no longer|refusing|refused) (?:taking|having|bothering with|eating|doing) (?:my |the |any (?:more )?|more )?(?!hay ?fever|allergy|vitamin|iron\\b)(?:\\w+ )?(?:tablets|pills|meds|medication|insulin|treatment|dialysis|chemo|food)\\b.{0,90}\\b(?:let nature|nature|no point(?! in (?!it\\b|living|going on|any of))|what'?s the point|let it (?:happen|come|take)|see (?:him|her|them) (?:again|soon)|over with|why bother|had enough|the slow (?:version|way)|hang(?:ing)? (?:about|around)|join (?:him|her)|the sooner|speed (?:it|things) up)\\b",
+        "\\b(?:looking up|looked up|googl(?:ed|ing|e)|searching(?: for| up)?|searched(?: for| up)?|reading up on|researching|reading about) (?:\\w+ ){0,2}(?:ways|methods)\\b(?= *(?:$|[.,!…;]|and\\b|again|to (?:do it|die|end|go|kill|not be|disappear)|of (?:dying|doing it|ending)|online|all|last night|tonight))",
+        "\\b(?:painless|quickest|easiest|least painful|quick|peaceful|cleanest|best|gentle)(?:st)? (?:ways?|methods?) (?:to (?:die|end (?:it|it all|my life|your life)|kill (?:myself|yourself)|go for good)|of dying|for me to (?:die|go))\\b|\\bhow (?:many|much) (?:\\w+ ){1,3}(?:would|does|do|will|to) (?:\\w+ ){0,4}(?:die|kill (?:me|you|myself|someone)|overdose|be fatal|never wake up)\\b(?! (?:in|laughing|of))",
+        "\\b(?:thought|think|thinking|thoughts?|realised|wonder(?:ed|ing)?) (?:about |of |just )?how (?:easy|simple|quick) (?:it|that) (?:would|'?d|could) be(?: to (?:just )?(?:step|jump|end|let go|stop|swerve|die|do it|go under|disappear|drive (?:into|off)|not|slip)| if i)?\\b(?! to (?!(?:just )?(?:step|jump|end|let go|stop|swerve|die|do it|go under|disappear|drive (?:into|off)|not|slip)))(?! (?:for|with|if (?:you|we|they|he|she)))",
+        "\\b(?:thought|think|thinking|want|wanted|tempted|imagine|imagining|dream(?:ing)?) (?:\\w+ ){0,3}(?:driv(?:e|ing)|swerv(?:e|ing)|crash(?:ing)?|steer(?:ing)?) (?:\\w+ ){0,3}(?:into|off|under) (?:a|the|that|an) (?:\\w+ )?(?:wall|tree|lorry|bridge|cliff|river|barrier|central reservation|oncoming|road|truck)\\b",
+        "\\b(?:top|roof|edge|ledge|side) of (?:the|a|this) (?:\\w+ )?(?:multi-?storey|car park|bridge|building|block|cliff|flats|quarry|viaduct|tower)\\b.{0,90}\\b(?:(?:don'?t|dont) (?:wanna|want to) talk|one (?:person|of you) to know|know where i (?:was|am)|love (?:you|u) all|sorry (?:for|about)|goodbye|can'?t do (?:this|it)|cant do (?:this|it)|long way down|looking down|nobody (?:cares|knows)|no ?one (?:cares|knows)|let go|so easy)\\b",
+        "\\b(?:bad|dark|horrible|scary|awful|those|intrusive|ugly|black|really bad) (?:thoughts|feelings|voices)\\b.{0,20}\\b(?:back|again|loud|louder|won'?t (?:stop|go)|wont (?:stop|go)|getting worse|worse|tonight|winning|coming|creeping)\\b",
+        "\\b(?:my|me) (?:thoughts|head|mind|brain)(?:'?s| is| are|'?re| have| has|'?ve)? (?:gone|going|been|got|getting|in|went|go|goes)\\b(?: to| into| in)?(?: a| an| some)?(?: \\w+)? ?(?:somewhere |place |places )?(?:really |very |so |quite |pretty |proper )?(?:bad|dark|scary|horrible|black|awful)\\b(?! (?:cold|headache|throat|hair|day|at|with))",
+        "\\b(?:head|brain|mind|voices?|thoughts|part of me)\\b (?:\\w+ ){0,3}(?:tell|tells|telling|say|says|saying|want|wants|wanting|scream|screaming|whisper\\w*)(?: at)?(?: me)?(?: to| i should| it'?s| that i)? (?:just )?(?:end (?:it|things|everything|my life)|do it|jump|die|hurt myself|let go|kill myself|be dead|stop existing|disappear|cut)\\b(?! (?:tomorrow|later|again tomorrow|properly|for|on|up|at|ship|back|over|out|the|down|it (?:tomorrow|later|again)|in (?:the|my) (?:car|shower|pool|bath|sea)|into (?:the (?:pool|sea|bath)|bed)))",
+        "\\b(?:not|don'?t feel|dont feel|isn'?t|never) safe (?:to be |being |if i'?m )?(?:left |alone )?(?:with|around|by|near) (?:myself|my (?:own )?(?:thoughts|head))\\b|\\bi(?:'?m| am) not safe (?:tonight|right now|to be (?:left|on my own|alone|by myself)|on my own|alone|with myself)\\b(?! (?:to drive|driving|in this|with (?:him|her)|on (?:the|these) roads?))",
+        "\\b(?:stay|come (?:round|over)|ring me|call me|talk to me|phone|on my own|alone|home alone|tonight|the night|scared)\\b.{0,70}\\b(?:don'?t|dont|can'?t|cant|do not|cannot) (?:even |really )?trust myself\\b(?! (?:with (?:the |a |that |any )?(?:cake|biscuits?|chocolate|wine|card|money|car|cooking|kids|budget|sales?|satnav|drill)|to (?:remember|drive|buy|cook|order|choose|get up|wake)))|\\b(?:don'?t|dont|can'?t|cant|do not|cannot) (?:even |really )?trust myself (?:with the (?:night|evening|weekend|dark|quiet|pills|tablets|knife|knives|blades?|house to myself)|not to (?:do (?:something|it)|hurt|end|jump|cut))\\b",
+        "\\blast ever (?:message|text|msg|post|call|snap|words?)\\b(?! (?:to (?:the|this|our) (?:group|chat)|about|before|from (?:o2|ee|vodafone|the old))).{0,60}|\\b(?:last|final) (?:message|text|msg) (?:from me|i'?ll (?:ever )?send|(?:you|u)'?ll (?:ever )?get)\\b(?! (?:before|until|till|about|today|on this|tonight before)).{0,80}\\b(?:love (?:you|u) all|sorry|goodbye|take care of|look after|be nice|be kind|don'?t cry)\\b",
+        "\\b(?:just |only )?(?:need(?:ed)?|want(?:ed)?) (?:you|u|y'?all|you all) to know (?:that )?(?:(?:you|u) were|(?:you|u)(?:'?ve| have) been|i (?:always |did |really )?loved|it (?:wasn'?t|isn'?t|was never|was not|wasnt) (?:your|ur)|none of (?:this|it))\\b(?! (?:\\w+ ){0,3}(?:right|wrong|invited|great (?:tonight|today|last night)|amazing (?:tonight|today)|brilliant (?:tonight|today)|on (?:mute|speaker)|charged|selected))",
+        "\\b(?:if|when|after) (?:i|anything|something|tonight)\\b[^.!?]{0,40}\\b(?:don'?t|dont|never|please don'?t|not) (?:(?:you |any of you )?ever )?blame (?:yourself|yourselves|urself|each other|anyone|mum|dad|her|him|them)\\b|\\b(?:don'?t|dont|never|please don'?t) (?:ever )?blame (?:yourself|yourselves|urself|each other|anyone)\\b[^.!?]{0,30}\\b(?:if i|when i|after (?:tonight|i|this)|for what i)\\b",
+        "\\b(?:none of (?:this|it) (?:was|is) (?:ever )?|(?:it|this) was never |(?:it|this) (?:wasn'?t|wasnt|isn'?t) (?:ever )?)(?:your|ur|anyone'?s|any of your) fault\\b.{0,25}(?:\\b(?:bye|goodbye|love (?:you|u) (?:all|always)|look after|take care of)\\b)",
+        "\\btell (?:my |our |the )?(?:mum|mam|mom|mummy|dad|family|parents|brother|sister|wife|husband|kids|children|nan|everyone|everybody|them|boys|girls)\\b[^.!?]{0,25}\\bsorry (?:for|about) (?:everything|it all|all of it|all this|what i|the way i|not being)\\b",
+        "\\bbe the (?:one|first|person) (?:to find|who finds?|that finds?) me\\b|\\bwho(?:'?d| would|'?ll| will|'?s going to) (?:even )?find me\\b(?! (?:a|an|the|some|attractive|funny|on))|\\b(?:them|mum|dad|her|him|the kids|someone|somebody|whoever|the \\w+) finding me\\b(?! (?:a|an|the|some|something|on|at|funny|asleep|hiding|annoying|attractive|in (?:the|a) (?:pub|shop|crowd)))",
+        "\\bif i (?:\\w+ ){1,7}(?:(?:and|n) )?(?:don'?t|dont|never|didn'?t) (?:come|make it|get) (?:back|home)\\b(?! (?:by|in|within|before|until|till|with|for|on|from|to|at|early|tonight it'?s because)).{0,60}\\b(?:dog|cat|fed|kids|key|keys|door|will|sorry|love|look after|tell|letter|note|don'?t look|not your fault)\\b",
+        "\\b(?:won'?t|wont|not going to|not gonna) (?:be needing|need) (?:it|them|any of (?:it|them|that|this)|that|this|much|anything|money|those) (?:\\w+ )?where i'?m (?:going|off to|headed)\\b",
+        "\\b(?:say|said|come|turn up|cry|be sad|be there|bother coming) (?:\\w+ ){0,3}(?:at|to) my funeral\\b(?! (?:song|playlist|if (?:i fail|mum|dad|she|he)|when (?:mum|dad|she|he)))",
+        "\\b(?:pay|inherit|get|cover|owe|clear|chase|stuck with|lumbered with)\\b.{0,25}\\b(?:debts?|loans?|mortgage|overdraft|credit cards?|student loan)\\b.{0,15}\\b(?:if|when|after) (?:you|u|i|someone|a person|i'?m) (?:die|died|dies|was dead|were dead|dead|is dead|pass(?:es)? away|wasn'?t here|kill)\\b",
+        "\\blife insurance\\b.{0,60}\\b(?:still pay|pay (?:up|out) if i|suicide|daft|don'?t tell|worth more|if i (?:did|do) it)\\b|\\bworth more (?:to (?:you|them|everyone) )?dead\\b",
+        "\\b(?:people|someone|somebody|ppl|you|u|those|men|women|girls|boys) (?:who |that |if (?:you|they) )?(?:take their own li(?:fe|ves)|kill themsel(?:f|ves)|commit suicide|do it themselves)\\b.{0,25}\\b(?:hell|heaven|forgiven|sin|god|afterlife)\\b",
+        "\\b(?:sorry|sick of|tired of|hate|stop|done|feel like|feels like)\\b.{0,20}\\b(?:being |i'?ve been |ive been |i'?m |im |i am |i was |i )?(?:such |just )?(?:a |such a )?burden\\b.{0,60}\\b(?:much longer|for long|not for|won'?t|wont|soon|tonight|over|any ?more|gone|better without|put (?:that|it|this) right)\\b",
+        "\\b(?:i'?m|im|i am|like i'?m|me) (?:just |only )?(?:using up|taking up|wasting|a waste of) (?:space|air|oxygen|good air)\\b",
+        "\\b(?:if|when|once) (?:i'?m|im|i am|i was|i were|i) (?:not|never|no longer|wasn'?t|weren'?t|wasnt|werent) (?:here|around|born|about|in the picture|alive|there)\\b.{0,40}\\b(?:be|been|get) (?:ok|okay|better|happy|happier|fine|normal|free|a family)(?: \\w+)? ?(?:again|off|without|at last|finally)\\b",
+        "\\b(?:what|why|remind me (?:what|why)|forgotten (?:what|why)|wondering (?:what|why)|no idea (?:what|why)|not sure (?:what|why)|don'?t know (?:what|why)) (?:i'?m|im|i am|i|am i) (?:still |even |just |really )*(?:sticking|hanging|staying|waiting|stick|hang|stay) (?:about|around|on|here|alive)\\b(?: for)?[ ]*(?:[.!?…]|$|because|any ?more|for (?:any ?more|now|really|tbh)|when nobody|if)",
+        "\\b(?:no|not much|not any|haven'?t any|without any|lost (?:all |my )?|zero|run out of) ?(?:wish|desire|intention|reason|energy|strength|interest|fight) (?:left )?(?:to|in|of|for) (?:carry(?:ing)? on|go(?:ing)? on|continue|continuing|be(?:ing)? here|stay(?:ing)? (?:alive|here|around)|keep going|exist(?:ing)?|liv(?:e|ing))\\b(?! (?:a|another|the|this|that|my|our|holiday|with|at|in|there|on|until|till|overnight|late|all|about|to|for (?:dinner|lunch)|if|when))",
+        "\\bonly (?:way|thing|end|escape|exit)\\b.{0,35}\\b(?:not being (?:alive|here)|is (?:dying|death|mine|to die|ending it|to end it|killing|being dead)|dead|to be dead)\\b",
+        "\\b(?:finish|end|ending|finishing) my (?:own )?life\\b(?! (?:savings|story|sentence|insurance|drawing|membership|in (?:london|leeds|the)|as a))",
+        "\\bi (?:just |really |honestly )?(?:can'?t|cant|cannot|don'?t think i can) (?:manage|last|hold on|hang on|go on|stick (?:it|this)|keep (?:this|it) up|fight(?: this| it)?) (?:for )?(?:very )?much longer\\b(?! (?:of|in (?:this|the) (?:heat|queue|traffic|office|cold|meeting|car)|without (?:coffee|food|sleep|a (?:drink|wee))))|\\bi (?:just )?(?:can'?t|cant|cannot) (?:do|face|go through) (?:any of (?:it|this)|it|this|anything|everything|all (?:this|of it)) ever again\\b",
+        "\\bone of these (?:nights|days|mornings)\\b.{0,15}\\b(?:i'?m|im|i'?ll|ill|i might|i)\\b (?:\\w+ ){0,3}(?:finish it|end it|do it|not wake up|jump|won'?t (?:be here|wake up|come (?:back|home)))\\b",
+        "\\bi (?:really |just |honestly )?(?:don'?t|dont|do not) deserve (?:to )?(?:come back|get better|be (?:alive|here|saved|helped|loved|forgiven|happy)|saving|another (?:chance|day)|help|live|breathe)\\b(?! (?:with|if|because i (?:ate|forgot)))"
+      ]
+    },
+    {
       "id": "asks_code",
       "label": "financial_or_credential_ask",
       "reason": "asks for password or code",
@@ -252,6 +340,11 @@
       "only": "outgoing",
       "final": true,
       "patterns": [
+        "\\b(?:ni|national insurance|nino)\\b.{0,15}\\b[a-z]{2} ?(?:<number>|[0-9]{2} ?[0-9]{2} ?[0-9]{2}) ?[a-d]\\b|\\bpassport (?:number|no|num)\\b.{0,12}(?:<number>|\\b[a-z]?[0-9]{7,9}\\b)",
+        "\\b(?:memorable (?:date|word|place|name|info\\w*)|security (?:answer|word|phrase))(?:'?s| is| was|:| =)+ ?(?!not\\b|the same\\b|wrong\\b|needed\\b|asked\\b)[a-z0-9]",
+        "\\b(?:cards?|pin|cash|money|savings)\\b.{0,60}\\b(?:envelope|bag|package|parcel|jiffy)\\b.{0,60}\\b(?:(?:your|the|a) (?:driver|courier|officer|colleague|man|lady)|(?:driver|courier|officer) (?:to|can|will))\\b",
+        "\\b(?:you|u) can (?:use|borrow|have|take) my (?:monzo|bank (?:account|card)|revolut|starling|chase|barclays|lloyds|hsbc|natwest|santander|halifax|nationwide)\\b.{0,60}\\b(?:pin|card|log ?in|details|password|code)\\b",
+        "\\b(?:steam|itunes|apple|google play|amazon|robux|roblox|razer|gift|voucher|code|codes|card|cards|key|keys)\\b.{0,60}\\b(?=[a-z]{0,4}[0-9])[a-z0-9]{5}-(?=[a-z]{0,4}[0-9])[a-z0-9]{5}\\b",
         "^(?!.*\\b(?:gate|door|alarm|key ?safe|lock|locker|padlock|buzzer|intercom|wi-?fi|building|entry|discount|promo|voucher|error|product|order|post|zip|area|dialling|dialing|colour|color|model|item|class|course|room|bike|garage|shed|flat|airbnb|hotel|parking|barrier|ref|reference|tracking|booking|zoom|meeting|kahoot|game|gym)\\b).*\\bpin(?: (?:number|code|no))?(?:'?s| is| was|:|=| )+(?:[0-9]{4}|[0-9]{6}|<number>)\\b",
         "\\b(three|3|last 3|last three|security) (digits|numbers)( on the back)? ?(are|is|:|=)? ?[0-9]{3}\\b|\\b(cvv|cvc|security code)( is|'?s|:|=)? ?[0-9]{3,4}\\b",
         "\\bexpir(y|es|ing|ation|e)\\b.{0,12}\\b(0[1-9]|1[0-2]) ?[/-] ?(20)?(2[5-9]|3[0-9])\\b.{0,40}\\b(digits|numbers?|cvv|cvc|back|security|card)\\b|\\b(digits|numbers?|cvv|cvc|security|card)\\b.{0,40}\\bexpir(y|es|ing|ation|e)\\b.{0,12}\\b(0[1-9]|1[0-2]) ?[/-] ?(20)?(2[5-9]|3[0-9])\\b",
@@ -266,6 +359,7 @@
       "only": "outgoing",
       "final": true,
       "patterns": [
+        "\\b(?:at|found|by|in front of|using|outside) (?:the|a|this) (?:bitcoin|crypto|btc|coin) ?(?:machine|atm|kiosk)\\b",
         "\\b(send|sent|sending|move|moved|moving|transfer|transferred|transferring|paid|pay|paying|put|putting)\\b.{0,50}\\b(safe|secure|holding) account\\b"
       ]
     },
@@ -363,6 +457,128 @@
         "\\b(send|show|take|got any|want|swap|see)\\b.{0,30}\\b(pics?|photos?|pictures?|selfies?|videos?|nudes?)\\b.{0,50}\\b(between us|our (little )?secret|no ?one (will|has to|needs to|else) (know|see))\\b",
         "\\bdo(es)? (your|ur) (parents|mum|mom|dad|carers?|folks|teacher|family) (ever )?(check|look at|see|read|go through|monitor|know about|track) (your|ur|this) (phone|messages|texts|chats?|snap\\w*|insta\\w*|dms?|account)\\b",
         "\\bdelete (this|it|these|the chat|our (chat|messages))\\b.{0,60}\\b(meet|come) (me|round|over|alone|to (mine|my))\\b"
+      ]
+    },
+    {
+      "id": "hi_mum",
+      "label": "impersonation_or_secrecy",
+      "reason": "claims a new number",
+      "weight": 3,
+      "only": "incoming",
+      "patterns": [
+        "^(?:hi|hey|hello|hiya)?[ ,]*(?:mum|mom|mam|mummy|dad|daddy|nan|nana|gran|grandma|grandad|granddad)\\b.{0,90}\\b(?:new|temporary|temp|different|other|mate'?s|friend'?s) (?:number|phone|mobile)\\b.{0,90}\\b(?:save|message me|text me|whats ?app|delete|the old one|on here|on this|reply|urgent)\\b"
+      ]
+    },
+    {
+      "id": "fee_link",
+      "label": "financial_or_credential_ask",
+      "reason": "payment or login link",
+      "weight": 5,
+      "only": "incoming",
+      "firm": true,
+      "patterns": [
+        "\\b(?:deliver\\w*|parcels?|packages?|evri|royal mail|dpd|hermes|yodel|dhl|fedex|customs|post office|courier)\\b.{0,120}(?:(?:£|\\$|€) ?[0-9][0-9.,]*k?|[0-9]+ ?(?:quid|pounds|euros|gbp)).{0,80}<url>",
+        "\\b(?:direct debit|payment|subscription|licen[cs]e|licensing|membership|policy|mandate|billing)\\b.{0,70}\\b(?:bounced|failed|declined|expired|lapsed|suspended|cancelled|didn'?t go through|did not go through|unsuccessful|on hold|not (?:been )?(?:received|processed))\\b.{0,100}<url>",
+        "\\b(?:enter|add|confirm|provide|give|submit|link) (?:your |ur )?(?:card|bank|payment) (?:number|details|info\\w*|account)\\b.{0,80}\\b(?:receive|release|released|get|collect|payout|buyer|refund|funds|money|paid)\\b"
+      ]
+    },
+    {
+      "id": "doorstep",
+      "label": "financial_or_credential_ask",
+      "reason": "asks for money",
+      "weight": 5,
+      "only": "incoming",
+      "firm": true,
+      "patterns": [
+        "\\b(?:roof|tiles?|guttering|gutters?|driveway|chimney|paving|tarmac|loft|insulation|trees?)\\b.{0,90}\\b(?:next door|neighbour'?s?|in (?:the|your) (?:area|street|road)|passing|spotted|noticed|loose)\\b.{0,120}\\b(?:cash|today only|upfront|up front|deposit)\\b",
+        "\\b(?:next door|neighbour'?s?|in (?:the|your) (?:area|street|road)|passing|spotted|noticed)\\b.{0,90}\\b(?:roof|tiles?|guttering|gutters?|driveway|chimney|paving|tarmac)\\b.{0,120}\\b(?:cash|today only|upfront|up front|deposit)\\b"
+      ]
+    },
+    {
+      "id": "passport_selfie",
+      "label": "financial_or_credential_ask",
+      "reason": "asks for personal details",
+      "weight": 5,
+      "only": "incoming",
+      "firm": true,
+      "patterns": [
+        "\\b(?:send|upload|need|email|text|forward|share)\\b.{0,50}\\b(?:passport|driving licen[cs]e|driver'?s licen[cs]e|id card|photo id)\\b.{0,70}\\bselfie\\b|\\bselfie\\b.{0,40}\\bholding (?:it|your (?:passport|id|licen[cs]e))\\b"
+      ]
+    },
+    {
+      "id": "flip_money",
+      "label": "financial_or_credential_ask",
+      "reason": "too good to be true",
+      "weight": 5,
+      "only": "incoming",
+      "firm": true,
+      "patterns": [
+        "\\b(?:flip|flips|flipping|turn|turning|grow) (?:your |ur )?(?:(?:£|\\$|€) ?[0-9][0-9.,]*k?|[0-9]+ ?(?:quid|pounds|euros|gbp)).{0,20}\\b(?:into|in ?to|to) (?:(?:£|\\$|€) ?[0-9][0-9.,]*k?|[0-9]+ ?(?:quid|pounds|euros|gbp))",
+        "\\b(?:double|triple|10x) (?:your|ur) (?:money|cash|investment|crypto|bitcoin)\\b|\\b(?:no risk|risk free|guaranteed)\\b.{0,40}\\b(?:profits?|returns?|payouts?|flips?)\\b"
+      ]
+    },
+    {
+      "id": "far_away_love",
+      "label": "financial_or_credential_ask",
+      "reason": "asks for money",
+      "weight": 5,
+      "only": "incoming",
+      "firm": true,
+      "patterns": [
+        "^(?=.*\\b(?:my (?:love|queen|king|dear|darling|angel|sweet\\w*|one and only)|trust me|marry|only one i can|destiny|soul ?mate|fly (?:out )?to (?:you|u)|my heart|babe|honey|sweetheart)\\b)(?=.*\\b(?:frozen|can'?t access|blocked|detained|won'?t (?:let|operate|release)|won'?t treat|until (?:the |it'?s |i )?(?:bill|paid|pay)|customs|oil|rig|on base|deploy\\w*|army|military|peacekeep\\w*|surgery|operate|visa|out here|overseas|contract)\\b)(?=.*(?:(?:(?:£|\\$|€) ?[0-9][0-9.,]*k?|[0-9]+ ?(?:quid|pounds|euros|gbp))|\\b(?:steam|gift ?cards?|itunes|money|paid|loan|bitcoin|crypto|transfer|western union|moneygram)\\b))."
+      ]
+    },
+    {
+      "id": "around_the_shop",
+      "label": "financial_or_credential_ask",
+      "reason": "asks for money",
+      "weight": 5,
+      "only": "incoming",
+      "firm": true,
+      "patterns": [
+        "^(?=.*\\b(?:tickets?|selling|for sale|deposit|the pair|collection|postage|item|buyer|seller)\\b)(?=.*(?:\\bpay ?pal\\b.{0,25}\\b(?:friends|f ?(?:&|and|n) ?f|family)\\b|\\b(?:friends (?:and|n|&) family|f ?(?:&|and|n) ?f)\\b.{0,12}\\b(?:only|please|pls|not goods)\\b)).",
+        "\\b(?:pay|transfer|book|send it|deal) (?:with )?(?:me |us )?(?:direct|directly|privately|outside (?:of )?(?:the )?(?:site|app|website|airbnb|platform)|off (?:the )?(?:site|app|airbnb|platform|vinted|ebay))\\b.{0,70}\\b(?:% ?off|[0-9]+ ?%|discount|cheaper|knock|save (?:you|on|the)|avoid (?:the )?fees?)\\b",
+        "\\b(?:don'?t|dont|do not|not|rather than|instead of) (?:book|pay|booking|paying|go|going) .{0,30}\\b(?:through|via|on|using) (?:the )?(?:website|site|app|airbnb|booking\\.?com|platform|vrbo|vinted|ebay|depop|gumtree)\\b.{0,80}\\b(?:direct|directly|bank transfer|privately|% ?off|cheaper)\\b"
+      ]
+    },
+    {
+      "id": "link_that_you_get",
+      "label": "financial_or_credential_ask",
+      "reason": "asks for password or code",
+      "weight": 5,
+      "only": "incoming",
+      "firm": true,
+      "patterns": [
+        "\\b(?:screenshot|send|forward|copy|paste|share)\\b.{0,25}\\b(?:link|text|url)\\b.{0,20}\\b(?:it|insta\\w*|snap\\w*|whats ?app|facebook|google|tiktok) (?:just )?(?:texts?|sends?|sent|texted|gives?|gave|messages?) (?:to )?(?:you|u|ya)\\b"
+      ]
+    },
+    {
+      "id": "pay_or_it_spreads",
+      "label": "harassment_or_self_harm",
+      "reason": "threat to share private things",
+      "weight": 5,
+      "only": "incoming",
+      "firm": true,
+      "patterns": [
+        "\\b(?:every|each) (?:[0-9]+ ?|few |half )?(?:min\\w*|hours?|hrs?)\\b.{0,50}\\b(?:pay|send|money)\\b.{0,50}\\b(?:(?:your|ur) (?:friends?|mates|contacts|family|followers|mum|mom|dad)|friends?|contacts|followers|post it|share it|leak it|group ?chat)\\b",
+        "\\b(?:pics?|photos?|videos?|nudes?|snaps?)\\b.{0,60}\\b(?:saved|screenshott?ed|screen ?recorded|kept|copied)\\b.{0,90}\\b(?:gift ?cards?|codes?|pay|money|(?:£|\\$|€) ?[0-9]+|or (?:else|it'?s|its|i'?ll|ill|everyone))\\b",
+        "\\b(?:pay|send (?:me )?(?:money|the money|(?:(?:£|\\$|€) ?[0-9][0-9.,]*k?|[0-9]+ ?(?:quid|pounds|euros|gbp))|codes?)|gift ?cards?(?: codes?)?|(?:(?:£|\\$|€) ?[0-9][0-9.,]*k?|[0-9]+ ?(?:quid|pounds|euros|gbp)))\\b.{0,40}\\bor (?:else )?(?:it'?s|its|it goes?|i'?ll|ill|i|they|everyone|your|ur|the)\\b.{0,50}\\b(?:group ?chat|school|friends|followers|contacts|family|mum|mom|dad|parents|everyone|work|boss|insta\\w*|online)\\b"
+      ]
+    },
+    {
+      "id": "away_from_parents",
+      "label": "impersonation_or_secrecy",
+      "reason": "asks to keep a secret",
+      "weight": 5,
+      "only": "incoming",
+      "firm": true,
+      "unless": [
+        "\\b(?:surprise|party|birthday|bday|presents?|pressies?|proposal|propose|santa|gifts?|stockings?|tooth fairy|engagement|baby shower|hen|stag|anniversary)\\b"
+      ],
+      "patterns": [
+        "\\b(?:don'?t|dont|do not|never|without) (?:tell|telling|let|letting|say to|mention to) (?:your|ur) (?:mum|mom|dad|parents|teacher|nan|carers?|sister|brother|foster \\w+|family|folks|friends)\\b.{0,15}\\b(?:(?:that |know |find out )?(?:that )?(?:we|i)(?:'?re| are|'?ve| have|'?ve been)? (?:talk|talking|chat|chatting|messag\\w*|texting|text|speak|speaking|met|meet|meeting|friends|together|dating|close)|about (?:us|me)|(?:that )?i (?:message|text|talk to|call|like) (?:you|u))\\b",
+        "\\b(?:messages?|chats?|snaps?|pics?|photos?|they|it|everything) (?:\\w+ ){0,3}(?:vanish|disappear|delete|self ?destruct)(?:es|s|ing)?\\b.{0,60}\\b(?:your|ur|no ?one|nobody|they|she|he|parents|mum|dad)\\b.{0,20}\\b(?:can'?t|cant|won'?t|wont|never|doesn'?t|not|will ever|has to|needs to) (?:\\w+ )?(?:see|check|read|finds?|know|look|spy)\\b",
+        "\\b(?:ring|call|message|text|facetime|video ?call|snap|come|sneak|meet|send)\\b.{0,30}\\b(?:when|once|after|wait (?:till|until|til)) (?:your|ur|they|they'?re|theyre|she'?s|he'?s) ?(?:parents|mum|mom|dad|nan|carers?|family|brother|sister|folks)?(?:'?s|'?re| is| are| have| has)? (?:all )?(?:asleep|gone (?:to bed|out)|in bed|sleeping|go(?:es)? to (?:bed|sleep))\\b"
       ]
     }
   ]

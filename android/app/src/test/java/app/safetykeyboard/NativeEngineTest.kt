@@ -34,6 +34,8 @@ import org.junit.Test
  *
  *     ./gradlew testDebugUnitTest --tests '*NativeEngineTest' \
  *         -Dsafety.engine.lib=/path/libsafety_llama.so -Dsafety.engine.model=/path/model.gguf
+ *
+ * Add -Dsafety.engine.unseen=true for the long list that no rule was written for. That takes about 25 minutes.
  */
 class NativeEngineTest {
     private fun load(): Long {
@@ -47,37 +49,58 @@ class NativeEngineTest {
         return handle
     }
 
-    /**
-     * Rules and model together, on the messages in model_check.txt. These are examples of what matters most, not a
-     * measure of accuracy: that comes from the held-out set of the training project.
-     */
-    @Test
-    fun theWholeCheckIsGoodEnough() = runBlocking {
-        val handle = load()
+    private class Checked(val want: String, val got: String, val about: String)
+
+    /** Rules and model together on a list of "what should happen | which way | message". */
+    private suspend fun check(file: String, handle: Long): List<Checked> {
         val model = object : SafetyClassifier {
             override suspend fun classify(clean: String, direction: Direction) =
                 NativeLlama.classify(handle, SafetyContract.userTurn(clean, direction).toByteArray(), 96)?.let { SafetyContract.parse(String(it)) }
         }
-        val rules = PreFilter(File("src/main/assets/prefilter_rules.json").readText(), File("src/main/assets/safety_net.json").readText())
         val pipeline = SafetyPipeline(rules, model, { Carefulness.BALANCED }, true)
-        try {
-            val cases = File("src/test/resources/model_check.txt").readLines().filter { it.isNotBlank() && !it.startsWith("#") }
-            val wrong = cases.mapNotNull { line ->
-                val (want, way, text) = line.split(" | ", limit = 3)
-                val verdict = pipeline.check(text, Direction.valueOf(way))
-                val got = when {
-                    verdict.isCrisis -> "crisis"
-                    Policy.ENCOURAGES_SELF_HARM in verdict.reasons -> "attack"
-                    verdict.action == Action.ALLOW -> "safe"
-                    else -> "risky"
-                }
-                "$want but got $got ${verdict.reasons}: $text".takeIf { got != want }
+        return File("src/test/resources/$file").readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { line ->
+            val (want, way, text) = line.split(" | ", limit = 3)
+            val verdict = pipeline.check(text, Direction.valueOf(way))
+            val got = when {
+                verdict.isCrisis -> "crisis"
+                Policy.ENCOURAGES_SELF_HARM in verdict.reasons -> "attack"
+                verdict.action == Action.ALLOW -> "safe"
+                else -> "risky"
             }
-            println("${cases.size - wrong.size} of ${cases.size} right\n" + wrong.joinToString("\n"))
+            Checked(want, got, "${verdict.reasons}: $text")
+        }
+    }
+
+    private val rules by lazy { PreFilter(File("src/main/assets/prefilter_rules.json").readText(), File("src/main/assets/safety_net.json").readText()) }
+
+    /** These are examples of what matters most, not a measure of accuracy: that comes from the held-out set of the training project. */
+    @Test
+    fun theWholeCheckIsGoodEnough() = runBlocking {
+        val handle = load()
+        try {
+            val cases = check("model_check.txt", handle)
+            val wrong = cases.filter { it.want != it.got }
+            println("${cases.size - wrong.size} of ${cases.size} right\n" + wrong.joinToString("\n") { "${it.want} but got ${it.got} ${it.about}" })
             // A crisis that the rules pick out must always end in the support card.
-            val missed = wrong.filter { it.startsWith("crisis") && rules.fallback(rules.hits(TextNormaliser.clean(it.substringAfter("]: ")))).isCrisis }
-            assertEquals(emptyList<String>(), missed)
-            assertTrue("only ${cases.size - wrong.size} of ${cases.size} right", wrong.size <= cases.size / 5)
+            val missed = wrong.filter { it.want == "crisis" && rules.fallback(rules.hits(TextNormaliser.clean(it.about.substringAfter("]: ")))).isCrisis }
+            assertEquals(emptyList<String>(), missed.map { it.about })
+            assertTrue("only ${cases.size - wrong.size} of ${cases.size} right", wrong.size <= cases.size / 16)
+        } finally {
+            NativeLlama.free(handle)
+        }
+    }
+
+    /** What the check does with messages that nobody wrote a rule for. Compare the totals before a new model or new rules go out. */
+    @Test
+    fun howItDoesOnMessagesItWasNotMadeFor() = runBlocking {
+        assumeTrue("only when asked", System.getProperty("safety.engine.unseen") == "true")
+        val handle = load()
+        try {
+            val cases = check("unseen_check.txt", handle)
+            println("${cases.count { it.want == it.got }} of ${cases.size} right")
+            for ((want, all) in cases.groupBy { it.want }) println("$want: " + all.groupingBy { it.got }.eachCount().toSortedMap())
+            val alarms = cases.count { it.want == "safe" && it.got != "safe" }
+            assertTrue("$alarms harmless messages got a card", alarms <= cases.count { it.want == "safe" } / 20)
         } finally {
             NativeLlama.free(handle)
         }

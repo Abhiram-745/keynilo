@@ -46,16 +46,15 @@ class WordsTest {
 
     @Test
     fun everyRuleHasWordsToo() {
-        val spec = org.json.JSONObject(File("src/main/assets/prefilter_rules.json").readText()).getJSONArray("groups")
-        for (i in 0 until spec.length()) {
-            val reason = spec.getJSONObject(i).opt("reason") as? String ?: continue
-            assertTrue(reason, reason in Explain.REASONS)
-        }
+        fun reasons(file: String) = org.json.JSONObject(File("src/main/assets/$file").readText()).getJSONArray("groups")
+            .let { all -> (0 until all.length()).mapNotNull { all.getJSONObject(it).opt("reason") as? String }.toSet() }
+        assertEquals("the shared rules use the model's reasons", emptySet<String>(), reasons("prefilter_rules.json") - Explain.REASONS.keys)
+        assertEquals("ours may add a few, and each has words", Explain.OURS.keys, reasons("safety_net.json") - Explain.REASONS.keys)
     }
 
     @Test
     fun wordsStayShortAndKind() {
-        for ((id, r) in Explain.REASONS) {
+        for ((id, r) in Explain.REASONS + Explain.OURS) {
             assertTrue("$id: title is too long", r.title.length <= 34)
             assertTrue("$id: body is too long", r.body.length <= 90)
             assertFalse("$id blames someone", Regex("""\b(you should have|careless|stupid|obviously)\b""").containsMatchIn(r.body.lowercase()))

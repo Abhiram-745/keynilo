@@ -70,7 +70,8 @@ class OwnRulesTest {
     /** A pattern that can read the same words in two ways needs twice as long for each word more. Thirty kisses would have been enough. */
     @Test
     fun noMessageKeepsThePhoneBusy() {
-        val parts = listOf("x", "ok ", "its ", "here it is ", "thats it", "would a much a much ", "i started ", "just ", "code ", "claim refund ", "this heat ", "can't do ", "don't tell ", "1 ", "0,", "you ")
+        val parts = listOf("x", "ok ", "its ", "here it is ", "thats it", "would a much a much ", "i started ", "just ", "code ", "claim refund ", "this heat ", "can't do ", "don't tell ", "1 ", "0,", "you ",
+            "yodel£0,", "payment failed ", "cash envelope ", "ive got ", "dead not ", "i'")
         for (part in parts) for (way in Direction.entries) {
             val text = "ok " + part.repeat(2000 / part.length) + "?"
             val time = measureTimeMillis { rules.on(text, way) }

@@ -61,7 +61,7 @@ class SafetyPipeline internal constructor(
             val explained = hits.isNotEmpty() && hits.all { it.explains } && care != Carefulness.CAREFUL
             val answer = when {
                 explained && !fromModel.isCrisis -> Verdict.SAFE
-                direction == Direction.OUTGOING && fromModel.reasons.all { it in WHO_WROTE_IT } -> Verdict.SAFE
+                direction == Direction.OUTGOING && fromModel.reasons.isNotEmpty() && fromModel.reasons.all { it in WHO_WROTE_IT } -> Verdict.SAFE
                 else -> fromModel.at(care)
             }
             val stands = when {
