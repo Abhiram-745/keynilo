@@ -23,19 +23,35 @@ Without it, the release bundle from GitHub is unsigned and Play refuses it.
   keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
   ```
 
-- [ ] Add four secrets in GitHub, under *Settings > Secrets and variables > Actions*:
+- [ ] Add it to GitHub, under *Settings > Secrets and variables > Actions*, as repository secrets with exactly these names:
 
   | Secret | What goes in it |
   |---|---|
   | `UPLOAD_KEYSTORE_BASE64` | What `base64 -w0 upload.jks` prints. On a Mac: `base64 -i upload.jks` |
   | `UPLOAD_KEYSTORE_PASSWORD` | The password of the file |
-  | `UPLOAD_KEY_ALIAS` | `upload` |
-  | `UPLOAD_KEY_PASSWORD` | The password of the key. The same one, unless you chose another |
+  | `UPLOAD_KEY_ALIAS` | The name of the key: `upload`. You can leave this one out if it is called that |
+  | `UPLOAD_KEY_PASSWORD` | The password of the key. You can leave this one out too: the command above gives both the same one |
 
-- [ ] Run the workflow again. `safety-keyboard-release-aab` is now signed, and the notice "No upload key" is gone.
-- [ ] In Play Console, let Google keep the app signing key (*Play App Signing*). Then a lost upload key can be replaced.
+- [ ] Run the Android workflow again, or push something. The summary page of the run now says one of these:
 
-To build on your own computer, put `storeFile`, `storePassword`, `keyAlias` and `keyPassword` in
+  | On the summary page | What it means |
+  |---|---|
+  | "signed and ready for Google Play", and a fingerprint | Download `safety-keyboard-release-aab` and upload it to Play |
+  | "not signed, because there is no key" | None of the four secrets is there. The run stays green |
+  | "not signed, because the key is not complete" | It names the secret that is still missing. The run stays green |
+  | Anything else, and the run is red | The key is there but does not work. The message says which secret to look at |
+
+- [ ] In Play Console, let Google keep the app signing key (*Play App Signing*). Then a lost upload key can be replaced. It
+      also shows the fingerprint of the upload key, which should be the one from the summary page.
+
+**How it works:** the bundle is built unsigned. One step after the build, `tools/sign_bundle.py`, gets the secrets, signs the
+bundle, and reads it again to see that the signature is there. So no plugin or library that takes part in the build ever sees
+your key. `tools/test_sign_bundle.py` tries this on every push with keys that it makes and throws away.
+
+GitHub hides the value of every secret in its logs. The name of the key is one of them, so the word "upload" shows up there
+as `***`. That is harmless.
+
+To build a signed bundle on your own computer, put `storeFile`, `storePassword`, `keyAlias` and `keyPassword` in
 `android/keystore.properties`. Git ignores that file.
 
 ## 3. The privacy policy

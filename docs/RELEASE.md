@@ -42,8 +42,10 @@ For a new model:
 
 - [ ] Raise `versionCode`, and `versionName` if it is a visible change.
 - [ ] Ring or look up every number in `HelpScreen.kt` and `Advice.kt`. Last checked in December 2026.
-- [ ] The Android workflow is green. Download `safety-keyboard-release-aab` from it, or run
-      `./gradlew :app:bundleRelease` and `python3 ../tools/check_release.py app/build/outputs/bundle/release/app-release.aab`.
+- [ ] The Android workflow is green, and its summary page says that the release bundle is signed and ready for Google Play.
+      If it says something else, see [step 2 of the checklist](RELEASE_CHECKLIST.md#2-the-upload-key).
+- [ ] Download `safety-keyboard-release-aab` from that run. Or build it yourself with `./gradlew :app:bundleRelease`, and
+      look inside with `python3 ../tools/check_release.py app/build/outputs/bundle/release/app-release.aab`.
 - [ ] Work through the phone tests below.
 - [ ] Upload to internal testing first. Wait for the pre-launch report before you go further.
 - [ ] Upload `mapping.txt` with it if Play does not pick it up from the bundle.

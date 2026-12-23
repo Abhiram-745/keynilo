@@ -11,12 +11,11 @@ plugins {
 // alone, so people working on the UI do not need the NDK. A release build insists on it (see below).
 val hasLlama = rootProject.file("llama.cpp/include/llama.h").exists()
 
-// Upload key: environment variables first (CI), then android/keystore.properties (git-ignored).
+// For a signed release from your own computer: android/keystore.properties, which Git ignores. On GitHub the bundle is
+// signed after the build, by tools/sign_bundle.py, so that nothing in here ever sees that key.
 val keystore = Properties().apply {
     rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
-fun signing(env: String, key: String): String? =
-    providers.environmentVariable(env).orNull?.takeIf { it.isNotBlank() } ?: keystore.getProperty(key)
 
 fun prop(name: String): String = providers.gradleProperty(name).get()
 
@@ -55,12 +54,12 @@ android {
     }
 
     signingConfigs {
-        signing("UPLOAD_KEYSTORE", "storeFile")?.let { path ->
+        keystore.getProperty("storeFile")?.let { path ->
             create("upload") {
                 storeFile = rootProject.file(path)
-                storePassword = signing("UPLOAD_KEYSTORE_PASSWORD", "storePassword")
-                keyAlias = signing("UPLOAD_KEY_ALIAS", "keyAlias")
-                keyPassword = signing("UPLOAD_KEY_PASSWORD", "keyPassword")
+                storePassword = keystore.getProperty("storePassword")
+                keyAlias = keystore.getProperty("keyAlias")
+                keyPassword = keystore.getProperty("keyPassword")
             }
         }
     }
