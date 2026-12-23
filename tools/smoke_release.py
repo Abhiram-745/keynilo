@@ -60,9 +60,12 @@ def find(what, seconds=60):
 
 
 def tap(text):
-    print("tap", text)
-    x, y = find(lambda n: n.get("text") == text)
-    adb("shell", "input", "tap", str(x), str(y))
+    print("tap", text, flush=True)
+    # A page that is still sliding in lets the tap fall on the page before it. Wait until the button holds still.
+    at = None
+    while at != (at := find(lambda n: n.get("text") == text)):
+        time.sleep(1)
+    adb("shell", "input", "tap", *map(str, at))
     time.sleep(2)
 
 
