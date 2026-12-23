@@ -27,12 +27,14 @@ import app.safetykeyboard.detect.Label
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.detect.Source
 import app.safetykeyboard.detect.Verdict
+import app.safetykeyboard.keyboard.GlidePath
 import app.safetykeyboard.keyboard.Keys
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyTheme
 import java.security.GeneralSecurityException
 import java.security.SecureRandom
 import java.time.LocalDate
+import java.util.Random
 import kotlinx.coroutines.Dispatchers
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
@@ -115,6 +117,29 @@ fun <A : ComponentActivity> AndroidComposeTestRule<*, A>.phoneInsets(top: Int = 
         if (view is ViewGroup) for (i in 0 until view.childCount) send(view.getChildAt(i))
     }
     send(activity.findViewById(android.R.id.content))
+}
+
+/** Where the letters are when a key is 100 wide and so [high]. */
+fun letterKeys(high: Float = 133f) = FloatArray(52).also {
+    listOf("qwertyuiop" to 50f, "asdfghjkl" to 100f, "zxcvbnm" to 200f).forEachIndexed { row, (keys, left) ->
+        keys.forEachIndexed { i, letter ->
+            it[2 * (letter - 'a')] = left + 100 * i
+            it[2 * (letter - 'a') + 1] = (row + .5f) * high
+        }
+    }
+}
+
+/** A finger that slides over the letters of a word and cuts the corners. A [shaky] one misses every letter by about this many keys. */
+fun slide(word: String, shaky: Double = 0.0, random: Random = Random(word.hashCode().toLong())): GlidePath {
+    val keys = letterKeys()
+    fun miss() = (random.nextGaussian() * shaky * 100).toFloat()
+    val corners = word.lowercase().filter { it in 'a'..'z' }.map { floatArrayOf(keys[2 * (it - 'a')] + miss(), keys[2 * (it - 'a') + 1] + miss()) }
+    val sharp = corners.zipWithNext().flatMap { (a, b) -> (0 until 12).map { i -> FloatArray(2) { a[it] + (b[it] - a[it]) * i / 12 } } } + corners.last()
+    val round = sharp.indices.flatMap { i ->
+        val near = minOf(3, i, sharp.lastIndex - i).let { sharp.subList(i - it, i + it + 1) }
+        listOf(near.map { it[0] }.average().toFloat(), near.map { it[1] }.average().toFloat())
+    }
+    return GlidePath(round.toFloatArray(), keys, 100f)
 }
 
 /** A keyboard that types nowhere. */

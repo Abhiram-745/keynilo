@@ -99,6 +99,12 @@ class SuggesterTest {
     }
 
     @Test
+    fun knowsWhereAWordCanStart() {
+        for (text in listOf("", "hello ", "\n", "(", "“", "a \"", "\"", "she said \"", "#", "@", "and/", "well-", "Tom'")) assertTrue(text, Suggester.startsHere(text))
+        for (text in listOf("hello", "5", ".", "ok!", "a \"word\"", ")", "ok -", "😂", "10%", "well…")) assertFalse(text, Suggester.startsHere(text))
+    }
+
+    @Test
     fun theListIsSortedAndSmall() {
         val keys = File(folder, "words.txt").readLines().map { it.substringBefore(' ').lowercase() }
         assertEquals(keys.sorted(), keys)

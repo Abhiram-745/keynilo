@@ -4,8 +4,11 @@ import app.safetykeyboard.data.OwnWords
 
 /** One word in the strip above the keys. */
 data class Suggestion(val word: String, val kind: Kind = Kind.Word) {
-    /** [Typed] keeps what was typed. [Fix] is what Space will put in its place. [Own] was learnt, and can be forgotten. */
-    enum class Kind { Word, Own, Typed, Fix }
+    /**
+     * [Typed] keeps what was typed. [Fix] is what Space will put in its place. [Own] was learnt, and can be forgotten. [Other] is
+     * another way to read the word that a finger has just slid.
+     */
+    enum class Kind { Word, Own, Typed, Fix, Other }
 }
 
 /**
@@ -203,15 +206,26 @@ class Suggester(private val list: WordList, private val own: () -> Map<String, O
         private const val OPENERS = "(\"“‘-–—/…"
 
         /** The word before this one, in small letters, if they belong to the same sentence. */
-        private fun lastWord(before: String): String {
+        internal fun lastWord(before: String): String {
             val text = before.trimEnd()
             return if (startsSentence(before)) "." else text.takeLastWhile { it.isLetter() || it == '\'' || it == '’' }.small()
         }
 
+        /** Whether a word can start right here. After most other things it needs a space first. */
+        fun startsHere(before: String): Boolean = when (val last = before.lastOrNull() ?: return true) {
+            in "([{<“‘'/@#*_~" -> true
+            in "-–—" -> before.getOrNull(before.length - 2)?.isLetterOrDigit() == true   // "well-known", but "well - known"
+            '"' -> inQuotes(before)
+            else -> last.isWhitespace()
+        }
+
+        /** Straight quotes look the same at both ends. The last one opened something if it has a space before it. */
+        fun inQuotes(before: String): Boolean = before.lastIndexOf('"').let { it == 0 || it > 0 && before[it - 1].isWhitespace() }
+
         fun startsSentence(before: String): Boolean = before.trimEnd(' ', '"', '“', '(').let { it.isEmpty() || it.last() in ".!?\n…" }
 
         internal fun String.small() = lowercase(java.util.Locale.ROOT).replace('’', '\'')
-        private fun String.capital() = replaceFirstChar { it.titlecase(java.util.Locale.ROOT) }
+        internal fun String.capital() = replaceFirstChar { it.titlecase(java.util.Locale.ROOT) }
 
         /** With the capitals of what was typed. */
         private fun String.like(typed: String) = when {
