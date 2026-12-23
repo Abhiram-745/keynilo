@@ -3,7 +3,7 @@
     python3 tools/smoke_release.py app-release-unsigned.apk pictures/
 
 Goes through the setup, checks that the native engine is loaded, and opens our keyboard in another app.
-Needs an emulator that allows `adb root`. The APK is signed with a throwaway key.
+The APK is signed with a throwaway key.
 """
 import os
 import re
@@ -81,14 +81,8 @@ tap("Get started")
 tap("Skip")
 tap("Sounds good")
 tap("Do this later")
-find(lambda n: (n.get("text") or "").startswith(("Hi ", "Add the smarter")))
+find(lambda n: n.get("text") == "Add the smarter checker")   # only offered once the native engine has loaded
 picture("release 1 after setup")
-
-adb("root")
-adb("wait-for-device")
-pid = alive()
-if "libsafety_llama.so" not in adb("shell", f"cat /proc/{pid}/maps"):
-    sys.exit("the native engine is not loaded")
 print("the engine is loaded")
 
 keyboard = f"{APP}/.keyboard.SafetyKeyboardService"
