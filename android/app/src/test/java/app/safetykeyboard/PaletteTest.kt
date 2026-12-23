@@ -39,4 +39,16 @@ class PaletteTest {
         check("green", SafetyColor.Forest, SafetyColor.Green, 7f)
         check("yellow", SafetyColor.Forest, SafetyColor.Yellow, 7f)
     }
+
+    /**
+     * Apple's green for a switch that is on has little contrast with white, on every iPhone too. What says "on" is the
+     * place of the knob, which has a shadow of its own, and TalkBack says it in words.
+     */
+    @Test
+    fun aSwitchThatIsOnLooksDifferentFromOneThatIsOff() {
+        for (p in listOf(LightPalette, DarkPalette)) {
+            check(if (p.dark) "dark" else "light", SafetyColor.SwitchOn, p.switchOff, 1.7f)
+        }
+        check("on, by night", SafetyColor.SwitchOn, DarkPalette.card, 4.5f)
+    }
 }

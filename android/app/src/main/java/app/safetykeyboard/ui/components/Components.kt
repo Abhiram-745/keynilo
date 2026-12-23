@@ -1,12 +1,13 @@
 package app.safetykeyboard.ui.components
 
-import androidx.compose.animation.animateColorAsState
+import android.graphics.Paint
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -47,7 +48,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -60,7 +65,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.theme.LocalLargerText
@@ -223,16 +228,30 @@ fun TwoLines(title: String, help: String?, modifier: Modifier = Modifier, helpCo
 
 // ── Controls ──────────────────────────────────────────────────────────────────────────────────────
 
-/** The picture of a switch. The row around it takes the tap, so the whole row is the target. */
+/**
+ * The picture of a switch, as on an iPhone: 51 x 31, with a knob of 27. The row around it takes the tap, so the whole row
+ * is the target. The knob gets wider while a finger is on that row.
+ */
 @Composable
-fun SwitchGlyph(on: Boolean, modifier: Modifier = Modifier) {
+fun SwitchGlyph(on: Boolean, touches: InteractionSource, modifier: Modifier = Modifier) {
     val still = LocalReducedMotion.current
-    val x by animateDpAsState(if (on) 28.dp else 4.dp, if (still) snap() else SafetyMotion.toggle(), label = "knob")
-    val track by animateColorAsState(if (on) SafetyColor.Accent else SafetyColor.SwitchOff, label = "track")
-    val knob by animateColorAsState(if (on) SafetyColor.OnAccent else SafetyColor.White, label = "knob colour")
-    Box(modifier.size(60.dp, 36.dp).background(track, CircleShape)) {
-        Box(Modifier.offset { IntOffset(x.roundToPx(), 4.dp.roundToPx()) }.size(28.dp).background(knob, CircleShape))
-    }
+    val pressed by touches.collectIsPressedAsState()
+    val at by animateFloatAsState(if (on) 1f else 0f, if (still) snap() else SafetyMotion.toggle(), label = "knob")
+    val wide by animateDpAsState(if (pressed && !still) 32.dp else 27.dp, SafetyMotion.toggle(), label = "knob width")
+    val off = SafetyColor.SwitchOff
+    val knob = remember { Paint(Paint.ANTI_ALIAS_FLAG) }
+    Box(
+        modifier.size(51.dp, 31.dp).drawBehind {
+            drawRoundRect(lerp(off, SafetyColor.SwitchOn, at.coerceIn(0f, 1f)), cornerRadius = CornerRadius(size.height / 2))
+            val gap = 2.dp.toPx()
+            val room = size.width - 2 * gap - wide.toPx()
+            val left = gap + room * if (layoutDirection == LayoutDirection.Rtl) 1 - at else at
+            knob.color = android.graphics.Color.WHITE
+            knob.setShadowLayer(3.dp.toPx(), 0f, 2.dp.toPx(), Color.Black.copy(alpha = .22f).toArgb())
+            val round = size.height / 2 - gap
+            drawIntoCanvas { it.nativeCanvas.drawRoundRect(left, gap, left + wide.toPx(), size.height - gap, round, round, knob) }
+        },
+    )
 }
 
 @Composable
@@ -247,7 +266,7 @@ fun SwitchRow(title: String, help: String, on: Boolean, modifier: Modifier = Mod
         horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         TwoLines(title, help, Modifier.weight(1f))
-        SwitchGlyph(on)
+        SwitchGlyph(on, source)
     }
 }
 

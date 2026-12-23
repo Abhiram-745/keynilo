@@ -150,7 +150,7 @@ fun AppsContent(apps: List<ChatApp>, chosen: Set<String>, button: String, onSave
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(app.name, Modifier.weight(1f), style = SafetyType.titleMedium, color = SafetyColor.Ink)
-                SwitchGlyph(on)
+                SwitchGlyph(on, source)
             }
             if (i < apps.lastIndex) Divider()
         }

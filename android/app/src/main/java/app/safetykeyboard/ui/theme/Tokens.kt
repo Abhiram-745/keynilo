@@ -68,6 +68,7 @@ object SafetyColor {
     val Blue = Color(0xFF007AFF)         // the open tab, and nothing else
     val BlueDay = Color(0xFF0040DD)
     val BlueNight = Color(0xFF409CFF)
+    val SwitchOn = Color(0xFF34C759)
     val Scrim = Color(0x8C0B1A00)
 
     /** Behind everything. */
@@ -87,7 +88,7 @@ object SafetyColor {
     /** Supporting text. */
     val Grey: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.grey
 
-    /** Whatever has to stand out: a switch that is on, progress, the next step. */
+    /** Whatever has to stand out: progress, today, the next step. */
     val Accent: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.accent
     val OnAccent: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.onAccent
 
