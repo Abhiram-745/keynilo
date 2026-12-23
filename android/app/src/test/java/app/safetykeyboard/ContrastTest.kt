@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
@@ -39,7 +40,7 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w390dp-h1600dp-xhdpi")
+@Config(qualifiers = "w390dp-h2400dp-xhdpi")
 class ContrastTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
@@ -77,6 +78,10 @@ class ContrastTest {
         for (screen in AllScreens.all.keys) {
             name = screen
             rule.waitForIdle()
+            // The end of a longer page would lie under the tab bar, where nobody is meant to read it.
+            for (page in rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).fetchSemanticsNodes()) {
+                if (page.config[SemanticsProperties.VerticalScrollAxisRange].maxValue() > 0f) problems += "$screen is longer than the window of this test"
+            }
             for ((text, contrast) in look()) {
                 words++
                 val least = if (text in tabs) APPLES_BLUE else 4.5f

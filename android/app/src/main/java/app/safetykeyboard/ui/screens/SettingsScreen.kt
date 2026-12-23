@@ -1,24 +1,17 @@
 package app.safetykeyboard.ui.screens
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.data.Appearance
 import app.safetykeyboard.data.Carefulness
@@ -28,17 +21,14 @@ import app.safetykeyboard.model.ModelState
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.Divider
 import app.safetykeyboard.ui.components.LinkRow
+import app.safetykeyboard.ui.components.PageTop
 import app.safetykeyboard.ui.components.RowCard
 import app.safetykeyboard.ui.components.SafetyButton
-import app.safetykeyboard.ui.components.ScreenTitle
 import app.safetykeyboard.ui.components.ScrollPage
-import app.safetykeyboard.ui.components.SectionTitle
+import app.safetykeyboard.ui.components.Section
 import app.safetykeyboard.ui.components.SegmentedControl
-import app.safetykeyboard.ui.components.SwitchGlyph
 import app.safetykeyboard.ui.components.SwitchRow
-import app.safetykeyboard.ui.components.focusRing
 import app.safetykeyboard.ui.theme.SafetyColor
-import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetySpace
 import app.safetykeyboard.ui.theme.SafetyType
 
@@ -68,23 +58,21 @@ class SettingsActions(
 @Composable
 fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, appCount: Int, model: ModelState, actions: SettingsActions, offline: Boolean = false, learned: Int = 0) =
     ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
-        ScreenTitle("Settings")
-        Spacer(Modifier.height(16.dp))
-        SectionTitle("How careful should we be?")
-        Spacer(Modifier.height(12.dp))
+        PageTop("Settings")
+        Section("How careful should we be?", top = 0.dp, card = true)
         SegmentedControl(Carefulness.entries.map { it to it.label }, choices.carefulness, onSelect = actions.carefulness)
         Spacer(Modifier.height(12.dp))
-        Text(choices.carefulness.help, style = SafetyType.bodySmall, color = SafetyColor.Grey)
+        Crossfade(choices.carefulness, animationSpec = tween(200), label = "careful") { Text(it.help, style = SafetyType.bodySmall, color = SafetyColor.Grey) }
 
-        Section("Protection", gap = 19.dp)
+        Section("Protection", card = true)
         RowCard(rows = buildList {
             // A switch must not say "on" while Android's own switch for it is still off.
             add { SwitchRow("Keyboard warnings", "Show a nudge while you type", choices.checkOutgoing && setup.keyboardChosen, onChange = actions.keyboardWarnings) }
-            add { SwitchRow("Check notifications", "Look at new messages as they arrive", choices.checkIncoming && setup.notifications, onChange = actions.checkNotifications) }
+            add { SwitchRow("Check notifications", "Look at each new message", choices.checkIncoming && setup.notifications, onChange = actions.checkNotifications) }
             add { LinkRow("See an example warning", "Try it before you need it", onClick = actions.example) }
         })
 
-        Section("Display")
+        Section("Display", card = true)
         SegmentedControl(Appearance.entries.map { it to it.label }, choices.appearance, onSelect = actions.appearance)
         Spacer(Modifier.height(12.dp))
         RowCard(rows = listOf(
@@ -92,7 +80,7 @@ fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, appCount: Int
             { LinkRow("Language", "English (UK)", onClick = actions.language) },
         ))
 
-        Section("Checking")
+        Section("Checking", card = true)
         RowCard(rows = buildList {
             add { LinkRow("Apps to check", if (appCount == 1) "1 app" else "$appCount apps", onClick = actions.apps) }
             add { LinkRow("Check a message", "Paste one you’re not sure about", onClick = actions.checkMessage) }
@@ -100,29 +88,22 @@ fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, appCount: Int
             if (model !is ModelState.Unsupported) add { LinkRow("Smarter checker", describe(model, offline), onClick = actions.model) }
         })
 
-        Section("Typing")
+        Section("Typing", card = true)
         RowCard(rows = listOf(
             { SwitchRow("Word suggestions", "Three words above the keys", choices.suggestWords, onChange = actions.suggestWords) },
-            { SwitchRow("Fix typing slips", "Delete puts back what you typed", choices.fixTypos, onChange = actions.fixTypos) },
-            { SwitchRow("Swipe typing", "Slide from letter to letter to write a word", choices.glideTyping, onChange = actions.glideTyping) },
-            { SwitchRow("Learn new words", "Such as names. They stay on this phone", choices.learnWords, onChange = actions.learnWords) },
+            { SwitchRow("Fix typing slips", "Press Delete to take one back", choices.fixTypos, onChange = actions.fixTypos) },
+            { SwitchRow("Swipe typing", "Slide from letter to letter", choices.glideTyping, onChange = actions.glideTyping) },
+            { SwitchRow("Learn new words", "They stay on this phone", choices.learnWords, onChange = actions.learnWords) },
             { LinkRow("Clear learned words", if (learned == 0) "None yet" else if (learned == 1) "1 word" else "$learned words", onClick = actions.clearWords) },
         ))
 
-        Section("Privacy")
+        Section("Privacy", card = true)
         RowCard(rows = listOf(
-            { LinkRow("About your privacy", "What we check, and what we never do", onClick = actions.privacy) },
-            { LinkRow("Delete alert history", "Remove every saved alert and count", onClick = actions.clearHistory) },
+            { LinkRow("About your privacy", "What we check and never do", onClick = actions.privacy) },
+            { LinkRow("Delete alert history", "Every saved alert and count", onClick = actions.clearHistory) },
             { LinkRow("Licences", "The open work inside this app", onClick = actions.licences) },
         ))
     }
-
-@Composable
-private fun Section(title: String, gap: Dp = 23.dp) {
-    Spacer(Modifier.height(gap))
-    SectionTitle(title)
-    Spacer(Modifier.height(12.dp))
-}
 
 private fun describe(model: ModelState, offline: Boolean) = when (model) {
     is ModelState.Ready -> "Ready, on this phone"
@@ -144,18 +125,7 @@ fun AppsContent(apps: List<ChatApp>, chosen: Set<String>, button: String, onSave
         Text("Only these apps are checked. Everything else is left alone.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
         Spacer(Modifier.height(8.dp))
         apps.forEachIndexed { i, app ->
-            val source = remember { MutableInteractionSource() }
-            val on = app.id in picked
-            Row(
-                Modifier
-                    .focusRing(source, SafetyShape.Field)
-                    .toggleable(on, source, null, role = Role.Switch) { picked = if (it) picked + app.id else picked - app.id }
-                    .fillMaxWidth().padding(vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(app.name, Modifier.weight(1f), style = SafetyType.titleMedium, color = SafetyColor.Ink)
-                SwitchGlyph(on, source)
-            }
+            SwitchRow(app.name, null, app.id in picked) { picked = if (it) picked + app.id else picked - app.id }
             if (i < apps.lastIndex) Divider()
         }
     }

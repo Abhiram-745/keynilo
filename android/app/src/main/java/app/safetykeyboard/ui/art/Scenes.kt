@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -20,8 +21,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -31,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import app.safetykeyboard.R
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.PopIn
+import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyMotion
 import kotlinx.coroutines.delay
 
@@ -188,5 +201,29 @@ fun HelpScene(modifier: Modifier = Modifier) = Scene(340.dp, 154.5.dp, modifier,
     Pop(R.drawable.ill_help_heart, 260, .488f, .296f) {
         scaleX = 1 - .5f * it
         scaleY = scaleX
+    }
+}
+
+/** An empty list: a message, an answer with a tick, and nothing to worry about. Drawn on a 152 x 96 grid, in the shapes of the message cards. */
+@Composable
+fun QuietScene(on: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(133.dp, 84.dp)) {
+    fun bubble(x: Float, y: Float, mine: Boolean, grow: Float = 0f) = Path().apply {
+        fun round(r: Float) = CornerRadius(r + grow)
+        addRoundRect(
+            RoundRect(
+                Rect(x - grow, y - grow, x + 88 + grow, y + 56 + grow), topLeft = round(20f), topRight = round(20f),
+                bottomRight = round(if (mine) 6f else 20f), bottomLeft = round(if (mine) 20f else 6f),
+            ),
+        )
+    }
+    scale(size.width / 152, size.height / 96, Offset.Zero) {
+        drawPath(bubble(0f, 4f, mine = false), Color(0xFFDDF1D0))
+        for ((y, width) in listOf(22f to 50f, 36f to 32f)) drawRoundRect(Color.White, Offset(16f, y), Size(width, 7f), CornerRadius(3.5f))
+        drawPath(bubble(60f, 38f, mine = true, grow = 5f), on)   // a gap in the colour of the card keeps the two apart
+        drawPath(bubble(60f, 38f, mine = true), SafetyColor.Green)
+        drawPath(Path().apply { moveTo(90f, 66f); lineTo(100f, 76f); lineTo(119f, 56f) }, SafetyColor.Forest, style = Stroke(7f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        for ((from, to) in listOf(Offset(112f, 25f) to Offset(108f, 15f), Offset(126f, 22f) to Offset(127f, 11f), Offset(140f, 26f) to Offset(146f, 17f))) {
+            drawLine(SafetyColor.Yellow, from, to, 5f, StrokeCap.Round)
+        }
     }
 }

@@ -97,6 +97,8 @@ enum class Tab(val label: String, val icon: ImageVector) {
     Settings("Settings", SafetyIcons.Sliders),
 }
 
+private val tabLabels = Tab.entries.map { it.label }
+
 /**
  * Where the bar floats: above Android's own buttons, and above the strip where a swipe goes home or to the last app, or
  * a finger that slides along the tabs would end up in another app.
@@ -160,7 +162,7 @@ fun GlassTabBar(backdrop: Backdrop, selected: Tab, onSelect: (Tab) -> Unit, modi
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Icon(tab.icon, null, Modifier.size(24.dp), SafetyColor.TabIdle)
-                    FitLabel(tab.label, SafetyType.labelSmall, SafetyColor.TabIdle, Modifier.padding(horizontal = 2.dp))
+                    FitLabel(tab.label, SafetyType.labelSmall, SafetyColor.TabIdle, Modifier.padding(horizontal = 2.dp), among = tabLabels)
                 }
             }
         }

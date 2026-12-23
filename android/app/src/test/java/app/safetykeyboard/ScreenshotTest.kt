@@ -2,8 +2,13 @@ package app.safetykeyboard
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -15,10 +20,10 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
+import app.safetykeyboard.detect.Verdict
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
 import app.safetykeyboard.keyboard.Suggestion
-import app.safetykeyboard.detect.Verdict
 import app.safetykeyboard.model.Connection
 import app.safetykeyboard.model.ModelState
 import app.safetykeyboard.ui.MainTabs
@@ -49,8 +54,15 @@ class ScreenshotTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private fun shoot(name: String, larger: Boolean = false, fontScale: Float = 1f, content: @Composable () -> Unit) {
-        rule.setContent { Frame(larger, fontScale) { content() } }
+        var ready by mutableStateOf(false)
+        rule.setContent {
+            Frame(larger, fontScale) {
+                WindowInsets.statusBars   // asked for here, so that the page knows its edges from the first moment, as on a phone
+                if (ready) content()
+            }
+        }
         rule.phoneInsets()
+        ready = true
         rule.waitForIdle()
         capture(name)
     }
@@ -74,7 +86,7 @@ class ScreenshotTest {
     @Test fun s06_alertLarger() = shoot("06 Alert detail, larger text", larger = true) { AlertDetailScreen(Sample.bank, marks(), AlertActions()) }
     @Test fun s07_warning() = shoot("07 Keyboard warning") { PracticeScreen("Mum", {}, startDelay = 0) }
     @Test fun s07_warningLarger() = shoot("07 Keyboard warning, larger text", larger = true) { PracticeScreen("Mum", {}, startDelay = 0) }
-    @Test fun s08_people() = shoot("08 Trusted people") { MainTabs(Tab.People, {}) { PeopleScreen(Sample.people, {}, {}) } }
+    @Test fun s08_people() = shoot("08 Trusted people") { MainTabs(Tab.People, {}) { PeopleScreen(Sample.people, {}) {} } }
     @Test fun s09_help() = shoot("09 Get help") { MainTabs(Tab.Help, {}) { HelpScreen {} } }
     @Test fun s10_settings() = shoot("10 Settings") { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), on, 1, ModelState.Unsupported, SettingsActions()) } }
 
@@ -103,7 +115,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w800dp-h1280dp-hdpi") fun t_home() = shoot("tablet 05 Home") { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
     @Test @Config(qualifiers = "w800dp-h1280dp-hdpi") fun t_welcome() = shoot("tablet 01 Welcome") { WelcomeScreen({}, {}) }
 
-    @Test fun e_people() = shoot("empty People") { MainTabs(Tab.People, {}) { PeopleScreen(emptyList(), {}, {}) } }
+    @Test fun e_people() = shoot("empty People") { MainTabs(Tab.People, {}) { PeopleScreen(emptyList(), {}) {} } }
     @Test fun e_noAlerts() = shoot("empty Alerts") { AlertListScreen(emptyList(), Sample.NOW, {}, {}) }
     @Test fun e_download() = shoot("error Download") { ModelScreen(ModelState.Failed(app.safetykeyboard.model.Failure.NETWORK, 260_000_000), 807_690_944, Connection.WIFI, false, ModelActions()) }
     @Test fun e_offline() = shoot("error Offline") { ModelScreen(ModelState.Waiting(260_000_000, wifiOnly = true), 807_690_944, Connection.OFFLINE, false, ModelActions()) }
@@ -188,7 +200,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "+night") fun d_s05_home() = shoot("dark 05 Home") { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
     @Test @Config(qualifiers = "+night") fun d_s06_alert() = shoot("dark 06 Alert detail") { AlertDetailScreen(Sample.bank, marks(), AlertActions()) }
     @Test @Config(qualifiers = "+night") fun d_s07_warning() = shoot("dark 07 Keyboard warning") { PracticeScreen("Mum", {}, startDelay = 0) }
-    @Test @Config(qualifiers = "+night") fun d_s08_people() = shoot("dark 08 Trusted people") { MainTabs(Tab.People, {}) { PeopleScreen(Sample.people, {}, {}) } }
+    @Test @Config(qualifiers = "+night") fun d_s08_people() = shoot("dark 08 Trusted people") { MainTabs(Tab.People, {}) { PeopleScreen(Sample.people, {}) {} } }
     @Test @Config(qualifiers = "+night") fun d_s09_help() = shoot("dark 09 Get help") { MainTabs(Tab.Help, {}) { HelpScreen {} } }
     @Test @Config(qualifiers = "+night") fun d_s10_settings() = shoot("dark 10 Settings") { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), on, 1, ModelState.Unsupported, SettingsActions()) } }
     @Test @Config(qualifiers = "+night") fun d_e_model() = shoot("dark extra Smarter checker") { ModelScreen(ModelState.Downloading(520_000_000), 807_690_944, Connection.WIFI, true, ModelActions()) }
@@ -197,7 +209,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "+night") fun d_e_check() = shoot("dark extra Check a message") {
         CheckScreen(Sample.BANK, {}, {}) { text, _ -> CheckResult(Sample.bank.verdict, text, marks()) }
     }
-    @Test @Config(qualifiers = "+night") fun d_e_people() = shoot("dark empty People") { MainTabs(Tab.People, {}) { PeopleScreen(emptyList(), {}, {}) } }
+    @Test @Config(qualifiers = "+night") fun d_e_people() = shoot("dark empty People") { MainTabs(Tab.People, {}) { PeopleScreen(emptyList(), {}) {} } }
     @Test @Config(qualifiers = "+night") fun d_e_noAlerts() = shoot("dark empty Alerts") { AlertListScreen(emptyList(), Sample.NOW, {}, {}) }
 
     private fun marks() = app.safetykeyboard.detect.SafetyPipeline.get(rule.activity).highlights(Sample.BANK)

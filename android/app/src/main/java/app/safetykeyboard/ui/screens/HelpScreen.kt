@@ -23,11 +23,13 @@ import app.safetykeyboard.ui.components.CircleButton
 import app.safetykeyboard.ui.components.DisplayText
 import app.safetykeyboard.ui.components.Divider
 import app.safetykeyboard.ui.components.IconChip
+import app.safetykeyboard.ui.components.InfoRow
 import app.safetykeyboard.ui.components.LinkRow
+import app.safetykeyboard.ui.components.PageTop
+import app.safetykeyboard.ui.components.Rows
 import app.safetykeyboard.ui.components.SafetyButton
-import app.safetykeyboard.ui.components.ScreenTitle
 import app.safetykeyboard.ui.components.ScrollPage
-import app.safetykeyboard.ui.components.SectionTitle
+import app.safetykeyboard.ui.components.Section
 import app.safetykeyboard.ui.components.TwoLines
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyShape
@@ -40,37 +42,31 @@ private class Line(val name: String, val about: String, val icon: ImageVector, v
 private val moreLines = listOf(
     Line("Childline", "Under 19 · 0800 1111", SafetyIcons.Phone) { Advice.dial("08001111") },
     Line("Shout", "Text SHOUT to 85258", SafetyIcons.Chat) { Advice.text("85258", "SHOUT") },
-    Line("The Silver Line", "For older people · 0800 4 70 80 90", SafetyIcons.Phone) { Advice.dial("08004708090") },
-    Line("Your bank", "Call 159 if you shared money details", SafetyIcons.Key) { Advice.dial("159") },
+    Line("The Silver Line", "Older people · 0800 4 70 80 90", SafetyIcons.Phone) { Advice.dial("08004708090") },
+    Line("Your bank", "Shared money details? Call 159", SafetyIcons.Key) { Advice.dial("159") },
 )
 
 /** 09 */
 @Composable
 fun HelpScreen(onOpen: (Intent) -> Unit) = ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
-    ScreenTitle("You’re not alone")
-    Spacer(Modifier.height(8.dp))
-    Text("Unkind or upsetting messages are not your fault.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
-    Spacer(Modifier.height(17.dp))
+    PageTop("You’re not alone", "Unkind or upsetting messages are not your fault.")
     // The sofa stands on the card, with no gap.
     HelpScene(Modifier.fillMaxWidth().height(154.dp))
     Column(Modifier.fillMaxWidth().background(SafetyColor.Hero, SafetyShape.Hero).padding(20.dp)) {
         Column(Modifier.semantics(mergeDescendants = true) {}) {
             Text("Samaritans · free, day or night", style = SafetyType.bodyLarge, color = SafetyColor.White)
-            Spacer(Modifier.height(1.dp))
             DisplayText("116 123", style = SafetyType.displayMedium, color = SafetyColor.Green)
         }
         Spacer(Modifier.height(12.dp))
         SafetyButton("Call Samaritans", Modifier.fillMaxWidth(), icon = SafetyIcons.Phone) { onOpen(Advice.dial("116123")) }
     }
-    Spacer(Modifier.height(24.dp))
-    SectionTitle("If something feels wrong")
-    Spacer(Modifier.height(4.dp))
-    TipRow(SafetyIcons.ChatMinus, "You don’t have to reply")
-    Divider()
-    TipRow(SafetyIcons.Bookmark, "Save it, then block the sender")
-    Divider()
-    TipRow(SafetyIcons.People, "Tell someone you trust")
-    Spacer(Modifier.height(16.dp))
+    Section("If something feels wrong")
+    InfoRow(SafetyIcons.ChatMinus, "You don’t have to reply")
+    Divider(picture = true)
+    InfoRow(SafetyIcons.Bookmark, "Save it, then block the sender")
+    Divider(picture = true)
+    InfoRow(SafetyIcons.People, "Tell someone you trust")
+    Spacer(Modifier.height(12.dp))
     Row(
         Modifier.fillMaxWidth().background(SafetyColor.Warn, SafetyShape.Card).padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -78,22 +74,6 @@ fun HelpScreen(onOpen: (Intent) -> Unit) = ScrollPage(top = 12.dp, bottom = Safe
         TwoLines("In danger right now?", "Call 999.", Modifier.weight(1f), helpColour = SafetyColor.Ink)
         CircleButton(SafetyIcons.Phone, "Call 999", fill = SafetyColor.Green, size = 52.dp) { onOpen(Advice.dial("999")) }
     }
-    Spacer(Modifier.height(28.dp))
-    SectionTitle("More people who listen")
-    Spacer(Modifier.height(4.dp))
-    moreLines.forEachIndexed { i, line ->
-        LinkRow(line.name, line.about.keepNumbersWhole(), leading = { IconChip(line.icon, size = 44.dp) }) { onOpen(line.intent()) }
-        if (i < moreLines.lastIndex) Divider()
-    }
-}
-
-@Composable
-private fun TipRow(icon: ImageVector, text: String) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconChip(icon, size = 44.dp)
-        Text(text, Modifier.weight(1f), style = SafetyType.titleMedium, color = SafetyColor.Ink)
-    }
+    Section("More people who listen")
+    Rows(moreLines) { line -> LinkRow(line.name, line.about.keepNumbersWhole(), leading = { IconChip(line.icon) }) { onOpen(line.intent()) } }
 }

@@ -16,19 +16,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.ui.art.Mascot
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.DetailPage
 import app.safetykeyboard.ui.components.Divider
-import app.safetykeyboard.ui.components.IconChip
+import app.safetykeyboard.ui.components.InfoRow
 import app.safetykeyboard.ui.components.LinkRow
-import app.safetykeyboard.ui.components.SectionTitle
-import app.safetykeyboard.ui.components.TwoLines
+import app.safetykeyboard.ui.components.Section
 import app.safetykeyboard.ui.components.WholeWords
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyShape
@@ -46,25 +43,25 @@ fun AboutPrivacyScreen(modelOffered: Boolean, onBack: () -> Unit, onPolicy: (() 
         WholeWords("Your messages never leave your phone.", SafetyType.titleLarge, SafetyColor.Green, Modifier.weight(1f))
         Mascot(Modifier.width(72.dp))
     }
-    Block("What we look at")
-    Fact(SafetyIcons.Bell, "New message notifications", "Only from the chat apps you picked, and only while “Check notifications” is on.")
-    Divider()
-    Fact(SafetyIcons.Keyboard, "What you type in those apps", "Checked while you type, then forgotten. Password boxes are never read.")
-    Block("What stays on this phone")
-    Fact(SafetyIcons.Bookmark, "Flagged messages", "Kept for 30 days, encrypted. You can delete them in Settings.")
-    Divider()
-    Fact(SafetyIcons.Keyboard, "New words you use", "Such as names, to suggest them while you type. Only the words, encrypted, and never the message. You can clear them in Settings.")
-    Divider()
-    Fact(SafetyIcons.People, "Your trusted people", "Their names and numbers, encrypted. They are not told that you added them.")
-    Divider()
-    Fact(SafetyIcons.Check, "Daily counts", "How many messages were checked. Not who or what.")
-    Block("What we never do")
-    Fact(SafetyIcons.CloudOff, "Upload your messages", "There is no server to send them to, no account, no ads and no tracking.")
-    Divider()
-    Fact(SafetyIcons.Lock, "Tell anyone", "Nobody hears from this app. You choose who to ask, and you press send.")
+    Section("What we look at")
+    InfoRow(SafetyIcons.Bell, "New message notifications", "Only from the chat apps you picked, and only while “Check notifications” is on.")
+    Divider(picture = true)
+    InfoRow(SafetyIcons.Keyboard, "What you type in those apps", "Checked while you type, then forgotten. Password boxes are never read.")
+    Section("What stays on this phone")
+    InfoRow(SafetyIcons.Bookmark, "Flagged messages", "Kept for 30 days, encrypted. You can delete them in Settings.")
+    Divider(picture = true)
+    InfoRow(SafetyIcons.Keyboard, "New words you use", "Such as names, to suggest them while you type. Only the words, encrypted, and never the message. You can clear them in Settings.")
+    Divider(picture = true)
+    InfoRow(SafetyIcons.People, "Your trusted people", "Their names and numbers, encrypted. They are not told that you added them.")
+    Divider(picture = true)
+    InfoRow(SafetyIcons.Check, "Daily counts", "How many messages were checked. Not who or what.")
+    Section("What we never do")
+    InfoRow(SafetyIcons.CloudOff, "Upload your messages", "There is no server to send them to, no account, no ads and no tracking.")
+    Divider(picture = true)
+    InfoRow(SafetyIcons.Lock, "Tell anyone", "Nobody hears from this app. You choose who to ask, and you press send.")
     if (modelOffered) {
-        Block("The one time we go online")
-        Fact(SafetyIcons.Download, "To fetch the smarter checker", "Only when you tap Download. The website it comes from can see your internet address, as any website can.")
+        Section("The one time we go online")
+        InfoRow(SafetyIcons.Download, "To fetch the smarter checker", "Only when you tap Download. The website it comes from can see your internet address, as any website can.")
     }
     Spacer(Modifier.height(24.dp))
     Text(
@@ -79,21 +76,6 @@ fun AboutPrivacyScreen(modelOffered: Boolean, onBack: () -> Unit, onPolicy: (() 
     LinkRow("Licences", "The open work inside this app", onClick = onLicences)
     Spacer(Modifier.height(8.dp))
     Text("Version ${BuildConfig.VERSION_NAME}", style = SafetyType.bodySmall, color = SafetyColor.Grey)
-}
-
-@Composable
-private fun Block(title: String) {
-    Spacer(Modifier.height(28.dp))
-    SectionTitle(title)
-    Spacer(Modifier.height(4.dp))
-}
-
-@Composable
-private fun Fact(icon: ImageVector, title: String, text: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 14.dp).semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        IconChip(icon)
-        TwoLines(title, text, Modifier.weight(1f))
-    }
 }
 
 internal class Licence(val name: String, val about: String, val file: String)

@@ -147,7 +147,7 @@ private sealed interface Sheet {
     class OnePerson(val person: Person) : Sheet {
         override val title = person.name
     }
-    class EditPerson(val person: Person?) : Sheet {
+    class EditPerson(val person: Person?, val likely: String? = null) : Sheet {
         override val title = if (person == null) "Add a person" else "Change ${person.name}"
     }
     object Ask : Sheet {
@@ -334,7 +334,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                                     model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") },
                                 ),
                             )
-                            Tab.People -> PeopleScreen(people, { sheet = Sheet.EditPerson(null) }) { sheet = Sheet.OnePerson(it) }
+                            Tab.People -> PeopleScreen(people, { sheet = Sheet.EditPerson(null, it) }) { sheet = Sheet.OnePerson(it) }
                             Tab.Help -> HelpScreen(::open)
                             Tab.Settings -> SettingsScreen(
                                 choices, setup, remember(choices.watchedApps) { ChatApps.installed(context).count { it.id in choices.watchedApps } }, model,
@@ -391,7 +391,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                             undo = { graph.alerts.mark(alert.id, AlertState.OPEN) }, call = { open(it.intent()) },
                         ))
                     } else if (loaded) {
-                        DetailPage("That alert is gone", ::back) { NothingYet() }
+                        DetailPage("That alert is gone", ::back) { NothingYet("Nothing left to see", "Alerts stay for 30 days, unless you delete them first.") }
                     }
                 }
                 composable(Routes.PRIVACY) {
@@ -446,7 +446,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                 graph.people.save(it)
                 sheet = null
                 confirmations.show(if (current.person == null) "${it.name} added" else "Saved")
-            }, onRemove = {
+            }, likely = current.likely, onRemove = {
                 val gone = current.person ?: return@EditPersonContent
                 graph.people.remove(gone.id)
                 sheet = null

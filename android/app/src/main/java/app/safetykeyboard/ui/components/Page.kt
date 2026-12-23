@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -24,8 +26,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.ui.theme.LocalLargerText
@@ -110,11 +111,10 @@ fun roomForTwo(): Boolean = LocalWindowInfo.current.containerDpSize.width / Loca
 
 /** A page of its own, with a back button and a title. */
 @Composable
-fun DetailPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) = ScrollPage(top = 8.dp, bottom = 32.dp) {
+fun DetailPage(title: String, onBack: () -> Unit, intro: String? = null, content: @Composable ColumnScope.() -> Unit) = ScrollPage(top = 8.dp, bottom = 32.dp) {
     BackButton(onClick = onBack)
     Spacer(Modifier.height(20.dp))
-    ScreenTitle(title)
-    Spacer(Modifier.height(12.dp))
+    PageTop(title, intro)
     content()
 }
 
@@ -143,7 +143,8 @@ fun SafetyField(
                 contentDescription = label
                 if (problem != null) error(problem)
             },
-            textStyle = SafetyType.bodyLarge.copy(color = SafetyColor.Ink), cursorBrush = SolidColor(SafetyColor.Accent),
+            // Lines of equal length would jump about while someone types.
+            textStyle = SafetyType.bodyLarge.copy(color = SafetyColor.Ink, lineBreak = LineBreak.Simple), cursorBrush = SolidColor(SafetyColor.Accent),
             singleLine = singleLine, keyboardOptions = options, keyboardActions = actions, interactionSource = source,
         ) { field ->
             Row(

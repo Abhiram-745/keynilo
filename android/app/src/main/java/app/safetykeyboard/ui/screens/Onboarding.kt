@@ -45,14 +45,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
-import androidx.compose.ui.unit.sp
 import app.safetykeyboard.ui.art.AllSetScene
 import app.safetykeyboard.ui.art.ChooseScene
 import app.safetykeyboard.ui.art.NudgeScene
@@ -63,7 +63,7 @@ import app.safetykeyboard.ui.art.TurnOnScene
 import app.safetykeyboard.ui.art.WelcomeScene
 import app.safetykeyboard.ui.components.BackButton
 import app.safetykeyboard.ui.components.ButtonKind
-import app.safetykeyboard.ui.components.IconChip
+import app.safetykeyboard.ui.components.InfoRow
 import app.safetykeyboard.ui.components.ReadingWidth
 import app.safetykeyboard.ui.components.RevealHeadline
 import app.safetykeyboard.ui.components.SafetyButton
@@ -107,6 +107,7 @@ fun SetupPage(
                 Modifier.verticalScroll(rememberScrollState()).heightIn(min = room),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                if (!pinned) Spacer(Modifier.height(12.dp))   // with large text there may be no picture to keep the words off the button above
                 if (artHeight == null) art(Modifier.weight(1f).fillMaxWidth()) else {
                     Spacer(Modifier.weight(1f))
                     art(Modifier.height(artHeight.coerceAtMost((room * .52f).coerceAtLeast(120.dp))).fillMaxWidth())
@@ -164,7 +165,7 @@ fun HowScreen(onBack: () -> Unit, onDone: () -> Unit, startPage: Int = 0) {
 
     Column(Modifier.fillMaxSize().background(SafetyColor.Page).statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 8.dp),
+            Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
         ) {
             BackButton { if (pager.currentPage > 0) go(pager.currentPage - 1) else onBack() }
@@ -233,17 +234,9 @@ fun PromiseScreen(onBack: () -> Unit, onNext: () -> Unit) = SetupPage(
     RevealHeadline(listOf("Your messages never", "leave your phone"), SafetyType.headlineMedium)
     Spacer(Modifier.height(24.dp))
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        PromiseRow(SafetyIcons.DeviceCheck, "Checked on your phone", "Even with no internet.")
-        PromiseRow(SafetyIcons.CloudOff, "Nothing is uploaded", "We don’t see your messages.")
-        PromiseRow(SafetyIcons.People, "Sharing is your choice", "Nobody is told unless you tap to ask.")
-    }
-}
-
-@Composable
-private fun PromiseRow(icon: ImageVector, title: String, text: String) {
-    Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        IconChip(icon)
-        TwoLines(title, text, Modifier.weight(1f))
+        InfoRow(SafetyIcons.DeviceCheck, "Checked on your phone", "Even with no internet.", air = 0.dp)
+        InfoRow(SafetyIcons.CloudOff, "Nothing is uploaded", "We don’t see your messages.", air = 0.dp)
+        InfoRow(SafetyIcons.People, "Sharing is your choice", "Nobody is told unless you tap to ask.", air = 0.dp)
     }
 }
 
@@ -301,12 +294,16 @@ private fun StepCard(index: Int, step: Step, done: Boolean, current: Boolean, on
                 transitionSpec = { (scaleIn(if (still) snap() else SafetyMotion.pop(), .4f) + fadeIn(tween(80))) togetherWith fadeOut(tween(80)) },
             ) { ticked ->
                 if (ticked) Icon(SafetyIcons.Check, null, Modifier.size(22.dp), SafetyColor.OnAccent)
-                else Text("${index + 1}", style = if (roomForTwo()) SafetyType.titleMedium else SafetyType.titleMedium.copy(fontSize = 9.sp, lineHeight = 12.sp), color = if (current) SafetyColor.Forest else SafetyColor.Title, textAlign = TextAlign.Center)
+                else Text("${index + 1}", style = SafetyType.titleMedium.inCircle(), color = if (current) SafetyColor.Forest else SafetyColor.Title, textAlign = TextAlign.Center)
             }
         }
         TwoLines(step.title, step.help, Modifier.weight(1f))
     }
 }
+
+/** Inside a circle that does not grow, the number does not grow either. */
+@Composable
+private fun TextStyle.inCircle() = with(LocalDensity.current) { copy(fontSize = 18.dp.toSp(), lineHeight = 23.dp.toSp()) }
 
 // ── 04b ───────────────────────────────────────────────────────────────────────────────────────────
 

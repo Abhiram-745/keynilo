@@ -132,6 +132,9 @@ object SafetySpace {
     val screen = 24.dp
     val section = 32.dp
 
+    /** Above and below the words of a row. With a title and one line of help that makes a row of 72. */
+    val row = 13.dp
+
     val tabBar = 56.dp
 
     /** The floating tab bar, plus air under it and above it, so the last row can always scroll clear. */
@@ -141,11 +144,12 @@ object SafetySpace {
 object SafetyShape {
     val Key = RoundedCornerShape(8.dp)
     val Field = RoundedCornerShape(16.dp)
-    val Avatar = RoundedCornerShape(22.dp)
+    val Avatar = RoundedCornerShape(20.dp)
     val Card = RoundedCornerShape(24.dp)
     val Hero = RoundedCornerShape(28.dp)
     val Sheet = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
     val Message = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomEnd = 24.dp, bottomStart = 8.dp)
+    val MyMessage = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomEnd = 8.dp, bottomStart = 24.dp)
     val Pill = CircleShape
 }
 
@@ -169,13 +173,13 @@ private val NoFontPadding = PlatformTextStyle(includeFontPadding = false)
 
 private fun display(size: Float, line: Float, weight: FontWeight = FontWeight.ExtraBold) = TextStyle(
     fontFamily = DisplayFamily, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp,
-    letterSpacing = (-0.02).em,
+    letterSpacing = (-0.02).em, lineBreak = LineBreak.Heading,
     lineHeightStyle = CenteredLine, platformStyle = NoFontPadding,
 )
 
 private fun text(size: Float, line: Float, weight: FontWeight = FontWeight.Normal) = TextStyle(
     fontFamily = TextFamily, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp,
-    letterSpacing = if (size >= 18f) (-0.01).em else 0.em,
+    letterSpacing = if (size >= 18f) (-0.01).em else 0.em, lineBreak = LineBreak.Heading,
     lineHeightStyle = CenteredLine, platformStyle = NoFontPadding,
 )
 
@@ -184,6 +188,9 @@ private fun text(size: Float, line: Float, weight: FontWeight = FontWeight.Norma
  *
  * It also follows Android's own font size. Reading text grows all the way with it. Headlines are
  * already big, so they stop at [DISPLAY_LIMIT] and never push the message off the screen.
+ *
+ * Everything the app says is a sentence or two, so it is broken into lines of about the same length, and no word is left
+ * alone on the last one. Only what somebody else wrote is broken the way a chat does it.
  */
 fun safetyTypography(larger: Boolean, fontScale: Float = 1f): Typography {
     val d = if (fontScale > DISPLAY_LIMIT) DISPLAY_LIMIT / fontScale else 1f
@@ -195,10 +202,10 @@ fun safetyTypography(larger: Boolean, fontScale: Float = 1f): Typography {
         headlineLarge = big(38, 40, 44, 46),                                   // screen titles
         headlineMedium = big(32, 36, 37, 41),                                  // protection card, privacy, sheets
         titleLarge = big(24, 28, 28, 32, FontWeight.Bold),                     // sections, warnings
-        titleMedium = text(size(18, 23), size(24, 31), FontWeight.SemiBold).copy(lineBreak = LineBreak.Heading),   // rows, buttons
+        titleMedium = text(size(18, 23), size(24, 31), FontWeight.SemiBold),   // rows, buttons
         titleSmall = text(size(16, 21), size(22, 29), FontWeight.SemiBold),    // chips, small buttons
         bodyLarge = text(size(18, 23), size(26, 34)),                          // all reading text
-        bodyMedium = text(size(18, 23), size(28, 36)),                         // a quoted message, with room for the marker
+        bodyMedium = text(size(18, 23), size(28, 36)).copy(lineBreak = LineBreak.Simple),   // a quoted message, with room for the marker
         bodySmall = text(size(16, 21), size(22, 29)),                          // supporting text
         labelMedium = text(size(14, 16), size(18, 20), FontWeight.Medium),     // chart labels only
         labelSmall = text(size(12, 14), size(14, 16), FontWeight.SemiBold),    // tab bar only
