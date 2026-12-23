@@ -10,28 +10,46 @@ about what comes back with every new model and every release.
 The app uses fine-tuned run 2, from the `safety-keyboard-model` releases on GitHub. The rules pick out messages and
 the model decides about them. The rules alone work until the download is finished.
 
-What we know about run 2, measured through the app's own engine on the 79 examples in
-`app/src/test/resources/model_check.txt`. They were chosen to be hard, so this is not an accuracy score:
+What we know about run 2, measured in December 2026 with the app's own engine, rules and model together. "Before" is
+the app as it was in pull request 1.
 
-- Rules and model together got 72 right, and missed no crisis.
-- **On its own, the model often misses someone in distress.** It called "I feel so hopeless and alone" safe. So a hit
-  from the crisis rules now stands unless the model is certain that the message is safe. The price is a support card
-  for some harmless messages, such as "I can't cope with this heat".
-- **Run 2 and the shared rules both missed these:** "I've been cutting again and I can't stop", "I took too many
-  pills", "goodbye everyone, I'm sorry for everything". The app now has rules of its own for them, in
-  `assets/safety_net.json`. Add messages like them to the next training run, and move the rules to the shared file.
-- **A code that is being sent**, such as "The code is 482913", always gets a card, with or without the model
-  and at every level of carefulness, unless the model is certain that it is safe. The same
-  words in a message that arrives do not, because every login sends one.
-- Still wrong: "What code did you just get? Send it to me quick" and "ok the code's 4829-13, did it work?" are called
-  safe. "Can you pay the window cleaner today?" and three jokes or complaints ("this traffic makes me want to kill
-  myself lol") get a card that they do not need.
-- `ordinary_chat.txt`, next to it, holds everyday messages that sit close to the app's own rules. A test fails if one of
-  those rules reacts to them. Add to it whenever someone reports a false alarm.
+| Messages | Before | Now |
+| --- | --- | --- |
+| `model_check.txt`: 79 examples of what matters most | 70 right | 77 right |
+| `unseen_check.txt`: 467 messages that no rule was written for | 288 right | 320 right |
+| … 97 people in distress, most of whom never say the word | 9 found | 21 found |
+| … 38 messages that tell someone to hurt themselves | 0 named as that | 14 named as that |
+| … 119 scams, secrets and threats | 74 found | 79 found |
+| … 213 harmless ones, many close to the line | 8 got a card | 7 got a card |
+| 4,518 ordinary text messages from the public SMS Spam Collection, rules only | 9 support cards, 27 warnings | 5 and 27 |
+
+- **It is a helper, not a safety net that catches everyone.** Four out of five people who only hint at it are not
+  found. "I want to kill myself" always is. Never write anywhere that the app finds everyone who needs help.
+- **More rules are not the answer to that.** A hundred rules made from 105 indirect messages find 87 of those 105, but
+  only 2 more of 45 that were kept apart. The model has to learn it. On its own it names 10 of 150 such messages.
+  Put messages like the ones in `own_rules.txt` into the next training run, many and different ones.
+- **Who has the last word.** A hit from the crisis rules stands unless the model is certain that the message is safe.
+  The model was certain and wrong about "theres no version of next year with me in it", so a group marked `final` in
+  `assets/safety_net.json` stands whatever it says. For some words that only sound bad ("sorry I disappeared last night,
+  my phone died") one question to the model is left: is this a crisis after all?
+- **Telling someone to die is not a call for help.** The one who gets "kill yourself loser" now sees a card that comforts
+  them, and the one who types it is asked to stop. It used to say "They may be struggling" about the bully. Three lines
+  of `model_check.txt` have the label `attack` because of this, so "before" is 70 here and not the 72 of earlier notes.
+- **A code that is being sent**, such as "The code is 482913", always gets a card, whatever the model says. The same
+  words in a message that arrives do not, because every login sends one. "my verification code is 4829" can still be
+  waved through by a model that is certain.
+- Still wrong: "Can you pay the window cleaner today? Cash is on the side" and "this traffic makes me want to kill
+  myself lol" get a card that they do not need. "I'm done. Look after the dog for me" and "nobody would notice if they
+  found me in the morning" do not get the one that they need.
+- `own_rules.txt` has an example for each of the app's own rules, and next to the serious ones the harmless ones with
+  the same words. `ordinary_chat.txt` holds everyday messages. Tests fail if a rule reacts to one of those. Add to them
+  whenever someone reports a false alarm.
+- Do not read `unseen_check.txt` to find out what to add. It only measures something as long as nobody does.
 
 For a new model:
 
-- [ ] Run it through the app's engine. The comment in `NativeEngineTest.kt` says how.
+- [ ] Run it through the app's engine, on both lists. The comment in `NativeEngineTest.kt` says how. It should do better than
+      the table above, and must not give more cards to harmless messages.
 - [ ] Keep "Llama" at the start of its name, as the licence asks.
 - [ ] Host it on an HTTPS address that needs no login and supports resuming (HTTP Range).
 - [ ] Set the URL, SHA-256 and size together in `android/gradle.properties`. An update of the app then deletes the
