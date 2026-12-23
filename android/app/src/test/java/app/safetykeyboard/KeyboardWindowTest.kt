@@ -1,0 +1,374 @@
+package app.safetykeyboard
+
+import android.inputmethodservice.InputMethodService
+import android.view.View
+import android.view.ViewGroup
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.children
+import androidx.lifecycle.Lifecycle
+import app.safetykeyboard.advice.Explain
+import app.safetykeyboard.keyboard.Alternates
+import app.safetykeyboard.keyboard.Card
+import app.safetykeyboard.keyboard.CardAction
+import app.safetykeyboard.keyboard.KeyboardState
+import app.safetykeyboard.keyboard.KeyboardSurface
+import app.safetykeyboard.keyboard.Suggestion
+import app.safetykeyboard.keyboard.Keys
+import app.safetykeyboard.keyboard.SafetyKeyboardService
+import app.safetykeyboard.keyboard.Shift
+import app.safetykeyboard.keyboard.Spoken
+import app.safetykeyboard.ui.theme.SafetyTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The view that the service hands to Android, drawn for real. KeyboardServiceTest covers what the keys do. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [29, 35])
+class KeyboardWindowTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val typed = StringBuilder()
+    private var picker = 0
+    private val picked = mutableListOf<String>()
+    private val state = KeyboardState()
+
+    private fun show() = rule.setContent {
+        SafetyTheme {
+            Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
+                KeyboardSurface(
+                    state,
+                    object : Keys {
+                        override fun type(text: String) { typed.append(text) }
+                        override fun delete() { if (typed.isNotEmpty()) typed.deleteAt(typed.lastIndex) }
+                        override fun deleteWord() = typed.setLength(typed.trimEnd().lastIndexOf(' ') + 1)
+                        override fun enter() = Unit
+                        override fun shield() = Unit
+                        override fun switchKeyboard() { picker++ }
+                        override fun pick(suggestion: Suggestion) { picked += suggestion.word }
+                        override fun hold(suggestion: Suggestion) { picked += "held ${suggestion.word}" }
+                    },
+                )
+            }
+        }
+    }
+
+    private fun key(face: String) = rule.onNodeWithContentDescription(Spoken.of(face))
+    private fun later(ms: Long) { rule.mainClock.advanceTimeBy(ms) }
+
+    @Test
+    fun holdingALetterGivesItsNumberOrSign() {
+        show()
+        key("e").performTouchInput { down(center) }
+        assertEquals("the letter is there at once", "e", typed.toString())
+        later(500)
+        rule.onNodeWithText("é").assertDoesNotExist()   // a picture, so silent for screen readers
+        key("e").performTouchInput { up() }
+        assertEquals("3", typed.toString())
+        key("a").performTouchInput { longClick(durationMillis = 700) }
+        key("p").performTouchInput { longClick(durationMillis = 700) }
+        assertEquals("also at the edges of the screen", "3@0", typed.toString())
+    }
+
+    @Test
+    fun slidingChoosesAnAccentAndMovingAwayKeepsTheLetter() {
+        show()
+        key("e").performTouchInput { down(center) }
+        later(500)
+        key("e").performTouchInput { moveBy(Offset(40.dp.toPx(), 0f)); up() }
+        assertEquals("é", typed.toString())
+        key("e").performTouchInput { down(center) }
+        later(500)
+        key("e").performTouchInput { moveBy(Offset(0f, 150.dp.toPx())); up() }
+        assertEquals("ée", typed.toString())
+        state.lockShift()
+        rule.waitForIdle()
+        key("U").performTouchInput { down(center) }
+        later(500)
+        key("U").performTouchInput { moveBy(Offset((-40).dp.toPx(), 0f)); up() }
+        assertEquals("a capital has capital accents", "éeÚ", typed.toString())
+    }
+
+    @Test
+    fun holdingTheFullStopGivesTheOtherPunctuation() {
+        show()
+        for ((steps, sign) in listOf(0 to ",", 1 to "?", 2 to "!", 3 to "…", 4 to ":", 5 to ";", 6 to "-")) {
+            typed.clear()
+            key(".").performTouchInput { down(center) }
+            assertEquals(".", typed.toString())
+            later(500)
+            key(".").performTouchInput { moveBy(Offset(steps * 40.dp.toPx(), 0f)); up() }
+            assertEquals(sign, typed.toString())
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land-xxhdpi")
+    fun theFullStopIsThereWithThePhoneOnItsSide() {
+        show()
+        key(",").assertDoesNotExist()
+        key(".").performTouchInput { longClick(durationMillis = 700) }
+        assertEquals(",", typed.toString())
+    }
+
+    @Test
+    fun everyAccentCanBeReachedOnTheSmallestPhone() {
+        for (face in ('a'..'z').map { "$it" } + ('A'..'Z').map { "$it" } + listOf(".", "'", "\"", "£")) {
+            val options = Alternates.of(face)
+            assertTrue("$face has something to offer", options.isNotEmpty())
+            assertEquals("$face says something twice", options.distinct(), options)
+            assertTrue("$face has too many", options.size <= 8)
+            assertTrue("$face offers itself", face !in options)
+        }
+        assertTrue("é" in Alternates.of("e") && "É" in Alternates.of("E") && "ŵ" in Alternates.of("w"))
+        assertTrue("ß has no capital on a keyboard", "ß" in Alternates.of("S"))
+    }
+
+    @Test
+    fun everyKeyHasANameThatCanBeSaid() {
+        assertEquals("Full stop", Spoken.of("."))
+        assertEquals("Capital A", Spoken.of("A"))
+        assertEquals("e acute", Spoken.of("é"))
+        assertEquals("Capital e acute", Spoken.of("É"))
+        assertEquals("Space", Spoken.of("Space"))
+        val faces = ('a'..'z').map { "$it" } + ('A'..'Z').map { "$it" } + ('0'..'9').map { "$it" } + KeyboardState.EVERY_SIGN
+        for (face in faces + faces.flatMap(Alternates::of)) {
+            val said = Spoken.of(face)
+            assertTrue("\"$face\" is said as \"$said\"", said.length > 1 || said[0] in 'a'..'z' || said[0] in '0'..'9')
+        }
+    }
+
+    /** What TalkBack is really told, through the same door that Android uses. */
+    @Test
+    fun screenReadersKnowWhichButtonsAreKeys() {
+        state.card = Card(Explain.alreadySent, listOf(CardAction("Close") {}))
+        show()
+        rule.waitForIdle()
+        fun View.compose(): View? = if (accessibilityNodeProvider != null) this else (this as? ViewGroup)?.children?.firstNotNullOfOrNull { it.compose() }
+        val tree = rule.activity.window.decorView.compose()!!.accessibilityNodeProvider
+        fun info(node: SemanticsNodeInteraction) = tree.createAccessibilityNodeInfo(node.fetchSemanticsNode().id)!!
+        for (name in listOf("q", "Space", "Delete", "Shift", "Numbers and symbols")) assertTrue(name, info(key(name)).isTextEntryKey)
+        for (name in listOf("Return", "Safety Keyboard")) assertFalse("$name must not fire when a finger lifts", info(key(name)).isTextEntryKey)
+        assertFalse(info(rule.onNodeWithText("Close")).isTextEntryKey)
+    }
+
+    @Test
+    fun aScreenReaderKeepsItsPlaceAndHearsWhichPageThisIs() {
+        show()
+        fun page() = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)).fetchSemanticsNode().config[SemanticsProperties.PaneTitle]
+        assertEquals("Letters", page())
+        val before = key("Numbers and symbols").fetchSemanticsNode().id
+        key("Numbers and symbols").performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        assertEquals("Symbols", page())
+        assertEquals("the focus stays on the key that was pressed", before, key("Letters").fetchSemanticsNode().id)
+        key("Emoji").performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        assertEquals("Emoji", page())
+        key("Letters").performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+
+        val more = key("e").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals("e acute", more[1].label)
+        rule.runOnUiThread { more[1].action() }
+        assertEquals("é", typed.toString())
+    }
+
+    /** A thumb that rests on one key while the other hand types on must not take anything back. */
+    @Test
+    fun aRestingFingerChangesNothing() {
+        show()
+        key("e").performTouchInput { down(0, center) }
+        key("r").performTouchInput { down(1, center); up(1) }
+        later(800)
+        key("e").performTouchInput { up(0) }
+        assertEquals("er", typed.toString())
+    }
+
+    @Test
+    fun shiftCanBeTappedHeldAndUsedAsOnAComputer() {
+        show()
+        key("Shift").performTouchInput { longClick(durationMillis = 700) }
+        assertEquals(Shift.Locked, state.shift)
+        key("Shift").performClick()
+        assertEquals(Shift.Off, state.shift)
+        key("Shift").performTouchInput { down(0, center) }
+        later(600)
+        key("A").performTouchInput { down(1, center); up(1) }
+        key("B").performTouchInput { down(1, center); up(1) }
+        key("Shift").performTouchInput { up(0) }
+        assertEquals("AB", typed.toString())
+        assertEquals("letting go ends it", Shift.Off, state.shift)
+        key("Shift").performSemanticsAction(SemanticsActions.OnLongClick)
+        assertEquals("with TalkBack", Shift.Locked, state.shift)
+    }
+
+    @Test
+    fun holdingDeleteGoesOnAndGetsFaster() {
+        typed.append("one two three four five six seven eight nine ten")
+        show()
+        key("Delete").performTouchInput { down(center) }
+        val all = typed.length
+        assertEquals("one letter at first", "one two three four five six seven eight nine te", typed.toString())
+        later(400)
+        assertEquals("and a pause", all, typed.length)
+        later(300)
+        assertTrue("then letter by letter: $typed", all - typed.length in 3..8)
+        later(1_800)
+        key("Delete").performTouchInput { up() }
+        val left = typed.toString()
+        assertTrue("then word by word: $left", left.length < 20)
+        later(1_000)
+        assertEquals("and it stops", left, typed.toString())
+    }
+
+    /** The window keeps its size, or a tap that is on its way would land somewhere else when a warning opens. */
+    @Test
+    fun aWarningDoesNotMoveTheKeysAndTheAppAboveStaysTouchable() {
+        val service = Robolectric.buildService(SafetyKeyboardService::class.java).create().get()
+        rule.runOnUiThread { rule.activity.setContentView(service.onCreateInputView()) }
+        rule.waitForIdle()
+        fun insets() = InputMethodService.Insets().also { rule.runOnUiThread { service.onComputeInsets(it) } }
+        val screen = rule.activity.window.decorView.height
+        val before = insets()
+        val space = key("Space").getBoundsInRoot()
+        assertTrue("$before of $screen", before.contentTopInsets in screen / 3..screen * 4 / 5)
+        assertEquals(InputMethodService.Insets.TOUCHABLE_INSETS_REGION, before.touchableInsets)
+        assertFalse("the chat above", before.touchableRegion.contains(10, before.contentTopInsets - 5))
+        assertTrue("the keys", before.touchableRegion.contains(10, screen - 5))
+
+        rule.runOnUiThread { service.state.card = Card(Explain.alreadySent, emptyList()) }
+        rule.waitForIdle()
+        val after = insets()
+        assertTrue("the chat makes room for the card", after.contentTopInsets < before.contentTopInsets)
+        assertTrue(after.touchableRegion.contains(10, after.contentTopInsets + 5))
+        assertEquals(space, key("Space").getBoundsInRoot())
+    }
+
+    @Test
+    fun theWordStripCanBeTappedHeldAndHeard() {
+        state.suggestions = listOf(Suggestion("teh", Suggestion.Kind.Typed), Suggestion("the", Suggestion.Kind.Fix), Suggestion("Florbina", Suggestion.Kind.Own))
+        show()
+        val before = key("q").getBoundsInRoot()
+        rule.onNodeWithContentDescription("Keep teh").performClick()
+        rule.onNodeWithContentDescription("Change to the").performClick()
+        rule.onNodeWithContentDescription("Suggestion, Florbina").performClick().performTouchInput { longClick() }
+        assertEquals(listOf("teh", "the", "Florbina", "held Florbina"), picked)
+        for (name in listOf("Keep teh", "Change to the", "Suggestion, Florbina")) rule.onNodeWithContentDescription(name).assertTouchHeightIsEqualTo(48.dp)
+        state.notice = "Changed teh to the"
+        rule.onNodeWithContentDescription("Changed teh to the").assertExists()
+        state.suggestions = emptyList()
+        rule.waitForIdle()
+        assertEquals("an empty strip keeps its place", before, key("q").getBoundsInRoot())
+        state.card = Card(Explain.alreadySent, emptyList())
+        rule.waitForIdle()
+        assertEquals("and so does the strip that makes way for a card", before.top, key("q").getBoundsInRoot().top)
+    }
+
+    @Test
+    fun punctuationIsOneTapAwayUntilACardNeedsTheRoom() {
+        show()
+        key(",").performClick()
+        key("?").performClick()
+        assertEquals(",?", typed.toString())
+        val before = key("q").getBoundsInRoot()
+        state.card = Card(Explain.alreadySent, emptyList())
+        rule.waitForIdle()
+        key(",").assertDoesNotExist()
+        assertEquals("the letters stay under the fingers", before.top, key("q").getBoundsInRoot().top)
+    }
+
+    /** The bar at the bottom for gestures, the taller one with three buttons, and a camera at the side in landscape. */
+    @Test
+    @Config(sdk = [35])   // Robolectric has no such insets before Android 11
+    fun theKeysKeepClearOfTheBarsAndTheCamera() {
+        show()
+        val view = rule.activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+        fun inset(left: Int, bottom: Int, buttons: Int = 0) = rule.runOnUiThread {
+            val insets = WindowInsetsCompat.Builder()
+                .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, bottom))
+                .setInsets(WindowInsetsCompat.Type.captionBar(), Insets.of(0, 0, 0, buttons))
+                .setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(left, 0, 0, 0)).build()
+            ViewCompat.dispatchApplyWindowInsets(view, insets)
+        }
+        val density = rule.density.density
+        val plain = key("Space").getBoundsInRoot()
+        for (bar in listOf(24, 48)) {
+            inset(0, (bar * density).toInt())
+            rule.waitForIdle()
+            assertEquals("bar of $bar", (plain.bottom - bar.dp).value, key("Space").getBoundsInRoot().bottom.value, 1f)
+        }
+        inset(0, (24 * density).toInt(), buttons = (48 * density).toInt())
+        rule.waitForIdle()
+        assertEquals("Android 15 with its own buttons", (plain.bottom - 48.dp).value, key("Space").getBoundsInRoot().bottom.value, 1f)
+        inset((40 * density).toInt(), 0)
+        rule.waitForIdle()
+        assertTrue(key("q").getBoundsInRoot().left >= 40.dp)
+    }
+
+    /** Two-thumb typing: the next key goes down before the last one comes up. */
+    @Test
+    fun keysActInTheOrderInWhichTheyArePressed() {
+        show()
+        val space = rule.onNodeWithContentDescription("Space")
+        rule.onNodeWithContentDescription("o").performTouchInput { down(center) }
+        space.performTouchInput { down(1, center) }
+        rule.onNodeWithContentDescription("o").performTouchInput { up() }
+        rule.onNodeWithContentDescription("w").performTouchInput { down(2, center) }
+        space.performTouchInput { up(1) }
+        rule.onNodeWithContentDescription("w").performTouchInput { up(2) }
+        assertEquals("o w", typed.toString())
+        space.performTouchInput { longClick(durationMillis = 700) }
+        assertEquals("holding it opens the list, and types nothing", "o w", typed.toString())
+        assertEquals(1, picker)
+    }
+
+    /** Android 12 hides the window after it has destroyed the service. */
+    @Test
+    fun lateCallsAfterTheEndAreHarmless() {
+        val service = Robolectric.buildService(SafetyKeyboardService::class.java).create().destroy().get()
+        service.onWindowHidden()
+        service.onWindowShown()
+        assertEquals(Lifecycle.State.DESTROYED, service.lifecycle.currentState)
+    }
+
+    @Test
+    fun theServiceDrawsTheKeyboard() {
+        val service = Robolectric.buildService(SafetyKeyboardService::class.java).create().get()
+        rule.runOnUiThread { rule.activity.setContentView(service.onCreateInputView()) }
+        for (key in listOf("q", "Shift", "Delete", "Space", "Safety Keyboard", "Return")) rule.onNodeWithContentDescription(key).assertExists()
+        rule.onNodeWithContentDescription("Safety Keyboard").performClick()
+        rule.onNodeWithText("Switch keyboard").assertExists()
+        assertEquals("the card is the service's own", "Safety Keyboard", service.state.card?.nudge?.title)
+    }
+}

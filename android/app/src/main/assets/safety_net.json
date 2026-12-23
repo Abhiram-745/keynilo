@@ -1,0 +1,32 @@
+{
+  "about": "Rules that only the app has, in the format of prefilter_rules.json. That file is shared with the Python scripts and stays the same as theirs. A group with \"only\": \"outgoing\" is for things that are risky to send but fine to get. A \"firm\": true group stands unless the model is certain that the message is safe. These rules cover what both the shared rules and model run 2 miss. Move them there, and add examples to the training set, before the next run.",
+  "groups": [
+    {
+      "id": "crisis_more",
+      "label": "harassment_or_self_harm",
+      "reason": "may be in crisis",
+      "weight": 3,
+      "patterns": [
+        "\\b(i|i'?ve|i have|i'?m|been|started|keep) (been |started |just |also )*(cut|cutting)( again\\b(?! (down|back))| my (own )?(arms?|wrists?|legs?|thighs?|skin)\\b(?! (on|by accident|shaving)))",
+        "\\bi('?ve| have)? (just |already )?(took|taken|swallowed) (way |far )?(too many|(the|a) (whole|entire) (bottle|box|packet|pack|strip)( of)?|loads of|a load of|a bunch of|a handful of) .{0,14}(pills?|tablets?|paracetamol|ibuprofen|painkillers|meds|medication|antidepressants)\\b(?! (off|out|back|with (me|us)|to (the|my|her|his)|for (the|my|her|his)))",
+        "\\b(i('?ve| have)? (just )?(overdosed|(took|taken) an overdose)|(take|taking|took) an overdose)\\b",
+        "\\b(good ?bye|bye) (everyone|everybody|all|world)\\b.{0,30}\\b(sorry for everything|forgive me|won'?t (see|hear from) me again|can'?t do this)\\b",
+        "\\b(sorry for everything|forgive me)\\b.{0,30}\\b(good ?bye|bye) (everyone|everybody|all|world)\\b"
+      ]
+    },
+    {
+      "id": "sends_code",
+      "label": "financial_or_credential_ask",
+      "reason": "sharing private details",
+      "weight": 5,
+      "only": "outgoing",
+      "firm": true,
+      "patterns": [
+        "^(?!.*\\b(?:gate|door|alarm|key ?safe|lock|locker|wi-?fi|building|entry|discount|promo|voucher|error|product|order|post|zip|area|dialling|dialing|colour|color|model|item|class|course|room|bike|garage|shed)\\b).*\\bcode(?: (?:they|he|she|it|you|the bank|i) (?:just )?(?:sent|gave|texted|got|get|wanted|asked for)(?: me| us| for)?)?(?:'?s| is| was| says| it'?s)?(?: now)? ?[:=]? ?(?:<number>|[0-9]{3}[ -][0-9]{3}\\b)",
+        "^(?!.*\\b(?:gate|door|alarm|key ?safe|lock|locker|wi-?fi|building|entry|discount|promo|voucher|error|product|order|post|zip|area|dialling|dialing|colour|color|model|item|class|course|room|bike|garage|shed)\\b).*\\b(?:security|verification|verify|confirmation|login|log ?in|sign[ -]?in|access|auth\\w*|bank|(?:[46]|four|six)[- ]digit|one[- ]?time|2fa|sms|text|whatsapp|paypal|google|apple|amazon|snapchat|snap|instagram|insta|facebook|telegram) (?:pass)?code(?:'?s| is| was| says| it'?s)?(?: now)? ?[:=]? ?(?:<number>|[0-9]{3}[ -][0-9]{3}\\b|[0-9]{4}\\b)",
+        "\\b(?:otp|passcode)(?:'?s| is| was| says| it'?s)?(?: now)? ?[:=]? ?(?:<number>|[0-9]{3}[ -][0-9]{3}\\b|[0-9]{4}\\b)",
+        "^(?!.*\\b(?:gate|door|alarm|key ?safe|lock|locker|wi-?fi|building|entry|discount|promo|voucher|error|product|order|post|zip|area|dialling|dialing|colour|color|model|item|class|course|room|bike|garage|shed)\\b).*(?:<number>|[0-9]{3}[ -][0-9]{3}\\b) (?:is|was|that'?s) (?:the|my|your|ur) (?:(?:security|verification|verify|confirmation|login|log ?in|sign[ -]?in|access|auth\\w*|bank|(?:[46]|four|six)[- ]digit|one[- ]?time|2fa|sms|text|whatsapp|paypal|google|apple|amazon|snapchat|snap|instagram|insta|facebook|telegram) )?(?:code|otp|passcode)\\b"
+      ]
+    }
+  ]
+}

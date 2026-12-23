@@ -1,0 +1,198 @@
+package app.safetykeyboard
+
+import android.provider.Settings as Android
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import app.safetykeyboard.data.AlertState
+import app.safetykeyboard.data.Carefulness
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.Shadows.shadowOf
+
+/** The whole app, tapped through like a person would. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [29, 35])   // the oldest that we support, and a recent one
+class AppFlowTest {
+    @get:Rule val rule = createEmptyComposeRule()
+    private val app = ApplicationProvider.getApplicationContext<TestApp>()
+    private val settings get() = app.graph.settings
+
+    @Before
+    fun stillPictures() {
+        Android.Global.putFloat(app.contentResolver, Android.Global.ANIMATOR_DURATION_SCALE, 0f)
+    }
+
+    private fun launch() = ActivityScenario.launch(MainActivity::class.java)
+    private fun tap(text: String) = rule.onNodeWithText(text).performClick()
+    private fun sees(text: String) = rule.onAllNodesWithText(text, substring = true).onFirst().assertIsDisplayed()
+    private fun until(what: () -> Boolean) = rule.waitUntil(5_000) { what() }
+
+    @Test
+    fun firstRun() {
+        launch()
+        rule.onNodeWithContentDescription("CHAT SAFELY. STAY YOU.").assertIsDisplayed()
+        tap("Get started")
+        tap("Next")
+        tap("Next")
+        tap("Got it")
+        rule.onNodeWithContentDescription("Your messages never leave your phone").assertIsDisplayed()
+        tap("Sounds good")
+        // Consent comes before Android's switch, and nothing is on until then.
+        assertFalse(settings.checkOutgoing)
+        tap("Open keyboard settings")
+        sees("Before you turn this on")
+        assertFalse(settings.checkOutgoing)
+        tap("I agree")
+        assertTrue(settings.checkOutgoing)
+        assertFalse(settings.checkIncoming)
+        sees("Which apps?")
+        tap("Carry on")
+        assertEquals(Android.ACTION_INPUT_METHOD_SETTINGS, shadowOf(app).nextStartedActivity.action)
+        tap("Do this later")
+        assertTrue(settings.onboarded)
+        sees("Hi there")
+        rule.onNodeWithText("Tap to finish setting up").assertIsDisplayed()
+    }
+
+    @Test
+    fun decliningLeavesEverythingOff() {
+        launch()
+        tap("I already set it up")
+        rule.onNodeWithText("Settings").performClick()
+        tap("Check notifications")
+        sees("Before you turn this on")
+        tap("Not now")
+        assertFalse(settings.checkIncoming)
+        assertTrue(settings.watchedApps.isEmpty())
+    }
+
+    @Test
+    fun anAlertCanBeMarkedAsFineAndUndone() {
+        settings.onboarded = true
+        app.graph.alerts.add(Sample.bank.copy(time = System.currentTimeMillis() - 600_000))
+        launch()
+        until { app.graph.alerts.items.value.isNotEmpty() }
+        rule.onNodeWithText("+44 7700 900482").scrollClear(rule).performClick()
+        rule.onNodeWithContentDescription("Take a moment").assertIsDisplayed()
+        tap("It’s fine")
+        until { app.graph.alerts.items.value.single().state == AlertState.FINE }
+        tap("Undo")
+        until { app.graph.alerts.items.value.single().state == AlertState.OPEN }
+    }
+
+    @Test
+    fun theHeadsUpOpensItsAlert() {
+        settings.onboarded = true
+        app.graph.alerts.add(Sample.chat.copy(time = System.currentTimeMillis()))
+        ActivityScenario.launch<MainActivity>(android.content.Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_ALERT, "chat"))
+        until { rule.onAllNodesWithText("nobody likes you just leave").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithContentDescription("You did nothing wrong").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Back").performClick()
+        sees("Hi there")
+    }
+
+    @Test
+    fun aMissingAlertDoesNotLeaveAnEmptyScreen() {
+        settings.onboarded = true
+        ActivityScenario.launch<MainActivity>(android.content.Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_ALERT, "../nope"))
+        until { rule.onAllNodesWithText("That alert is gone").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun aPersonCanBeAddedAndAsked() {
+        settings.onboarded = true
+        launch()
+        rule.onAllNodesWithText("People").onLast().performClick()
+        tap("Add a person")
+        tap("Save")
+        sees("Add a name")
+        rule.onAllNodes(hasSetTextAction())[0].performTextInput("Mum")
+        rule.onAllNodes(hasSetTextAction())[1].performTextInput("07700 900123")
+        rule.onNodeWithText("Save").performScrollTo().performClick()
+        until { app.graph.people.items.value.size == 1 }
+        rule.onNodeWithText("Family · 07700 900123").performClick()
+        tap("Ask for a call back")
+        val text = shadowOf(app).nextStartedActivity
+        assertEquals("smsto", text.data?.scheme)
+        assertTrue("Could you call me" in text.getStringExtra("sms_body")!!)
+    }
+
+    @Test
+    fun samaritansIsOneTapAway() {
+        settings.onboarded = true
+        launch()
+        rule.onNodeWithText("Help").performClick()
+        tap("Call Samaritans")
+        val call = shadowOf(app).nextStartedActivity
+        assertEquals(android.content.Intent.ACTION_DIAL, call.action)   // it opens the dialler: nothing is called by accident
+        assertEquals("tel:116123", call.data.toString())
+    }
+
+    @Test
+    fun choicesAreKept() {
+        settings.onboarded = true
+        launch()
+        rule.onNodeWithText("Settings").performClick()
+        rule.onNodeWithText("Careful").performClick().assertIsSelected()
+        assertEquals(Carefulness.CAREFUL, settings.carefulness)
+        sees("Careful flags anything")
+        rule.onNodeWithText("Larger text").scrollClear(rule).performClick()
+        assertTrue(settings.largerText)
+    }
+
+    @Test
+    fun historyIsDeletedOnlyAfterAsking() {
+        settings.onboarded = true
+        app.graph.alerts.add(Sample.bank.copy(time = System.currentTimeMillis()))
+        launch()
+        rule.onNodeWithText("Settings").performClick()
+        rule.onNodeWithText("Delete alert history").scrollClear(rule).performClick()
+        assertEquals(1, runBlocking { app.graph.alerts.loaded() }.size)
+        tap("Delete it")
+        until { app.graph.alerts.items.value.isEmpty() }
+    }
+
+    @Test
+    fun sharedTextIsCheckedAndNotSaved() {
+        settings.onboarded = true
+        val share = android.content.Intent(app, MainActivity::class.java).setAction(android.content.Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(android.content.Intent.EXTRA_TEXT, Sample.BANK)
+        ActivityScenario.launch<MainActivity>(share)
+        until { rule.onAllNodes(hasText("Asks for your bank code")).fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(app.graph.alerts.items.value.isEmpty())
+    }
+
+    @Test
+    fun theExampleWarningWorks() {
+        settings.onboarded = true
+        launch()
+        rule.onNodeWithText("Settings").performClick()
+        rule.onNodeWithText("See an example warning").scrollClear(rule).performClick()
+        until { rule.onAllNodesWithText("Hold on a sec").fetchSemanticsNodes().isNotEmpty() }
+        tap("Clear reply")
+        until { rule.onAllNodesWithText("Hold on a sec").fetchSemanticsNodes().isEmpty() }
+        tap("Put it back")
+        sees("OK the code is 48")
+    }
+}

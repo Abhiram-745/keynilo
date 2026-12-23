@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="forest">#163300</color>
+    <!-- These two match the page and accent colours in Tokens.kt. -->
+    <color name="page">#FFFFFF</color>
+    <color name="accent">#163300</color>
+    <bool name="light_bars">true</bool>
+</resources>

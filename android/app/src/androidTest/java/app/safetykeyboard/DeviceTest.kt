@@ -1,0 +1,317 @@
+package app.safetykeyboard
+
+import android.Manifest
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.os.Build
+import android.os.ParcelFileDescriptor
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.StaleObjectException
+import androidx.test.uiautomator.UiObject2
+import app.safetykeyboard.keyboard.Spoken
+import app.safetykeyboard.data.Carefulness
+import app.safetykeyboard.detect.Direction
+import app.safetykeyboard.detect.Label
+import app.safetykeyboard.detect.LlamaCppClassifier
+import app.safetykeyboard.detect.NativeLlama
+import app.safetykeyboard.detect.PreFilter
+import app.safetykeyboard.detect.RiskStore
+import app.safetykeyboard.detect.SafetyPipeline
+import app.safetykeyboard.detect.Source
+import app.safetykeyboard.model.ModelState
+import app.safetykeyboard.ui.screens.SetupIntents
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The parts that only a real Android can prove: the keyboard typing into a text box, a notification arriving
+ * through the system, the Keystore, and the native library. The rest is tested without a phone.
+ */
+@RunWith(AndroidJUnit4::class)
+class DeviceTest {
+    private val tools = InstrumentationRegistry.getInstrumentation()
+    private val app = tools.targetContext
+    private val device = UiDevice.getInstance(tools)
+    private val graph = app.graph
+    private var usualKeyboard = ""
+
+    @Before
+    fun setUp() {
+        steady { device.findObject(By.res("android", "aerr_wait"))?.click() }   // left from the start of a slow emulator
+        shell("settings put secure show_ime_with_hard_keyboard 1")   // emulators say that they have a real keyboard
+        usualKeyboard = shell("settings get secure default_input_method").trim()
+        if (Build.VERSION.SDK_INT >= 33) tools.uiAutomation.grantRuntimePermission(app.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        RiskStore.clearAll()
+        runBlocking { graph.alerts.loaded() }
+        graph.alerts.clear()
+        with(graph.settings) {
+            onboarded = true
+            name = "Sam"
+            checkIncoming = true
+            checkOutgoing = true
+            watchedApps = setOf(RiskStore.TEST_APP, app.packageName)
+        }
+    }
+
+    @After
+    fun putTheKeyboardBack() {
+        if (usualKeyboard.contains('/')) shell("ime set $usualKeyboard")
+        shell("cmd notification disallow_listener $LISTENER")
+    }
+
+    private fun shell(command: String): String =
+        ParcelFileDescriptor.AutoCloseInputStream(tools.uiAutomation.executeShellCommand(command)).bufferedReader().use { it.readText() }
+
+    private fun open(change: Intent.() -> Unit = {}) =
+        app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).apply(change))
+
+    private fun find(what: BySelector): UiObject2 {
+        // Compose reports changes to real screen readers only, and this tool is not on that list. Without a push it
+        // goes on seeing the letters after the keys have turned into numbers.
+        val end = System.currentTimeMillis() + WAIT
+        var found: UiObject2? = null
+        while (found == null && System.currentTimeMillis() < end) {
+            tools.uiAutomation.serviceInfo = tools.uiAutomation.serviceInfo   // empties its cache
+            found = device.findObject(what)
+            if (found == null) Thread.sleep(200)
+        }
+        if (found == null) picture("missing")
+        assertNotNull("$what is not on the screen", found)
+        return found!!
+    }
+
+    /**
+     * What we found can be redrawn before we look at it or tap it. Then nothing was read or tapped yet, so find it again.
+     * Every tap and every look goes through here.
+     */
+    private fun <T> steady(look: () -> T): T {
+        val end = System.currentTimeMillis() + 10_000
+        while (true) try { return look() } catch (e: StaleObjectException) {
+            if (System.currentTimeMillis() > end) throw e
+            Thread.sleep(100)
+        }
+    }
+
+    private fun tap(what: BySelector, holdMs: Long = 0) = steady { find(what).run { if (holdMs == 0L) click() else click(holdMs) } }
+
+    private fun picture(name: String) {
+        val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File) ?: app.getExternalFilesDir(null)!!
+        device.takeScreenshot(File(folder.apply { mkdirs() }, "$name.png"))
+    }
+
+    @Test
+    fun everyTabOpens() {
+        open()
+        find(By.text("Hi Sam"))
+        picture("1 home")
+        for ((tab, words) in listOf("People" to "Add a person", "Help" to "Call Samaritans", "Settings" to "Check notifications")) {
+            // The home screen has a People button too, so take the lowest one, which is the tab.
+            find(By.text(tab))
+            steady { device.findObjects(By.text(tab)).maxBy { it.visibleBounds.top }.click() }
+            find(By.text(words))
+            Thread.sleep(800)
+            picture("2 ${tab.lowercase()}")
+        }
+    }
+
+    /** The two buttons in the setup open the right pages, and Android lists us on both. */
+    @Test
+    fun androidListsUsInSettings() {
+        tools.runOnMainSync { SetupIntents.keyboardList(app) }
+        find(By.pkg("com.android.settings").textContains("Safety Keyboard"))   // and not our icon on the home screen
+        Thread.sleep(800)
+        picture("5 keyboard list")
+        tools.runOnMainSync { SetupIntents.notificationAccess(app) }
+        find(By.pkg("com.android.settings").textContains("Safety Keyboard"))
+        Thread.sleep(800)
+        picture("6 notification access")
+        device.pressHome()
+    }
+
+    /** Opens the page for checking a message, with [text] in the box and our keyboard under it. */
+    private fun type(text: String) {
+        shell("ime enable $KEYBOARD")
+        shell("ime set $KEYBOARD")
+        open {
+            action = Intent.ACTION_SEND
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        // Android can go back to its own keyboard just after it was told to use ours, while it changes the theme. That one
+        // has a space bar too, so look for ours.
+        for (attempt in 1..3) {
+            tap(box)
+            val end = System.currentTimeMillis() + 10_000
+            while (System.currentTimeMillis() < end) {
+                if (steady { device.findObject(ours("Space")) } != null) return
+                Thread.sleep(300)
+            }
+            shell("ime set $KEYBOARD")
+        }
+        find(ours("Space"))
+    }
+
+    /** The text box of our own page. The app that was open before may have one too, and is still there for a moment. */
+    private val box get() = By.clazz("android.widget.EditText").pkg(app.packageName)
+    private fun ours(key: String) = By.desc(key).pkg(app.packageName)
+
+    private fun typed(words: String) {
+        val end = System.currentTimeMillis() + 5_000
+        while (words() != words && System.currentTimeMillis() < end) Thread.sleep(100)
+        assertEquals(words, words())
+    }
+
+    private fun words(): String = steady { find(box).text.orEmpty() }
+
+    @Test
+    fun everyKindOfKeyTypes() {
+        type("Ok.")
+        press("Space")
+        press("y")   // a capital, because a sentence starts here
+        press("e")
+        press("s")
+        typed("Ok. Yes")
+        tap(By.desc("Shift"), 800)   // held down: caps lock
+        press("a")
+        press("b")
+        typed("Ok. YesAB")
+        press("Shift")
+        press("Delete")
+        press("Delete")
+        press("Numbers and symbols")
+        press("7")
+        press("?")
+        tap(By.desc(Spoken.of("£")), 800)   // held down: another currency
+        typed("Ok. Yes7?€")
+        press("Delete")
+        typed("Ok. Yes7?")
+        press("Emoji")
+        tap(By.text("😀"))
+        picture("7 emoji")
+        typed("Ok. Yes7?😀")
+        press("Delete")
+        typed("Ok. Yes7?")
+        press("Letters")
+        press("Space")
+        press("z")
+        typed("Ok. Yes7? Z")
+    }
+
+    @Test
+    fun wordsAreOfferedAndSlipsAreMended() {
+        type("hi")
+        press("Space")
+        for (key in "tomor") press("$key")
+        tap(By.desc("Suggestion, tomorrow"))
+        typed("hi tomorrow ")
+        for (key in "teh") press("$key")
+        find(By.desc("Change to the"))
+        picture("9 words")
+        press("Space")
+        typed("hi tomorrow the ")
+        press("Delete")
+        typed("hi tomorrow teh ")
+    }
+
+    @Test
+    fun darkThemeReachesTheKeyboard() {
+        shell("cmd uimode night yes")
+        try {
+            type("hi")
+            Thread.sleep(800)
+            picture("8 dark")
+            // Android 10 and 11 can wait for the screen to go off before they change.
+            if (Build.VERSION.SDK_INT >= 31) {
+                val screen = tools.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
+                val tray = screen.getPixel(3, steady { find(By.desc("Space")).visibleBounds.centerY() })
+                assertTrue("the keyboard is dark", Color.luminance(tray) < .1f)
+            }
+        } finally {
+            shell("cmd uimode night no")
+        }
+    }
+
+    @Test
+    fun theKeyboardWarnsWhileTyping() {
+        type("hi")
+        for (key in " my pin is ") if (key == ' ') press("Space") else press("$key")
+        press("Numbers and symbols")
+        for (key in "4821") press("$key")
+        find(By.text("Hold on a sec"))
+        picture("3 keyboard warning")
+        assertEquals("the words stay", "hi my pin is 4821", words().lowercase())
+        // Android puts its own buttons below the keys, in a strip of 48 dp.
+        val below = device.displayHeight - steady { find(By.desc("Space")).visibleBounds.bottom }
+        assertTrue("only $below px below the keys", below >= 47 * android.content.res.Resources.getSystem().displayMetrics.density)
+        tap(By.text("Clear reply"))
+        tap(By.text("Put it back"))
+        find(By.text("Hold on a sec"))
+    }
+
+    private fun press(key: String) = tap(By.desc(java.util.regex.Pattern.compile("(capital )?" + java.util.regex.Pattern.quote(Spoken.of(key)), java.util.regex.Pattern.CASE_INSENSITIVE)).pkg(app.packageName))
+
+    @Test
+    fun aNotificationBecomesAnAlert() {
+        shell("cmd notification allow_listener $LISTENER")
+        Thread.sleep(2_000)   // Android starts the listener a moment later
+        val message = "Hi mum my phone broke, this is my new number. Can you send 300 pounds today?"
+        val script = "cmd notification post -S messaging --conversation 'Unknown' --message 'Unknown:$message' demo2 x"
+        val (output, input) = tools.uiAutomation.executeShellCommandRw("sh")
+        ParcelFileDescriptor.AutoCloseOutputStream(input).use { it.write("$script\n".toByteArray()) }
+        ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+
+        val end = System.currentTimeMillis() + WAIT
+        while (graph.alerts.items.value.none { it.text == message } && System.currentTimeMillis() < end) Thread.sleep(100)
+        val alert = graph.alerts.items.value.firstOrNull { it.text == message }
+        assertNotNull("no alert was saved", alert)
+        open { putExtra(MainActivity.EXTRA_ALERT, alert!!.id) }
+        find(By.text("Block sender"))
+        Thread.sleep(800)
+        picture("4 alert")
+        val saved = File(app.filesDir, "vault").walk().filter { it.isFile }.joinToString { it.readText(Charsets.ISO_8859_1) }
+        assertTrue("the history is on disk", saved.isNotEmpty())
+        assertTrue("and cannot be read there", "phone broke" !in saved)
+    }
+
+    @Test
+    fun theEngineLoads() = assertTrue(NativeLlama.available)
+
+    /** The whole path: download, check the hash, load, and answer. It needs 808 MB, so CI does it on one phone only. */
+    @Test
+    fun theModelArrivesAndDecides() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("model") == "true")
+        shell("settings put global stay_on_while_plugged_in 7")
+        open()
+        find(By.text("Hi Sam"))
+        tools.runOnMainSync { graph.model.start(allowMobileData = true) }
+        val end = System.currentTimeMillis() + 15 * 60_000
+        while (graph.model.status.value.let { it !is ModelState.Ready && it !is ModelState.Failed } && System.currentTimeMillis() < end) Thread.sleep(1_000)
+        assertEquals(ModelState.Ready, graph.model.status.value)
+        // The same pipeline as in the app, but patient: an emulator is many times slower than a phone.
+        fun asset(name: String) = app.assets.open(name).bufferedReader().use { it.readText() }
+        val model = LlamaCppClassifier(SafetyPipeline.modelFile(app), asset("safety.gbnf"), timeoutMs = 5 * 60_000, arrivedTimeoutMs = 10 * 60_000)
+        val pipeline = SafetyPipeline(PreFilter(asset("prefilter_rules.json"), asset("safety_net.json")), model, { Carefulness.BALANCED }, true)
+        val scam = runBlocking { pipeline.check("Hi mum, new number. Can you send £300 today please?", Direction.INCOMING) }
+        assertEquals("the model answered, not the rules", Source.MODEL, scam.source)
+        assertEquals(Label.FINANCIAL, scam.label)
+    }
+
+    private companion object {
+        const val WAIT = 30_000L
+        const val KEYBOARD = "app.safetykeyboard/.keyboard.SafetyKeyboardService"
+        const val LISTENER = "app.safetykeyboard/app.safetykeyboard.listen.MessageListenerService"
+    }
+}

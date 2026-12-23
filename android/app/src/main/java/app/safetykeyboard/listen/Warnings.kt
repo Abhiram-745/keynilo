@@ -1,0 +1,61 @@
+package app.safetykeyboard.listen
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import app.safetykeyboard.MainActivity
+import app.safetykeyboard.R
+import app.safetykeyboard.advice.Advice
+import app.safetykeyboard.data.Alert
+
+/** Our own "take a moment" notification. It never repeats the message text or the sender's name. */
+object Warnings {
+    private const val CHANNEL = "warnings"
+
+    fun show(context: Context, alert: Alert) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return   // the alert is still on the home screen, and the keyboard still speaks up
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL, "Heads-ups", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "A gentle note when a message looks risky"
+                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+            },
+        )
+        // Android does not let a background service open a screen by itself, so the person taps to see why.
+        val open = PendingIntent.getActivity(
+            context, alert.app.hashCode(),
+            Intent(context, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_ALERT, alert.id)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val advice = Advice.forIncoming(alert.verdict)
+        val hidden = base(context).setContentTitle("Safety Keyboard has a note for you").build()   // all that the lock screen says
+        val notification = base(context)
+            .setContentTitle(advice.title)
+            .setContentText(advice.summary)
+            .setStyle(Notification.BigTextStyle().bigText(advice.summary))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setPublicVersion(hidden)
+            .build()
+        manager.notify(alert.app.hashCode(), notification)   // one per app, so a flood of messages is still one note
+    }
+
+    fun dismiss(context: Context, alert: Alert) =
+        context.getSystemService(NotificationManager::class.java).cancel(alert.app.hashCode())
+
+    private fun base(context: Context) = Notification.Builder(context, CHANNEL)
+        .setSmallIcon(R.drawable.ic_shield_check)
+        .setColor(context.getColor(R.color.forest))
+        .setCategory(Notification.CATEGORY_RECOMMENDATION)
+}

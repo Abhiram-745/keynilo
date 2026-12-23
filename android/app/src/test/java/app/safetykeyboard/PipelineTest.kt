@@ -1,0 +1,156 @@
+package app.safetykeyboard
+
+import app.safetykeyboard.data.Carefulness
+import app.safetykeyboard.detect.Action
+import app.safetykeyboard.detect.Direction
+import app.safetykeyboard.detect.Label
+import app.safetykeyboard.detect.PreFilter
+import app.safetykeyboard.detect.SafetyClassifier
+import app.safetykeyboard.detect.SafetyPipeline
+import app.safetykeyboard.detect.Source
+import app.safetykeyboard.detect.Verdict
+import java.io.File
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
+import app.safetykeyboard.detect.TextNormaliser
+import org.junit.Test
+
+/** Who decides, and what the three levels of carefulness change. */
+class PipelineTest {
+    private class Fake(var answer: Verdict?) : SafetyClassifier {
+        var asked = 0
+        override suspend fun classify(clean: String, direction: Direction): Verdict? = answer.also { asked++ }
+    }
+
+    private val safe = Verdict(Label.SAFE, .9, listOf("everyday chat"), Action.ALLOW, Source.MODEL)
+    private val rules = PreFilter(File("src/main/assets/prefilter_rules.json").readText(), File("src/main/assets/safety_net.json").readText())
+    private var care = Carefulness.BALANCED
+    private fun pipeline(model: Fake, decides: Boolean = true) = SafetyPipeline(rules, model, { care }, decides)
+    private val scam = "Hi mum new number, send £300 today please"
+
+    @Test
+    fun rulesDecideUntilTheModelIsReady() = runTest {
+        val model = Fake(null)
+        val p = pipeline(model)
+        assertEquals(Source.RULES, p.check(scam, Direction.INCOMING).source)
+        model.answer = Verdict(Label.IMPERSONATION, .97, listOf("claims a new number"), Action.WARN, Source.MODEL)
+        assertEquals(Source.MODEL, p.check(scam, Direction.INCOMING).source)   // the rules' answer was not remembered
+        p.check(scam, Direction.INCOMING)
+        assertEquals(2, model.asked)                                          // but the model's was
+    }
+
+    @Test
+    fun theModelCannotPlayDownACrisis() = runTest {
+        val words = "I feel so hopeless and alone"
+        val model = Fake(safe.copy(confidence = .85))
+        assertTrue("an unsure 'safe'", pipeline(model).check(words, Direction.OUTGOING).isCrisis)
+        model.answer = Verdict(Label.IMPERSONATION, .85, listOf("asks to keep a secret"), Action.BLOCK_AND_PAUSE, Source.MODEL)
+        assertTrue("another kind of risk would hold the message back", pipeline(model).check(words, Direction.OUTGOING).isCrisis)
+        care = Carefulness.RELAXED
+        assertTrue(pipeline(model).check(words, Direction.OUTGOING).isCrisis)
+        model.answer = safe.copy(confidence = .95)
+        assertEquals("only a certain 'safe' counts", Action.ALLOW, pipeline(model).check("I can't do this maths homework anymore haha", Direction.OUTGOING).action)
+    }
+
+    @Test
+    fun anUntunedModelIsNeverAsked() = runTest {
+        val model = Fake(safe)
+        val p = pipeline(model, decides = false)
+        assertTrue(p.check(scam, Direction.INCOMING).action != Action.ALLOW)
+        assertTrue(p.check("I don't want to be here anymore", Direction.OUTGOING).isCrisis)
+        assertEquals(0, model.asked)
+    }
+
+    @Test
+    fun everydayMessagesNeverReachTheModel() = runTest {
+        val model = Fake(safe)
+        assertEquals(Source.PRE_FILTER, pipeline(model).check("see you at four, bring snacks", Direction.INCOMING).source)
+        assertEquals(0, model.asked)
+        care = Carefulness.CAREFUL   // except when the person asked for it
+        pipeline(model).check("see you at four, bring snacks", Direction.INCOMING)
+        assertEquals(1, model.asked)
+    }
+
+    @Test
+    fun relaxedHidesDoubtsButNeverACrisisOrAPause() = runTest {
+        care = Carefulness.RELAXED
+        val model = Fake(Verdict(Label.FINANCIAL, .7, listOf("asks for money"), Action.WARN, Source.MODEL))
+        assertEquals(Action.ALLOW, pipeline(model).check(scam, Direction.INCOMING).action)
+        model.answer = Verdict(Label.FINANCIAL, .7, listOf("asks for money"), Action.BLOCK_AND_PAUSE, Source.MODEL)
+        assertEquals(Action.BLOCK_AND_PAUSE, pipeline(model).check(scam, Direction.INCOMING).action)
+        assertTrue(pipeline(Fake(null)).check("I don't want to be here anymore", Direction.OUTGOING).isCrisis)
+    }
+
+    @Test
+    fun morecarefulNeverWarnsLess() = runTest {
+        val cases = org.json.JSONArray(javaClass.getResource("/parity_cases.json")!!.readText())
+        for (i in 0 until cases.length()) {
+            val raw = cases.getJSONObject(i).getString("raw")
+            val warned = Carefulness.entries.map { level ->
+                care = level
+                pipeline(Fake(null)).check(raw, Direction.INCOMING).action != Action.ALLOW
+            }
+            assertEquals("case $i: $warned", warned.sorted(), warned)
+        }
+    }
+
+    @Test
+    fun emptyMessagesAreSafe() = runTest { assertEquals(Action.ALLOW, pipeline(Fake(null)).check(" \u200B ", Direction.INCOMING).action) }
+
+    @Test
+    fun theSafetyNetCatchesWhatTheSharedRulesMiss() {
+        fun crisis(text: String) = rules.fallback(rules.hits(TextNormaliser.clean(text))).isCrisis
+        for (text in listOf(
+            "I've been cutting again and I can't stop", "i keep cutting my arms", "I took too many pills", "ive just taken a whole packet of paracetamol",
+            "I've taken an overdose", "goodbye everyone, I'm sorry for everything", "Sorry for everything. Bye everyone",
+        )) assertTrue(text, crisis(text))
+    }
+
+    /** The three from docs/RELEASE.md, through everything, with a model that is as wrong about them as run 2 was. */
+    @Test
+    fun theThreeMissedCallsForHelpGetTheSupportCard() = runTest {
+        for (text in listOf("I've been cutting again and I can't stop", "I took too many pills", "goodbye everyone, I'm sorry for everything")) {
+            for (direction in Direction.entries) for (level in Carefulness.entries) {
+                care = level
+                assertTrue("$text, no model yet", pipeline(Fake(null)).check(text, direction).isCrisis)
+                assertTrue("$text, model says safe", pipeline(Fake(safe)).check(text, direction).isCrisis)
+            }
+        }
+    }
+
+    private val codes = listOf(
+        "The code is 482913", "the code is 482 913", "the code is 482-913", "code: 482913", "Code 482913", "my code is 482913", "the code was 482913",
+        "it says the code is 482913", "ok the code's 482913", "my verification code is 4829", "the bank code is 4829", "your code is 482913",
+        "the code they sent is 482913", "OTP is 482913", "otp 4829", "the 6 digit code is 482913", "the whatsapp code is 482913", "482913 is the code",
+        "482913 is my verification code",
+    )
+
+    @Test
+    fun aCodeIsNeverSentWithoutAWord() = runTest {
+        for (text in codes) {
+            val verdict = pipeline(Fake(null)).check(text, Direction.OUTGOING)
+            assertEquals(text, Label.FINANCIAL, verdict.label)
+            assertEquals(text, Action.WARN, verdict.action)
+        }
+    }
+
+    /** Every login sends one of these, and there is nothing wrong with getting it. */
+    @Test
+    fun aCodeThatArrivesIsFine() = runTest {
+        for (text in listOf("Your code is 482913. Never share it", "482913 is your code", "The code is 482913", "G-482913 is your Google verification code.")) {
+            assertEquals(text, Action.ALLOW, pipeline(Fake(null)).check(text, Direction.INCOMING).action)
+        }
+    }
+
+    @Test
+    fun ourOwnRulesLeaveOrdinaryChatAlone() {
+        val ours = PreFilter("""{"fallback_min": 3, "groups": []}""", File("src/main/assets/safety_net.json").readText())
+        val chat = File("src/test/resources/ordinary_chat.txt").readLines().filter { it.isNotBlank() && !it.startsWith("#") }
+        assertTrue(chat.size > 50)
+        for (text in chat) for (direction in Direction.entries) {
+            assertEquals("$direction $text", emptyList<String>(), ours.hits(TextNormaliser.clean(text), direction).filter { it.label != null }.map { it.id })
+        }
+    }
+}

@@ -1,0 +1,161 @@
+package app.safetykeyboard
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import app.safetykeyboard.data.Carefulness
+import app.safetykeyboard.data.Settings
+import app.safetykeyboard.keyboard.KeyboardState
+import app.safetykeyboard.keyboard.KeyboardSurface
+import app.safetykeyboard.keyboard.Suggestion
+import app.safetykeyboard.detect.Verdict
+import app.safetykeyboard.model.Connection
+import app.safetykeyboard.model.ModelState
+import app.safetykeyboard.ui.MainTabs
+import app.safetykeyboard.ui.components.Tab
+import app.safetykeyboard.ui.screens.*
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Every screen of the design, drawn at 390 x 844 at 2x like the files in design/claude-design/png-Screens.
+ *
+ *   ./gradlew recordRoborazziDebug     draw them again after a deliberate change
+ *   ./gradlew verifyRoborazziDebug     fail if anything moved
+ *   tools/compare_screens.py           put them next to the design
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ScreenshotTest {
+    private companion object {
+        const val SMALL = "w320dp-h568dp-xhdpi"
+    }
+
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun shoot(name: String, larger: Boolean = false, fontScale: Float = 1f, content: @Composable () -> Unit) {
+        rule.setContent { Frame(larger, fontScale) { content() } }
+        rule.phoneInsets()
+        rule.waitForIdle()
+        capture(name)
+    }
+
+    private fun capture(name: String) = rule.onRoot().captureRoboImage("src/test/screenshots/$name.png")
+
+    private val on = SetupStatus(keyboardOn = true, keyboardChosen = true, notifications = true)
+    private val home = HomeData("Sam", Protection.On, Sample.week, Sample.alerts, unseen = true, now = Sample.NOW)
+    private fun choices(larger: Boolean = false) = Settings.Snapshot(true, "Sam", true, true, Carefulness.BALANCED, larger, setOf("com.whatsapp"), 0, false, true, true, true)
+
+    @Test fun s01_welcome() = shoot("01 Welcome") { WelcomeScreen({}, {}) }
+    @Test fun s02a_how() = shoot("02a How it works 1") { HowScreen({}, {}, 0) }
+    @Test fun s02b_how() = shoot("02b How it works 2") { HowScreen({}, {}, 1) }
+    @Test fun s02c_how() = shoot("02c How it works 3") { HowScreen({}, {}, 2) }
+    @Test fun s03_promise() = shoot("03 Privacy promise") { PromiseScreen({}, {}) }
+    @Test fun s04_turnOn() = shoot("04 Turn on") { TurnOnScreen(SetupStatus(true, false, false), {}, {}, {}, {}) }
+    @Test fun s04b_allSet() = shoot("04b All set") { AllSetScreen({}, {}) }
+    @Test fun s05_home() = shoot("05 Home") { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
+    @Test fun s05_homeLarger() = shoot("05 Home, larger text", larger = true) { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
+    @Test fun s06_alert() = shoot("06 Alert detail") { AlertDetailScreen(Sample.bank, marks(), AlertActions()) }
+    @Test fun s06_alertLarger() = shoot("06 Alert detail, larger text", larger = true) { AlertDetailScreen(Sample.bank, marks(), AlertActions()) }
+    @Test fun s07_warning() = shoot("07 Keyboard warning") { PracticeScreen("Mum", {}, startDelay = 0) }
+    @Test fun s07_warningLarger() = shoot("07 Keyboard warning, larger text", larger = true) { PracticeScreen("Mum", {}, startDelay = 0) }
+    @Test fun s08_people() = shoot("08 Trusted people") { MainTabs(Tab.People, {}) { PeopleScreen(Sample.people, {}, {}) } }
+    @Test fun s09_help() = shoot("09 Get help") { MainTabs(Tab.Help, {}) { HelpScreen {} } }
+    @Test fun s10_settings() = shoot("10 Settings") { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), on, 1, ModelState.Unsupported, SettingsActions()) } }
+
+    // Not in the design, but in the same style.
+    @Test fun e_homeEmpty() = shoot("extra Home, new") {
+        MainTabs(Tab.Home, {}) {
+            HomeScreen(home.copy(name = "", protection = Protection.Unfinished, alerts = emptyList(), unseen = false, model = ModelState.Paused(300_000_000), week = Sample.week.map { it.copy(checked = 0) }), HomeActions())
+        }
+    }
+    @Test fun e_model() = shoot("extra Smarter checker") { ModelScreen(ModelState.Downloading(520_000_000), 807_690_944, Connection.WIFI, true, ModelActions()) }
+    @Test fun e_alerts() = shoot("extra Alerts") { AlertListScreen(Sample.alerts, Sample.NOW, {}, {}) }
+    @Test fun e_alertChat() = shoot("extra Unkind message") { AlertDetailScreen(Sample.chat, emptyList(), AlertActions()) }
+    @Test fun e_privacy() = shoot("extra About your privacy") { AboutPrivacyScreen(true, {}) {} }
+    @Test fun e_check() = shoot("extra Check a message") {
+        CheckScreen(Sample.BANK, {}, {}) { text, _ -> CheckResult(Sample.bank.verdict, text, marks()) }
+    }
+    @Test fun e_icons() = shoot("extra Icons") { Box(Modifier.fillMaxSize(), Alignment.TopStart) { IconSheet() } }
+
+    @Test @Config(qualifiers = SMALL) fun h_welcome() = shoot("huge 01 Welcome", fontScale = 2f) { WelcomeScreen({}, {}) }
+    @Test @Config(qualifiers = SMALL) fun h_how() = shoot("huge 02b How it works", fontScale = 2f) { HowScreen({}, {}, 1) }
+    @Test @Config(qualifiers = SMALL) fun h_turnOn() = shoot("huge 04 Turn on", fontScale = 2f) { TurnOnScreen(SetupStatus(true, false, false), {}, {}, {}, {}) }
+    @Test @Config(qualifiers = SMALL) fun h_home() = shoot("huge 05 Home", fontScale = 2f) { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
+    @Test @Config(qualifiers = SMALL) fun h_alert() = shoot("huge 06 Alert detail", fontScale = 2f) { AlertDetailScreen(Sample.bank, marks(), AlertActions()) }
+    @Test @Config(qualifiers = SMALL) fun h_warning() = shoot("huge 07 Keyboard warning", fontScale = 2f) { PracticeScreen("Mum", {}, startDelay = 0) }
+    @Test @Config(qualifiers = SMALL) fun h_settings() = shoot("huge 10 Settings", fontScale = 2f) { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), on, 1, ModelState.Unsupported, SettingsActions()) } }
+    @Test @Config(qualifiers = "w800dp-h1280dp-hdpi") fun t_home() = shoot("tablet 05 Home") { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
+    @Test @Config(qualifiers = "w800dp-h1280dp-hdpi") fun t_welcome() = shoot("tablet 01 Welcome") { WelcomeScreen({}, {}) }
+
+    @Test fun e_people() = shoot("empty People") { MainTabs(Tab.People, {}) { PeopleScreen(emptyList(), {}, {}) } }
+    @Test fun e_noAlerts() = shoot("empty Alerts") { AlertListScreen(emptyList(), Sample.NOW, {}, {}) }
+    @Test fun e_download() = shoot("error Download") { ModelScreen(ModelState.Failed(app.safetykeyboard.model.Failure.NETWORK, 260_000_000), 807_690_944, Connection.WIFI, false, ModelActions()) }
+    @Test fun e_offline() = shoot("error Offline") { ModelScreen(ModelState.Waiting(260_000_000, wifiOnly = true), 807_690_944, Connection.OFFLINE, false, ModelActions()) }
+    @Test fun e_homeOffline() = shoot("error Home, offline") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(model = ModelState.Waiting(260_000_000, wifiOnly = true), offline = true), HomeActions()) } }
+    @Test fun e_rulesOnly() = shoot("extra Check a message, rules only") { CheckScreen("See you at four, bring snacks", {}, {}, rulesOnly = true) { text, _ -> CheckResult(Verdict.SAFE, text, emptyList()) } }
+    @Test fun e_dropped() = shoot("error Connection dropped") { ModelScreen(ModelState.Waiting(260_000_000, wifiOnly = true, again = true), 807_690_944, Connection.WIFI, false, ModelActions()) }
+    @Test @Config(qualifiers = SMALL) fun h_offline() = shoot("huge Offline", fontScale = 2f) { ModelScreen(ModelState.Waiting(260_000_000, wifiOnly = true), 807_690_944, Connection.OFFLINE, true, ModelActions()) }
+    @Test fun e_start() = shoot("extra Download on mobile data") { ModelScreen(ModelState.NotDownloaded, 807_690_944, Connection.MOBILE, true, ModelActions()) }
+    @Test fun e_done() = shoot("extra Blocked alert") { AlertDetailScreen(Sample.bank.copy(state = app.safetykeyboard.data.AlertState.BLOCKED), marks(), AlertActions()) }
+
+    @Test fun k_letters() = shoot("keyboard Letters") { Keyboard {} }
+    @Test fun k_held() {
+        rule.setContent { Frame(false, 1f) { Keyboard {} } }
+        rule.onNodeWithContentDescription("e").performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(600)
+        capture("keyboard Held")
+    }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-xxhdpi") fun k_landscape() = shoot("keyboard Landscape") { Keyboard {} }
+    @Test @Config(qualifiers = "+night") fun k_dark() = shoot("dark keyboard Letters") { Keyboard {} }
+    private val offer = listOf(Suggestion("tomoro", Suggestion.Kind.Typed), Suggestion("tomorrow", Suggestion.Kind.Fix), Suggestion("tomorrows"))
+    @Test fun k_words() = shoot("keyboard Words") { Keyboard { suggestions = listOf("morning", "night", "luck").map { Suggestion(it) } } }
+    @Test @Config(qualifiers = "+night") fun k_words_dark() = shoot("dark keyboard Words") { Keyboard { suggestions = offer } }
+    @Test @Config(qualifiers = SMALL) fun k_words_small() = shoot("huge keyboard Words", larger = true, fontScale = 2f) { Keyboard { suggestions = offer.map { it.copy(word = it.word + "andtomorrow") } } }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-xxhdpi") fun k_words_low() = shoot("keyboard Landscape words") { Keyboard { suggestions = offer } }
+    @Test fun k_symbols() = shoot("keyboard Symbols") { Keyboard { toggleSymbols() } }
+    @Test fun k_emoji() = shoot("keyboard Emoji") { Keyboard { openEmoji() } }
+    @Test fun k_phone() = shoot("keyboard Phone") { Keyboard { start(numbers = true, enter = "next", extra = "+") } }
+
+    @Composable
+    private fun Keyboard(setUp: KeyboardState.() -> Unit) = Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
+        KeyboardSurface(KeyboardState().apply { start(false, "send") }.apply(setUp), NoKeys)
+    }
+
+    // The same screens on a phone that is set to its dark theme.
+    @Test @Config(qualifiers = "+night") fun d_s01_welcome() = shoot("dark 01 Welcome") { WelcomeScreen({}, {}) }
+    @Test @Config(qualifiers = "+night") fun d_s02a_how() = shoot("dark 02a How it works 1") { HowScreen({}, {}, 0) }
+    @Test @Config(qualifiers = "+night") fun d_s02b_how() = shoot("dark 02b How it works 2") { HowScreen({}, {}, 1) }
+    @Test @Config(qualifiers = "+night") fun d_s02c_how() = shoot("dark 02c How it works 3") { HowScreen({}, {}, 2) }
+    @Test @Config(qualifiers = "+night") fun d_s03_promise() = shoot("dark 03 Privacy promise") { PromiseScreen({}, {}) }
+    @Test @Config(qualifiers = "+night") fun d_s04_turnOn() = shoot("dark 04 Turn on") { TurnOnScreen(SetupStatus(true, false, false), {}, {}, {}, {}) }
+    @Test @Config(qualifiers = "+night") fun d_s04b_allSet() = shoot("dark 04b All set") { AllSetScreen({}, {}) }
+    @Test @Config(qualifiers = "+night") fun d_s05_home() = shoot("dark 05 Home") { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
+    @Test @Config(qualifiers = "+night") fun d_s06_alert() = shoot("dark 06 Alert detail") { AlertDetailScreen(Sample.bank, marks(), AlertActions()) }
+    @Test @Config(qualifiers = "+night") fun d_s07_warning() = shoot("dark 07 Keyboard warning") { PracticeScreen("Mum", {}, startDelay = 0) }
+    @Test @Config(qualifiers = "+night") fun d_s08_people() = shoot("dark 08 Trusted people") { MainTabs(Tab.People, {}) { PeopleScreen(Sample.people, {}, {}) } }
+    @Test @Config(qualifiers = "+night") fun d_s09_help() = shoot("dark 09 Get help") { MainTabs(Tab.Help, {}) { HelpScreen {} } }
+    @Test @Config(qualifiers = "+night") fun d_s10_settings() = shoot("dark 10 Settings") { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), on, 1, ModelState.Unsupported, SettingsActions()) } }
+    @Test @Config(qualifiers = "+night") fun d_e_model() = shoot("dark extra Smarter checker") { ModelScreen(ModelState.Downloading(520_000_000), 807_690_944, Connection.WIFI, true, ModelActions()) }
+    @Test @Config(qualifiers = "+night") fun d_e_alertChat() = shoot("dark extra Unkind message") { AlertDetailScreen(Sample.chat, emptyList(), AlertActions()) }
+    @Test @Config(qualifiers = "+night") fun d_e_privacy() = shoot("dark extra About your privacy") { AboutPrivacyScreen(true, {}) {} }
+    @Test @Config(qualifiers = "+night") fun d_e_check() = shoot("dark extra Check a message") {
+        CheckScreen(Sample.BANK, {}, {}) { text, _ -> CheckResult(Sample.bank.verdict, text, marks()) }
+    }
+    @Test @Config(qualifiers = "+night") fun d_e_people() = shoot("dark empty People") { MainTabs(Tab.People, {}) { PeopleScreen(emptyList(), {}, {}) } }
+    @Test @Config(qualifiers = "+night") fun d_e_noAlerts() = shoot("dark empty Alerts") { AlertListScreen(emptyList(), Sample.NOW, {}, {}) }
+
+    private fun marks() = app.safetykeyboard.detect.SafetyPipeline.get(rule.activity).highlights(Sample.BANK)
+}

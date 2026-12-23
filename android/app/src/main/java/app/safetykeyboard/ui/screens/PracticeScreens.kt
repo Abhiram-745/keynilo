@@ -1,0 +1,277 @@
+package app.safetykeyboard.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import app.safetykeyboard.BuildConfig
+import app.safetykeyboard.advice.Explain
+import app.safetykeyboard.advice.Reason
+import app.safetykeyboard.detect.Action
+import app.safetykeyboard.detect.Direction
+import app.safetykeyboard.detect.Label
+import app.safetykeyboard.detect.Source
+import app.safetykeyboard.detect.Verdict
+import app.safetykeyboard.keyboard.Card
+import app.safetykeyboard.keyboard.CardAction
+import app.safetykeyboard.keyboard.Emoji
+import app.safetykeyboard.keyboard.KeyboardState
+import app.safetykeyboard.keyboard.KeyboardSurface
+import app.safetykeyboard.keyboard.Keys
+import app.safetykeyboard.ui.art.SafetyIcons
+import app.safetykeyboard.ui.components.ButtonKind
+import app.safetykeyboard.ui.components.CircleButton
+import app.safetykeyboard.ui.components.Confirmations
+import app.safetykeyboard.ui.components.DetailPage
+import app.safetykeyboard.ui.components.DisplayText
+import app.safetykeyboard.ui.components.Divider
+import app.safetykeyboard.ui.components.IconChip
+import app.safetykeyboard.ui.components.LocalConfirmations
+import app.safetykeyboard.ui.components.SafetyButton
+import app.safetykeyboard.ui.components.SafetyField
+import app.safetykeyboard.ui.components.SegmentedControl
+import app.safetykeyboard.ui.components.TwoLines
+import app.safetykeyboard.ui.components.pressable
+import app.safetykeyboard.ui.theme.SafetyColor
+import app.safetykeyboard.ui.theme.SafetyShape
+import app.safetykeyboard.ui.theme.SafetyType
+import kotlinx.coroutines.delay
+
+/**
+ * 07. A pretend chat with the real keyboard, so people can meet the warning before they need it. The chat is acted
+ * out: the draft is already there and the warning always comes. Nothing leaves this page.
+ */
+@Composable
+fun PracticeScreen(trusted: String, onBack: () -> Unit, startDelay: Long = 700) {
+    val confirmations = LocalConfirmations.current
+    val sent = remember { mutableStateListOf<String>() }
+    var draft by rememberSaveable { mutableStateOf("OK the code is 48") }
+    var fine by rememberSaveable { mutableStateOf(false) }
+    val state = remember { KeyboardState() }
+    val keys = remember { PracticeKeys(state, confirmations, { draft }, { draft = it }) { sent += it } }
+
+    LaunchedEffect(draft, fine) {
+        val risky = !fine && "code" in draft.lowercase() && draft.count { it.isDigit() } >= 2
+        if (!risky) {
+            state.card = null
+            return@LaunchedEffect
+        }
+        if (state.card != null) return@LaunchedEffect
+        delay(startDelay)
+        val verdict = Verdict(Label.FINANCIAL, .95, listOf("sharing private details"), Action.BLOCK_AND_PAUSE, Source.RULES)
+        state.card = Card(
+            Explain.whileTyping(verdict, draft),
+            listOf(
+                CardAction("Clear reply") {
+                    val old = draft
+                    draft = ""
+                    confirmations.show("Reply cleared", "Put it back") { draft = old }
+                },
+                CardAction("Ask $trusted") { confirmations.show("In a real chat, this opens a text to $trusted") },
+                CardAction("It’s fine") { fine = true },
+            ),
+        )
+    }
+
+    // The chat is scenery. Its words may grow, but not so much that they push the warning and the keys off the screen.
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) { Column(Modifier.fillMaxSize().background(SafetyColor.Page)) {
+        Row(Modifier.statusBarsPadding().fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 4.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.pressable(CircleShape, onClick = onBack).size(48.dp).semantics { contentDescription = "Back" }, Alignment.Center) {
+                Icon(SafetyIcons.Back, null, Modifier.size(24.dp), SafetyColor.Title)
+            }
+            Spacer(Modifier.width(4.dp))
+            Box(Modifier.size(44.dp).background(SafetyColor.Card, CircleShape), Alignment.Center) { Text("?", style = SafetyType.titleMedium, color = SafetyColor.Title) }
+            Spacer(Modifier.width(12.dp))
+            TwoLines("+44 7700 900482", "Not in your contacts", Modifier.weight(1f))
+        }
+        Divider()
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState(), reverseScrolling = true).padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom),
+        ) {
+            Text("This is a practice chat", Modifier.fillMaxWidth(), style = SafetyType.bodySmall, color = SafetyColor.Grey, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Bubble("Your bank account is locked.")
+            Bubble("Send us the 6-digit code now or lose your money.")
+            for (text in sent) Bubble(text, mine = true)
+        }
+        Row(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                Modifier.weight(1f).heightIn(min = 48.dp).border(1.5.dp, SafetyColor.Edge, SafetyShape.Pill).padding(horizontal = 16.dp, vertical = 10.dp)
+                    .semantics { contentDescription = "Your reply" },
+                contentAlignment = Alignment.CenterStart,
+            ) { Draft(draft) }
+            CircleButton(SafetyIcons.Send, "Send", fill = SafetyColor.Line) { keys.enter() }
+        }
+        CompositionLocalProvider(LocalDensity provides density) { KeyboardSurface(state, keys, smoothSpace = true) }
+    } }
+}
+
+@Composable
+private fun Draft(text: String) {
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val ink = SafetyColor.Accent
+    if (text.isEmpty()) Text("Message", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+    Text(
+        text, style = SafetyType.bodyLarge, color = SafetyColor.Ink, onTextLayout = { layout = it },
+        modifier = Modifier.drawWithContent {
+            drawContent()
+            val caret = layout?.takeIf { it.layoutInput.text.text == text }?.getCursorRect(text.length) ?: return@drawWithContent
+            val x = caret.left + 1.dp.toPx()
+            drawLine(ink, Offset(x, caret.top), Offset(x, caret.bottom), 2.dp.toPx())
+        },
+    )
+}
+
+@Composable
+private fun Bubble(text: String, mine: Boolean = false) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+        Box(
+            Modifier.widthIn(max = 322.dp).background(if (mine) SafetyColor.Green else SafetyColor.Card, if (mine) MyBubble else TheirBubble).padding(horizontal = 16.dp, vertical = 12.dp),
+        ) { Text(text, style = SafetyType.bodyLarge, color = if (mine) SafetyColor.OnBright else SafetyColor.Ink) }
+    }
+}
+
+private val TheirBubble = androidx.compose.foundation.shape.RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
+private val MyBubble = androidx.compose.foundation.shape.RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp)
+
+private class PracticeKeys(
+    private val state: KeyboardState,
+    private val confirmations: Confirmations,
+    private val read: () -> String,
+    private val write: (String) -> Unit,
+    private val send: (String) -> Unit,
+) : Keys {
+    override fun type(text: String) {
+        val before = read()
+        write(if (text == " " && KeyboardState.isDoubleSpace(before)) before.dropLast(1) + ". " else (before + text).take(200))
+        state.typed(text)
+    }
+
+    override fun delete() = write(read().let { it.dropLast(Emoji.lastLength(it)) })
+    override fun deleteWord() = write(read().trimEnd().dropLastWhile { it != ' ' })
+
+    override fun enter() {
+        val text = read().trim()
+        if (text.isEmpty()) return
+        send(text)
+        write("")
+        confirmations.show("Only pretend. Nothing was sent.")
+    }
+
+    override fun shield() = confirmations.show("Checks are on. Everything stays on this phone.")
+    override fun switchKeyboard() = confirmations.show("In a real chat, this changes the keyboard.")
+}
+
+// ── Check a message ───────────────────────────────────────────────────────────────────────────────
+
+class CheckResult(val verdict: Verdict, val text: String, val marks: List<IntRange>, val raw: String? = null, val shortOfMemory: Boolean = false)
+
+/** For a letter, an email or a message from an app that we do not watch. Also opened by Share in other apps. */
+@Composable
+fun CheckScreen(shared: String, onBack: () -> Unit, onAsk: () -> Unit, rulesOnly: Boolean = false, check: suspend (String, Direction) -> CheckResult) {
+    var text by rememberSaveable { mutableStateOf(shared.take(2_000)) }
+    var direction by rememberSaveable { mutableStateOf(Direction.INCOMING) }
+    var asked by remember { mutableIntStateOf(if (shared.isBlank()) 0 else 1) }
+    var result by remember { mutableStateOf<CheckResult?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    LaunchedEffect(asked) {
+        if (asked == 0 || text.isBlank()) return@LaunchedEffect
+        busy = true
+        result = check(text, direction)
+        busy = false
+    }
+    DetailPage("Check a message", onBack) {
+        Text("Paste it here. It’s checked on this phone and not saved.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+        Spacer(Modifier.height(20.dp))
+        SegmentedControl(listOf(Direction.INCOMING to "I got it", Direction.OUTGOING to "I wrote it"), direction) {
+            direction = it
+            result = null
+        }
+        Spacer(Modifier.height(20.dp))
+        SafetyField("The message", text, {
+            text = it.take(2_000)
+            result = null
+        }, singleLine = false, minHeight = 128.dp, options = KeyboardOptions(KeyboardCapitalization.Sentences))
+        Spacer(Modifier.height(16.dp))
+        SafetyButton(if (busy) "Checking…" else "Check it", Modifier.fillMaxWidth(), enabled = text.isNotBlank() && !busy) { asked++ }
+        val answer = result
+        if (answer != null) {
+            Spacer(Modifier.height(24.dp))
+            Answer(answer, rulesOnly, onAsk)
+        }
+    }
+}
+
+@Composable
+private fun Answer(result: CheckResult, rulesOnly: Boolean, onAsk: () -> Unit) {
+    val safe = result.verdict.action == Action.ALLOW
+    Column(
+        Modifier.fillMaxWidth().background(if (safe) SafetyColor.Card else SafetyColor.Warn, SafetyShape.Card).padding(20.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
+        val category = Explain.category(result.verdict)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconChip(category.icon, size = 40.dp, fill = SafetyColor.Page)
+            DisplayText(if (safe) "No warning signs found" else category.title, Modifier.weight(1f).semantics { heading() }, style = SafetyType.titleLarge, color = SafetyColor.Title)
+        }
+        Spacer(Modifier.height(12.dp))
+        if (safe) {
+            Text("That doesn’t prove it’s safe. If something feels off, ask someone before you reply.", style = SafetyType.bodyLarge, color = SafetyColor.Ink)
+        } else {
+            Explain.reasons(result.verdict, result.text).forEach { reason: Reason ->
+                TwoLines(reason.title, reason.body, Modifier.padding(bottom = 12.dp), helpColour = SafetyColor.Ink)
+            }
+        }
+        if (rulesOnly || result.shortOfMemory) Text(
+            if (rulesOnly) "Checked by the built-in rules. The smarter checker notices more, and you can add it in Settings."
+            else "Checked by the built-in rules, because this phone is short of memory. Close a few apps to use the smarter checker.",
+            Modifier.padding(top = 12.dp), style = SafetyType.bodySmall, color = if (safe) SafetyColor.Grey else SafetyColor.Ink,
+        )
+        if (BuildConfig.DEBUG && result.raw != null) Text("Test build, model says: ${result.raw}", Modifier.padding(top = 8.dp), style = SafetyType.bodySmall, color = SafetyColor.Grey)
+    }
+    Spacer(Modifier.height(16.dp))
+    SafetyButton("Ask someone I trust", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onAsk)
+}
