@@ -1,13 +1,15 @@
 package app.safetykeyboard
 
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.keyboard.KeyboardState
@@ -45,8 +47,10 @@ class ScreenshotTest {
         rule.setContent { Frame(larger, fontScale) { content() } }
         rule.phoneInsets()
         rule.waitForIdle()
-        rule.onRoot().captureRoboImage("src/test/screenshots/$name.png")
+        capture(name)
     }
+
+    private fun capture(name: String) = rule.onRoot().captureRoboImage("src/test/screenshots/$name.png")
 
     private val on = SetupStatus(keyboardOn = true, keyboardChosen = true, notifications = true)
     private val home = HomeData("Sam", Protection.On, Sample.week, Sample.alerts, unseen = true, now = Sample.NOW)
@@ -101,6 +105,14 @@ class ScreenshotTest {
     @Test fun e_done() = shoot("extra Blocked alert") { AlertDetailScreen(Sample.bank.copy(state = app.safetykeyboard.data.AlertState.BLOCKED), marks(), AlertActions()) }
 
     @Test fun k_letters() = shoot("keyboard Letters") { Keyboard {} }
+    @Test fun k_held() {
+        rule.setContent { Frame(false, 1f) { Keyboard {} } }
+        rule.onNodeWithContentDescription("e").performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(600)
+        capture("keyboard Held")
+    }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-xxhdpi") fun k_landscape() = shoot("keyboard Landscape") { Keyboard {} }
+    @Test @Config(qualifiers = "+night") fun k_dark() = shoot("dark keyboard Letters") { Keyboard {} }
     @Test fun k_symbols() = shoot("keyboard Symbols") { Keyboard { toggleSymbols() } }
     @Test fun k_emoji() = shoot("keyboard Emoji") { Keyboard { openEmoji() } }
     @Test fun k_phone() = shoot("keyboard Phone") { Keyboard { start(numbers = true, enter = "next", extra = "+") } }

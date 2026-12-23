@@ -2,6 +2,7 @@ package app.safetykeyboard.keyboard
 
 import android.content.Intent
 import android.text.InputType
+import android.text.TextUtils
 import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -364,13 +365,16 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
 
     override fun type(text: String) {
         val ic = currentInputConnection ?: return
-        if (text == " " && !privateField && KeyboardState.isDoubleSpace(ic.getTextBeforeCursor(2, 0))) {
+        val before = if (privateField) "" else ic.getTextBeforeCursor(CAPITAL_LOOK, 0)?.toString().orEmpty()
+        if (text == " " && KeyboardState.isDoubleSpace(before)) {
             ic.beginBatchEdit()
             ic.deleteSurroundingText(1, 0)
             ic.commitText(". ", 1)
             ic.endBatchEdit()
+            capitals(before.dropLast(1) + ". ")
         } else {
             ic.commitText(text, 1)
+            capitals(before + text)
         }
         if (shownFor == CLEARED || shownFor == ABOUT) show(null)
         checkSoon()
@@ -398,6 +402,15 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
     }
 
     override fun switchKeyboard() = getSystemService(InputMethodManager::class.java).showInputMethodPicker()
+
+    /**
+     * Work it out from the words as well. Some apps report what was typed a moment later, and by then a fast typist has
+     * already pressed the first letter of the next sentence.
+     */
+    private fun capitals(words: String) {
+        val type = currentInputEditorInfo?.inputType ?: return
+        if (!privateField) state.autoCapital(TextUtils.getCapsMode(words, words.length, type) != 0)
+    }
 
     /** Ask the text box whether the next letter starts a sentence. */
     private fun capitals() {
@@ -442,6 +455,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
 
     private companion object {
         const val MAX_DRAFT = 2000
+        const val CAPITAL_LOOK = 64
 
         // What a card is about, when it is not a kind of risk in the draft.
         const val REPLY = "reply"

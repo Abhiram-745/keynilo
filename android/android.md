@@ -83,7 +83,8 @@ For an emulator on a PC, build the engine for it too:
 - **Notifications miss** chats that are open on screen, muted chats, and messages that the app hides.
 - **Android 15 and later** hide one-time codes from notification listeners, so the app never sees them.
 - **Photos, voice notes and stickers** are not checked.
-- **The keyboard is simple:** letters, numbers, symbols and a page of emoji, with no autocorrect or swipe typing.
+- **The keyboard is simple:** letters, numbers, symbols, accents (hold a key) and a page of emoji, with no autocorrect
+  or swipe typing.
 - **Phones from before about 2019** lack the processor instructions that the engine needs. They use the rules.
 
 ## Device tests

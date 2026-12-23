@@ -1,6 +1,7 @@
 package app.safetykeyboard.keyboard
 
 import android.view.HapticFeedbackConstants
+import android.view.View
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -11,6 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -22,15 +24,21 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -40,6 +48,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,20 +58,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -84,6 +107,7 @@ import app.safetykeyboard.ui.theme.SafetyMotion
 import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetyTransitions
 import app.safetykeyboard.ui.theme.SafetyType
+import kotlin.math.roundToInt
 
 private val RowGap = 8.dp
 private val KeyGap = 4.dp
@@ -96,13 +120,23 @@ private val KeyGap = 4.dp
  */
 @Composable
 fun KeyboardSurface(state: KeyboardState, keys: Keys, modifier: Modifier = Modifier, smoothSpace: Boolean = false) {
-    Column(
-        modifier.fillMaxWidth().background(SafetyColor.KeyBoard, SafetyShape.Sheet).navigationBarsPadding().padding(bottom = 5.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        // The keys take their room first, and the card gets what is left. It scrolls if it must.
-        WarningSlot(state.card, smoothSpace, Modifier.weight(1f, fill = false))
-        KeyRows(state, keys, Modifier.widthIn(max = 720.dp).padding(top = if (state.card == null) 8.dp else 0.dp))
+    val bubble = remember { mutableStateOf<Bubble?>(null) }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    Box(modifier.fillMaxWidth().onGloballyPositioned { origin = it.positionInRoot() }) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(SafetyColor.KeyBoard, SafetyShape.Sheet)
+                // The gesture bar or the three buttons below the keys, and in landscape the camera or the buttons beside them.
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                .padding(bottom = 5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // The keys take their room first, and the card gets what is left. It scrolls if it must.
+            WarningSlot(state.card, smoothSpace, Modifier.weight(1f, fill = false))
+            KeyRows(state, keys, bubble, Modifier.widthIn(max = 720.dp).padding(top = if (state.card == null) 8.dp else 0.dp))
+        }
+        bubble.value?.let { HoldBubble(it, origin) }
     }
 }
 
@@ -212,33 +246,60 @@ private fun ButtonRow(content: @Composable () -> Unit) = Layout(content, Modifie
 // ── The keys ──────────────────────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun KeyRows(state: KeyboardState, keys: Keys, modifier: Modifier = Modifier) {
-    val height = (if (LocalLargerText.current) 48.dp else 44.dp) + RowGap
+private fun KeyRows(state: KeyboardState, keys: Keys, bubble: MutableState<Bubble?>, modifier: Modifier = Modifier) {
+    // A phone on its side has little height. The keys get lower, so that the chat above them can still be read.
+    val low = LocalConfiguration.current.screenHeightDp < 480
+    val height = (if (low) 36.dp else if (LocalLargerText.current) 48.dp else 44.dp) + RowGap
+    val typing = remember(state, keys) { Typing(state, keys, bubble) }
     // Letters already have a size of their own. Android's font scale may still nudge them, but not off their keys.
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.15f))) {
         Column(modifier.fillMaxWidth().padding(horizontal = 8.dp - KeyGap / 2)) {
+            // The card needs the room more than the extra row does. Everything below stays where it was.
+            if (state.card == null && !low) Row(Modifier.height(40.dp + RowGap)) { for (k in state.extras) LetterKey(k, typing) }
             when (state.layer) {
-                Layer.Numbers -> NumberRows(state, keys, height)
-                Layer.Emoji -> EmojiRows(state, keys, height)
-                else -> TextRows(state, keys, height)
+                Layer.Numbers -> NumberRows(state, keys, typing, height)
+                Layer.Emoji -> EmojiRows(state, keys, typing, height)
+                else -> TextRows(state, keys, typing, height)
             }
         }
     }
 }
 
-@Composable
-private fun TextRows(state: KeyboardState, keys: Keys, height: Dp) {
-    val type: (String) -> Unit = { text ->
+/** What every key that types or deletes goes through. */
+@Stable
+private class Typing(val state: KeyboardState, val keys: Keys, val bubble: MutableState<Bubble?>) {
+    fun type(text: String) {
+        state.struck()
+        state.typed(text)   // first, because the keyboard may ask for a capital as soon as it has typed
         keys.type(text)
-        state.typed(text)
     }
+
+    fun delete() {
+        state.struck()
+        keys.delete()
+    }
+
+    fun deleteWord() {
+        state.struck()
+        keys.deleteWord()
+    }
+
+    /** The letter is there already. Take it back and put the chosen sign in its place. */
+    fun swap(text: String) {
+        delete()
+        type(text)
+    }
+}
+
+@Composable
+private fun TextRows(state: KeyboardState, keys: Keys, typing: Typing, height: Dp) {
     val (top, middle, bottom) = state.rows
-    Row(Modifier.height(height)) { for (k in top) LetterKey(state.face(k), type) }
+    Row(Modifier.height(height)) { for (k in top) LetterKey(state.face(k), typing) }
     Row(Modifier.height(height)) {
         val indent = (10 - middle.size) / 2f
         if (indent > 0) Spacer(Modifier.weight(indent))
-        for (k in middle) LetterKey(state.face(k), type)
+        for (k in middle) LetterKey(state.face(k), typing)
         if (indent > 0) Spacer(Modifier.weight(indent))
     }
     Row(Modifier.height(height)) {
@@ -254,35 +315,35 @@ private fun TextRows(state: KeyboardState, keys: Keys, height: Dp) {
                 Shift.Once -> "On"
                 Shift.Locked -> "Caps lock"
             }
-            IconKey(icon, "Shift", side, stateText = now) { state.tapShift(System.currentTimeMillis()) }
+            ShiftKey(icon, now, state, side)
         } else {
             WordKey(if (state.layer == Layer.Symbols) "#+=" else "123", "More symbols", side, small = true) { state.toggleMoreSymbols() }
         }
-        for (k in bottom) LetterKey(state.face(k), type)
-        IconKey(SafetyIcons.Backspace, "Delete", side, onHold = keys::deleteWord, onPress = keys::delete)
+        for (k in bottom) LetterKey(state.face(k), typing)
+        IconKey(SafetyIcons.Backspace, "Delete", side, onHold = typing::deleteWord, onPress = typing::delete)
     }
     Row(Modifier.height(height)) {
         if (state.layer == Layer.Letters) WordKey("123", "Numbers and symbols", Modifier.width(55.dp + KeyGap)) { state.toggleSymbols() } else HomeKey(state)
         val third = Modifier.width(48.dp + KeyGap)
         if (state.layer == Layer.Letters) IconKey(SafetyIcons.ShieldCheck, "Safety Keyboard", third, fill = SafetyColor.Green, onPress = keys::shield)
         else IconKey(SafetyIcons.Smile, "Emoji", third) { state.openEmoji() }
-        SpaceKey(Modifier.weight(1f), { type(" ") }, keys)
+        SpaceKey(Modifier.weight(1f), typing)
         WordKey(state.enterLabel, state.enterLabel, Modifier.width(74.dp + KeyGap), onPress = keys::enter)
     }
 }
 
 @Composable
-private fun NumberRows(state: KeyboardState, keys: Keys, height: Dp) {
-    for (row in state.rows) Row(Modifier.height(height)) { for (k in row) LetterKey(k, keys::type) }
+private fun NumberRows(state: KeyboardState, keys: Keys, typing: Typing, height: Dp) {
+    for (row in state.rows) Row(Modifier.height(height)) { for (k in row) LetterKey(k, typing) }
     Row(Modifier.height(height)) {
-        LetterKey(state.numberExtra, keys::type)
-        LetterKey("0", keys::type)
-        IconKey(SafetyIcons.Backspace, "Delete", Modifier.weight(1f), onHold = keys::deleteWord, onPress = keys::delete)
+        LetterKey(state.numberExtra, typing)
+        LetterKey("0", typing)
+        IconKey(SafetyIcons.Backspace, "Delete", Modifier.weight(1f), onHold = typing::deleteWord, onPress = typing::delete)
     }
     Row(Modifier.height(height)) {
         IconKey(SafetyIcons.Swap, "Change keyboard", Modifier.width(50.dp + KeyGap), onPress = keys::switchKeyboard)
         WordKey("#+=", "Symbols", Modifier.width(55.dp + KeyGap), small = true) { state.toggleSymbols() }
-        SpaceKey(Modifier.weight(1f), { keys.type(" ") }, keys)
+        SpaceKey(Modifier.weight(1f), typing)
         WordKey(state.enterLabel, state.enterLabel, Modifier.width(74.dp + KeyGap), onPress = keys::enter)
     }
 }
@@ -295,14 +356,14 @@ private fun HomeKey(state: KeyboardState) {
 }
 
 @Composable
-private fun EmojiRows(state: KeyboardState, keys: Keys, height: Dp) {
+private fun EmojiRows(state: KeyboardState, keys: Keys, typing: Typing, height: Dp) {
     LazyVerticalGrid(GridCells.Adaptive(44.dp), Modifier.fillMaxWidth().height(height * 3), contentPadding = PaddingValues(bottom = RowGap)) {
         items(Emoji.all) { face ->
             val view = LocalView.current
             Box(
                 Modifier.height(48.dp).clip(SafetyShape.Key).clickable(role = Role.Button) {
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    keys.type(face)
+                    typing.type(face)
                 },
                 Alignment.Center,
             ) { Text(face, fontSize = 27.sp, maxLines = 1, softWrap = false) }
@@ -310,8 +371,8 @@ private fun EmojiRows(state: KeyboardState, keys: Keys, height: Dp) {
     }
     Row(Modifier.height(height)) {
         HomeKey(state)
-        SpaceKey(Modifier.weight(1f), { keys.type(" ") }, keys)
-        IconKey(SafetyIcons.Backspace, "Delete", Modifier.width(50.dp + KeyGap), onHold = keys::deleteWord, onPress = keys::delete)
+        SpaceKey(Modifier.weight(1f), typing)
+        IconKey(SafetyIcons.Backspace, "Delete", Modifier.width(50.dp + KeyGap), onHold = typing::deleteWord, onPress = typing::delete)
         WordKey(state.enterLabel, state.enterLabel, Modifier.width(74.dp + KeyGap), onPress = keys::enter)
     }
 }
@@ -319,8 +380,8 @@ private fun EmojiRows(state: KeyboardState, keys: Keys, height: Dp) {
 private val LetterStyle = TextStyle(fontSize = 25.sp, lineHeight = 30.sp, letterSpacing = 0.em)
 
 @Composable
-private fun RowScope.LetterKey(face: String, onType: (String) -> Unit) {
-    KeyBox(face, Modifier.weight(1f), SafetyColor.Key, onPress = { onType(face) }) {
+private fun RowScope.LetterKey(face: String, typing: Typing) {
+    KeyBox(face, Modifier.weight(1f), SafetyColor.Key, typing = typing, onPress = { typing.type(face) }) {
         Text(face, style = SafetyType.bodyLarge.merge(LetterStyle).let { if (LocalLargerText.current) it.copy(fontSize = 28.sp) else it }, color = SafetyColor.Ink)
     }
 }
@@ -337,7 +398,7 @@ private fun IconKey(
     icon: ImageVector, spoken: String, modifier: Modifier, fill: Color = SafetyColor.KeyFunction,
     stateText: String? = null, onHold: (() -> Unit)? = null, onPress: () -> Unit,
 ) {
-    KeyBox(spoken, modifier, fill, stateText, onHold, onPress) { Icon(icon, null, Modifier.size(24.dp), SafetyColor.on(fill)) }
+    KeyBox(spoken, modifier, fill, stateText, onHold, onPress = onPress) { Icon(icon, null, Modifier.size(24.dp), SafetyColor.on(fill)) }
 }
 
 /** The part of a key that you see. The part that you touch reaches halfway into the gaps, so no tap is lost. */
@@ -352,6 +413,103 @@ private fun KeyFace(pressed: Boolean, fill: Color, content: @Composable () -> Un
     Box(Modifier.padding(horizontal = KeyGap / 2, vertical = RowGap / 2).fillMaxSize().background(colour, SafetyShape.Key), Alignment.Center) { content() }
 }
 
+@Composable
+private fun ShiftKey(icon: ImageVector, now: String, state: KeyboardState, modifier: Modifier) {
+    val view = LocalView.current
+    var pressed by remember { mutableStateOf(false) }
+    Box(
+        modifier
+            .fillMaxSize()
+            .clearAndSetSemantics {
+                contentDescription = "Shift"
+                role = Role.Button
+                stateDescription = now
+                onClick { state.tapShift(System.currentTimeMillis()); true }
+                onLongClick("Caps lock") { state.lockShift(); true }
+            }
+            .pointerInput(state) {
+                awaitEachGesture {
+                    awaitFirstDown().consume()
+                    pressed = true
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    state.tapShift(System.currentTimeMillis())
+                    val before = state.strokes
+                    val lifted = withTimeoutOrNull(HOLD_MS) { waitForUpOrCancellation(); true } ?: false
+                    if (!lifted) {
+                        if (state.strokes == before) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        state.lockShift()
+                        waitForUpOrCancellation()
+                    }
+                    if (state.strokes != before) state.releaseShift()
+                    pressed = false
+                }
+            },
+    ) { KeyFace(pressed, SafetyColor.KeyFunction) { Icon(icon, null, Modifier.size(24.dp), SafetyColor.on(SafetyColor.KeyFunction)) } }
+}
+
+// ── Holding a key ─────────────────────────────────────────────────────────────────────────────────
+
+private const val HOLD_MS = 380L
+private val OptionWidth = 40.dp
+private val BubbleHeight = 52.dp
+
+/** The choices above a key that is held down. [chosen] is -1 when the finger has moved away to change its mind. */
+private data class Bubble(val options: List<String>, val chosen: Int, val key: Rect, val first: Float)
+
+/** Only a picture: the finger never leaves the key, so the key itself does all the work. */
+@Composable
+private fun HoldBubble(bubble: Bubble, origin: Offset) {
+    Row(
+        Modifier
+            .layout { measurable, constraints ->
+                val it = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                // No size of its own, or the whole keyboard would grow with it.
+                layout(0, 0) { it.place((bubble.first - origin.x).roundToInt(), (bubble.key.top - origin.y - it.height).roundToInt().coerceAtLeast(0)) }
+            }
+            .shadow(6.dp, SafetyShape.Key)
+            .background(SafetyColor.Pop, SafetyShape.Key)
+            .border(1.dp, SafetyColor.Line, SafetyShape.Key)
+            .clearAndSetSemantics {},
+    ) {
+        bubble.options.forEachIndexed { i, option ->
+            Box(
+                Modifier.size(OptionWidth, BubbleHeight).padding(3.dp).background(if (i == bubble.chosen) SafetyColor.Green else Color.Transparent, SafetyShape.Key),
+                Alignment.Center,
+            ) { Text(option, style = SafetyType.bodyLarge.merge(LetterStyle), color = if (i == bubble.chosen) SafetyColor.Forest else SafetyColor.Ink) }
+        }
+    }
+}
+
+/** Starts when the key has been down for a while. Slide to choose, lift to take it, move well away to keep the letter. */
+private suspend fun AwaitPointerEventScope.chooseAlternate(options: List<String>, key: Rect, room: Float, typing: Typing, view: View) {
+    val step = OptionWidth.toPx()
+    // The first choice is right above the finger. Near the right edge the row moves over to fit.
+    val first = (key.center.x - step / 2).coerceAtMost(room - step * options.size - 4.dp.toPx()).coerceAtLeast(4.dp.toPx())
+    val start = ((key.center.x - first) / step).toInt().coerceIn(options.indices)
+    // Then the sign that belongs to the key would not be the nearest one, so begin the row from the other side.
+    val shown = if (start == 0) options else options.toMutableList().apply { add(start, removeAt(0)) }
+    var chosen = start
+    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+    typing.bubble.value = Bubble(shown, chosen, key, first)
+    try {
+        while (true) {
+            val change = awaitPointerEvent().changes.first()
+            change.consume()
+            if (!change.pressed) break
+            val away = change.position.y > key.height * 1.6f || change.position.y < -key.height * 2.5f
+            val now = if (away) -1 else ((key.left + change.position.x - first) / step).toInt().coerceIn(shown.indices)
+            if (now != chosen) {
+                chosen = now
+                if (now >= 0) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                typing.bubble.value = Bubble(shown, chosen, key, first)
+            }
+        }
+        shown.getOrNull(chosen)?.let(typing::swap)
+    } finally {
+        typing.bubble.value = null   // also when the keyboard goes away under the finger
+    }
+}
+
 /**
  * A key acts when the finger lands, not when it lifts. Fast typists press the next key before letting go of the
  * last one, and acting on release would swap those two letters.
@@ -359,17 +517,21 @@ private fun KeyFace(pressed: Boolean, fill: Color, content: @Composable () -> Un
 @Composable
 private fun KeyBox(
     spoken: String, modifier: Modifier, fill: Color, stateText: String? = null, onHold: (() -> Unit)? = null,
-    onPress: () -> Unit, content: @Composable () -> Unit,
+    typing: Typing? = null, onPress: () -> Unit, content: @Composable () -> Unit,
 ) {
     var pressed by remember { mutableStateOf(false) }
     val press by rememberUpdatedState(onPress)
     val hold by rememberUpdatedState(onHold)
+    val now by rememberUpdatedState(spoken)
     val view = LocalView.current
+    var place by remember { mutableStateOf<LayoutCoordinates?>(null) }
     Box(
         modifier
             .fillMaxSize()
+            .onGloballyPositioned { place = it }
             .clearAndSetSemantics {
                 contentDescription = spoken
+                if (typing != null) customActions = Alternates.of(spoken).map { CustomAccessibilityAction(it) { typing.type(it); true } }
                 role = Role.Button
                 if (stateText != null) stateDescription = stateText
                 onClick { press(); true }
@@ -379,9 +541,20 @@ private fun KeyBox(
                     awaitFirstDown().consume()
                     pressed = true
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    val options = if (typing == null) emptyList() else Alternates.of(now)   // before shift changes the face
                     press()
                     val repeat = hold
-                    if (repeat == null) {
+                    if (typing != null && options.isNotEmpty()) {
+                        val mine = typing.state.strokes
+                        val lifted = withTimeoutOrNull(HOLD_MS) { waitForUpOrCancellation(); true } ?: false
+                        val at = place?.takeIf { it.isAttached }
+                        // Not when another key was typed meanwhile: then the last letter is no longer ours to take back.
+                        if (!lifted && at != null && typing.state.strokes == mine) {
+                            chooseAlternate(options, at.boundsInRoot(), at.findRootCoordinates().size.width.toFloat(), typing, view)
+                        } else if (!lifted) {
+                            waitForUpOrCancellation()
+                        }
+                    } else if (repeat == null) {
                         waitForUpOrCancellation()
                     } else {
                         // Delete: letter by letter after a short wait, then word by word.
@@ -391,6 +564,7 @@ private fun KeyBox(
                             val lifted = withTimeoutOrNull(wait) { waitForUpOrCancellation(); true } ?: false
                             if (lifted) break
                             if (++times < 18) press() else repeat()
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                             wait = if (times < 18) 55L else 160L
                         }
                     }
@@ -402,10 +576,8 @@ private fun KeyBox(
 
 /** Holding space opens Android's list of keyboards, and takes the space back. */
 @Composable
-private fun SpaceKey(modifier: Modifier, onSpace: () -> Unit, keys: Keys) {
+private fun SpaceKey(modifier: Modifier, typing: Typing) {
     var pressed by remember { mutableStateOf(false) }
-    val space by rememberUpdatedState(onSpace)
-    val now by rememberUpdatedState(keys)
     val view = LocalView.current
     Box(
         modifier
@@ -413,21 +585,23 @@ private fun SpaceKey(modifier: Modifier, onSpace: () -> Unit, keys: Keys) {
             .clearAndSetSemantics {
                 contentDescription = "Space"
                 role = Role.Button
-                onClick { space(); true }
+                onClick { typing.type(" "); true }
+                onLongClick("Switch keyboard") { typing.keys.switchKeyboard(); true }
             }
-            .pointerInput(Unit) {
+            .pointerInput(typing) {
                 awaitEachGesture {
                     awaitFirstDown().consume()
                     pressed = true
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    space()
+                    typing.type(" ")
+                    val mine = typing.state.strokes
                     val up = withTimeoutOrNull(550) { waitForUpOrCancellation(); true }
-                    if (up == null) {
+                    if (up == null && typing.state.strokes == mine) {
                         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                        now.delete()
-                        now.switchKeyboard()
-                        waitForUpOrCancellation()
+                        typing.delete()
+                        typing.keys.switchKeyboard()
                     }
+                    if (up == null) waitForUpOrCancellation()
                     pressed = false
                 }
             },

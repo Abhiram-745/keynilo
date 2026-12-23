@@ -66,8 +66,8 @@ The automated tests run on a computer. These need a real phone. Use one from abo
 
 - [ ] First run: every onboarding page, *Not now* on each disclosure, then *I agree*.
 - [ ] Install from Play's internal track. A sideloaded build can hit Android's "Restricted setting" message.
-- [ ] Keyboard in WhatsApp, Messages and Instagram: typing speed, holding delete, numbers and symbols, rotation, and
-      one-handed use. Password boxes never show a card.
+- [ ] Keyboard in WhatsApp, Messages and Instagram: typing speed, how the vibration feels, holding delete, holding
+      letters for numbers and accents, rotation, gesture and three-button navigation, and one-handed use. Password boxes never show a card.
 - [ ] Type "my pin is 4821". The card appears and the words stay. *Clear reply*, then *Put it back*.
 - [ ] Send yourself "Hi mum, new number, can you send £300 today?" from another phone. The heads-up appears,
       opens the right alert, and the lock screen does not show the message.

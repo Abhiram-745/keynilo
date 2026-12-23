@@ -45,6 +45,14 @@ class KeyboardState {
 
     private var lastShiftTap = 0L
 
+    /** Goes up with every key, so that a key which is still held down knows whether it was the last one. */
+    var strokes = 0
+        private set
+
+    fun struck() {
+        strokes++
+    }
+
     fun start(numbers: Boolean, enter: String, extra: String = ".") {
         numberExtra = extra
         home = if (numbers) Layer.Numbers else Layer.Letters
@@ -62,6 +70,16 @@ class KeyboardState {
             else -> Shift.Once
         }
         lastShiftTap = now
+    }
+
+    /** Holding shift: easier than two quick taps, and the only way for people who use a screen reader. */
+    fun lockShift() {
+        shift = Shift.Locked
+    }
+
+    /** Shift was held down while other keys were typed, as on a computer. Letting go ends the capitals. */
+    fun releaseShift() {
+        shift = Shift.Off
     }
 
     /** Start of a sentence, as far as the text box can tell. Never undoes caps lock. */
@@ -98,6 +116,15 @@ class KeyboardState {
             Layer.Numbers -> NUMBERS
         }
 
+    /** The slim row above the keys. */
+    val extras: List<String>
+        get() = when (layer) {
+            Layer.Letters, Layer.Emoji -> PUNCTUATION
+            Layer.Symbols -> SIGNS
+            Layer.MoreSymbols -> MORE_SIGNS
+            Layer.Numbers -> NUMBER_SIGNS
+        }
+
     companion object {
         private const val DOUBLE_TAP_MS = 350L
         private fun keys(vararg rows: String) = rows.map { it.split(" ") }
@@ -105,6 +132,10 @@ class KeyboardState {
         val SYMBOLS = keys("1 2 3 4 5 6 7 8 9 0", "- / : ; ( ) £ & @ \"", ". , ? ! ' # %")
         val MORE_SYMBOLS = keys("[ ] { } # % ^ * + =", "_ \\ | ~ < > € $ ¥ •", ". , ? ! ' ° §")
         val NUMBERS = keys("1 2 3", "4 5 6", "7 8 9")
+        val PUNCTUATION = ". , ? ! ' - \" @".split(" ")
+        val SIGNS = "+ = * _ € $ ~ …".split(" ")
+        val MORE_SIGNS = "© ® ™ ½ ¼ ¾ ✓ →".split(" ")
+        val NUMBER_SIGNS = "- * / # ( ) , :".split(" ")
 
         /** What two quick spaces mean: a full stop, if there is a word before them. */
         fun isDoubleSpace(before: CharSequence?): Boolean =

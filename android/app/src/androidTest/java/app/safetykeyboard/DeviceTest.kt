@@ -152,8 +152,7 @@ class DeviceTest {
         press("e")
         press("s")
         typed("Ok. Yes")
-        press("Shift")
-        press("Shift")
+        find(By.desc("Shift")).click(800)   // held down: caps lock
         press("a")
         press("b")
         typed("Ok. YesAB")
@@ -163,6 +162,9 @@ class DeviceTest {
         press("Numbers and symbols")
         press("7")
         press("?")
+        find(By.desc("£")).click(800)   // held down: another currency
+        typed("Ok. Yes7?€")
+        press("Delete")
         typed("Ok. Yes7?")
         press("Emoji")
         find(By.text("😀")).click()

@@ -24,6 +24,7 @@ import app.safetykeyboard.keyboard.Card
 import app.safetykeyboard.keyboard.Emoji
 import app.safetykeyboard.keyboard.Layer
 import app.safetykeyboard.keyboard.SafetyKeyboardService
+import app.safetykeyboard.keyboard.Shift
 import java.time.Duration
 import kotlinx.coroutines.delay
 import org.junit.Assert.assertEquals
@@ -300,6 +301,19 @@ class KeyboardServiceTest {
         val started = shadowOf(app).nextStartedActivity ?: shadowOf(keyboard).nextStartedActivity
         assertEquals("smsto:07700%20900123", started.data.toString().replace(" ", "%20"))
         assertFalse("the text gives nothing away", "4821" in started.getStringExtra("sms_body").orEmpty())
+    }
+
+    @Test
+    fun aNewSentenceStartsWithACapital() {
+        open(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        assertEquals(Shift.Once, keyboard.state.shift)
+        keyboard.say("Ok")
+        keyboard.state.typed("O")
+        moved(0, 2)
+        assertEquals(Shift.Off, keyboard.state.shift)
+        keyboard.say(". ")
+        moved(2, 4)
+        assertEquals(Shift.Once, keyboard.state.shift)
     }
 
     @Test

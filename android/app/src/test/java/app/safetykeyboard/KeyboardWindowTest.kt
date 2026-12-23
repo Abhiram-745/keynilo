@@ -1,20 +1,36 @@
 package app.safetykeyboard
 
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
+import app.safetykeyboard.advice.Explain
+import app.safetykeyboard.keyboard.Card
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
 import app.safetykeyboard.keyboard.Keys
 import app.safetykeyboard.keyboard.SafetyKeyboardService
+import app.safetykeyboard.keyboard.Shift
 import app.safetykeyboard.ui.theme.SafetyTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,19 +46,19 @@ import org.robolectric.annotation.GraphicsMode
 class KeyboardWindowTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    /** Two-thumb typing: the next key goes down before the last one comes up. */
-    @Test
-    fun keysActInTheOrderInWhichTheyArePressed() {
-        val typed = StringBuilder()
-        var picker = 0
-        rule.setContent {
-            SafetyTheme {
+    private val typed = StringBuilder()
+    private var picker = 0
+    private val state = KeyboardState()
+
+    private fun show() = rule.setContent {
+        SafetyTheme {
+            Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
                 KeyboardSurface(
-                    remember { KeyboardState() },
+                    state,
                     object : Keys {
                         override fun type(text: String) { typed.append(text) }
-                        override fun delete() { typed.deleteAt(typed.lastIndex) }
-                        override fun deleteWord() = Unit
+                        override fun delete() { if (typed.isNotEmpty()) typed.deleteAt(typed.lastIndex) }
+                        override fun deleteWord() = typed.setLength(typed.trimEnd().lastIndexOf(' ') + 1)
                         override fun enter() = Unit
                         override fun shield() = Unit
                         override fun switchKeyboard() { picker++ }
@@ -50,6 +66,133 @@ class KeyboardWindowTest {
                 )
             }
         }
+    }
+
+    private fun key(name: String) = rule.onNodeWithContentDescription(name)
+    private fun later(ms: Long) { rule.mainClock.advanceTimeBy(ms) }
+
+    @Test
+    fun holdingALetterGivesItsNumberOrSign() {
+        show()
+        key("e").performTouchInput { down(center) }
+        assertEquals("the letter is there at once", "e", typed.toString())
+        later(500)
+        rule.onNodeWithText("é").assertDoesNotExist()   // a picture, so silent for screen readers
+        key("e").performTouchInput { up() }
+        assertEquals("3", typed.toString())
+        key("a").performTouchInput { longClick(durationMillis = 700) }
+        key("p").performTouchInput { longClick(durationMillis = 700) }
+        assertEquals("also at the edges of the screen", "3@0", typed.toString())
+    }
+
+    @Test
+    fun slidingChoosesAnAccentAndMovingAwayKeepsTheLetter() {
+        show()
+        key("e").performTouchInput { down(center) }
+        later(500)
+        key("e").performTouchInput { moveBy(Offset(40.dp.toPx(), 0f)); up() }
+        assertEquals("é", typed.toString())
+        key("e").performTouchInput { down(center) }
+        later(500)
+        key("e").performTouchInput { moveBy(Offset(0f, 150.dp.toPx())); up() }
+        assertEquals("ée", typed.toString())
+        state.lockShift()
+        rule.waitForIdle()
+        key("U").performTouchInput { down(center) }
+        later(500)
+        key("U").performTouchInput { moveBy(Offset((-40).dp.toPx(), 0f)); up() }
+        assertEquals("a capital has capital accents", "éeÚ", typed.toString())
+    }
+
+    /** A thumb that rests on one key while the other hand types on must not take anything back. */
+    @Test
+    fun aRestingFingerChangesNothing() {
+        show()
+        key("e").performTouchInput { down(0, center) }
+        key("r").performTouchInput { down(1, center); up(1) }
+        later(800)
+        key("e").performTouchInput { up(0) }
+        assertEquals("er", typed.toString())
+    }
+
+    @Test
+    fun shiftCanBeTappedHeldAndUsedAsOnAComputer() {
+        show()
+        key("Shift").performTouchInput { longClick(durationMillis = 700) }
+        assertEquals(Shift.Locked, state.shift)
+        key("Shift").performClick()
+        assertEquals(Shift.Off, state.shift)
+        key("Shift").performTouchInput { down(0, center) }
+        later(600)
+        key("A").performTouchInput { down(1, center); up(1) }
+        key("B").performTouchInput { down(1, center); up(1) }
+        key("Shift").performTouchInput { up(0) }
+        assertEquals("AB", typed.toString())
+        assertEquals("letting go ends it", Shift.Off, state.shift)
+        key("Shift").performSemanticsAction(SemanticsActions.OnLongClick)
+        assertEquals("with TalkBack", Shift.Locked, state.shift)
+    }
+
+    @Test
+    fun holdingDeleteGoesOnAndGetsFaster() {
+        typed.append("one two three four five six seven eight nine ten")
+        show()
+        key("Delete").performTouchInput { down(center) }
+        val all = typed.length
+        assertEquals("one letter at first", "one two three four five six seven eight nine te", typed.toString())
+        later(400)
+        assertEquals("and a pause", all, typed.length)
+        later(300)
+        assertTrue("then letter by letter: $typed", all - typed.length in 3..8)
+        later(1_800)
+        key("Delete").performTouchInput { up() }
+        val left = typed.toString()
+        assertTrue("then word by word: $left", left.length < 20)
+        later(1_000)
+        assertEquals("and it stops", left, typed.toString())
+    }
+
+    @Test
+    fun punctuationIsOneTapAwayUntilACardNeedsTheRoom() {
+        show()
+        key(",").performClick()
+        key("?").performClick()
+        assertEquals(",?", typed.toString())
+        val before = key("q").getBoundsInRoot()
+        state.card = Card(Explain.alreadySent, emptyList())
+        rule.waitForIdle()
+        key(",").assertDoesNotExist()
+        assertEquals("the letters stay under the fingers", before.top, key("q").getBoundsInRoot().top)
+    }
+
+    /** The bar at the bottom for gestures, the taller one with three buttons, and a camera at the side in landscape. */
+    @Test
+    @Config(sdk = [35])   // Robolectric has no such insets before Android 11
+    fun theKeysKeepClearOfTheBarsAndTheCamera() {
+        show()
+        val view = rule.activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+        fun inset(left: Int, bottom: Int) = rule.runOnUiThread {
+            val insets = WindowInsetsCompat.Builder()
+                .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, bottom))
+                .setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(left, 0, 0, 0)).build()
+            ViewCompat.dispatchApplyWindowInsets(view, insets)
+        }
+        val density = rule.density.density
+        val plain = key("Space").getBoundsInRoot()
+        for (bar in listOf(24, 48)) {
+            inset(0, (bar * density).toInt())
+            rule.waitForIdle()
+            assertEquals("bar of $bar", (plain.bottom - bar.dp).value, key("Space").getBoundsInRoot().bottom.value, 1f)
+        }
+        inset((40 * density).toInt(), 0)
+        rule.waitForIdle()
+        assertTrue(key("q").getBoundsInRoot().left >= 40.dp)
+    }
+
+    /** Two-thumb typing: the next key goes down before the last one comes up. */
+    @Test
+    fun keysActInTheOrderInWhichTheyArePressed() {
+        show()
         val space = rule.onNodeWithContentDescription("Space")
         rule.onNodeWithContentDescription("o").performTouchInput { down(center) }
         space.performTouchInput { down(1, center) }
