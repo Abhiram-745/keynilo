@@ -29,6 +29,11 @@ abstract class ComposeInputService : InputMethodService(), LifecycleOwner, Saved
     override val lifecycle: Lifecycle get() = registry
     override val savedStateRegistry: SavedStateRegistry get() = saved.savedStateRegistry
 
+    /** Some versions of Android still show or hide the window after onDestroy. The end is the end. */
+    private fun move(to: Lifecycle.State) {
+        if (registry.currentState != Lifecycle.State.DESTROYED) registry.currentState = to
+    }
+
     /** What is in the window. Not called Content, because ComposeView has a Content of its own that would win below. */
     @Composable
     protected abstract fun Keyboard()
@@ -37,7 +42,7 @@ abstract class ComposeInputService : InputMethodService(), LifecycleOwner, Saved
     override fun onCreate() {
         super.onCreate()
         saved.performRestore(null)
-        registry.currentState = Lifecycle.State.CREATED
+        move(Lifecycle.State.CREATED)
     }
 
     /** The strip with Android's own buttons, below the keys, gets the colour of the keyboard. */
@@ -68,19 +73,19 @@ abstract class ComposeInputService : InputMethodService(), LifecycleOwner, Saved
     @CallSuper
     override fun onWindowShown() {
         super.onWindowShown()
-        registry.currentState = Lifecycle.State.RESUMED
+        move(Lifecycle.State.RESUMED)
     }
 
     /** Animations stop while the keyboard is hidden, so it costs no battery. */
     @CallSuper
     override fun onWindowHidden() {
-        registry.currentState = Lifecycle.State.CREATED
+        move(Lifecycle.State.CREATED)
         super.onWindowHidden()
     }
 
     @CallSuper
     override fun onDestroy() {
-        registry.currentState = Lifecycle.State.DESTROYED
+        move(Lifecycle.State.DESTROYED)
         super.onDestroy()
     }
 

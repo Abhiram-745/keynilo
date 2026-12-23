@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.lifecycle.Lifecycle
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
 import app.safetykeyboard.keyboard.Keys
@@ -60,6 +61,15 @@ class KeyboardWindowTest {
         space.performTouchInput { longClick(durationMillis = 700) }
         assertEquals("holding it opens the list, and types nothing", "o w", typed.toString())
         assertEquals(1, picker)
+    }
+
+    /** Android 12 hides the window after it has destroyed the service. */
+    @Test
+    fun lateCallsAfterTheEndAreHarmless() {
+        val service = Robolectric.buildService(SafetyKeyboardService::class.java).create().destroy().get()
+        service.onWindowHidden()
+        service.onWindowShown()
+        assertEquals(Lifecycle.State.DESTROYED, service.lifecycle.currentState)
     }
 
     @Test
