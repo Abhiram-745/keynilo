@@ -5,7 +5,7 @@ const fs = require('fs')
 const path = require('path')
 const root = path.resolve(__dirname, '../..')
 const app = path.join(root, 'android/app/src')
-const out = path.join(root, 'docs/store')
+const out = path.join(root, 'docs/play')
 const data = (file, type) => `data:${type};base64,${fs.readFileSync(file).toString('base64')}`
 const font = (name, file, weight) => `@font-face{font-family:${name};font-weight:${weight};src:url(${data(path.join(app, 'main/res/font', file), 'font/ttf')})}`
 const fonts = font('Display', 'bricolage_grotesque_extrabold.ttf', 800) + font('Body', 'dm_sans_medium.ttf', 500)
@@ -26,8 +26,6 @@ const phones = [
   ['2-why', '06 Alert detail', 'See why,<br>in plain words', '#163300', '#9FE870'],
   ['3-home', '05 Home', 'Checked on<br>your phone', '#F1F4EC', '#163300'],
   ['4-people', '08 Trusted people', 'Ask someone<br>you trust', '#9FE870', '#163300'],
-  ['5-help', '09 Get help', 'Real help,<br>one tap away', '#163300', '#9FE870'],
-  ['6-larger', '07 Keyboard warning, larger text', 'Larger text<br>when you want it', '#F1F4EC', '#163300'],
 ]
 
 ;(async () => {

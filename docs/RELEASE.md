@@ -85,7 +85,7 @@ The automated tests run on a computer. These need a real phone. Use one from abo
 
 ## 5. Store images
 
-They are ready in `docs/store/`: the 512 x 512 icon, the 1024 x 500 feature graphic and six phone screenshots. The
+They are ready in `docs/play/`: the 512 x 512 icon, the 1024 x 500 feature graphic and four phone screenshots. The
 words are in `PLAY_DECLARATIONS.md`. They are made from the real screens, so make them again when a screen changes:
 
 ```bash
