@@ -150,10 +150,10 @@ class DeviceTest {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, text)
         }
-        tap(By.clazz("android.widget.EditText"))
         // Android can go back to its own keyboard just after it was told to use ours, while it changes the theme. That one
         // has a space bar too, so look for ours.
         for (attempt in 1..3) {
+            tap(box)
             val end = System.currentTimeMillis() + 10_000
             while (System.currentTimeMillis() < end) {
                 if (steady { device.findObject(ours("Space")) } != null) return
@@ -164,6 +164,8 @@ class DeviceTest {
         find(ours("Space"))
     }
 
+    /** The text box of our own page. The app that was open before may have one too, and is still there for a moment. */
+    private val box get() = By.clazz("android.widget.EditText").pkg(app.packageName)
     private fun ours(key: String) = By.desc(key).pkg(app.packageName)
 
     private fun typed(words: String) {
@@ -172,7 +174,7 @@ class DeviceTest {
         assertEquals(words, words())
     }
 
-    private fun words(): String = steady { find(By.clazz("android.widget.EditText")).text.orEmpty() }
+    private fun words(): String = steady { find(box).text.orEmpty() }
 
     @Test
     fun everyKindOfKeyTypes() {

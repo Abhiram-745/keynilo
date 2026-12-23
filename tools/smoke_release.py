@@ -91,19 +91,24 @@ print("the engine is loaded")
 
 
 def cold_start():
-    """Milliseconds from the tap on the icon to the first picture, in the middle of five tries."""
+    """Milliseconds from the tap on the icon to the first picture, in three tries."""
     times = []
-    for _ in range(5):
+    for _ in range(3):
         adb("shell", "am", "force-stop", APP)
         time.sleep(1)
         times.append(int(re.search(r"TotalTime: (\d+)", adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity"))[1]))
         time.sleep(1)
-    return sorted(times)[2]
+    return times
 
 
 # Google Play compiles what the start-up profile lists when it installs the app. "verify" is what a phone does without one.
-for mode in "verify", "speed-profile":
-    print(adb("shell", "cmd", "package", "compile", "-m", mode, "-f", APP).strip(), mode, "cold start:", cold_start(), "ms", flush=True)
+# The emulator is slow by fits and starts, so take turns and look at the best time of each.
+times = {"verify": [], "speed-profile": []}
+for mode in [*times] * 2:
+    adb("shell", "cmd", "package", "compile", "-m", mode, "-f", APP)
+    times[mode] += cold_start()
+for mode, tries in times.items():
+    print(f"cold start, {mode}: best {min(tries)} ms of {tries}", flush=True)
 alive()
 
 keyboard = f"{APP}/.keyboard.SafetyKeyboardService"
@@ -125,4 +130,6 @@ crashes = adb("logcat", "-d", "-b", "crash")
 if APP in crashes:
     sys.exit(crashes)
 print("the release build works")
+adb("shell", "am", "force-stop", "com.google.android.contacts")   # its text box is in the way of the next tests
+adb("shell", "input", "keyevent", "KEYCODE_HOME")
 adb("uninstall", APP)   # it has another key than the debug build that is tested next
