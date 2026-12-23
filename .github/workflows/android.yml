@@ -135,7 +135,13 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "ndk;29.0.14206865" "cmake;3.31.6" > /dev/null
       # Built before the emulator starts, so that the two do not fight over the processor.
       - name: Build
-        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest ${{ matrix.release && ':app:assembleRelease' || '' }} -Psafety.abis=x86_64
+        # Gradle stays in memory after a build, most of all after shrinking the release. Next to a 4 GB emulator that was too
+        # much: twice GitHub shut the machine down half way.
+        run: |
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest ${{ matrix.release && ':app:assembleRelease' || '' }} -Psafety.abis=x86_64
+          ./gradlew --stop
+          pkill -f KotlinCompileDaemon || true
+          free -m
       - name: Start Android and run the device tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -160,7 +166,7 @@ jobs:
             adb logcat -c
             adb logcat > logcat.txt &
             ${{ matrix.release && 'python3 ../tools/smoke_release.py app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/smoke' || 'true' }}
-            ./gradlew :app:connectedDebugAndroidTest -Psafety.abis=x86_64 -Pandroid.testInstrumentationRunnerArguments.model=${{ matrix.model }}
+            ./gradlew :app:connectedDebugAndroidTest -Dorg.gradle.jvmargs=-Xmx1536m -Psafety.abis=x86_64 -Pandroid.testInstrumentationRunnerArguments.model=${{ matrix.model }}
       - name: Keep the pictures and reports
         if: always()
         uses: actions/upload-artifact@v4
