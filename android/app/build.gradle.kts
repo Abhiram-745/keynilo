@@ -36,6 +36,7 @@ android {
         buildConfigField("String", "MODEL_URL", "\"${prop("safety.model.url")}\"")
         buildConfigField("String", "MODEL_SHA256", "\"${prop("safety.model.sha256")}\"")
         buildConfigField("long", "MODEL_BYTES", "${prop("safety.model.bytes")}L")
+        buildConfigField("String", "PRIVACY_URL", "\"${prop("safety.privacy.url")}\"")
         buildConfigField("boolean", "MODEL_TUNED", prop("safety.model.tuned"))
 
         if (hasLlama) {

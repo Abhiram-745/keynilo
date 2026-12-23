@@ -88,7 +88,7 @@ class LayoutTest {
         "keyboard" to { Board {} },
         "keyboard, signs" to { Board { toggleSymbols() } },
         "keyboard, numbers" to { Board { start(numbers = true, enter = "search", extra = "+") } },
-        "privacy" to { AboutPrivacyScreen(true, {}, {}) },
+        "privacy" to { AboutPrivacyScreen(true, {}, onPolicy = {}) {} },
         "home, offline" to { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(model = ModelState.Waiting(5_000_000, wifiOnly = true), offline = true), HomeActions()) } },
         "keyboard, words" to { Board { suggestions = listOf(Suggestion("tomoro", Suggestion.Kind.Typed), Suggestion("tomorrow", Suggestion.Kind.Fix), Suggestion("hi")) } },
         "check, short of memory" to { CheckScreen("See you at four", {}, {}) { text, _ -> CheckResult(app.safetykeyboard.detect.Verdict.SAFE, text, emptyList(), shortOfMemory = true) } },

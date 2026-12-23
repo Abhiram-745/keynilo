@@ -19,7 +19,10 @@ class PrivacyTest {
     fun onlyTheModelDownloadGoesOnline() {
         assertTrue(code.size > 20)
         assertEquals(setOf("ModelDownloader.kt"), filesWith("""HttpURLConnection|openConnection|java\.net|Socket|WebView|okhttp|DownloadManager"""))
-        assertEquals("nobody opens a web page", emptySet<String>(), filesWith("""ACTION_VIEW|https?://"""))
+        assertEquals("no other file opens a web page", setOf("PolicyPage.kt"), filesWith("""ACTION_VIEW|https?://"""))
+        assertEquals("and that one only opens the policy", 1, Regex("ACTION_VIEW").findAll(code.getValue("PolicyPage.kt")).count())
+        val address = File("../gradle.properties").readLines().single { it.startsWith("safety.privacy.url=") }.substringAfter('=')
+        assertTrue("empty, or a safe address: $address", address.isEmpty() || address.startsWith("https://"))
     }
 
     @Test

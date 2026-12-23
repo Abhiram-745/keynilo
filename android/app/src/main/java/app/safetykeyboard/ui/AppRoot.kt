@@ -393,7 +393,9 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         DetailPage("That alert is gone", ::back) { NothingYet() }
                     }
                 }
-                composable(Routes.PRIVACY) { AboutPrivacyScreen(model !is ModelState.Unsupported, ::back) { go(Routes.LICENCES) } }
+                composable(Routes.PRIVACY) {
+                    AboutPrivacyScreen(model !is ModelState.Unsupported, ::back, PolicyPage.intent?.let { { open(it) } }) { go(Routes.LICENCES) }
+                }
                 composable(Routes.LICENCES) { LicencesScreen(::back) { go("${Routes.LICENCES}/$it") } }
                 composable("${Routes.LICENCES}/{index}") { LicenceScreen(it.arguments?.getString("index")?.toIntOrNull() ?: 0, ::back) }
                 composable(Routes.PRACTICE) { PracticeScreen(people.firstOrNull()?.name?.substringBefore(' ')?.take(10) ?: "Mum", ::back) }

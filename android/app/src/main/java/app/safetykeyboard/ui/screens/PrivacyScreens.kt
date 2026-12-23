@@ -38,7 +38,7 @@ import kotlinx.coroutines.withContext
 
 /** The privacy policy in the app's own words. Keep it in step with docs/PRIVACY_POLICY.md. */
 @Composable
-fun AboutPrivacyScreen(modelOffered: Boolean, onBack: () -> Unit, onLicences: () -> Unit) = DetailPage("About your privacy", onBack) {
+fun AboutPrivacyScreen(modelOffered: Boolean, onBack: () -> Unit, onPolicy: (() -> Unit)? = null, onLicences: () -> Unit) = DetailPage("About your privacy", onBack) {
     Row(
         Modifier.fillMaxWidth().background(SafetyColor.Hero, SafetyShape.Hero).padding(24.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -72,6 +72,10 @@ fun AboutPrivacyScreen(modelOffered: Boolean, onBack: () -> Unit, onLicences: ()
         style = SafetyType.bodyLarge, color = SafetyColor.Grey,
     )
     Spacer(Modifier.height(12.dp))
+    if (onPolicy != null) {
+        LinkRow("Full privacy policy", "Opens in your browser", onClick = onPolicy)
+        Divider()
+    }
     LinkRow("Licences", "The open work inside this app", onClick = onLicences)
     Spacer(Modifier.height(8.dp))
     Text("Version ${BuildConfig.VERSION_NAME}", style = SafetyType.bodySmall, color = SafetyColor.Grey)
