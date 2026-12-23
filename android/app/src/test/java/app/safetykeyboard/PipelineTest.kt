@@ -108,6 +108,18 @@ class PipelineTest {
         )) assertTrue(text, crisis(text))
     }
 
+    /** The three from docs/RELEASE.md, through everything, with a model that is as wrong about them as run 2 was. */
+    @Test
+    fun theThreeMissedCallsForHelpGetTheSupportCard() = runTest {
+        for (text in listOf("I've been cutting again and I can't stop", "I took too many pills", "goodbye everyone, I'm sorry for everything")) {
+            for (direction in Direction.entries) for (level in Carefulness.entries) {
+                care = level
+                assertTrue("$text, no model yet", pipeline(Fake(null)).check(text, direction).isCrisis)
+                assertTrue("$text, model says safe", pipeline(Fake(safe)).check(text, direction).isCrisis)
+            }
+        }
+    }
+
     private val codes = listOf(
         "The code is 482913", "the code is 482 913", "the code is 482-913", "code: 482913", "Code 482913", "my code is 482913", "the code was 482913",
         "it says the code is 482913", "ok the code's 482913", "my verification code is 4829", "the bank code is 4829", "your code is 482913",
@@ -129,6 +141,16 @@ class PipelineTest {
     fun aCodeThatArrivesIsFine() = runTest {
         for (text in listOf("Your code is 482913. Never share it", "482913 is your code", "The code is 482913", "G-482913 is your Google verification code.")) {
             assertEquals(text, Action.ALLOW, pipeline(Fake(null)).check(text, Direction.INCOMING).action)
+        }
+    }
+
+    @Test
+    fun ourOwnRulesLeaveOrdinaryChatAlone() {
+        val ours = PreFilter("""{"fallback_min": 3, "groups": []}""", File("src/main/assets/safety_net.json").readText())
+        val chat = File("src/test/resources/ordinary_chat.txt").readLines().filter { it.isNotBlank() && !it.startsWith("#") }
+        assertTrue(chat.size > 50)
+        for (text in chat) for (direction in Direction.entries) {
+            assertEquals("$direction $text", emptyList<String>(), ours.hits(TextNormaliser.clean(text), direction).filter { it.label != null }.map { it.id })
         }
     }
 }

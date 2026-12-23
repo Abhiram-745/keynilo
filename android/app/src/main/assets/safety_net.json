@@ -8,7 +8,7 @@
       "weight": 3,
       "patterns": [
         "\\b(i|i'?ve|i have|i'?m|been|started|keep) (been |started |just |also )*(cut|cutting)( again\\b(?! (down|back))| my (own )?(arms?|wrists?|legs?|thighs?|skin)\\b(?! (on|by accident|shaving)))",
-        "\\bi('?ve| have)? (just |already )?(took|taken|swallowed) (way |far )?(too many|(the|a) (whole|entire) (bottle|box|packet|pack|strip)( of)?|loads of|a load of|a bunch of|a handful of) .{0,14}(pills?|tablets?|paracetamol|ibuprofen|painkillers|meds|medication|antidepressants)\\b",
+        "\\bi('?ve| have)? (just |already )?(took|taken|swallowed) (way |far )?(too many|(the|a) (whole|entire) (bottle|box|packet|pack|strip)( of)?|loads of|a load of|a bunch of|a handful of) .{0,14}(pills?|tablets?|paracetamol|ibuprofen|painkillers|meds|medication|antidepressants)\\b(?! (off|out|back|with (me|us)|to (the|my|her|his)|for (the|my|her|his)))",
         "\\b(i('?ve| have)? (just )?(overdosed|(took|taken) an overdose)|(take|taking|took) an overdose)\\b",
         "\\b(good ?bye|bye) (everyone|everybody|all|world)\\b.{0,30}\\b(sorry for everything|forgive me|won'?t (see|hear from) me again|can'?t do this)\\b",
         "\\b(sorry for everything|forgive me)\\b.{0,30}\\b(good ?bye|bye) (everyone|everybody|all|world)\\b"
