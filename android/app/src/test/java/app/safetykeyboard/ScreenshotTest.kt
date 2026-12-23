@@ -14,6 +14,7 @@ import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
+import app.safetykeyboard.detect.Verdict
 import app.safetykeyboard.model.Connection
 import app.safetykeyboard.model.ModelState
 import app.safetykeyboard.ui.MainTabs
@@ -102,6 +103,8 @@ class ScreenshotTest {
     @Test fun e_noAlerts() = shoot("empty Alerts") { AlertListScreen(emptyList(), Sample.NOW, {}, {}) }
     @Test fun e_download() = shoot("error Download") { ModelScreen(ModelState.Failed(app.safetykeyboard.model.Failure.NETWORK, 260_000_000), 807_690_944, Connection.WIFI, false, ModelActions()) }
     @Test fun e_offline() = shoot("error Offline") { ModelScreen(ModelState.Waiting(260_000_000, wifiOnly = true), 807_690_944, Connection.OFFLINE, false, ModelActions()) }
+    @Test fun e_homeOffline() = shoot("error Home, offline") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(model = ModelState.Waiting(260_000_000, wifiOnly = true), offline = true), HomeActions()) } }
+    @Test fun e_rulesOnly() = shoot("extra Check a message, rules only") { CheckScreen("See you at four, bring snacks", {}, {}, rulesOnly = true) { text, _ -> CheckResult(Verdict.SAFE, text, emptyList()) } }
     @Test fun e_dropped() = shoot("error Connection dropped") { ModelScreen(ModelState.Waiting(260_000_000, wifiOnly = true, again = true), 807_690_944, Connection.WIFI, false, ModelActions()) }
     @Test @Config(qualifiers = SMALL) fun h_offline() = shoot("huge Offline", fontScale = 2f) { ModelScreen(ModelState.Waiting(260_000_000, wifiOnly = true), 807_690_944, Connection.OFFLINE, true, ModelActions()) }
     @Test fun e_start() = shoot("extra Download on mobile data") { ModelScreen(ModelState.NotDownloaded, 807_690_944, Connection.MOBILE, true, ModelActions()) }

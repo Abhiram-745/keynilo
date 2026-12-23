@@ -59,7 +59,7 @@ class SettingsActions(
 
 /** 10 */
 @Composable
-fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, appCount: Int, model: ModelState, actions: SettingsActions) =
+fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, appCount: Int, model: ModelState, actions: SettingsActions, offline: Boolean = false) =
     ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
         ScreenTitle("Settings")
         Spacer(Modifier.height(16.dp))
@@ -88,7 +88,7 @@ fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, appCount: Int
             add { LinkRow("Apps to check", if (appCount == 1) "1 app" else "$appCount apps", onClick = actions.apps) }
             add { LinkRow("Check a message", "Paste one you’re not sure about", onClick = actions.checkMessage) }
             if (!setup.done) add { LinkRow("Finish setting up", "${listOf(setup.keyboardOn, setup.keyboardChosen, setup.notifications).count { it }} of 3 steps done", onClick = actions.setup) }
-            if (model !is ModelState.Unsupported) add { LinkRow("Smarter checker", describe(model), onClick = actions.model) }
+            if (model !is ModelState.Unsupported) add { LinkRow("Smarter checker", describe(model, offline), onClick = actions.model) }
         })
 
         Section("Privacy")
@@ -106,14 +106,14 @@ private fun Section(title: String, gap: Dp = 23.dp) {
     Spacer(Modifier.height(12.dp))
 }
 
-private fun describe(model: ModelState) = when (model) {
+private fun describe(model: ModelState, offline: Boolean) = when (model) {
     is ModelState.Ready -> "Ready, on this phone"
     is ModelState.Downloading -> "Downloading, ${model.percent()}% done"
     is ModelState.Verifying -> "Nearly done"
-    is ModelState.Waiting -> if (model.wifiOnly) "Waiting for Wi‑Fi" else "Waiting for a connection"
+    is ModelState.Waiting -> if (offline) "Waiting, because you’re offline" else if (model.wifiOnly) "Waiting for Wi‑Fi" else "Waiting for a connection"
     is ModelState.Paused -> "Paused, ${model.percent()}% done"
     is ModelState.Failed -> "The download stopped. Tap to try again"
-    else -> "Not downloaded"
+    else -> "Not downloaded. Built-in rules are checking"
 }
 
 /** Which chat apps to check. Nothing outside this list is ever read. */

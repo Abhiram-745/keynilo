@@ -1,5 +1,8 @@
 package app.safetykeyboard.ui
 
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.isTraversalGroup
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -63,6 +66,7 @@ import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.graph
 import app.safetykeyboard.listen.ChatApps
 import app.safetykeyboard.listen.Warnings
+import app.safetykeyboard.model.Connection
 import app.safetykeyboard.model.ModelManager
 import app.safetykeyboard.model.ModelState
 import app.safetykeyboard.ui.components.ButtonKind
@@ -192,6 +196,8 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     val alerts by graph.alerts.items.collectAsStateWithLifecycle()
     val week by graph.stats.week.collectAsStateWithLifecycle()
     val model by graph.model.status.collectAsStateWithLifecycle()
+    val connection by graph.model.connection.collectAsStateWithLifecycle(remember { graph.model.connectionNow() })
+    val offline = connection == Connection.OFFLINE
     val setup = rememberSetupStatus()
     val nav = rememberNavController()
     val confirmations = remember { Confirmations() }
@@ -294,7 +300,6 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                 }
                 composable(Routes.MODEL) {
                     val leave = { if (settingUp) go(Routes.ALL_SET) else back() }
-                    val connection by graph.model.connection.collectAsStateWithLifecycle(remember { graph.model.connectionNow() })
                     ModelScreen(
                         model, graph.model.spec.bytes, connection, settingUp,
                         ModelActions(::back, { graph.model.start(it) }, graph.model::pause, graph.model::delete, leave),
@@ -317,7 +322,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     MainTabs(tab, { tab = it }, arriving) { current ->
                         when (current) {
                             Tab.Home -> HomeScreen(
-                                HomeData(choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model),
+                                HomeData(choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model, offline),
                                 HomeActions(
                                     name = { sheet = Sheet.Name }, bell = { go(Routes.ALERTS) },
                                     protection = { if (setup.done) tab = Tab.Settings else go(Routes.TURN_ON) },
@@ -347,6 +352,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                                     largerText = { settings.largerText = it }, language = { sheet = Sheet.Language },
                                     privacy = { go(Routes.PRIVACY) }, clearHistory = { sheet = Sheet.ClearHistory }, licences = { go(Routes.LICENCES) },
                                 ),
+                                offline,
                             )
                         }
                     }
@@ -387,7 +393,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                 composable("${Routes.LICENCES}/{index}") { LicenceScreen(it.arguments?.getString("index")?.toIntOrNull() ?: 0, ::back) }
                 composable(Routes.PRACTICE) { PracticeScreen(people.firstOrNull()?.name?.substringBefore(' ')?.take(10) ?: "Mum", ::back) }
                 composable(Routes.CHECK) {
-                    CheckScreen(shared, ::back, ::askSomeone) { text, direction ->
+                    CheckScreen(shared, ::back, ::askSomeone, rulesOnly = ModelManager.offered && model !is ModelState.Ready) { text, direction ->
                         val pipeline = SafetyPipeline.get(context)
                         val verdict = pipeline.check(text, direction)
                         val raw = if (app.safetykeyboard.BuildConfig.DEBUG && model is ModelState.Ready) {
@@ -544,7 +550,8 @@ fun MainTabs(tab: Tab, onTab: (Tab) -> Unit, arriving: Boolean = false, content:
     }
     val bar by androidx.compose.animation.core.animateFloatAsState(if (up) 1f else 0f, SafetyMotion.pop(), label = "bar")
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().backdropSource(backdrop, SafetyColor.Page)) {
+        // The bar floats over the page. A screen reader reads the whole page first, and then the four tabs.
+        Box(Modifier.fillMaxSize().semantics { isTraversalGroup = true }.backdropSource(backdrop, SafetyColor.Page)) {
             AnimatedContent(
                 tab, label = "tab",
                 transitionSpec = { if (still) EnterTransition.None togetherWith ExitTransition.None else SafetyTransitions.tabIn(rise) togetherWith SafetyTransitions.tabOut },
@@ -557,7 +564,7 @@ fun MainTabs(tab: Tab, onTab: (Tab) -> Unit, arriving: Boolean = false, content:
         }
         GlassTabBar(
             backdrop, tab, onTab,
-            Modifier.align(Alignment.BottomCenter).graphicsLayer { translationY = (1f - bar) * 120.dp.toPx() },
+            Modifier.align(Alignment.BottomCenter).semantics { isTraversalGroup = true; traversalIndex = 1f }.graphicsLayer { translationY = (1f - bar) * 120.dp.toPx() },
         )
     }
 }

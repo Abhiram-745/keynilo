@@ -211,7 +211,7 @@ class CheckResult(val verdict: Verdict, val text: String, val marks: List<IntRan
 
 /** For a letter, an email or a message from an app that we do not watch. Also opened by Share in other apps. */
 @Composable
-fun CheckScreen(shared: String, onBack: () -> Unit, onAsk: () -> Unit, check: suspend (String, Direction) -> CheckResult) {
+fun CheckScreen(shared: String, onBack: () -> Unit, onAsk: () -> Unit, rulesOnly: Boolean = false, check: suspend (String, Direction) -> CheckResult) {
     var text by rememberSaveable { mutableStateOf(shared.take(2_000)) }
     var direction by rememberSaveable { mutableStateOf(Direction.INCOMING) }
     var asked by remember { mutableIntStateOf(if (shared.isBlank()) 0 else 1) }
@@ -240,13 +240,13 @@ fun CheckScreen(shared: String, onBack: () -> Unit, onAsk: () -> Unit, check: su
         val answer = result
         if (answer != null) {
             Spacer(Modifier.height(24.dp))
-            Answer(answer, onAsk)
+            Answer(answer, rulesOnly, onAsk)
         }
     }
 }
 
 @Composable
-private fun Answer(result: CheckResult, onAsk: () -> Unit) {
+private fun Answer(result: CheckResult, rulesOnly: Boolean, onAsk: () -> Unit) {
     val safe = result.verdict.action == Action.ALLOW
     Column(
         Modifier.fillMaxWidth().background(if (safe) SafetyColor.Card else SafetyColor.Warn, SafetyShape.Card).padding(20.dp)
@@ -265,6 +265,10 @@ private fun Answer(result: CheckResult, onAsk: () -> Unit) {
                 TwoLines(reason.title, reason.body, Modifier.padding(bottom = 12.dp), helpColour = SafetyColor.Ink)
             }
         }
+        if (rulesOnly) Text(
+            "Checked by the built-in rules. The smarter checker notices more, and you can add it in Settings.",
+            Modifier.padding(top = 12.dp), style = SafetyType.bodySmall, color = if (safe) SafetyColor.Grey else SafetyColor.Ink,
+        )
         if (BuildConfig.DEBUG && result.raw != null) Text("Test build, model says: ${result.raw}", Modifier.padding(top = 8.dp), style = SafetyType.bodySmall, color = SafetyColor.Grey)
     }
     Spacer(Modifier.height(16.dp))

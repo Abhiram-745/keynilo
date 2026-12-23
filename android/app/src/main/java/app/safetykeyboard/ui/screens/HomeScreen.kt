@@ -78,6 +78,7 @@ data class HomeData(
     val unseen: Boolean,
     val now: Long,
     val model: ModelState = ModelState.Unsupported,
+    val offline: Boolean = false,
 ) {
     val flagged: Int get() = alerts.count { now - it.time < 7 * 86_400_000L }
 }
@@ -127,7 +128,7 @@ fun HomeScreen(data: HomeData, actions: HomeActions) = ScrollPage(top = 8.dp, bo
     }
     Spacer(Modifier.height(16.dp))
     if (data.model !is ModelState.Unsupported && data.model !is ModelState.Ready) {
-        ModelRow(data.model, actions.model)
+        ModelRow(data.model, data.offline, actions.model)
         Spacer(Modifier.height(12.dp))
     }
     val today = data.week.last().checked
@@ -259,14 +260,15 @@ private fun Bar(day: StatsStore.Day, share: Float, index: Int, today: Boolean, m
 private val BAR_MAX: Dp = 78.dp
 
 @Composable
-private fun ModelRow(state: ModelState, onClick: () -> Unit) {
+private fun ModelRow(state: ModelState, offline: Boolean, onClick: () -> Unit) {
     val (title, help) = when (state) {
         is ModelState.Downloading -> "Getting the smarter checker" to "${state.percent()}% done. Built-in rules are checking until then"
-        is ModelState.Waiting -> "Smarter checker is waiting" to if (state.wifiOnly) "It will carry on when you’re on Wi‑Fi" else "It will carry on when you’re online"
+        is ModelState.Waiting -> "Smarter checker is waiting" to
+            (if (offline) "You’re offline. " else "") + if (state.wifiOnly) "It will carry on when you’re on Wi‑Fi" else "It will carry on when you’re online"
         is ModelState.Verifying -> "Checking the download" to "Nearly done"
         is ModelState.Paused -> "Smarter checker is paused" to "${state.percent()}% done. Tap to carry on"
         is ModelState.Failed -> "The download stopped" to "Built-in rules are still checking. Tap to try again"
-        else -> "Add the smarter checker" to "Built-in rules are checking for now"
+        else -> "Add the smarter checker" to if (offline) "Built-in rules are checking. You can add it when you’re online" else "Built-in rules are checking for now"
     }
     Column(Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(horizontal = 16.dp, vertical = 2.dp)) {
         LinkRow(title, help, leading = { IconChip(SafetyIcons.Download, size = 44.dp, fill = SafetyColor.Page) }, onClick = onClick)

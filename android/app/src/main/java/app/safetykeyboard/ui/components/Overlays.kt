@@ -43,7 +43,9 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -133,7 +135,8 @@ fun ConfirmationHost(state: Confirmations, modifier: Modifier = Modifier) {
             .background(SafetyColor.Hero, SafetyShape.Pill)
             .heightIn(min = 56.dp)
             .padding(start = 20.dp, end = 8.dp)
-            .semantics { liveRegion = LiveRegionMode.Polite },
+            // Said at once, and the first thing to find after the page, because Undo does not stay for long.
+            .semantics { liveRegion = LiveRegionMode.Polite; isTraversalGroup = true; traversalIndex = -1f },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(SafetyIcons.Check, null, Modifier.size(24.dp), SafetyColor.Green)

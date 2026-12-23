@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -87,6 +88,9 @@ class LayoutTest {
         "keyboard, signs" to { Board { toggleSymbols() } },
         "keyboard, numbers" to { Board { start(numbers = true, enter = "search", extra = "+") } },
         "privacy" to { AboutPrivacyScreen(true, {}, {}) },
+        "home, offline" to { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(model = ModelState.Waiting(5_000_000, wifiOnly = true), offline = true), HomeActions()) } },
+        "settings, offline" to { MainTabs(Tab.Settings, {}) { SettingsScreen(choices, setup, 3, ModelState.NotDownloaded, SettingsActions(), offline = true) } },
+        "check, rules only" to { CheckScreen(Sample.BANK, {}, {}, rulesOnly = true) { t, _ -> CheckResult(Sample.bank.verdict, t, emptyList()) } },
         "check" to { CheckScreen("", {}, {}) { t, _ -> CheckResult(Sample.bank.verdict, t, emptyList()) } },
     )
 
@@ -191,6 +195,18 @@ class LayoutTest {
             if (ring.positionInRoot.y + ring.size.height > title.positionInRoot.y) problems += "$screen at $size: the ring runs into the title"
         }
         assertEquals(emptyList<String>(), problems)
+    }
+
+    /** Rows lie under the glass bar, so by position alone a screen reader would jump between the two. */
+    @Test
+    fun theTabsAreReadAfterThePage() {
+        rule.setContent { Frame { MainTabs(Tab.Settings, {}) { SettingsScreen(choices, setup, 3, ModelState.Ready, SettingsActions()) } } }
+        fun group(node: SemanticsNode): SemanticsNode? = generateSequence(node) { it.parent }.firstOrNull { it.config.getOrElse(SemanticsProperties.IsTraversalGroup) { false } }
+        fun turn(node: SemanticsNode?) = node?.config?.getOrElse(SemanticsProperties.TraversalIndex) { 0f }
+        val tab = group(rule.onAllNodesWithText("Help").onFirst().fetchSemanticsNode())
+        val row = group(rule.onNodeWithText("Licences").fetchSemanticsNode())
+        assertTrue("two groups", tab != null && row != null && tab.id != row.id)
+        assertTrue("the page comes first", turn(row)!! < turn(tab)!!)
     }
 
     @Test
