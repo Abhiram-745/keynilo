@@ -78,5 +78,9 @@ The automated tests run on a computer. These need a real phone. Use one from abo
 
 ## 5. Store images
 
-Play needs a 512 x 512 icon, a 1024 x 500 feature graphic, and at least two phone screenshots. The images in
-`android/app/src/test/screenshots/` come from the real screens and are a good start.
+They are ready in `docs/store/`: the 512 x 512 icon, the 1024 x 500 feature graphic and six phone screenshots. The
+words are in `PLAY_DECLARATIONS.md`. They are made from the real screens, so make them again when a screen changes:
+
+```bash
+node tools/store/make.js
+```
