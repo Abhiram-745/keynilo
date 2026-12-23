@@ -105,6 +105,9 @@ jobs:
       matrix:
         include:
           - { api: 29, model: false }   # the oldest that we support
+          - { api: 31, model: false }   # the first with blur
+          - { api: 34, model: false }
+          - { api: 35, model: false }   # the first that draws behind the system bars
           - { api: 36, model: true }   # the newest, with the glass shader
     steps:
       - uses: actions/checkout@v4

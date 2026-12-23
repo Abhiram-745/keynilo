@@ -2,6 +2,7 @@ package app.safetykeyboard
 
 import android.Manifest
 import android.content.Intent
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -17,6 +18,7 @@ import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.detect.Source
 import app.safetykeyboard.model.ModelState
+import app.safetykeyboard.ui.screens.SetupIntents
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -43,7 +45,7 @@ class DeviceTest {
     @Before
     fun setUp() {
         usualKeyboard = shell("settings get secure default_input_method").trim()
-        tools.uiAutomation.grantRuntimePermission(app.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= 33) tools.uiAutomation.grantRuntimePermission(app.packageName, Manifest.permission.POST_NOTIFICATIONS)
         RiskStore.clearAll()
         runBlocking { graph.alerts.loaded() }
         graph.alerts.clear()
@@ -95,17 +97,84 @@ class DeviceTest {
         }
     }
 
+    /** The two buttons in the setup open the right pages, and Android lists us on both. */
     @Test
-    fun theKeyboardWarnsWhileTyping() {
+    fun androidListsUsInSettings() {
+        tools.runOnMainSync { SetupIntents.keyboardList(app) }
+        find(By.textContains("Safety Keyboard"))
+        picture("5 keyboard list")
+        tools.runOnMainSync { SetupIntents.notificationAccess(app) }
+        find(By.textContains("Safety Keyboard"))
+        picture("6 notification access")
+        device.pressHome()
+    }
+
+    /** Opens the page for checking a message, with [text] in the box and our keyboard under it. */
+    private fun type(text: String) {
         shell("ime enable $KEYBOARD")
         shell("ime set $KEYBOARD")
         open {
             action = Intent.ACTION_SEND
             type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, "hi")
+            putExtra(Intent.EXTRA_TEXT, text)
         }
         find(By.clazz("android.widget.EditText")).click()
         find(By.desc("Space"))
+    }
+
+    private fun typed(words: String) {
+        val end = System.currentTimeMillis() + 5_000
+        while (find(By.clazz("android.widget.EditText")).text != words && System.currentTimeMillis() < end) Thread.sleep(100)
+        assertEquals(words, find(By.clazz("android.widget.EditText")).text)
+    }
+
+    @Test
+    fun everyKindOfKeyTypes() {
+        type("Ok.")
+        press("Space")
+        press("y")   // a capital, because a sentence starts here
+        press("e")
+        press("s")
+        typed("Ok. Yes")
+        press("Shift")
+        press("Shift")
+        press("a")
+        press("b")
+        typed("Ok. YesAB")
+        press("Shift")
+        press("Delete")
+        press("Delete")
+        press("Numbers and symbols")
+        press("7")
+        press("?")
+        typed("Ok. Yes7?")
+        press("Emoji")
+        find(By.text("😀")).click()
+        picture("7 emoji")
+        typed("Ok. Yes7?😀")
+        press("Delete")
+        typed("Ok. Yes7?")
+        press("Letters")
+        press("Space")
+        press("z")
+        typed("Ok. Yes7? Z")
+    }
+
+    @Test
+    fun darkThemeReachesTheKeyboard() {
+        shell("cmd uimode night yes")
+        try {
+            type("hi")
+            Thread.sleep(800)
+            picture("8 dark")
+        } finally {
+            shell("cmd uimode night no")
+        }
+    }
+
+    @Test
+    fun theKeyboardWarnsWhileTyping() {
+        type("hi")
         for (key in " my pin is ") if (key == ' ') press("Space") else press("$key")
         press("Numbers and symbols")
         for (key in "4821") press("$key")
