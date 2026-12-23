@@ -151,8 +151,20 @@ class DeviceTest {
             putExtra(Intent.EXTRA_TEXT, text)
         }
         tap(By.clazz("android.widget.EditText"))
-        find(By.desc("Space"))
+        // Android can go back to its own keyboard just after it was told to use ours, while it changes the theme. That one
+        // has a space bar too, so look for ours.
+        for (attempt in 1..3) {
+            val end = System.currentTimeMillis() + 10_000
+            while (System.currentTimeMillis() < end) {
+                if (steady { device.findObject(ours("Space")) } != null) return
+                Thread.sleep(300)
+            }
+            shell("ime set $KEYBOARD")
+        }
+        find(ours("Space"))
     }
+
+    private fun ours(key: String) = By.desc(key).pkg(app.packageName)
 
     private fun typed(words: String) {
         val end = System.currentTimeMillis() + 5_000
@@ -247,7 +259,7 @@ class DeviceTest {
         find(By.text("Hold on a sec"))
     }
 
-    private fun press(key: String) = tap(By.desc(java.util.regex.Pattern.compile("(capital )?" + java.util.regex.Pattern.quote(Spoken.of(key)), java.util.regex.Pattern.CASE_INSENSITIVE)))
+    private fun press(key: String) = tap(By.desc(java.util.regex.Pattern.compile("(capital )?" + java.util.regex.Pattern.quote(Spoken.of(key)), java.util.regex.Pattern.CASE_INSENSITIVE)).pkg(app.packageName))
 
     @Test
     fun aNotificationBecomesAnAlert() {
