@@ -1,5 +1,6 @@
 package app.safetykeyboard
 
+import android.inputmethodservice.InputMethodService
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -30,6 +31,7 @@ import app.safetykeyboard.keyboard.SafetyKeyboardService
 import app.safetykeyboard.keyboard.Shift
 import app.safetykeyboard.ui.theme.SafetyTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -150,6 +152,29 @@ class KeyboardWindowTest {
         assertTrue("then word by word: $left", left.length < 20)
         later(1_000)
         assertEquals("and it stops", left, typed.toString())
+    }
+
+    /** The window keeps its size, or a tap that is on its way would land somewhere else when a warning opens. */
+    @Test
+    fun aWarningDoesNotMoveTheKeysAndTheAppAboveStaysTouchable() {
+        val service = Robolectric.buildService(SafetyKeyboardService::class.java).create().get()
+        rule.runOnUiThread { rule.activity.setContentView(service.onCreateInputView()) }
+        rule.waitForIdle()
+        fun insets() = InputMethodService.Insets().also { rule.runOnUiThread { service.onComputeInsets(it) } }
+        val screen = rule.activity.window.decorView.height
+        val before = insets()
+        val space = key("Space").getBoundsInRoot()
+        assertTrue("$before of $screen", before.contentTopInsets in screen / 3..screen * 4 / 5)
+        assertEquals(InputMethodService.Insets.TOUCHABLE_INSETS_REGION, before.touchableInsets)
+        assertFalse("the chat above", before.touchableRegion.contains(10, before.contentTopInsets - 5))
+        assertTrue("the keys", before.touchableRegion.contains(10, screen - 5))
+
+        rule.runOnUiThread { service.state.card = Card(Explain.alreadySent, emptyList()) }
+        rule.waitForIdle()
+        val after = insets()
+        assertTrue("the chat makes room for the card", after.contentTopInsets < before.contentTopInsets)
+        assertTrue(after.touchableRegion.contains(10, after.contentTopInsets + 5))
+        assertEquals(space, key("Space").getBoundsInRoot())
     }
 
     @Test

@@ -104,3 +104,4 @@ crashes = adb("logcat", "-d", "-b", "crash")
 if APP in crashes:
     sys.exit(crashes)
 print("the release build works")
+adb("uninstall", APP)   # it has another key than the debug build that is tested next

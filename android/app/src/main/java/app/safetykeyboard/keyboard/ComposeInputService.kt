@@ -1,13 +1,23 @@
 package app.safetykeyboard.keyboard
 
 import android.inputmethodservice.InputMethodService
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.widget.FrameLayout
+import android.widget.LinearLayout
 import androidx.annotation.CallSuper
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.WindowCompat
@@ -19,12 +29,22 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import kotlin.math.roundToInt
 
-/** Compose expects to live in an activity. This gives a keyboard window the few things that Compose looks for. */
+/**
+ * Compose expects to live in an activity. This gives a keyboard window the few things that Compose looks for.
+ *
+ * The window is as tall as the screen and never changes, with the keyboard at the bottom of it. A window that grows when
+ * a warning opens moves under the finger: a tap that is on its way lands on something else, or gets lost.
+ * [onComputeInsets] tells Android which part is really keyboard. The rest is see-through, and touches there go to the app.
+ */
 abstract class ComposeInputService : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
     private val registry = LifecycleRegistry(this)
     private val saved = SavedStateRegistryController.create(this)
     private var view: ComposeView? = null
+
+    /** Where the keyboard starts, from the top of our view. */
+    private var top = 0
 
     override val lifecycle: Lifecycle get() = registry
     override val savedStateRegistry: SavedStateRegistry get() = saved.savedStateRegistry
@@ -66,8 +86,57 @@ abstract class ComposeInputService : InputMethodService(), LifecycleOwner, Saved
         view?.disposeComposition()   // Android asks for a new view after every rotation, and never says so to the old one
         return ComposeView(this).also { view = it }.apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent { Keyboard() }
+            setContent {
+                Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
+                    Box(Modifier.onGloballyPositioned { startsAt(it.positionInRoot().y.roundToInt()) }) { Keyboard() }
+                }
+            }
         }
+    }
+
+    private fun startsAt(y: Int) {
+        if (y == top) return
+        top = y
+        view?.let { it.post { it.requestLayout() } }   // Android only asks for the insets again after a layout
+    }
+
+    override fun setInputView(view: View) {
+        super.setInputView(view)
+        fillTheScreen()
+    }
+
+    override fun updateFullscreenMode() {
+        super.updateFullscreenMode()   // sets the sizes back
+        fillTheScreen()
+    }
+
+    private fun fillTheScreen() {
+        val window = window?.window ?: return
+        window.setLayout(MATCH_PARENT, MATCH_PARENT)
+        val area = window.findViewById<View>(android.R.id.inputArea) ?: return
+        for (v in listOfNotNull(area, view)) v.layoutParams = (v.layoutParams ?: continue).apply {
+            height = MATCH_PARENT
+            when (this) {
+                is LinearLayout.LayoutParams -> gravity = Gravity.BOTTOM
+                is FrameLayout.LayoutParams -> gravity = Gravity.BOTTOM
+            }
+        }
+    }
+
+    override fun onComputeInsets(out: Insets) {
+        super.onComputeInsets(out)
+        val view = view ?: return
+        val decor = view.rootView
+        if (!view.isShown) {
+            out.contentTopInsets = decor.height
+            out.visibleTopInsets = decor.height
+            return
+        }
+        val y = IntArray(2).also(view::getLocationInWindow)[1] + top
+        out.contentTopInsets = y
+        out.visibleTopInsets = y
+        out.touchableInsets = Insets.TOUCHABLE_INSETS_REGION
+        out.touchableRegion.set(0, y, decor.width, decor.height)
     }
 
     @CallSuper
