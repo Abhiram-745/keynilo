@@ -31,6 +31,7 @@ import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyTheme
+import app.safetykeyboard.ui.theme.isDark
 import app.safetykeyboard.ui.theme.animationsOff
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -128,7 +129,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
     override fun Keyboard() {
         val choices by settings.snapshot.collectAsStateWithLifecycle()
         val still = remember { animationsOff() }
-        SafetyTheme(largerText = choices.largerText) {
+        SafetyTheme(choices.largerText, choices.appearance.isDark()) {
             CompositionLocalProvider(LocalReducedMotion provides still) { KeyboardSurface(state, this) }
             ColourTheBar(SafetyColor.KeyBoard)
         }

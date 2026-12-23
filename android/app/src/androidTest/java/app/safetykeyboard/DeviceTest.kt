@@ -17,6 +17,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiObject2
 import app.safetykeyboard.keyboard.Spoken
+import app.safetykeyboard.data.Appearance
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.detect.Direction
 import app.safetykeyboard.detect.Label
@@ -121,13 +122,28 @@ class DeviceTest {
         find(By.text("Hi Sam"))
         picture("1 home")
         for ((tab, words) in listOf("People" to "Add a person", "Help" to "Call Samaritans", "Settings" to "Check notifications")) {
-            // The home screen has a People button too, so take the lowest one, which is the tab.
-            find(By.text(tab))
-            steady { device.findObjects(By.text(tab)).maxBy { it.visibleBounds.top }.click() }
+            steady { tab(tab).click() }
             find(By.text(words))
             Thread.sleep(800)
             picture("2 ${tab.lowercase()}")
         }
+    }
+
+    /** The home screen has a People button too. The lowest one is the tab. */
+    private fun tab(name: String): UiObject2 {
+        find(By.text(name))
+        return device.findObjects(By.text(name)).maxBy { it.visibleBounds.top }
+    }
+
+    @Test
+    fun theTabBarCanBeDragged() {
+        open()
+        find(By.text("Hi Sam"))
+        val (home, settings) = listOf("Home", "Settings").map { steady { tab(it).visibleCenter } }
+        device.swipe(home.x, home.y, settings.x, settings.y, 60)
+        find(By.text("Check notifications"))
+        device.swipe(settings.x, settings.y, home.x, home.y, 60)
+        find(By.text("Hi Sam"))
     }
 
     /** The two buttons in the setup open the right pages, and Android lists us on both. */
@@ -271,6 +287,22 @@ class DeviceTest {
             }
         } finally {
             shell("cmd uimode night no")
+        }
+    }
+
+    /** Chosen in our own settings, on a phone that is light. */
+    @Test
+    fun aDarkAppAndKeyboardOnALightPhone() {
+        graph.settings.appearance = Appearance.DARK
+        try {
+            type("hi")
+            Thread.sleep(1_500)   // the old colours fade away
+            picture("11 dark by choice")
+            val screen = tools.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
+            assertTrue("the page is dark", Color.luminance(screen.getPixel(3, screen.height / 3)) < .1f)
+            assertTrue("the keyboard is dark", Color.luminance(screen.getPixel(3, steady { find(ours("Space")).visibleBounds.centerY() })) < .1f)
+        } finally {
+            graph.settings.appearance = Appearance.SYSTEM
         }
     }
 

@@ -353,7 +353,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                                         go(Routes.CHECK)
                                     },
                                     setup = { go(Routes.TURN_ON) }, model = { go(Routes.MODEL) },
-                                    largerText = { settings.largerText = it }, language = { sheet = Sheet.Language },
+                                    appearance = { settings.appearance = it }, largerText = { settings.largerText = it }, language = { sheet = Sheet.Language },
                                     privacy = { go(Routes.PRIVACY) }, clearHistory = { sheet = Sheet.ClearHistory },
                                     suggestWords = { settings.suggestWords = it }, fixTypos = { settings.fixTypos = it }, glideTyping = { settings.glideTyping = it }, learnWords = { settings.learnWords = it },
                                     clearWords = { sheet = Sheet.ClearWords }, licences = { go(Routes.LICENCES) },

@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.safetykeyboard.data.Appearance
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.listen.ChatApp
@@ -50,6 +51,7 @@ class SettingsActions(
     val checkMessage: () -> Unit = {},
     val setup: () -> Unit = {},
     val model: () -> Unit = {},
+    val appearance: (Appearance) -> Unit = {},
     val largerText: (Boolean) -> Unit = {},
     val language: () -> Unit = {},
     val privacy: () -> Unit = {},
@@ -83,6 +85,8 @@ fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, appCount: Int
         })
 
         Section("Display")
+        SegmentedControl(Appearance.entries.map { it to it.label }, choices.appearance, onSelect = actions.appearance)
+        Spacer(Modifier.height(12.dp))
         RowCard(rows = listOf(
             { SwitchRow("Larger text", "Easier to read warnings", choices.largerText, onChange = actions.largerText) },
             { LinkRow("Language", "English (UK)", onClick = actions.language) },

@@ -13,6 +13,9 @@ enum class Carefulness(val label: String, val help: String) {
     CAREFUL("Careful", "Careful flags anything a bit unusual, so expect a few more nudges."),
 }
 
+/** Light or dark, for the app and the keyboard. [SYSTEM] does what the phone does. */
+enum class Appearance(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK("Dark") }
+
 /**
  * The person's choices. No messages, names of senders or phone numbers are kept here: those are in [Vault].
  * Everything starts switched off, and the person who uses the phone turns it on.
@@ -35,6 +38,7 @@ class Settings private constructor(context: Context) {
         val fixTypos: Boolean,
         val glideTyping: Boolean,
         val learnWords: Boolean,
+        val appearance: Appearance = Appearance.SYSTEM,
     )
 
     var onboarded by Flag("onboarded")
@@ -58,6 +62,10 @@ class Settings private constructor(context: Context) {
         set(v) = prefs.edit { putString("carefulness", v.name) }
 
     var largerText by Flag("larger_text")
+
+    var appearance: Appearance
+        get() = Appearance.entries.firstOrNull { it.name == prefs.getString("appearance", null) } ?: Appearance.SYSTEM
+        set(v) = prefs.edit { putString("appearance", v.name) }
 
     /** Package names of the messaging apps to watch. Empty means none. */
     var watchedApps: Set<String>
@@ -92,7 +100,7 @@ class Settings private constructor(context: Context) {
 
     private fun read() = Snapshot(
         onboarded, name, checkIncoming, checkOutgoing, carefulness, largerText, watchedApps, alertsSeen, mobileDataAllowed,
-        suggestWords, fixTypos, glideTyping, learnWords,
+        suggestWords, fixTypos, glideTyping, learnWords, appearance,
     )
 
     private inner class Flag(private val key: String, private val usually: Boolean = false) {

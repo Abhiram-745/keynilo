@@ -27,6 +27,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
 import androidx.lifecycle.Lifecycle
@@ -43,6 +44,7 @@ import app.safetykeyboard.keyboard.Keys
 import app.safetykeyboard.keyboard.SafetyKeyboardService
 import app.safetykeyboard.keyboard.Shift
 import app.safetykeyboard.keyboard.Spoken
+import app.safetykeyboard.data.Appearance
 import app.safetykeyboard.keyboard.WordList
 import app.safetykeyboard.ui.theme.SafetyTheme
 import org.junit.Assert.assertEquals
@@ -507,6 +509,24 @@ class KeyboardWindowTest {
         space.performTouchInput { longClick(durationMillis = 700) }
         assertEquals("holding it opens the list, and types nothing", "o w", typed.toString())
         assertEquals(1, picker)
+    }
+
+    /** Also while it is open, because the settings page has a text box of its own. */
+    @Test
+    fun theKeyboardIsAsLightOrDarkAsThePersonChose() {
+        val settings = rule.activity.graph.settings
+        val service = Robolectric.buildService(SafetyKeyboardService::class.java).create().get()
+        rule.runOnUiThread { rule.activity.setContentView(service.onCreateInputView()) }
+        /** Android's own buttons under the keys are dark on a light keyboard. */
+        fun light(): Boolean {
+            rule.waitForIdle()
+            return service.window.window!!.let { WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightNavigationBars }
+        }
+        assertTrue("a phone by day", light())
+        settings.appearance = Appearance.DARK
+        assertFalse(light())
+        settings.appearance = Appearance.SYSTEM
+        assertTrue(light())
     }
 
     /** Android 12 hides the window after it has destroyed the service. */

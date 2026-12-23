@@ -1,5 +1,7 @@
 package app.safetykeyboard
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Insets
 import android.view.View
 import android.view.ViewGroup
@@ -31,6 +33,11 @@ import app.safetykeyboard.keyboard.GlidePath
 import app.safetykeyboard.keyboard.Keys
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyTheme
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.RoborazziTaskType
+import com.github.takahirom.roborazzi.captureRoboImage
+import java.io.File
 import java.security.GeneralSecurityException
 import java.security.SecureRandom
 import java.time.LocalDate
@@ -97,6 +104,14 @@ fun Frame(larger: Boolean = false, fontScale: Float = 1f, still: Boolean = true,
     CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale), LocalReducedMotion provides still) {
         SafetyTheme(larger, content = content)
     }
+}
+
+/** What is on the screen now. The test tools of Compose have captureToImage for this, but it waits for ever without a phone. */
+@OptIn(ExperimentalRoborazziApi::class)
+fun SemanticsNodeInteraction.picture(): Bitmap {
+    val file = File.createTempFile("picture", ".png")
+    captureRoboImage(file, RoborazziOptions(taskType = RoborazziTaskType.Record))
+    return BitmapFactory.decodeFile(file.path).also { file.delete() }
 }
 
 /** Scrolls the page until this is well clear of the tab bar, as a finger would. */
