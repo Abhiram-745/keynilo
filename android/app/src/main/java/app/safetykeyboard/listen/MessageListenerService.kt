@@ -46,7 +46,7 @@ class MessageListenerService : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        if (!settings.checkIncoming || sbn.packageName !in settings.watchedApps) return
+        if (!settings.checkIncoming || sbn.packageName !in settings.watchedApps || sbn.packageName == packageName) return
         val n = sbn.notification
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         settings.listenedUntil = maxOf(settings.listenedUntil, sbn.postTime)

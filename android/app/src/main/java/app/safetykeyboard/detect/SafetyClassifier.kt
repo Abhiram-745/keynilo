@@ -88,6 +88,7 @@ class LlamaCppClassifier(
     private val systemPrompt: String = SafetyContract.SYSTEM_PROMPT,
     private val timeoutMs: Long = 12_000,
     private val draftTimeoutMs: Long = 5_000,
+    private val arrivedTimeoutMs: Long = 20_000,
     private val idleUnloadMs: Long = 5 * 60_000,
     private val closedUnloadMs: Long = 60_000,
     private val room: () -> Room = { Room.Plenty },
@@ -109,7 +110,8 @@ class LlamaCppClassifier(
 
     override suspend fun classify(clean: String, direction: Direction): Verdict? {
         if (broken || !modelFile.exists() || !native.available) return null
-        if (direction == Direction.INCOMING) return ask(clean, direction).await(null)
+        // Loading and waiting for an earlier question count too: a warning about a scam must not come minutes later.
+        if (direction == Direction.INCOMING) return ask(clean, direction).await(arrivedTimeoutMs)
         // Somebody is about to press Send. Loading takes too long for that, so the rules answer this time.
         if (handle == 0L) {
             warmUp()
@@ -119,8 +121,8 @@ class LlamaCppClassifier(
     }
 
     /** Leaves at once when time is up or nobody waits any more. The native code follows a moment later. */
-    private suspend fun Deferred<Verdict?>.await(limitMs: Long?): Verdict? = try {
-        if (limitMs == null) await() else withTimeoutOrNull(limitMs) { await() }
+    private suspend fun Deferred<Verdict?>.await(limitMs: Long): Verdict? = try {
+        withTimeoutOrNull(limitMs) { await() }
     } finally {
         cancel()
     }

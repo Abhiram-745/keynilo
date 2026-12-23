@@ -288,7 +288,7 @@ class DeviceTest {
         assertEquals(ModelState.Ready, graph.model.status.value)
         // The same pipeline as in the app, but patient: an emulator is many times slower than a phone.
         fun asset(name: String) = app.assets.open(name).bufferedReader().use { it.readText() }
-        val model = LlamaCppClassifier(SafetyPipeline.modelFile(app), asset("safety.gbnf"), timeoutMs = 5 * 60_000)
+        val model = LlamaCppClassifier(SafetyPipeline.modelFile(app), asset("safety.gbnf"), timeoutMs = 5 * 60_000, arrivedTimeoutMs = 10 * 60_000)
         val pipeline = SafetyPipeline(PreFilter(asset("prefilter_rules.json"), asset("safety_net.json")), model, { Carefulness.BALANCED }, true)
         val scam = runBlocking { pipeline.check("Hi mum, new number. Can you send £300 today please?", Direction.INCOMING) }
         assertEquals("the model answered, not the rules", Source.MODEL, scam.source)

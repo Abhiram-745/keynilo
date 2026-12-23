@@ -8,10 +8,13 @@ import app.safetykeyboard.detect.Room
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -27,7 +30,8 @@ class EngineLifeTest {
 
     private class Pretend : Engine {
         val loads = mutableListOf<Boolean>()
-        var inMemory = false
+        @Volatile var inMemory = false
+        @Volatile var stuck = false
         override val available = true
         override fun load(path: ByteArray, system: ByteArray, grammar: ByteArray, contextSize: Int, threads: Int, lean: Boolean): Long {
             loads += lean
@@ -37,10 +41,14 @@ class EngineLifeTest {
 
         override fun classify(handle: Long, userTurn: ByteArray, maxTokens: Int): ByteArray {
             check(inMemory)
+            while (stuck) Thread.sleep(5)
             return """{"label":"safe","confidence":0.95,"reasons":["everyday chat"],"action":"allow"}""".encodeToByteArray()
         }
 
-        override fun cancel(handle: Long) = Unit
+        override fun cancel(handle: Long) {
+            stuck = false
+        }
+
         override fun free(handle: Long) {
             inMemory = false
         }
@@ -131,6 +139,15 @@ class EngineLifeTest {
         model.giveBack()
         wait(1.seconds)
         assertFalse(engine.inMemory)
+    }
+
+    @Test
+    fun aMessageDoesNotWaitForeverForItsAnswer() = runBlocking {
+        val model = LlamaCppClassifier(folder.newFile("model.gguf"), "", timeoutMs = 60_000, arrivedTimeoutMs = 200, native = engine)
+        engine.stuck = true
+        assertNull("the rules answer instead", withTimeout(10.seconds) { model.classify("hello", Direction.INCOMING) })
+        withTimeout(10.seconds) { while (engine.stuck) delay(10) }   // and the engine was told to stop
+        assertEquals(Label.SAFE, LlamaCppClassifier(folder.newFile("other.gguf"), "", native = engine).classify("hello", Direction.INCOMING)?.label)
     }
 
     @Test

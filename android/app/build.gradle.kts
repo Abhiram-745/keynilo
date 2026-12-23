@@ -97,6 +97,8 @@ android {
         // Chromebooks with an Intel chip: the model would be too slow there, so there is no engine for them. The rules still work.
         disable += "ChromeOsAbiSupport"
         disable += "ObsoleteSdkInt"   // wants mipmap-anydpi without v26, and then the build cannot find the icon
+        // Depends on what else is installed on the computer. We target what Google Play asks for: see docs/RELEASE_CHECKLIST.md.
+        disable += "OldTargetApi"
         disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
     }
     testOptions {
