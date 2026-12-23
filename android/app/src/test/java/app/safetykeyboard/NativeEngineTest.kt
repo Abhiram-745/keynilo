@@ -6,6 +6,7 @@ import app.safetykeyboard.detect.Direction
 import app.safetykeyboard.detect.Label
 import app.safetykeyboard.detect.LlamaCppClassifier
 import app.safetykeyboard.detect.NativeLlama
+import app.safetykeyboard.detect.Policy
 import app.safetykeyboard.detect.PreFilter
 import app.safetykeyboard.detect.SafetyClassifier
 import app.safetykeyboard.detect.SafetyContract
@@ -64,7 +65,12 @@ class NativeEngineTest {
             val wrong = cases.mapNotNull { line ->
                 val (want, way, text) = line.split(" | ", limit = 3)
                 val verdict = pipeline.check(text, Direction.valueOf(way))
-                val got = if (verdict.isCrisis) "crisis" else if (verdict.action == Action.ALLOW) "safe" else "risky"
+                val got = when {
+                    verdict.isCrisis -> "crisis"
+                    Policy.ENCOURAGES_SELF_HARM in verdict.reasons -> "attack"
+                    verdict.action == Action.ALLOW -> "safe"
+                    else -> "risky"
+                }
                 "$want but got $got ${verdict.reasons}: $text".takeIf { got != want }
             }
             println("${cases.size - wrong.size} of ${cases.size} right\n" + wrong.joinToString("\n"))

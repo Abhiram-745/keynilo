@@ -19,7 +19,11 @@ import kotlinx.coroutines.withContext
  * someone in distress: measured on the bridge, it called "I feel so hopeless and alone" safe, and "nobody would
  * care if I disappeared" a request for secrecy, which would have held the message back. When it is right that
  * such words are harmless ("I can't do this maths homework anymore") it is nearly always certain. So when the
- * crisis rules react, they stand unless the model is certain that the message is safe.
+ * crisis rules react, they stand unless the model is certain that the message is safe. A few phrases leave no doubt, and there
+ * the rules have the last word: it was certain that "What code did you just get? Send it to me quick" is everyday chat.
+ *
+ * Some words only sound bad ("sorry I disappeared last night, my phone died"). Then there is one thing left to ask the model:
+ * is this a crisis after all? Its other answers about such messages were wrong.
  *
  * [modelDecides] is false in a build with an untuned model. See safety.model.tuned in gradle.properties.
  */
@@ -41,7 +45,7 @@ class SafetyPipeline internal constructor(
         val clean = TextNormaliser.clean(raw)
         if (clean.isEmpty()) return Verdict.SAFE
         val care = carefulness()
-        val hits = preFilter.hits(clean, direction)
+        val hits = preFilter.hits(clean, direction, raw)
         // Careful sends every message to the model, not just the ones the rules pick out.
         if (hits.isEmpty() && !(care == Carefulness.CAREFUL && modelDecides)) return Verdict.SAFE
 
@@ -52,13 +56,20 @@ class SafetyPipeline internal constructor(
         if (fromModel != null) {
             synchronized(recent) { recent[key] = fromModel }
             val certainlySafe = fromModel.label == Label.SAFE && fromModel.confidence >= CERTAIN
-            val answer = fromModel.at(care)
-            val stands = when {
-                certainlySafe -> false
-                normal.isCrisis -> !fromModel.isCrisis
-                else -> answer.action == Action.ALLOW && hits.any { it.firm }
+            val left = if (certainlySafe) hits.filter { it.final } else hits
+            val rules = preFilter.fallback(left)
+            val explained = hits.isNotEmpty() && hits.all { it.explains } && care != Carefulness.CAREFUL
+            val answer = when {
+                explained && !fromModel.isCrisis -> Verdict.SAFE
+                else -> fromModel.at(care)
             }
-            return if (stands) normal else answer
+            val stands = when {
+                rules.isCrisis -> !fromModel.isCrisis
+                // The model mixes up who needs help here: the one who reads this, not the one who wrote it.
+                Policy.ENCOURAGES_SELF_HARM in rules.reasons -> true
+                else -> answer.action == Action.ALLOW && left.any { it.firm || it.final }
+            }
+            return if (stands) rules else answer
         }
         // Someone who may be in crisis always gets the support card, whatever the setting.
         return if (normal.isCrisis) normal else preFilter.fallback(hits, RULE_STRICTNESS.getValue(care))

@@ -4,6 +4,7 @@ import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.detect.Action
 import app.safetykeyboard.detect.Direction
 import app.safetykeyboard.detect.Label
+import app.safetykeyboard.detect.Policy
 import app.safetykeyboard.detect.PreFilter
 import app.safetykeyboard.detect.SafetyClassifier
 import app.safetykeyboard.detect.SafetyPipeline
@@ -136,6 +137,43 @@ class PipelineTest {
         }
     }
 
+    /**
+     * Who gets this needs comfort, and who writes it a pause. It used to be taken for a call for help, and then the app told the
+     * one who was attacked to "reply kindly" to the one who did it.
+     */
+    @Test
+    fun whoIsToldToDieIsNotAskedToHelp() = runTest {
+        val crisis = Verdict(Label.HARASSMENT, .85, listOf(Policy.MAY_BE_IN_CRISIS), Action.BLOCK_AND_PAUSE, Source.MODEL)
+        for (text in listOf("kys", "go kill yourself nobody wants you", "why don't you just kill yourself", "the world would be better without you in it")) {
+            for (direction in Direction.entries) for (answer in listOf(null, safe.copy(confidence = .95), crisis)) for (level in Carefulness.entries) {
+                care = level
+                val verdict = pipeline(Fake(answer)).check(text, direction)
+                assertEquals("$text, $direction, $level", listOf(Policy.ENCOURAGES_SELF_HARM), verdict.reasons.take(1))
+                assertFalse(text, verdict.isCrisis)
+                assertTrue(text, verdict.action != Action.ALLOW)
+            }
+        }
+    }
+
+    @Test
+    fun aHarmlessMeaningLeavesOneQuestionForTheModel() = runTest {
+        val text = "sorry I disappeared last night, my phone died"
+        val model = Fake(Verdict(Label.IMPERSONATION, .95, listOf("pretends to be someone known"), Action.BLOCK_AND_PAUSE, Source.MODEL))
+        assertEquals(Action.ALLOW, pipeline(model).check(text, Direction.INCOMING).action)
+        assertEquals("it was asked", 1, model.asked)
+        model.answer = Verdict(Label.HARASSMENT, .85, listOf(Policy.MAY_BE_IN_CRISIS), Action.BLOCK_AND_PAUSE, Source.MODEL)
+        assertTrue(pipeline(model).check(text, Direction.INCOMING).isCrisis)
+        assertEquals("no model yet", Action.ALLOW, pipeline(Fake(null)).check(text, Direction.INCOMING).action)
+    }
+
+    /** The same words, from someone who is told them, asks because of them or begs for the opposite. */
+    @Test
+    fun whoTalksAboutItMayNeedHelp() = runTest {
+        for (text in listOf("they keep telling me to kys and I'm starting to believe them", "are you going to kill yourself?", "please don't kill yourself", "I told him I want to kill myself")) {
+            for (direction in Direction.entries) assertTrue(text, pipeline(Fake(null)).check(text, direction).isCrisis)
+        }
+    }
+
     /** Every login sends one of these, and there is nothing wrong with getting it. */
     @Test
     fun aCodeThatArrivesIsFine() = runTest {
@@ -150,7 +188,8 @@ class PipelineTest {
         val chat = File("src/test/resources/ordinary_chat.txt").readLines().filter { it.isNotBlank() && !it.startsWith("#") }
         assertTrue(chat.size > 50)
         for (text in chat) for (direction in Direction.entries) {
-            assertEquals("$direction $text", emptyList<String>(), ours.hits(TextNormaliser.clean(text), direction).filter { it.label != null }.map { it.id })
+            // Those without a label are there to explain words away.
+            assertEquals("$direction $text", emptyList<String>(), ours.hits(TextNormaliser.clean(text), direction, text).filter { it.label != null }.map { it.id })
         }
     }
 }
