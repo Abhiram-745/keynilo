@@ -40,7 +40,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun AboutPrivacyScreen(modelOffered: Boolean, onBack: () -> Unit, onLicences: () -> Unit) = DetailPage("About your privacy", onBack) {
     Row(
-        Modifier.fillMaxWidth().background(SafetyColor.Forest, SafetyShape.Hero).padding(24.dp),
+        Modifier.fillMaxWidth().background(SafetyColor.Hero, SafetyShape.Hero).padding(24.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         WholeWords("Your messages never leave your phone.", SafetyType.titleLarge, SafetyColor.Green, Modifier.weight(1f))

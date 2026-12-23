@@ -55,6 +55,7 @@ object SafetyIcons {
     val Keyboard by lazy { line("M5.2 5.8H18.8A2.2 2.2 0 0 1 21 8V16A2.2 2.2 0 0 1 18.8 18.2H5.2A2.2 2.2 0 0 1 3 16V8A2.2 2.2 0 0 1 5.2 5.8Z", "M7 10H7.02", "M12 10H12.02", "M17 10H17.02", "M8.6 14.2H15.4") }
 
     // Keys
+    val Smile by lazy { line(circle(12f, 12f, 8.6f), "M9 9.8H9.02", "M15 9.8H15.02", "M8.4 14A4.3 4.3 0 0 0 15.6 14") }
     val Shift by lazy { line(SHIFT) }
     val ShiftOn by lazy { line(SHIFT, fill = true) }
     val CapsLock by lazy { line("M12 3.2L19.2 10.6H15.4V16.4H8.6V10.6H4.8Z", "M8.6 20.4H15.4", fill = true) }

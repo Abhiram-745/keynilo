@@ -95,7 +95,7 @@ fun SetupPage(
 ) {
     val pinned = roomForPinnedButtons()
     Column(
-        Modifier.fillMaxSize().background(SafetyColor.White).statusBarsPadding().navigationBarsPadding(),
+        Modifier.fillMaxSize().background(SafetyColor.Page).statusBarsPadding().navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (top != null) Box(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp)) { top() }
@@ -155,14 +155,14 @@ fun HowScreen(onBack: () -> Unit, onDone: () -> Unit, startPage: Int = 0) {
     }
     androidx.activity.compose.BackHandler(pager.currentPage > 0) { go(pager.currentPage - 1) }
 
-    Column(Modifier.fillMaxSize().background(SafetyColor.White).statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().background(SafetyColor.Page).statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
         ) {
             BackButton { if (pager.currentPage > 0) go(pager.currentPage - 1) else onBack() }
             Box(Modifier.pressable(SafetyShape.Pill, onClick = onDone).padding(horizontal = 12.dp), Alignment.Center) {
-                Text("Skip", style = SafetyType.titleMedium, color = SafetyColor.Forest)
+                Text("Skip", style = SafetyType.titleMedium, color = SafetyColor.Title)
             }
         }
         HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1) { i ->
@@ -195,6 +195,8 @@ fun HowScreen(onBack: () -> Unit, onDone: () -> Unit, startPage: Int = 0) {
 /** The long dot follows the finger: one grows from 8 to 28 as the other shrinks. */
 @Composable
 private fun PageDots(pager: PagerState) {
+    val idle = SafetyColor.Edge
+    val ink = SafetyColor.Accent
     Canvas(
         Modifier.size((8 * pager.pageCount + 20 + 8 * (pager.pageCount - 1)).dp, 8.dp).semantics {
             contentDescription = "Page"
@@ -206,7 +208,7 @@ private fun PageDots(pager: PagerState) {
         repeat(pager.pageCount) { i ->
             val near = (1f - abs(position - i)).coerceIn(0f, 1f)
             val width = lerp(8.dp, 28.dp, near).toPx()
-            drawRoundRect(androidx.compose.ui.graphics.lerp(SafetyColor.Edge, SafetyColor.Forest, near), Offset(x, 0f), Size(width, size.height), CornerRadius(size.height / 2))
+            drawRoundRect(androidx.compose.ui.graphics.lerp(idle, ink, near), Offset(x, 0f), Size(width, size.height), CornerRadius(size.height / 2))
             x += width + 8.dp.toPx()
         }
     }
@@ -273,26 +275,26 @@ fun TurnOnScreen(status: SetupStatus, onBack: () -> Unit, onStep: (Int) -> Unit,
 private fun StepCard(index: Int, step: Step, done: Boolean, current: Boolean, onClick: () -> Unit) {
     val still = LocalReducedMotion.current
     val outline by animateDpAsState(if (current) 2.dp else 0.dp, if (still) snap() else SafetyMotion.pop(), label = "outline")
-    val fill by animateColorAsState(if (current) SafetyColor.White else SafetyColor.Mint, label = "card")
+    val fill by animateColorAsState(if (current) SafetyColor.Page else SafetyColor.Card, label = "card")
     Row(
         Modifier
             .pressable(SafetyShape.Card, enabled = current || done, onClick = onClick)
             .fillMaxWidth()
             .background(fill, SafetyShape.Card)
-            .then(if (outline > 0.dp) Modifier.border(outline, SafetyColor.Forest, SafetyShape.Card) else Modifier)
+            .then(if (outline > 0.dp) Modifier.border(outline, SafetyColor.Accent, SafetyShape.Card) else Modifier)
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .semantics { stateDescription = if (done) "Done" else if (current) "Next step" else "Not yet" },
         horizontalArrangement = Arrangement.spacedBy(if (roomForTwo()) 16.dp else 12.dp),
         verticalAlignment = if (roomForTwo()) Alignment.CenterVertically else Alignment.Top,
     ) {
-        val circle by animateColorAsState(if (done) SafetyColor.Forest else if (current) SafetyColor.Green else SafetyColor.White, label = "number")
+        val circle by animateColorAsState(if (done) SafetyColor.Accent else if (current) SafetyColor.Green else SafetyColor.Page, label = "number")
         Box(Modifier.size(if (roomForTwo()) 40.dp else 36.dp).background(circle, CircleShape), Alignment.Center) {
             AnimatedContent(
                 done, label = "tick",
                 transitionSpec = { (scaleIn(if (still) snap() else SafetyMotion.pop(), .4f) + fadeIn(tween(80))) togetherWith fadeOut(tween(80)) },
             ) { ticked ->
-                if (ticked) Icon(SafetyIcons.Check, null, Modifier.size(22.dp), SafetyColor.Green)
-                else Text("${index + 1}", style = if (roomForTwo()) SafetyType.titleMedium else SafetyType.titleMedium.copy(fontSize = 9.sp, lineHeight = 12.sp), color = SafetyColor.Forest, textAlign = TextAlign.Center)
+                if (ticked) Icon(SafetyIcons.Check, null, Modifier.size(22.dp), SafetyColor.OnAccent)
+                else Text("${index + 1}", style = if (roomForTwo()) SafetyType.titleMedium else SafetyType.titleMedium.copy(fontSize = 9.sp, lineHeight = 12.sp), color = if (current) SafetyColor.Forest else SafetyColor.Title, textAlign = TextAlign.Center)
             }
         }
         TwoLines(step.title, step.help, Modifier.weight(1f))

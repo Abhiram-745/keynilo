@@ -72,7 +72,7 @@ fun <T : Any> SheetHost(target: T?, title: (T) -> String, onClose: () -> Unit, c
     ModalBottomSheet(
         onDismissRequest = onClose,
         sheetState = sheet,
-        shape = SafetyShape.Sheet, containerColor = SafetyColor.White, contentColor = SafetyColor.Ink, scrimColor = SafetyColor.Scrim,
+        shape = SafetyShape.Sheet, containerColor = SafetyColor.Page, contentColor = SafetyColor.Ink, scrimColor = SafetyColor.Scrim,
         tonalElevation = 0.dp, sheetMaxWidth = 560.dp,
         dragHandle = { Box(Modifier.padding(top = 12.dp, bottom = 8.dp).size(40.dp, 5.dp).background(SafetyColor.Line, CircleShape)) },
         contentWindowInsets = { WindowInsets(0) },
@@ -85,7 +85,7 @@ fun SheetBody(title: String, content: @Composable ColumnScope.() -> Unit) {
         Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding()
             .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 16.dp),
     ) {
-        DisplayText(title, Modifier.semantics { heading() }, style = SafetyType.headlineMedium, color = SafetyColor.Forest)
+        DisplayText(title, Modifier.semantics { heading() }, style = SafetyType.headlineMedium, color = SafetyColor.Title)
         Spacer(Modifier.height(12.dp))
         content()
     }
@@ -130,7 +130,7 @@ fun ConfirmationHost(state: Confirmations, modifier: Modifier = Modifier) {
             }
             .widthIn(max = 480.dp).fillMaxWidth()
             .dropShadow(SafetyShape.Pill, Shadow(28.dp, SafetyColor.Forest, spread = (-6).dp, offset = DpOffset(0.dp, 10.dp), alpha = .40f))
-            .background(SafetyColor.Forest, SafetyShape.Pill)
+            .background(SafetyColor.Hero, SafetyShape.Pill)
             .heightIn(min = 56.dp)
             .padding(start = 20.dp, end = 8.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },

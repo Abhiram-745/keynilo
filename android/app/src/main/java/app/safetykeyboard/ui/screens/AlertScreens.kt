@@ -92,7 +92,7 @@ fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions
     // Upset or threatened people get someone to talk to. For a scam the screen stays as short as the design.
     val showHelp = crisis || alert.verdict.label == Label.HARASSMENT || Explain.reasons(alert.verdict).size == 1 && help.isNotEmpty()
 
-    Column(Modifier.fillMaxSize().background(SafetyColor.White), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().background(SafetyColor.Page), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.weight(1f)) {
             ScrollPage(top = 8.dp, bottom = 0.dp, overNavigation = !pinned) {
                 BackButton(onClick = actions.back)
@@ -104,7 +104,7 @@ fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions
                 Text(Explain.sender(alert), style = SafetyType.bodySmall, color = SafetyColor.Grey)
                 Spacer(Modifier.height(16.dp))
                 Box(
-                    Modifier.fillMaxWidth().background(SafetyColor.Mint, SafetyShape.Message).padding(horizontal = 20.dp, vertical = 16.dp)
+                    Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Message).padding(horizontal = 20.dp, vertical = 16.dp)
                         .semantics { contentDescription = "The message" },
                 ) { MarkedText(alert.text, marks) }
                 Spacer(Modifier.height(12.dp))
@@ -124,7 +124,7 @@ fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions
             // Shows that there is more to read underneath.
             if (pinned) Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(20.dp)
-                    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0f), Color.White))),
+                    .background(Brush.verticalGradient(listOf(SafetyColor.Page.copy(alpha = 0f), SafetyColor.Page))),
             )
         }
         if (pinned) {
@@ -147,7 +147,7 @@ private fun AlertButtons(alert: Alert, crisis: Boolean, help: List<Help>, action
         TextLink("It’s fine", onClick = actions.fine)
     } else {
         Row(
-            Modifier.fillMaxWidth().background(SafetyColor.Mint, SafetyShape.Card).padding(start = 16.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
+            Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(start = 16.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             IconChip(SafetyIcons.Check, size = 40.dp, fill = SafetyColor.Green)
@@ -167,17 +167,18 @@ internal fun String.keepNumbersWhole() = replace(Regex("(?<=\\d) (?=\\d)"), "\u0
 @Composable
 fun MarkedText(text: String, marks: List<IntRange>, modifier: Modifier = Modifier) {
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val yellow = SafetyColor.Mark
     Text(
         text, style = SafetyType.bodyMedium, color = SafetyColor.Ink, onTextLayout = { layout = it },
         modifier = modifier.drawBehind {
             val result = layout ?: return@drawBehind
             // The layout can be one frame behind the text while the text changes.
-            if (result.layoutInput.text.text == text) for (mark in marks) drawMark(result, mark)
+            if (result.layoutInput.text.text == text) for (mark in marks) drawMark(result, mark, yellow)
         },
     )
 }
 
-private fun DrawScope.drawMark(layout: TextLayoutResult, mark: IntRange) {
+private fun DrawScope.drawMark(layout: TextLayoutResult, mark: IntRange, yellow: Color) {
     val last = layout.layoutInput.text.length - 1
     if (mark.first > last) return
     val end = mark.last.coerceAtMost(last)
@@ -194,7 +195,7 @@ private fun DrawScope.drawMark(layout: TextLayoutResult, mark: IntRange) {
         val middle = (layout.getLineTop(line) + layout.getLineBottom(line)) / 2
         val height = (layout.getLineBottom(line) - layout.getLineTop(line)) - 2.dp.toPx()
         drawRoundRect(
-            SafetyColor.Yellow, Offset(minOf(left, right) - before, middle - height / 2), Size(kotlin.math.abs(right - left) + before + after, height),
+            yellow, Offset(minOf(left, right) - before, middle - height / 2), Size(kotlin.math.abs(right - left) + before + after, height),
             CornerRadius(6.dp.toPx()),
         )
     }

@@ -88,7 +88,7 @@ object Sample {
 fun Frame(larger: Boolean = false, fontScale: Float = 1f, still: Boolean = true, content: @Composable () -> Unit) {
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale), LocalReducedMotion provides still) {
-        SafetyTheme(larger, content)
+        SafetyTheme(larger, content = content)
     }
 }
 

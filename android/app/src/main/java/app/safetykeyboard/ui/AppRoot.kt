@@ -275,7 +275,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
 
     val entry by nav.currentBackStackEntryAsState()
     CompositionLocalProvider(LocalConfirmations provides confirmations) {
-        Box(Modifier.fillMaxSize().background(SafetyColor.White)) {
+        Box(Modifier.fillMaxSize().background(SafetyColor.Page)) {
             NavHost(
                 nav, startDestination = remember { if (settings.onboarded) Routes.MAIN else Routes.WELCOME },
                 enterTransition = { if (still) EnterTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupIn else SafetyTransitions.detailIn },
@@ -544,15 +544,15 @@ fun MainTabs(tab: Tab, onTab: (Tab) -> Unit, arriving: Boolean = false, content:
     }
     val bar by androidx.compose.animation.core.animateFloatAsState(if (up) 1f else 0f, SafetyMotion.pop(), label = "bar")
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().backdropSource(backdrop)) {
+        Box(Modifier.fillMaxSize().backdropSource(backdrop, SafetyColor.Page)) {
             AnimatedContent(
                 tab, label = "tab",
                 transitionSpec = { if (still) EnterTransition.None togetherWith ExitTransition.None else SafetyTransitions.tabIn(rise) togetherWith SafetyTransitions.tabOut },
             ) { current -> saved.SaveableStateProvider(current.name) { content(current) } }
             // Rows melt away under the bar, so there is no half a line left between the glass and the edge of the phone.
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-                Spacer(Modifier.fillMaxWidth().height(58.dp).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0f), Color.White.copy(alpha = .94f)))))
-                Spacer(Modifier.fillMaxWidth().background(Color.White.copy(alpha = .94f)).navigationBarsPadding())
+                Spacer(Modifier.fillMaxWidth().height(58.dp).background(Brush.verticalGradient(listOf(SafetyColor.Page.copy(alpha = 0f), SafetyColor.Page.copy(alpha = .94f)))))
+                Spacer(Modifier.fillMaxWidth().background(SafetyColor.Page.copy(alpha = .94f)).navigationBarsPadding())
             }
         }
         GlassTabBar(

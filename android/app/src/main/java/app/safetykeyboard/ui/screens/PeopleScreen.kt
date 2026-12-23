@@ -98,7 +98,7 @@ private fun PersonRow(person: Person, index: Int, onClick: () -> Unit) {
         Spacer(Modifier.width(16.dp))
         TwoLines(person.name, describe(person), Modifier.weight(1f))
         Spacer(Modifier.width(8.dp))
-        Icon(SafetyIcons.Chevron, null, Modifier.size(24.dp).offset(x = 2.dp), SafetyColor.Forest)
+        Icon(SafetyIcons.Chevron, null, Modifier.size(24.dp).offset(x = 2.dp), SafetyColor.Title)
     }
 }
 
@@ -175,7 +175,7 @@ fun ColumnScope.EditPersonContent(person: Person?, onSave: (Person) -> Unit, onR
         options = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done), actions = KeyboardActions { save() },
     )
     Spacer(Modifier.height(16.dp))
-    Text("Who are they?", style = SafetyType.titleSmall, color = SafetyColor.Forest)
+    Text("Who are they?", style = SafetyType.titleSmall, color = SafetyColor.Title)
     Spacer(Modifier.height(8.dp))
     FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (option in relations) {
@@ -185,10 +185,10 @@ fun ColumnScope.EditPersonContent(person: Person?, onSave: (Person) -> Unit, onR
                     .focusRing(source, SafetyShape.Pill)
                     .selectable(option == relation, source, null, role = Role.RadioButton) { relation = option }
                     .heightIn(min = 48.dp)
-                    .background(if (option == relation) SafetyColor.Green else SafetyColor.Mint, SafetyShape.Pill)
+                    .background(if (option == relation) SafetyColor.Green else SafetyColor.Card, SafetyShape.Pill)
                     .padding(horizontal = 18.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(option, style = SafetyType.titleSmall, color = SafetyColor.Forest) }
+            ) { Text(option, style = SafetyType.titleSmall, color = if (option == relation) SafetyColor.Forest else SafetyColor.Title) }
         }
     }
     Spacer(Modifier.height(28.dp))

@@ -53,7 +53,7 @@ fun HelpScreen(onOpen: (Intent) -> Unit) = ScrollPage(top = 12.dp, bottom = Safe
     Spacer(Modifier.height(17.dp))
     // The sofa stands on the card, with no gap.
     HelpScene(Modifier.fillMaxWidth().height(154.dp))
-    Column(Modifier.fillMaxWidth().background(SafetyColor.Forest, SafetyShape.Hero).padding(20.dp)) {
+    Column(Modifier.fillMaxWidth().background(SafetyColor.Hero, SafetyShape.Hero).padding(20.dp)) {
         Column(Modifier.semantics(mergeDescendants = true) {}) {
             Text("Samaritans · free, day or night", style = SafetyType.bodyLarge, color = SafetyColor.White)
             Spacer(Modifier.height(1.dp))
@@ -72,7 +72,7 @@ fun HelpScreen(onOpen: (Intent) -> Unit) = ScrollPage(top = 12.dp, bottom = Safe
     TipRow(SafetyIcons.People, "Tell someone you trust")
     Spacer(Modifier.height(16.dp))
     Row(
-        Modifier.fillMaxWidth().background(SafetyColor.YellowSoft, SafetyShape.Card).padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
+        Modifier.fillMaxWidth().background(SafetyColor.Warn, SafetyShape.Card).padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         TwoLines("In danger right now?", "Call 999.", Modifier.weight(1f), helpColour = SafetyColor.Ink)

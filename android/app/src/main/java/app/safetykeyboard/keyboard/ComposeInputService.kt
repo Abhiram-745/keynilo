@@ -4,8 +4,13 @@ import android.inputmethodservice.InputMethodService
 import android.view.View
 import androidx.annotation.CallSuper
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -31,6 +36,18 @@ abstract class ComposeInputService : InputMethodService(), LifecycleOwner, Saved
         super.onCreate()
         saved.performRestore(null)
         registry.currentState = Lifecycle.State.CREATED
+    }
+
+    /** The strip with Android's own buttons, below the keys, gets the colour of the keyboard. */
+    @Suppress("DEPRECATION")   // Android 15 and later draw it see-through, and ignore this
+    @Composable
+    protected fun ColourTheBar(colour: Color) {
+        val window = window?.window ?: return
+        SideEffect {
+            window.navigationBarColor = colour.toArgb()
+            window.isNavigationBarContrastEnforced = false
+            WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = colour.luminance() > .5f
+        }
     }
 
     override fun onCreateInputView(): View {

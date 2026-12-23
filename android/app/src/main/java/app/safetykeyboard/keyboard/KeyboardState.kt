@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.safetykeyboard.advice.Nudge
 
-enum class Layer { Letters, Symbols, MoreSymbols, Numbers }
+enum class Layer { Letters, Symbols, MoreSymbols, Numbers, Emoji }
 enum class Shift { Off, Once, Locked }
 
 /** One button on a card. The first one is the calm default, and is drawn strongest. */
@@ -35,9 +35,14 @@ class KeyboardState {
     var enterLabel by mutableStateOf("return")
     var card by mutableStateOf<Card?>(null)
 
+    /** The key left of the 0 on the number pad: a point, or a plus for phone numbers. */
+    var numberExtra by mutableStateOf(".")
+        private set
+
     private var lastShiftTap = 0L
 
-    fun start(numbers: Boolean, enter: String) {
+    fun start(numbers: Boolean, enter: String, extra: String = ".") {
+        numberExtra = extra
         layer = if (numbers) Layer.Numbers else Layer.Letters
         shift = Shift.Off
         enterLabel = enter
@@ -67,6 +72,10 @@ class KeyboardState {
         layer = if (layer == Layer.Symbols) Layer.MoreSymbols else Layer.Symbols
     }
 
+    fun openEmoji() {
+        layer = Layer.Emoji
+    }
+
     /** The text that a letter key gives right now. */
     fun face(key: String): String = if (layer == Layer.Letters && shift != Shift.Off) key.uppercase() else key
 
@@ -78,7 +87,7 @@ class KeyboardState {
 
     val rows: List<List<String>>
         get() = when (layer) {
-            Layer.Letters -> LETTERS
+            Layer.Letters, Layer.Emoji -> LETTERS
             Layer.Symbols -> SYMBOLS
             Layer.MoreSymbols -> MORE_SYMBOLS
             Layer.Numbers -> NUMBERS

@@ -10,6 +10,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
+import app.safetykeyboard.keyboard.KeyboardState
+import app.safetykeyboard.keyboard.KeyboardSurface
+import app.safetykeyboard.keyboard.Keys
 import app.safetykeyboard.model.ModelState
 import app.safetykeyboard.ui.MainTabs
 import app.safetykeyboard.ui.components.Tab
@@ -90,6 +93,54 @@ class ScreenshotTest {
     @Test @Config(qualifiers = SMALL) fun h_settings() = shoot("huge 10 Settings", fontScale = 2f) { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), on, 1, ModelState.Unsupported, SettingsActions()) } }
     @Test @Config(qualifiers = "w800dp-h1280dp-hdpi") fun t_home() = shoot("tablet 05 Home") { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
     @Test @Config(qualifiers = "w800dp-h1280dp-hdpi") fun t_welcome() = shoot("tablet 01 Welcome") { WelcomeScreen({}, {}) }
+
+    @Test fun e_people() = shoot("empty People") { MainTabs(Tab.People, {}) { PeopleScreen(emptyList(), {}, {}) } }
+    @Test fun e_noAlerts() = shoot("empty Alerts") { AlertListScreen(emptyList(), Sample.NOW, {}, {}) }
+    @Test fun e_download() = shoot("error Download") { ModelScreen(ModelState.Failed(app.safetykeyboard.model.Failure.NETWORK, 260_000_000), 807_690_944, true, false, ModelActions()) }
+    @Test fun e_start() = shoot("extra Download on mobile data") { ModelScreen(ModelState.NotDownloaded, 807_690_944, false, true, ModelActions()) }
+    @Test fun e_done() = shoot("extra Blocked alert") { AlertDetailScreen(Sample.bank.copy(state = app.safetykeyboard.data.AlertState.BLOCKED), marks(), AlertActions()) }
+
+    @Test fun k_letters() = shoot("keyboard Letters") { Keyboard {} }
+    @Test fun k_symbols() = shoot("keyboard Symbols") { Keyboard { toggleSymbols() } }
+    @Test fun k_emoji() = shoot("keyboard Emoji") { Keyboard { openEmoji() } }
+    @Test fun k_phone() = shoot("keyboard Phone") { Keyboard { start(numbers = true, enter = "next", extra = "+") } }
+
+    @Composable
+    private fun Keyboard(setUp: KeyboardState.() -> Unit) = Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
+        KeyboardSurface(KeyboardState().apply { start(false, "send") }.apply(setUp), NoKeys)
+    }
+
+    private object NoKeys : Keys {
+        override fun type(text: String) = Unit
+        override fun delete() = Unit
+        override fun deleteWord() = Unit
+        override fun enter() = Unit
+        override fun shield() = Unit
+        override fun switchKeyboard() = Unit
+    }
+
+    // The same screens on a phone that is set to its dark theme.
+    @Test @Config(qualifiers = "+night") fun d_s01_welcome() = shoot("dark 01 Welcome") { WelcomeScreen({}, {}) }
+    @Test @Config(qualifiers = "+night") fun d_s02a_how() = shoot("dark 02a How it works 1") { HowScreen({}, {}, 0) }
+    @Test @Config(qualifiers = "+night") fun d_s02b_how() = shoot("dark 02b How it works 2") { HowScreen({}, {}, 1) }
+    @Test @Config(qualifiers = "+night") fun d_s02c_how() = shoot("dark 02c How it works 3") { HowScreen({}, {}, 2) }
+    @Test @Config(qualifiers = "+night") fun d_s03_promise() = shoot("dark 03 Privacy promise") { PromiseScreen({}, {}) }
+    @Test @Config(qualifiers = "+night") fun d_s04_turnOn() = shoot("dark 04 Turn on") { TurnOnScreen(SetupStatus(true, false, false), {}, {}, {}, {}) }
+    @Test @Config(qualifiers = "+night") fun d_s04b_allSet() = shoot("dark 04b All set") { AllSetScreen({}, {}) }
+    @Test @Config(qualifiers = "+night") fun d_s05_home() = shoot("dark 05 Home") { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
+    @Test @Config(qualifiers = "+night") fun d_s06_alert() = shoot("dark 06 Alert detail") { AlertDetailScreen(Sample.bank, marks(), AlertActions()) }
+    @Test @Config(qualifiers = "+night") fun d_s07_warning() = shoot("dark 07 Keyboard warning") { PracticeScreen("Mum", {}, startDelay = 0) }
+    @Test @Config(qualifiers = "+night") fun d_s08_people() = shoot("dark 08 Trusted people") { MainTabs(Tab.People, {}) { PeopleScreen(Sample.people, {}, {}) } }
+    @Test @Config(qualifiers = "+night") fun d_s09_help() = shoot("dark 09 Get help") { MainTabs(Tab.Help, {}) { HelpScreen {} } }
+    @Test @Config(qualifiers = "+night") fun d_s10_settings() = shoot("dark 10 Settings") { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), on, 1, ModelState.Unsupported, SettingsActions()) } }
+    @Test @Config(qualifiers = "+night") fun d_e_model() = shoot("dark extra Smarter checker") { ModelScreen(ModelState.Downloading(520_000_000), 807_694_368, true, true, ModelActions()) }
+    @Test @Config(qualifiers = "+night") fun d_e_alertChat() = shoot("dark extra Unkind message") { AlertDetailScreen(Sample.chat, emptyList(), AlertActions()) }
+    @Test @Config(qualifiers = "+night") fun d_e_privacy() = shoot("dark extra About your privacy") { AboutPrivacyScreen(true, {}, {}) }
+    @Test @Config(qualifiers = "+night") fun d_e_check() = shoot("dark extra Check a message") {
+        CheckScreen(Sample.BANK, {}, {}) { text, _ -> CheckResult(Sample.bank.verdict, text, marks()) }
+    }
+    @Test @Config(qualifiers = "+night") fun d_e_people() = shoot("dark empty People") { MainTabs(Tab.People, {}) { PeopleScreen(emptyList(), {}, {}) } }
+    @Test @Config(qualifiers = "+night") fun d_e_noAlerts() = shoot("dark empty Alerts") { AlertListScreen(emptyList(), Sample.NOW, {}, {}) }
 
     private fun marks() = app.safetykeyboard.detect.SafetyPipeline.get(rule.activity).highlights(Sample.BANK)
 }

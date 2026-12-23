@@ -3,6 +3,10 @@ package app.safetykeyboard.ui.theme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -18,23 +22,91 @@ import app.safetykeyboard.R
 
 // Colour, space, corners and type from design/claude-design/SafetyDesign.kt and the handoff sheet.
 
+/** The colours that change between light and dark. The light ones are from the design. */
+@Immutable
+class Palette(
+    val dark: Boolean,
+    val page: Color, val card: Color, val line: Color, val pop: Color,
+    val title: Color, val ink: Color, val grey: Color,
+    val accent: Color, val onAccent: Color, val hero: Color, val bar: Color,
+    val warn: Color, val mark: Color, val edge: Color, val switchOff: Color,
+    val keyBoard: Color, val key: Color, val keyFunction: Color, val keyPressed: Color,
+)
+
+val LightPalette = Palette(
+    dark = false,
+    page = Color(0xFFFFFFFF), card = Color(0xFFF2F5EE), line = Color(0xFFE3E8DE), pop = Color(0xFFFFFFFF),
+    title = Color(0xFF163300), ink = Color(0xFF0E130A), grey = Color(0xFF454745),
+    accent = Color(0xFF163300), onAccent = Color(0xFF9FE870), hero = Color(0xFF163300), bar = Color(0xFF9FE870),
+    warn = Color(0xFFFFF0A8), mark = Color(0xFFFFE15C), edge = Color(0xFF7B8573), switchOff = Color(0xFF76806F),
+    keyBoard = Color(0xFFE3E8DE), key = Color(0xFFFFFFFF), keyFunction = Color(0xFFCFD7C7), keyPressed = Color(0xFFBCC7B2),
+)
+
+/** The same greens after dark. Every text colour keeps at least 7:1 on the surfaces it is used on. */
+val DarkPalette = Palette(
+    dark = true,
+    page = Color(0xFF10160C), card = Color(0xFF20291A), line = Color(0xFF313C2A), pop = Color(0xFF2A3523),
+    title = Color(0xFFDDF6CB), ink = Color(0xFFF0F4EB), grey = Color(0xFFC2CABB),
+    accent = Color(0xFF9FE870), onAccent = Color(0xFF163300), hero = Color(0xFF1C3F04), bar = Color(0xFF557A3C),
+    warn = Color(0xFF3C360F), mark = Color(0xFF665800), edge = Color(0xFF8A9581), switchOff = Color(0xFF6F7968),
+    keyBoard = Color(0xFF171F12), key = Color(0xFF3B4732), keyFunction = Color(0xFF28321F), keyPressed = Color(0xFF52614A),
+)
+
+val LocalPalette = staticCompositionLocalOf { LightPalette }
+
 object SafetyColor {
-    val Mint = Color(0xFFF2F5EE)
-    val Line = Color(0xFFE3E8DE)
+    // The same in light and dark.
     val Green = Color(0xFF9FE870)
     val GreenPressed = Color(0xFF8FDC61)
-    val Forest = Color(0xFF163300)
-    val White = Color(0xFFFFFFFF)
-    val Ink = Color(0xFF0E130A)          // row titles, message text
-    val Grey = Color(0xFF454745)         // supporting text, 9.4:1 on white
-    val YellowSoft = Color(0xFFFFF0A8)   // risk chip, alert icon
-    val Yellow = Color(0xFFFFE15C)       // highlight in a message
-    val Edge = Color(0xFF7B8573)         // field outlines, idle page dots
-    val SwitchOff = Color(0xFF76806F)
-    val KeyFunction = Color(0xFFCFD7C7)
-    val KeyPressed = Color(0xFFBCC7B2)
+    val Forest = Color(0xFF163300)       // drawn on green and yellow
+    val White = Color(0xFFFFFFFF)        // drawn on Hero
+    val OnBright = Color(0xFF0E130A)     // reading text on green
+    val Yellow = Color(0xFFFFE15C)
     val GlassTint = Color(0xFF102E00)    // drawn at 68%
     val Scrim = Color(0x8C0B1A00)
+
+    /** Behind everything. */
+    val Page: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.page
+    val Card: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.card
+    val Line: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.line
+
+    /** The warning card above the keys. */
+    val Pop: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.pop
+
+    /** Headlines and icons. */
+    val Title: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.title
+
+    /** Row titles and message text. */
+    val Ink: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.ink
+
+    /** Supporting text. */
+    val Grey: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.grey
+
+    /** Whatever has to stand out: a switch that is on, progress, the next step. */
+    val Accent: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.accent
+    val OnAccent: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.onAccent
+
+    /** The deep green cards. */
+    val Hero: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.hero
+    val Bar: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.bar
+
+    /** The risk chip and the alert icon. */
+    val Warn: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.warn
+
+    /** The marker over risky words. */
+    val Mark: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.mark
+
+    /** Field outlines and idle page dots. */
+    val Edge: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.edge
+    val SwitchOff: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.switchOff
+    val KeyBoard: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.keyBoard
+    val Key: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.key
+    val KeyFunction: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.keyFunction
+    val KeyPressed: Color @Composable @ReadOnlyComposable get() = LocalPalette.current.keyPressed
+
+    /** The icon or letter colour for a filled shape. */
+    @Composable @ReadOnlyComposable
+    fun on(fill: Color): Color = if (fill == Green || fill == Yellow) Forest else Title
 }
 
 object SafetySpace {
@@ -81,13 +153,13 @@ private val NoFontPadding = PlatformTextStyle(includeFontPadding = false)
 
 private fun display(size: Float, line: Float, weight: FontWeight = FontWeight.ExtraBold) = TextStyle(
     fontFamily = DisplayFamily, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp,
-    letterSpacing = (-0.02).em, color = SafetyColor.Forest,
+    letterSpacing = (-0.02).em,
     lineHeightStyle = CenteredLine, platformStyle = NoFontPadding,
 )
 
 private fun text(size: Float, line: Float, weight: FontWeight = FontWeight.Normal) = TextStyle(
     fontFamily = TextFamily, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp,
-    letterSpacing = if (size >= 18f) (-0.01).em else 0.em, color = SafetyColor.Ink,
+    letterSpacing = if (size >= 18f) (-0.01).em else 0.em,
     lineHeightStyle = CenteredLine, platformStyle = NoFontPadding,
 )
 

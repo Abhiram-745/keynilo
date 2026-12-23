@@ -2,8 +2,8 @@ package app.safetykeyboard.keyboard
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -11,12 +11,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +31,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -42,6 +47,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -60,16 +66,16 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.safetykeyboard.ui.art.SafetyIcons
-import app.safetykeyboard.ui.components.DisplayText
 import app.safetykeyboard.ui.components.ButtonKind
+import app.safetykeyboard.ui.components.DisplayText
 import app.safetykeyboard.ui.components.SafetyButton
 import app.safetykeyboard.ui.theme.LocalLargerText
 import app.safetykeyboard.ui.theme.LocalReducedMotion
@@ -91,7 +97,7 @@ private val KeyGap = 4.dp
 @Composable
 fun KeyboardSurface(state: KeyboardState, keys: Keys, modifier: Modifier = Modifier, smoothSpace: Boolean = false) {
     Column(
-        modifier.fillMaxWidth().background(SafetyColor.Line, SafetyShape.Sheet).navigationBarsPadding().padding(bottom = 5.dp),
+        modifier.fillMaxWidth().background(SafetyColor.KeyBoard, SafetyShape.Sheet).navigationBarsPadding().padding(bottom = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // The keys take their room first, and the card gets what is left. It scrolls if it must.
@@ -134,7 +140,7 @@ fun WarningCard(card: Card, modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .heightIn(max = limit)
-            .background(if (dark) SafetyColor.Forest else SafetyColor.White, SafetyShape.Card)
+            .background(if (dark) SafetyColor.Hero else SafetyColor.Pop, SafetyShape.Card)
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
     ) {
@@ -146,10 +152,10 @@ fun WarningCard(card: Card, modifier: Modifier = Modifier) {
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(
-                        Modifier.size(40.dp).background(if (nudge.gentle) SafetyColor.YellowSoft else SafetyColor.Green, SafetyShape.Pill),
+                        Modifier.size(40.dp).background(if (nudge.gentle) SafetyColor.Warn else SafetyColor.Green, SafetyShape.Pill),
                         Alignment.Center,
-                    ) { Icon(nudge.icon, null, Modifier.size(24.dp), SafetyColor.Forest) }
-                    DisplayText(nudge.title, Modifier.semantics { heading() }, style = SafetyType.titleLarge, color = SafetyColor.Forest)
+                    ) { Icon(nudge.icon, null, Modifier.size(24.dp), if (nudge.gentle) SafetyColor.Title else SafetyColor.Forest) }
+                    DisplayText(nudge.title, Modifier.semantics { heading() }, style = SafetyType.titleLarge, color = SafetyColor.Title)
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(nudge.text, style = SafetyType.bodyLarge, color = SafetyColor.Ink)
@@ -212,7 +218,11 @@ private fun KeyRows(state: KeyboardState, keys: Keys, modifier: Modifier = Modif
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.15f))) {
         Column(modifier.fillMaxWidth().padding(horizontal = 8.dp - KeyGap / 2)) {
-            if (state.layer == Layer.Numbers) NumberRows(state, keys, height) else TextRows(state, keys, height)
+            when (state.layer) {
+                Layer.Numbers -> NumberRows(state, keys, height)
+                Layer.Emoji -> EmojiRows(state, keys, height)
+                else -> TextRows(state, keys, height)
+            }
         }
     }
 }
@@ -253,7 +263,9 @@ private fun TextRows(state: KeyboardState, keys: Keys, height: Dp) {
     }
     Row(Modifier.height(height)) {
         WordKey(if (state.layer == Layer.Letters) "123" else "ABC", if (state.layer == Layer.Letters) "Numbers and symbols" else "Letters", Modifier.width(55.dp + KeyGap)) { state.toggleSymbols() }
-        IconKey(SafetyIcons.ShieldCheck, "Safety Keyboard", Modifier.width(48.dp + KeyGap), fill = SafetyColor.Green, onPress = keys::shield)
+        val third = Modifier.width(48.dp + KeyGap)
+        if (state.layer == Layer.Letters) IconKey(SafetyIcons.ShieldCheck, "Safety Keyboard", third, fill = SafetyColor.Green, onPress = keys::shield)
+        else IconKey(SafetyIcons.Smile, "Emoji", third) { state.openEmoji() }
         SpaceKey(Modifier.weight(1f), { type(" ") }, keys::switchKeyboard)
         WordKey(state.enterLabel, state.enterLabel, Modifier.width(74.dp + KeyGap), onPress = keys::enter)
     }
@@ -263,7 +275,7 @@ private fun TextRows(state: KeyboardState, keys: Keys, height: Dp) {
 private fun NumberRows(state: KeyboardState, keys: Keys, height: Dp) {
     for (row in state.rows) Row(Modifier.height(height)) { for (k in row) LetterKey(k, keys::type) }
     Row(Modifier.height(height)) {
-        LetterKey(".", keys::type)
+        LetterKey(state.numberExtra, keys::type)
         LetterKey("0", keys::type)
         IconKey(SafetyIcons.Backspace, "Delete", Modifier.weight(1f), onHold = keys::deleteWord, onPress = keys::delete)
     }
@@ -274,11 +286,33 @@ private fun NumberRows(state: KeyboardState, keys: Keys, height: Dp) {
     }
 }
 
+@Composable
+private fun EmojiRows(state: KeyboardState, keys: Keys, height: Dp) {
+    LazyVerticalGrid(GridCells.Adaptive(44.dp), Modifier.fillMaxWidth().height(height * 3), contentPadding = PaddingValues(bottom = RowGap)) {
+        items(Emoji.all) { face ->
+            val view = LocalView.current
+            Box(
+                Modifier.height(48.dp).clip(SafetyShape.Key).clickable(role = Role.Button) {
+                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    keys.type(face)
+                },
+                Alignment.Center,
+            ) { Text(face, fontSize = 27.sp, maxLines = 1, softWrap = false) }
+        }
+    }
+    Row(Modifier.height(height)) {
+        WordKey("ABC", "Letters", Modifier.width(55.dp + KeyGap)) { state.toggleSymbols() }
+        SpaceKey(Modifier.weight(1f), { keys.type(" ") }, keys::switchKeyboard)
+        IconKey(SafetyIcons.Backspace, "Delete", Modifier.width(50.dp + KeyGap), onHold = keys::deleteWord, onPress = keys::delete)
+        WordKey(state.enterLabel, state.enterLabel, Modifier.width(74.dp + KeyGap), onPress = keys::enter)
+    }
+}
+
 private val LetterStyle = TextStyle(fontSize = 25.sp, lineHeight = 30.sp, letterSpacing = 0.em)
 
 @Composable
 private fun RowScope.LetterKey(face: String, onType: (String) -> Unit) {
-    KeyBox(face, Modifier.weight(1f), SafetyColor.White, onPress = { onType(face) }) {
+    KeyBox(face, Modifier.weight(1f), SafetyColor.Key, onPress = { onType(face) }) {
         Text(face, style = SafetyType.bodyLarge.merge(LetterStyle).let { if (LocalLargerText.current) it.copy(fontSize = 28.sp) else it }, color = SafetyColor.Ink)
     }
 }
@@ -295,14 +329,14 @@ private fun IconKey(
     icon: ImageVector, spoken: String, modifier: Modifier, fill: Color = SafetyColor.KeyFunction,
     stateText: String? = null, onHold: (() -> Unit)? = null, onPress: () -> Unit,
 ) {
-    KeyBox(spoken, modifier, fill, stateText, onHold, onPress) { Icon(icon, null, Modifier.size(24.dp), SafetyColor.Forest) }
+    KeyBox(spoken, modifier, fill, stateText, onHold, onPress) { Icon(icon, null, Modifier.size(24.dp), SafetyColor.on(fill)) }
 }
 
 /** The part of a key that you see. The part that you touch reaches halfway into the gaps, so no tap is lost. */
 @Composable
 private fun KeyFace(pressed: Boolean, fill: Color, content: @Composable () -> Unit) {
     val down = when (fill) {
-        SafetyColor.White -> SafetyColor.KeyFunction
+        SafetyColor.Key -> SafetyColor.KeyFunction
         SafetyColor.Green -> SafetyColor.GreenPressed
         else -> SafetyColor.KeyPressed
     }
@@ -390,6 +424,6 @@ private fun SpaceKey(modifier: Modifier, onSpace: () -> Unit, onHold: () -> Unit
                 }
             },
     ) {
-        KeyFace(pressed, SafetyColor.White) { Text("space", style = SafetyType.titleSmall.copy(fontSize = (if (LocalLargerText.current) 18 else 16).sp, fontWeight = null), color = SafetyColor.Ink) }
+        KeyFace(pressed, SafetyColor.Key) { Text("space", style = SafetyType.titleSmall.copy(fontSize = (if (LocalLargerText.current) 18 else 16).sp, fontWeight = null), color = SafetyColor.Ink) }
     }
 }

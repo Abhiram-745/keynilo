@@ -2,6 +2,7 @@ package app.safetykeyboard.keyboard
 
 import android.content.Intent
 import android.text.InputType
+import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import app.safetykeyboard.detect.Verdict
 import app.safetykeyboard.graph
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.theme.LocalReducedMotion
+import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyTheme
 import app.safetykeyboard.ui.theme.animationsOff
 import kotlinx.coroutines.CoroutineScope
@@ -71,6 +73,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         val still = remember { animationsOff() }
         SafetyTheme(largerText = choices.largerText) {
             CompositionLocalProvider(LocalReducedMotion provides still) { KeyboardSurface(state, this) }
+            ColourTheBar(SafetyColor.KeyBoard)
         }
     }
 
@@ -86,7 +89,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         // Some apps restart the keyboard when their text box changes. Leave an open card and the keys alone.
         if (restarting && sameApp) return
         newDraft()
-        state.start(numbers = isNumberField(info), enter = enterLabel(info))
+        state.start(numbers = isNumberField(info), enter = enterLabel(info), extra = extraNumberKey(info))
         capitals()
         show(null)
         if (checkThisField) SafetyPipeline.get(this).warmUp()
@@ -128,6 +131,15 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE, InputType.TYPE_CLASS_DATETIME -> true
         else -> false
     }
+
+    private fun extraNumberKey(info: EditorInfo): String = when (info.inputType and InputType.TYPE_MASK_CLASS) {
+        InputType.TYPE_CLASS_PHONE -> "+"
+        InputType.TYPE_CLASS_DATETIME -> if (info.inputType and InputType.TYPE_MASK_VARIATION == InputType.TYPE_DATETIME_VARIATION_TIME) ":" else "/"
+        else -> if (info.inputType and InputType.TYPE_NUMBER_FLAG_SIGNED != 0 && info.inputType and InputType.TYPE_NUMBER_FLAG_DECIMAL == 0) "-" else "."
+    }
+
+    /** Terminals and some games have no text box. They only understand key presses. */
+    private fun wantsKeyPresses() = currentInputEditorInfo?.inputType == InputType.TYPE_NULL
 
     private fun draft(): String {
         val ic = currentInputConnection ?: return ""
@@ -339,12 +351,20 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
     }
 
     override fun delete() {
+        if (wantsKeyPresses()) return sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
         val ic = currentInputConnection ?: return
-        if (ic.getSelectedText(0).isNullOrEmpty()) ic.deleteSurroundingTextInCodePoints(1, 0) else ic.commitText("", 1)
+        if (ic.getSelectedText(0).isNullOrEmpty()) {
+            val before = ic.getTextBeforeCursor(32, 0) ?: ""
+            // Some web pages do not say what is before the cursor. A key press still works there.
+            if (before.isEmpty()) sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) else ic.deleteSurroundingText(Emoji.lastLength(before), 0)
+        } else {
+            ic.commitText("", 1)
+        }
         checkSoon()
     }
 
     override fun deleteWord() {
+        if (wantsKeyPresses()) return sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
         val before = currentInputConnection?.getTextBeforeCursor(60, 0)?.toString().orEmpty()
         val keep = before.trimEnd().dropLastWhile { !it.isWhitespace() }.length
         if (before.length - keep > 0) currentInputConnection?.deleteSurroundingText(before.length - keep, 0)
@@ -363,6 +383,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
     /** Do what the Enter key means in this text box: send, search, or a new line. */
     private fun finishSend() {
         sendWaiting = false
+        if (wantsKeyPresses()) return sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
         if (sends()) {
             if (shownFor is Label) show(null)
             newDraft()

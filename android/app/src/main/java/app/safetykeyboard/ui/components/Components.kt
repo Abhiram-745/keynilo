@@ -46,6 +46,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -73,14 +74,15 @@ import app.safetykeyboard.ui.theme.SafetyType
 // ── Touch and focus ───────────────────────────────────────────────────────────────────────────────
 
 /** Keyboard and switch-access focus: a 3 dp outline with a 3 dp gap. */
-fun Modifier.focusRing(source: MutableInteractionSource, shape: Shape, colour: Color = SafetyColor.Forest): Modifier = composed {
+fun Modifier.focusRing(source: MutableInteractionSource, shape: Shape, colour: Color = Color.Unspecified): Modifier = composed {
+    val line = if (colour.isSpecified) colour else SafetyColor.Accent
     val focused by source.collectIsFocusedAsState()
     if (!focused) return@composed this
     drawWithContent {
         drawContent()
         val gap = 4.5.dp.toPx()   // gap + half of the line
         val outline = shape.createOutline(Size(size.width + gap * 2, size.height + gap * 2), layoutDirection, this)
-        translate(-gap, -gap) { drawOutline(outline, colour, style = Stroke(3.dp.toPx())) }
+        translate(-gap, -gap) { drawOutline(outline, line, style = Stroke(3.dp.toPx())) }
     }
 }
 
@@ -125,23 +127,24 @@ fun SafetyButton(
     val fill = when {
         !enabled -> SafetyColor.Line
         kind == ButtonKind.Primary -> if (pressed) SafetyColor.GreenPressed else SafetyColor.Green
-        kind == ButtonKind.Secondary -> if (pressed) SafetyColor.Line else SafetyColor.Mint
-        kind == ButtonKind.Strong -> SafetyColor.Forest
+        kind == ButtonKind.Secondary -> if (pressed) SafetyColor.Line else SafetyColor.Card
+        kind == ButtonKind.Strong -> SafetyColor.Accent
         kind == ButtonKind.OnDark -> Color.White.copy(alpha = if (pressed) .18f else .12f)
         else -> Color.Transparent
     }
     val ink = when {
         !enabled -> SafetyColor.Grey
-        kind == ButtonKind.Strong -> SafetyColor.Green
+        kind == ButtonKind.Strong -> SafetyColor.OnAccent
         kind == ButtonKind.OnDark -> SafetyColor.White
-        else -> SafetyColor.Forest
+        kind == ButtonKind.Primary -> SafetyColor.Forest
+        else -> SafetyColor.Title
     }
     Row(
         modifier
             .pressable(SafetyShape.Pill, enabled, source = source, onClick = onClick)
             .heightIn(min = (if (small) 48.dp else 56.dp) + if (LocalLargerText.current) 4.dp else 0.dp)
             .background(fill, SafetyShape.Pill)
-            .then(if (kind == ButtonKind.Outline) Modifier.border(2.dp, SafetyColor.Forest, SafetyShape.Pill) else Modifier)
+            .then(if (kind == ButtonKind.Outline) Modifier.border(2.dp, SafetyColor.Accent, SafetyShape.Pill) else Modifier)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(if (small) 8.dp else 12.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
@@ -154,23 +157,24 @@ fun SafetyButton(
 /** An underlined text button. The line is drawn, so its weight and distance match the design at every size. */
 @Composable
 fun TextLink(label: String, modifier: Modifier = Modifier, style: TextStyle = SafetyType.titleMedium, onClick: () -> Unit) {
+    val ink = SafetyColor.Title
     Box(modifier.pressable(SafetyShape.Field, onClick = onClick), contentAlignment = Alignment.Center) {
         Text(
-            label, style = style, color = SafetyColor.Forest,
+            label, style = style, color = ink,
             modifier = Modifier.drawBehind {
                 val y = size.height - 1.dp.toPx()
-                drawLine(SafetyColor.Forest, Offset(0f, y), Offset(size.width, y), 2.dp.toPx())
+                drawLine(ink, Offset(0f, y), Offset(size.width, y), 2.dp.toPx())
             },
         )
     }
 }
 
 @Composable
-fun CircleButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, fill: Color = SafetyColor.Mint, size: Dp = 48.dp, onClick: () -> Unit) {
+fun CircleButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, fill: Color = SafetyColor.Card, size: Dp = 48.dp, onClick: () -> Unit) {
     Box(
         modifier.pressable(CircleShape, onClick = onClick).size(size).background(fill, CircleShape).semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, null, Modifier.size(24.dp), SafetyColor.Forest) }
+    ) { Icon(icon, null, Modifier.size(24.dp), SafetyColor.on(fill)) }
 }
 
 @Composable
@@ -178,20 +182,20 @@ fun BackButton(modifier: Modifier = Modifier, onClick: () -> Unit) = CircleButto
 
 /** A round chip behind an icon. The icon is half as wide as the chip, or 24 dp in the usual 44 to 48 dp sizes. */
 @Composable
-fun IconChip(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 48.dp, fill: Color = SafetyColor.Mint, iconSize: Dp = if (size < 44.dp) 22.dp else 24.dp) {
+fun IconChip(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 48.dp, fill: Color = SafetyColor.Card, iconSize: Dp = if (size < 44.dp) 22.dp else 24.dp) {
     Box(modifier.size(size).background(fill, CircleShape), contentAlignment = Alignment.Center) {
-        Icon(icon, null, Modifier.size(iconSize), SafetyColor.Forest)
+        Icon(icon, null, Modifier.size(iconSize), SafetyColor.on(fill))
     }
 }
 
 @Composable
 fun RiskChip(icon: ImageVector, label: String, modifier: Modifier = Modifier) {
     Row(
-        modifier.background(SafetyColor.YellowSoft, SafetyShape.Pill).padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+        modifier.background(SafetyColor.Warn, SafetyShape.Pill).padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, Modifier.size(20.dp), SafetyColor.Forest)
-        Text(label, style = SafetyType.titleSmall, color = SafetyColor.Forest)
+        Icon(icon, null, Modifier.size(20.dp), SafetyColor.Title)
+        Text(label, style = SafetyType.titleSmall, color = SafetyColor.Title)
     }
 }
 
@@ -199,11 +203,11 @@ fun RiskChip(icon: ImageVector, label: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) =
-    DisplayText(text, modifier.semantics { heading() }, style = SafetyType.titleLarge, color = SafetyColor.Forest)
+    DisplayText(text, modifier.semantics { heading() }, style = SafetyType.titleLarge, color = SafetyColor.Title)
 
 @Composable
 fun ScreenTitle(text: String, modifier: Modifier = Modifier) =
-    DisplayText(text, modifier.semantics { heading() }, style = SafetyType.headlineLarge, color = SafetyColor.Forest)
+    DisplayText(text, modifier.semantics { heading() }, style = SafetyType.headlineLarge, color = SafetyColor.Title)
 
 @Composable
 fun Divider(modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height(1.dp).background(SafetyColor.Line))
@@ -224,8 +228,8 @@ fun TwoLines(title: String, help: String?, modifier: Modifier = Modifier, helpCo
 fun SwitchGlyph(on: Boolean, modifier: Modifier = Modifier) {
     val still = LocalReducedMotion.current
     val x by animateDpAsState(if (on) 28.dp else 4.dp, if (still) snap() else SafetyMotion.toggle(), label = "knob")
-    val track by animateColorAsState(if (on) SafetyColor.Forest else SafetyColor.SwitchOff, label = "track")
-    val knob by animateColorAsState(if (on) SafetyColor.Green else SafetyColor.White, label = "knob colour")
+    val track by animateColorAsState(if (on) SafetyColor.Accent else SafetyColor.SwitchOff, label = "track")
+    val knob by animateColorAsState(if (on) SafetyColor.OnAccent else SafetyColor.White, label = "knob colour")
     Box(modifier.size(60.dp, 36.dp).background(track, CircleShape)) {
         Box(Modifier.offset { IntOffset(x.roundToPx(), 4.dp.roundToPx()) }.size(28.dp).background(knob, CircleShape))
     }
@@ -275,14 +279,14 @@ fun LinkRow(
             if (trailing != null && !roomForTwo()) Text(trailing, style = SafetyType.bodySmall, color = SafetyColor.Grey)
         }
         Spacer(Modifier.width(if (trailing != null) 10.dp else 8.dp))
-        Icon(SafetyIcons.Chevron, null, Modifier.size(24.dp).offset(x = 2.dp), SafetyColor.Forest)
+        Icon(SafetyIcons.Chevron, null, Modifier.size(24.dp).offset(x = 2.dp), SafetyColor.Title)
     }
 }
 
 /** A mint card that holds rows, with a line between each pair. */
 @Composable
 fun RowCard(modifier: Modifier = Modifier, rows: List<@Composable () -> Unit>) {
-    Column(modifier.fillMaxWidth().background(SafetyColor.Mint, SafetyShape.Card).padding(horizontal = 20.dp, vertical = 2.dp)) {
+    Column(modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(horizontal = 20.dp, vertical = 2.dp)) {
         rows.forEachIndexed { i, row ->
             if (i > 0) Divider()
             row()
@@ -311,12 +315,12 @@ fun <T> SegmentedControl(options: List<Pair<T, String>>, selected: T, modifier: 
                     .selectable(option.first == selected, source, indication = null, role = Role.RadioButton) { onSelect(option.first) }
                     .heightIn(min = 48.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(option.second, style = style, color = SafetyColor.Forest, maxLines = 1) }
+            ) { Text(option.second, style = style, color = if (option.first == selected) SafetyColor.Forest else SafetyColor.Title, maxLines = 1) }
         }
 
         val shape = if (stacked) RoundedCornerShape(28.dp) else SafetyShape.Pill
         Box(
-            Modifier.fillMaxWidth().background(SafetyColor.Mint, shape).padding(4.dp).drawBehind {
+            Modifier.fillMaxWidth().background(SafetyColor.Card, shape).padding(4.dp).drawBehind {
                 val slot = if (stacked) Size(size.width, size.height / options.size) else Size(size.width / options.size, size.height)
                 val at = if (stacked) Offset(0f, slot.height * slide) else Offset(slot.width * slide, 0f)
                 drawRoundRect(SafetyColor.Green, at, slot, CornerRadius(slot.height / 2))
@@ -333,8 +337,8 @@ fun Avatar(name: String, index: Int, modifier: Modifier = Modifier, size: Dp = 5
     val fill = listOf(SafetyColor.Green, SafetyColor.Yellow, SafetyColor.Line)[index.mod(3)]
     Box(modifier.size(size).background(fill, shape), contentAlignment = Alignment.Center) {
         val initial = name.trim().firstOrNull()?.uppercase()
-        if (initial == null) Icon(SafetyIcons.Person, null, Modifier.size(24.dp), SafetyColor.Forest)
-        else DisplayText(initial, style = SafetyType.titleLarge, color = SafetyColor.Forest)
+        if (initial == null) Icon(SafetyIcons.Person, null, Modifier.size(24.dp), SafetyColor.on(fill))
+        else DisplayText(initial, style = SafetyType.titleLarge, color = SafetyColor.on(fill))
     }
 }
 

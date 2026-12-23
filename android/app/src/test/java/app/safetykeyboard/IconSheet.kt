@@ -30,7 +30,7 @@ fun IconSheet() {
     val icons = SafetyIcons::class.java.methods.filter { it.returnType == ImageVector::class.java }.sortedBy { it.name }.map { it.invoke(SafetyIcons) as ImageVector }
     Column(Modifier.background(SafetyColor.White).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (icon in icons) Box(Modifier.size(66.dp).background(SafetyColor.Mint), Alignment.Center) { Icon(icon, null, Modifier.size(60.dp), SafetyColor.Forest) }
+            for (icon in icons) Box(Modifier.size(66.dp).background(SafetyColor.Card), Alignment.Center) { Icon(icon, null, Modifier.size(60.dp), SafetyColor.Forest) }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { for (icon in icons.take(12)) IconChip(icon, size = 44.dp) }
         Row(Modifier.background(SafetyColor.Forest, SafetyShape.Hero).padding(20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {

@@ -105,13 +105,13 @@ fun HomeScreen(data: HomeData, actions: HomeActions) = ScrollPage(top = 8.dp, bo
                 if (initial == null) Icon(SafetyIcons.Person, null, Modifier.size(24.dp), SafetyColor.Forest)
                 else DisplayText(initial, style = SafetyType.titleLarge, color = SafetyColor.Forest)
             }
-            DisplayText("Hi ${data.name.ifEmpty { "there" }}", style = SafetyType.titleLarge, color = SafetyColor.Forest, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            DisplayText("Hi ${data.name.ifEmpty { "there" }}", style = SafetyType.titleLarge, color = SafetyColor.Title, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(12.dp))
         Box {
             CircleButton(SafetyIcons.Bell, if (data.unseen) "Alerts, something new" else "Alerts", onClick = actions.bell)
             if (data.unseen) {
-                Box(Modifier.align(Alignment.TopEnd).offset((-11).dp, 11.dp).size(14.dp).background(SafetyColor.Mint, CircleShape), Alignment.Center) {
+                Box(Modifier.align(Alignment.TopEnd).offset((-11).dp, 11.dp).size(14.dp).background(SafetyColor.Card, CircleShape), Alignment.Center) {
                     Box(Modifier.size(10.dp).background(SafetyColor.Yellow, CircleShape))
                 }
             }
@@ -166,7 +166,7 @@ private fun ProtectionCard(protection: Protection, onClick: () -> Unit) {
             .pressable(SafetyShape.Hero, enabled = protection != Protection.On, onClick = onClick)
             .fillMaxWidth()
             .heightIn(min = 150.dp)
-            .background(SafetyColor.Forest, SafetyShape.Hero)
+            .background(SafetyColor.Hero, SafetyShape.Hero)
             .padding(horizontal = 24.dp, vertical = 20.dp)
             .semantics(mergeDescendants = true) {},
     ) {
@@ -189,7 +189,7 @@ private fun QuickAction(icon: ImageVector, label: String, modifier: Modifier, on
                 Icon(icon, null, Modifier.size(28.dp), SafetyColor.Forest)
             }
             Spacer(Modifier.height(8.dp))
-            FitLabel(label, SafetyType.titleSmall, SafetyColor.Forest)
+            FitLabel(label, SafetyType.titleSmall, SafetyColor.Title)
         }
     }
 }
@@ -197,10 +197,10 @@ private fun QuickAction(icon: ImageVector, label: String, modifier: Modifier, on
 @Composable
 private fun Stat(number: Int, label: String, modifier: Modifier) {
     Column(
-        modifier.background(SafetyColor.Mint, SafetyShape.Card).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp)
+        modifier.background(SafetyColor.Card, SafetyShape.Card).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp)
             .semantics(mergeDescendants = true) {},
     ) {
-        DisplayText("$number", style = SafetyType.displayMedium, color = SafetyColor.Forest, maxLines = 1)
+        DisplayText("$number", style = SafetyType.displayMedium, color = SafetyColor.Title, maxLines = 1)
         Spacer(Modifier.height(4.dp))
         Text(label, style = SafetyType.bodySmall, color = SafetyColor.Grey)
     }
@@ -209,13 +209,13 @@ private fun Stat(number: Int, label: String, modifier: Modifier) {
 @Composable
 private fun WeekCard(week: List<StatsStore.Day>) {
     val total = week.sumOf { it.checked }
-    Column(Modifier.fillMaxWidth().background(SafetyColor.Mint, SafetyShape.Card).padding(20.dp)) {
+    Column(Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(20.dp)) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
                 SectionTitle("This week")
                 Text("Messages checked per\u00A0day", style = SafetyType.bodySmall, color = SafetyColor.Grey)
             }
-            DisplayText("$total", style = SafetyType.headlineMedium, color = SafetyColor.Forest)
+            DisplayText("$total", style = SafetyType.headlineMedium, color = SafetyColor.Title)
         }
         Spacer(Modifier.height(11.dp))
         val most = week.maxOf { it.checked }.coerceAtLeast(1)
@@ -237,7 +237,7 @@ private fun dayName(day: StatsStore.Day, today: Boolean, long: Boolean = false) 
 private fun Bar(day: StatsStore.Day, share: Float, index: Int, today: Boolean, modifier: Modifier) {
     val pop = rememberEntrance(200 + 35 * index)
     val weight = if (today) FontWeight.Bold else FontWeight.Medium
-    val ink = if (today) SafetyColor.Forest else SafetyColor.Grey
+    val ink = if (today) SafetyColor.Title else SafetyColor.Grey
     // The type scale stops the axis labels from growing wider than their bar.
     val label = SafetyType.labelMedium.let { if (LocalLargerText.current) it.copy(fontSize = it.fontSize * .78f, letterSpacing = it.letterSpacing) else it }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -249,7 +249,7 @@ private fun Bar(day: StatsStore.Day, share: Float, index: Int, today: Boolean, m
                     transformOrigin = TransformOrigin(.5f, 1f)
                     scaleY = pop.value
                 }
-                .background(if (day.checked == 0) SafetyColor.Line else if (today) SafetyColor.Forest else SafetyColor.Green, RoundedCornerShape(if (day.checked == 0) 3.dp else 9.dp)),
+                .background(if (day.checked == 0) SafetyColor.Line else if (today) SafetyColor.Accent else SafetyColor.Bar, RoundedCornerShape(if (day.checked == 0) 3.dp else 9.dp)),
         )
         Spacer(Modifier.height(5.dp))
         Text(dayName(day, today), style = label, color = ink, fontWeight = weight, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
@@ -268,8 +268,8 @@ private fun ModelRow(state: ModelState, onClick: () -> Unit) {
         is ModelState.Failed -> "The download stopped" to "Built-in rules are still checking. Tap to try again"
         else -> "Add the smarter checker" to "Built-in rules are checking for now"
     }
-    Box(Modifier.fillMaxWidth().background(SafetyColor.Mint, SafetyShape.Card).padding(horizontal = 16.dp, vertical = 2.dp)) {
-        LinkRow(title, help, leading = { IconChip(SafetyIcons.Download, size = 44.dp, fill = SafetyColor.White) }, onClick = onClick)
+    Box(Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(horizontal = 16.dp, vertical = 2.dp)) {
+        LinkRow(title, help, leading = { IconChip(SafetyIcons.Download, size = 44.dp, fill = SafetyColor.Page) }, onClick = onClick)
     }
 }
 
@@ -284,7 +284,7 @@ fun AlertRow(alert: Alert, now: Long, onClick: () -> Unit) {
             AlertState.FINE -> "$summary · you said it’s fine"
             AlertState.BLOCKED -> "$summary · blocked"
         },
-        leading = { IconChip(Explain.category(alert.verdict).icon, fill = SafetyColor.YellowSoft) },
+        leading = { IconChip(Explain.category(alert.verdict).icon, fill = SafetyColor.Warn) },
         trailing = ago(alert.time, now), onClick = onClick,
     )
 }
@@ -292,10 +292,10 @@ fun AlertRow(alert: Alert, now: Long, onClick: () -> Unit) {
 @Composable
 fun NothingYet() {
     Row(
-        Modifier.fillMaxWidth().background(SafetyColor.Mint, SafetyShape.Card).padding(20.dp).semantics(mergeDescendants = true) {},
+        Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(20.dp).semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconChip(SafetyIcons.ShieldCheck, fill = SafetyColor.White)
+        IconChip(SafetyIcons.ShieldCheck, fill = SafetyColor.Page)
         TwoLines("Nothing here", "If a message looks risky, you’ll find it here.", Modifier.weight(1f))
     }
 }

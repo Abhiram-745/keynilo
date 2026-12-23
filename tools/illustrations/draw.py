@@ -10,6 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.join(HERE, '..', '..')
 SRC = os.path.join(REPO, 'design-pack', 'illustrations')
 RES = os.path.join(REPO, 'android', 'app', 'src', 'main', 'res', 'drawable')
+NIGHT = RES + '-night'
 
 # One palette for every scene, so a person looks the same wherever they appear.
 C = dict(
@@ -41,6 +42,18 @@ def xf(d, s=1, tx=0, ty=0, rot=0, M=None):
             cur = q[-1]
         out += c + ' '.join(_p(M @ np.array(p) + (tx, ty)) for p in q)
     return out
+
+
+# On a dark page the dark hair and clothes would sink in, so those are lifted. The rest stays as it is.
+LIFT = {'#2D1D16': '#5A3D2E', '#1B100B': '#3A261C', '#1F4A1C': '#33752E', '#143A10': '#265C21', '#255228': '#3A7A3E', '#183C1A': '#275A2A'}
+
+
+def night(xml, name):
+    for a, b in LIFT.items():
+        xml = xml.replace(a, b)
+    if name in ('ill_turnon_hand', 'ill_privacy_phone'):   # a sleeve and a phone right on the page
+        xml = xml.replace('fillColor="#163300"', 'fillColor="#33752E"')
+    return xml
 
 
 class Plane:
@@ -83,6 +96,7 @@ class Scene:
         size = 'android:width="%sdp" android:height="%sdp" android:viewportWidth="%s" android:viewportHeight="%s"' % (
             _n(w), _n(h), _n(W), _n(H))
         os.makedirs(RES, exist_ok=True)
+        os.makedirs(NIGHT, exist_ok=True)
         os.makedirs(os.path.join(HERE, 'svg'), exist_ok=True)
         svgs = []
         for n, ops in self.layers.items():
@@ -102,6 +116,9 @@ class Scene:
             v += '</vector>\n'
             fn = 'ill_' + self.name + ('_' + n if n else '')
             open(os.path.join(RES, fn + '.xml'), 'w').write(v)
+            dark = night(v, fn)
+            if dark != v:
+                open(os.path.join(NIGHT, fn + '.xml'), 'w').write(dark)
             svgs.append('<g id="%s">%s</g>' % (n or self.name, g))
         open(os.path.join(HERE, 'svg', self.name + '.svg'), 'w').write(
             '<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 %s %s">%s</svg>' % (

@@ -55,12 +55,12 @@ fun rememberBackdrop(): Backdrop {
 }
 
 /** Put this on the screen behind the glass. */
-fun Modifier.backdropSource(backdrop: Backdrop): Modifier = this
+fun Modifier.backdropSource(backdrop: Backdrop, page: Color): Modifier = this
     .onGloballyPositioned { backdrop.origin = it.positionInRoot() }
     .graphicsLayer()   // its own layer, so redrawing the glass does not redraw the screen
     .drawWithContent {
         backdrop.layer.record {
-            drawRect(Color.White)
+            drawRect(page)
             this@drawWithContent.drawContent()
         }
         drawLayer(backdrop.layer)

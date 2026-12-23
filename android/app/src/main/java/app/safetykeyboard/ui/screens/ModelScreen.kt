@@ -103,7 +103,7 @@ fun ModelScreen(state: ModelState, total: Long, onWifi: Boolean, settingUp: Bool
             }
         },
     ) {
-        DisplayText(title, Modifier.semantics { heading() }, style = SafetyType.headlineLarge, color = SafetyColor.Forest)
+        DisplayText(title, Modifier.semantics { heading() }, style = SafetyType.headlineLarge, color = SafetyColor.Title)
         Spacer(Modifier.height(12.dp))
         Text(text, style = SafetyType.bodyLarge, color = SafetyColor.Grey)
     }
@@ -128,12 +128,14 @@ private fun ProgressMascot(state: ModelState, progress: Float) {
         },
         Alignment.Center,
     ) {
+        val track = SafetyColor.Line
+        val done = SafetyColor.Accent
         Canvas(Modifier.fillMaxSize()) {
             val width = 12.dp.toPx()
             val box = Size(size.width - width, size.height - width)
             val at = Offset(width / 2, width / 2)
-            drawArc(SafetyColor.Line, 0f, 360f, false, at, box, style = Stroke(width))
-            if (shown > 0f) drawArc(SafetyColor.Forest, -90f, 360f * shown, false, at, box, style = Stroke(width, cap = StrokeCap.Round))
+            drawArc(track, 0f, 360f, false, at, box, style = Stroke(width))
+            if (shown > 0f) drawArc(done, -90f, 360f * shown, false, at, box, style = Stroke(width, cap = StrokeCap.Round))
         }
         Mascot(Modifier.width(104.dp).padding(top = 4.dp), if (state is ModelState.Ready) Mood.On else Mood.Resting)
     }

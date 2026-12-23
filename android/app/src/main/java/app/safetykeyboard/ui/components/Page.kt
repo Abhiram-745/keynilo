@@ -64,7 +64,7 @@ fun ScrollPage(
 ) {
     val covered = with(LocalDensity.current) { bottom.toPx() + if (overNavigation) WindowInsets.navigationBars.getBottom(this) else 0 }
     val clear = remember(covered) { ClearOfTheBar(covered) }
-    Box(modifier.fillMaxSize().background(SafetyColor.White)) {
+    Box(modifier.fillMaxSize().background(SafetyColor.Page)) {
         CompositionLocalProvider(LocalBringIntoViewSpec provides clear) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(Modifier.widthIn(max = ReadingWidth).fillMaxWidth().statusBarsPadding().padding(horizontal = SafetySpace.screen)) {
@@ -75,7 +75,7 @@ fun ScrollPage(
             }
         }
         // Rows slide under this instead of running through the clock and the battery.
-        Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(SafetyColor.White.copy(alpha = .94f)))
+        Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(SafetyColor.Page.copy(alpha = .94f)))
     }
 }
 
@@ -133,7 +133,7 @@ fun SafetyField(
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     Column(modifier) {
-        Text(label, style = SafetyType.titleSmall, color = SafetyColor.Forest)
+        Text(label, style = SafetyType.titleSmall, color = SafetyColor.Title)
         Spacer(Modifier.height(8.dp))
         BasicTextField(
             value, onChange,
@@ -141,14 +141,14 @@ fun SafetyField(
                 contentDescription = label
                 if (problem != null) error(problem)
             },
-            textStyle = SafetyType.bodyLarge.copy(color = SafetyColor.Ink), cursorBrush = SolidColor(SafetyColor.Forest),
+            textStyle = SafetyType.bodyLarge.copy(color = SafetyColor.Ink), cursorBrush = SolidColor(SafetyColor.Accent),
             singleLine = singleLine, keyboardOptions = options, keyboardActions = actions, interactionSource = source,
         ) { field ->
             Row(
                 Modifier
                     .heightIn(min = minHeight)
-                    .background(SafetyColor.White, SafetyShape.Field)
-                    .border(if (focused) 2.5.dp else 1.5.dp, if (focused) SafetyColor.Forest else SafetyColor.Edge, SafetyShape.Field)
+                    .background(SafetyColor.Page, SafetyShape.Field)
+                    .border(if (focused) 2.5.dp else 1.5.dp, if (focused) SafetyColor.Accent else SafetyColor.Edge, SafetyShape.Field)
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
             ) {
@@ -158,6 +158,6 @@ fun SafetyField(
                 }
             }
         }
-        if (problem != null) Text(problem, Modifier.padding(top = 6.dp), style = SafetyType.bodySmall, color = SafetyColor.Forest)
+        if (problem != null) Text(problem, Modifier.padding(top = 6.dp), style = SafetyType.bodySmall, color = SafetyColor.Title)
     }
 }

@@ -86,7 +86,7 @@ fun FitLabel(text: String, style: TextStyle, color: Color, modifier: Modifier = 
 
 @Composable
 fun DisplayText(
-    text: String, modifier: Modifier = Modifier, style: TextStyle, color: Color = SafetyColor.Forest,
+    text: String, modifier: Modifier = Modifier, style: TextStyle, color: Color = SafetyColor.Title,
     maxLines: Int = Int.MAX_VALUE, overflow: TextOverflow = TextOverflow.Clip,
 ) = Text(text, modifier.tightLines(style), color, maxLines = maxLines, overflow = overflow, style = style)
 
@@ -95,7 +95,7 @@ fun DisplayText(
  * not fit (a narrow phone, large text) all of them shrink together by the same amount.
  */
 @Composable
-fun RevealHeadline(lines: List<String>, style: TextStyle, modifier: Modifier = Modifier, startMs: Int = 160, stepMs: Int = 80, color: Color = SafetyColor.Forest, reveal: Boolean = true) {
+fun RevealHeadline(lines: List<String>, style: TextStyle, modifier: Modifier = Modifier, startMs: Int = 160, stepMs: Int = 80, color: Color = SafetyColor.Title, reveal: Boolean = true) {
     val still = LocalReducedMotion.current || !reveal
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current

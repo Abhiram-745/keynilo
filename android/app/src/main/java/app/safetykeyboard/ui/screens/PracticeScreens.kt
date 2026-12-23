@@ -55,6 +55,7 @@ import app.safetykeyboard.detect.Verdict
 import app.safetykeyboard.keyboard.Card
 import app.safetykeyboard.keyboard.CardAction
 import app.safetykeyboard.keyboard.KeyboardState
+import app.safetykeyboard.keyboard.Emoji
 import app.safetykeyboard.keyboard.KeyboardSurface
 import app.safetykeyboard.keyboard.Keys
 import app.safetykeyboard.ui.art.SafetyIcons
@@ -114,13 +115,13 @@ fun PracticeScreen(trusted: String, onBack: () -> Unit, startDelay: Long = 700) 
 
     // The chat is scenery. Its words may grow, but not so much that they push the warning and the keys off the screen.
     val density = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) { Column(Modifier.fillMaxSize().background(SafetyColor.White)) {
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) { Column(Modifier.fillMaxSize().background(SafetyColor.Page)) {
         Row(Modifier.statusBarsPadding().fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 4.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.pressable(CircleShape, onClick = onBack).size(48.dp).semantics { contentDescription = "Back" }, Alignment.Center) {
-                Icon(SafetyIcons.Back, null, Modifier.size(24.dp), SafetyColor.Forest)
+                Icon(SafetyIcons.Back, null, Modifier.size(24.dp), SafetyColor.Title)
             }
             Spacer(Modifier.width(4.dp))
-            Box(Modifier.size(44.dp).background(SafetyColor.Mint, CircleShape), Alignment.Center) { Text("?", style = SafetyType.titleMedium, color = SafetyColor.Forest) }
+            Box(Modifier.size(44.dp).background(SafetyColor.Card, CircleShape), Alignment.Center) { Text("?", style = SafetyType.titleMedium, color = SafetyColor.Title) }
             Spacer(Modifier.width(12.dp))
             TwoLines("+44 7700 900482", "Not in your contacts", Modifier.weight(1f))
         }
@@ -149,6 +150,7 @@ fun PracticeScreen(trusted: String, onBack: () -> Unit, startDelay: Long = 700) 
 @Composable
 private fun Draft(text: String) {
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val ink = SafetyColor.Accent
     if (text.isEmpty()) Text("Message", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
     Text(
         text, style = SafetyType.bodyLarge, color = SafetyColor.Ink, onTextLayout = { layout = it },
@@ -156,7 +158,7 @@ private fun Draft(text: String) {
             drawContent()
             val caret = layout?.takeIf { it.layoutInput.text.text == text }?.getCursorRect(text.length) ?: return@drawWithContent
             val x = caret.left + 1.dp.toPx()
-            drawLine(SafetyColor.Forest, Offset(x, caret.top), Offset(x, caret.bottom), 2.dp.toPx())
+            drawLine(ink, Offset(x, caret.top), Offset(x, caret.bottom), 2.dp.toPx())
         },
     )
 }
@@ -165,8 +167,8 @@ private fun Draft(text: String) {
 private fun Bubble(text: String, mine: Boolean = false) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
         Box(
-            Modifier.widthIn(max = 322.dp).background(if (mine) SafetyColor.Green else SafetyColor.Mint, if (mine) MyBubble else TheirBubble).padding(horizontal = 16.dp, vertical = 12.dp),
-        ) { Text(text, style = SafetyType.bodyLarge, color = SafetyColor.Ink) }
+            Modifier.widthIn(max = 322.dp).background(if (mine) SafetyColor.Green else SafetyColor.Card, if (mine) MyBubble else TheirBubble).padding(horizontal = 16.dp, vertical = 12.dp),
+        ) { Text(text, style = SafetyType.bodyLarge, color = if (mine) SafetyColor.OnBright else SafetyColor.Ink) }
     }
 }
 
@@ -186,7 +188,7 @@ private class PracticeKeys(
         state.typed(text)
     }
 
-    override fun delete() = write(read().dropLast(1))
+    override fun delete() = write(read().let { it.dropLast(Emoji.lastLength(it)) })
     override fun deleteWord() = write(read().trimEnd().dropLastWhile { it != ' ' })
 
     override fun enter() {
@@ -245,13 +247,13 @@ fun CheckScreen(shared: String, onBack: () -> Unit, onAsk: () -> Unit, check: su
 private fun Answer(result: CheckResult, onAsk: () -> Unit) {
     val safe = result.verdict.action == Action.ALLOW
     Column(
-        Modifier.fillMaxWidth().background(if (safe) SafetyColor.Mint else SafetyColor.YellowSoft, SafetyShape.Card).padding(20.dp)
+        Modifier.fillMaxWidth().background(if (safe) SafetyColor.Card else SafetyColor.Warn, SafetyShape.Card).padding(20.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         val category = Explain.category(result.verdict)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconChip(category.icon, size = 40.dp, fill = SafetyColor.White)
-            DisplayText(if (safe) "No warning signs found" else category.title, Modifier.weight(1f).semantics { heading() }, style = SafetyType.titleLarge, color = SafetyColor.Forest)
+            IconChip(category.icon, size = 40.dp, fill = SafetyColor.Page)
+            DisplayText(if (safe) "No warning signs found" else category.title, Modifier.weight(1f).semantics { heading() }, style = SafetyType.titleLarge, color = SafetyColor.Title)
         }
         Spacer(Modifier.height(12.dp))
         if (safe) {

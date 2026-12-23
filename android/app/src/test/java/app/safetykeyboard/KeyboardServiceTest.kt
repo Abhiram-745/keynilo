@@ -4,6 +4,7 @@ import android.os.Looper
 import android.text.Editable
 import android.text.InputType
 import android.text.Selection
+import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
@@ -11,6 +12,7 @@ import android.view.inputmethod.InputConnection
 import androidx.test.core.app.ApplicationProvider
 import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.keyboard.Card
+import app.safetykeyboard.keyboard.Emoji
 import app.safetykeyboard.keyboard.SafetyKeyboardService
 import java.time.Duration
 import org.junit.Assert.assertEquals
@@ -40,6 +42,12 @@ class KeyboardServiceTest {
     /** A text box that empties itself when a message is sent, as chat apps do. */
     class ChatBox(view: View, val info: EditorInfo) : BaseInputConnection(view, true) {
         val sent = mutableListOf<String>()
+        val pressed = mutableListOf<Int>()
+        override fun sendKeyEvent(event: KeyEvent): Boolean {
+            if (event.action == KeyEvent.ACTION_DOWN) pressed += event.keyCode
+            return true
+        }
+
         private val content = Editable.Factory.getInstance().newEditable("").also { Selection.setSelection(it, 0) }
         override fun getEditable() = content
         val text get() = content.toString()
@@ -224,5 +232,43 @@ class KeyboardServiceTest {
 
     private companion object {
         const val CHAT = "com.whatsapp"
+    }
+
+    @Test
+    fun deletingTakesAWholeEmoji() {
+        open()
+        for (face in listOf("😀", "❤️", "👨‍👩‍👧‍👦", "🇬🇧", "é")) {
+            keyboard.type("a")
+            keyboard.type(face)
+            keyboard.delete()
+            assertEquals("a", box.text)
+            keyboard.delete()
+            assertEquals("", box.text)
+        }
+    }
+
+    @Test
+    fun aTerminalGetsKeyPresses() {
+        open(InputType.TYPE_NULL)
+        keyboard.delete()
+        keyboard.enter()
+        assertEquals(listOf(KeyEvent.KEYCODE_DEL, KeyEvent.KEYCODE_ENTER), box.pressed)
+    }
+
+    @Test
+    fun theNumberPadFitsTheBox() {
+        open(InputType.TYPE_CLASS_PHONE)
+        assertEquals("+", keyboard.state.numberExtra)
+        open(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        assertEquals(".", keyboard.state.numberExtra)
+        open(InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_TIME)
+        assertEquals(":", keyboard.state.numberExtra)
+    }
+
+    @Test
+    fun everyEmojiIsOnePicture() {
+        assertTrue(Emoji.all.size > 100)
+        assertEquals(Emoji.all.size, Emoji.all.toSet().size)
+        for (face in Emoji.all) assertEquals(face, face.length, Emoji.lastLength(face))
     }
 }
