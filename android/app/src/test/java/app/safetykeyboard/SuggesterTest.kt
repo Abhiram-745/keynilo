@@ -29,6 +29,7 @@ class SuggesterTest {
         assertEquals("a new sentence starts with a capital", listOf("I", "Hi", "Thanks"), offers("Ok. "))
         assertEquals("Hello", offers("Hell").first())
         assertTrue(offers("GOOD MOR").contains("MORNING"))
+        assertTrue("and so is what everybody says", "it's" in offers("I think it") && "that's" in offers("I think that"))
         assertTrue("British spelling is offered", "colour" in offers("my favourite colou"))
         assertFalse("and the American one is left alone, not offered", "color" in offers("my favourite colo"))
         assertNull(words.fix("color", false))
@@ -46,7 +47,7 @@ class SuggesterTest {
             mornign morning|agian again|alwyas always|realy really|knwo know|wnat want|abotu about|moeny money|mesage message|acount account|
             passwrod password|didnt didn't|wasnt wasn't|youre you're|theyre they're|shouldnt shouldn't|im I'm|dont don't|cant can't|i I|
             hopsital hospital|appointmnet appointment|monday Monday|london London|togehter together|alot a lot|seperate separate|recieve receive|
-            langauge language|adress address|bussiness business"""
+            langauge language|adress address|bussiness business|thats that's|hes he's|shes she's|theres there's|wheres where's|theyll they'll"""
         val wrong = slips.split("|").map { it.trim().split(" ", limit = 2) }.filter { (typed, meant) -> words.fix(typed, false) != meant }
         assertEquals("not mended", emptyList<List<String>>(), wrong.map { it + words.fix(it[0], false) })
         assertEquals("capitals are kept", "Thanks", words.fix("Thnaks", true))

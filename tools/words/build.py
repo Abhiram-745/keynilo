@@ -28,7 +28,7 @@ RUDE = re.compile(r"^(.*(fuck|shit|cunt|wank|nigg|faggot|paki$|pakis$|bitch|slut
                   r"cum|tit|tits|boob|boobs|nude|nudes|naked|nipple|nipples|sex|sexy|sexual|sexually|semen|spic|spics|chink|chinks|coon|coons|wog|wogs|gook|gooks|kike|kikes|dyke|dykes|fag|fags|"
                   r"tranny|trannies|retard|retards|retarded|spastic|spastics|spaz|mong|gypo|pikey|pikeys|negro|negroes|kill|kills|killed|killer|killers|killings?|hang|hanged|noose|nuder|nudest|heroins|noose|bastard|bastards|crap|hell|damn|"
                   r"cocaine|heroin|ffs|nazi|nazis|hitler|poof|poofs|homo|homos|hoe|hoes|thot|whoring|dyke)$")
-LIMIT = 48_000
+LIMIT = 48_010
 
 
 def lines(path, enc='utf-8'):
