@@ -108,6 +108,7 @@ import app.safetykeyboard.ui.theme.SafetyMotion
 import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetyTransitions
 import app.safetykeyboard.ui.theme.SafetyType
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private val RowGap = 8.dp
@@ -263,7 +264,7 @@ private fun KeyRows(state: KeyboardState, keys: Keys, bubble: MutableState<Bubbl
             when (state.layer) {
                 Layer.Numbers -> NumberRows(state, keys, typing, height)
                 Layer.Emoji -> EmojiRows(state, keys, typing, height)
-                else -> TextRows(state, keys, typing, height)
+                else -> TextRows(state, keys, typing, height, low)
             }
         }
     }
@@ -296,7 +297,7 @@ private class Typing(val state: KeyboardState, val keys: Keys, val bubble: Mutab
 }
 
 @Composable
-private fun TextRows(state: KeyboardState, keys: Keys, typing: Typing, height: Dp) {
+private fun TextRows(state: KeyboardState, keys: Keys, typing: Typing, height: Dp, low: Boolean) {
     val (top, middle, bottom) = state.rows
     Row(Modifier.height(height)) { for (k in top) LetterKey(state.face(k), typing) }
     Row(Modifier.height(height)) {
@@ -330,7 +331,9 @@ private fun TextRows(state: KeyboardState, keys: Keys, typing: Typing, height: D
         val third = Modifier.width(48.dp + KeyGap)
         if (state.layer == Layer.Letters) IconKey(SafetyIcons.ShieldCheck, "Safety Keyboard", third, fill = SafetyColor.Green, onPress = keys::shield)
         else IconKey(SafetyIcons.Smile, "Emoji", third) { state.openEmoji() }
-        SpaceKey(Modifier.weight(1f), typing)
+        SpaceKey(Modifier.weight(if (low) 5f else 1f), typing)
+        // On its side there is no room for the punctuation row. Hold this one for the rest.
+        if (low && state.layer == Layer.Letters) LetterKey(".", typing)
         WordKey(state.enterLabel, state.enterLabel, Modifier.width(74.dp + KeyGap), onPress = keys::enter)
     }
 }
@@ -457,7 +460,7 @@ private val OptionWidth = 40.dp
 private val BubbleHeight = 52.dp
 
 /** The choices above a key that is held down. [chosen] is -1 when the finger has moved away to change its mind. */
-private data class Bubble(val options: List<String>, val chosen: Int, val key: Rect, val first: Float)
+private data class Bubble(val options: List<String>, val chosen: Int, val key: Rect, val first: Float, val step: Float)
 
 /** Only a picture: the finger never leaves the key, so the key itself does all the work. */
 @Composable
@@ -476,7 +479,7 @@ private fun HoldBubble(bubble: Bubble, origin: Offset) {
     ) {
         bubble.options.forEachIndexed { i, option ->
             Box(
-                Modifier.size(OptionWidth, BubbleHeight).padding(3.dp).background(if (i == bubble.chosen) SafetyColor.Green else Color.Transparent, SafetyShape.Key),
+                Modifier.size(with(LocalDensity.current) { bubble.step.toDp() }, BubbleHeight).padding(3.dp).background(if (i == bubble.chosen) SafetyColor.Green else Color.Transparent, SafetyShape.Key),
                 Alignment.Center,
             ) { Text(option, style = SafetyType.bodyLarge.merge(LetterStyle), color = if (i == bubble.chosen) SafetyColor.Forest else SafetyColor.Ink) }
         }
@@ -485,15 +488,15 @@ private fun HoldBubble(bubble: Bubble, origin: Offset) {
 
 /** Starts when the key has been down for a while. Slide to choose, lift to take it, move well away to keep the letter. */
 private suspend fun AwaitPointerEventScope.chooseAlternate(options: List<String>, key: Rect, room: Float, typing: Typing, view: View) {
-    val step = OptionWidth.toPx()
+    val step = OptionWidth.toPx().coerceAtMost((room - 8.dp.toPx()) / options.size)   // eight just fit on the smallest phone
     // The first choice is right above the finger. Near the right edge the row moves over to fit.
     val first = (key.center.x - step / 2).coerceAtMost(room - step * options.size - 4.dp.toPx()).coerceAtLeast(4.dp.toPx())
     val start = ((key.center.x - first) / step).toInt().coerceIn(options.indices)
-    // Then the sign that belongs to the key would not be the nearest one, so begin the row from the other side.
-    val shown = if (start == 0) options else options.toMutableList().apply { add(start, removeAt(0)) }
+    // The most likely ones come first in the list, so they go nearest to the finger, wherever in the row that is.
+    val shown = options.indices.sortedBy { abs(it - start) }.zip(options).sortedBy { it.first }.map { it.second }
     var chosen = start
     view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-    typing.bubble.value = Bubble(shown, chosen, key, first)
+    typing.bubble.value = Bubble(shown, chosen, key, first, step)
     try {
         while (true) {
             val change = awaitPointerEvent().changes.first()
@@ -504,7 +507,7 @@ private suspend fun AwaitPointerEventScope.chooseAlternate(options: List<String>
             if (now != chosen) {
                 chosen = now
                 if (now >= 0) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                typing.bubble.value = Bubble(shown, chosen, key, first)
+                typing.bubble.value = Bubble(shown, chosen, key, first, step)
             }
         }
         shown.getOrNull(chosen)?.let(typing::swap)

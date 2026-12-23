@@ -23,6 +23,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import app.safetykeyboard.advice.Explain
+import app.safetykeyboard.keyboard.Alternates
 import app.safetykeyboard.keyboard.Card
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
@@ -104,6 +105,41 @@ class KeyboardWindowTest {
         later(500)
         key("U").performTouchInput { moveBy(Offset((-40).dp.toPx(), 0f)); up() }
         assertEquals("a capital has capital accents", "éeÚ", typed.toString())
+    }
+
+    @Test
+    fun holdingTheFullStopGivesTheOtherPunctuation() {
+        show()
+        for ((steps, sign) in listOf(0 to ",", 1 to "?", 2 to "!", 3 to "…", 4 to ":", 5 to ";", 6 to "-")) {
+            typed.clear()
+            key(".").performTouchInput { down(center) }
+            assertEquals(".", typed.toString())
+            later(500)
+            key(".").performTouchInput { moveBy(Offset(steps * 40.dp.toPx(), 0f)); up() }
+            assertEquals(sign, typed.toString())
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land-xxhdpi")
+    fun theFullStopIsThereWithThePhoneOnItsSide() {
+        show()
+        key(",").assertDoesNotExist()
+        key(".").performTouchInput { longClick(durationMillis = 700) }
+        assertEquals(",", typed.toString())
+    }
+
+    @Test
+    fun everyAccentCanBeReachedOnTheSmallestPhone() {
+        for (face in ('a'..'z').map { "$it" } + ('A'..'Z').map { "$it" } + listOf(".", "'", "\"", "£")) {
+            val options = Alternates.of(face)
+            assertTrue("$face has something to offer", options.isNotEmpty())
+            assertEquals("$face says something twice", options.distinct(), options)
+            assertTrue("$face has too many", options.size <= 8)
+            assertTrue("$face offers itself", face !in options)
+        }
+        assertTrue("é" in Alternates.of("e") && "É" in Alternates.of("E") && "ŵ" in Alternates.of("w"))
+        assertTrue("ß has no capital on a keyboard", "ß" in Alternates.of("S"))
     }
 
     /** A thumb that rests on one key while the other hand types on must not take anything back. */
