@@ -9,7 +9,8 @@ import struct
 import sys
 import zipfile
 
-NEEDED = ["prefilter_rules.json", "safety_net.json", "safety.gbnf", "licences/llama-3.2.txt", "licences/llama.cpp.txt"]
+NEEDED = ["prefilter_rules.json", "safety_net.json", "safety.gbnf", "licences/llama-3.2.txt", "licences/llama.cpp.txt",
+          "licences/word-lists.txt", "words/words.txt", "words/next.txt", "words/fixes.txt"]
 FORBIDDEN = (".gguf", ".jks", ".keystore", "local.properties", "keystore.properties")
 PAGE = 16 * 1024
 
@@ -39,6 +40,8 @@ def check(path: str) -> list[str]:
         for asset in NEEDED:
             if not any(n.endswith("assets/" + asset) for n in names):
                 problems.append(f"assets/{asset} is missing")
+        if path.endswith(".aab") and not any(n.endswith("baseline.prof") for n in names):
+            problems.append("the start-up profile is missing")
         signed = any(n.startswith("META-INF/") and n.endswith((".RSA", ".EC", ".DSA")) for n in names)
         size = sum(i.compress_size for i in z.infolist()) / 1e6
         print(f"{path}: {size:.1f} MB, {len(engines)} engine" + (", signed" if signed else ""))

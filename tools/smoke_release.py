@@ -2,7 +2,7 @@
 
     python3 tools/smoke_release.py app-release-unsigned.apk pictures/
 
-Goes through the setup, checks that the native engine is loaded, and opens our keyboard in another app.
+Goes through the setup, checks that the native engine is loaded, times cold starts, and opens our keyboard in another app.
 The APK is signed with a throwaway key.
 """
 import os
@@ -87,6 +87,24 @@ tap("Do this later")
 find(lambda n: n.get("text") == "Add the smarter checker")   # only offered once the native engine has loaded
 picture("release 1 after setup")
 print("the engine is loaded")
+
+
+
+def cold_start():
+    """Milliseconds from the tap on the icon to the first picture, in the middle of five tries."""
+    times = []
+    for _ in range(5):
+        adb("shell", "am", "force-stop", APP)
+        time.sleep(1)
+        times.append(int(re.search(r"TotalTime: (\d+)", adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity"))[1]))
+        time.sleep(1)
+    return sorted(times)[2]
+
+
+# Google Play compiles what the start-up profile lists when it installs the app. "verify" is what a phone does without one.
+for mode in "verify", "speed-profile":
+    print(adb("shell", "cmd", "package", "compile", "-m", mode, "-f", APP).strip(), mode, "cold start:", cold_start(), "ms", flush=True)
+alive()
 
 keyboard = f"{APP}/.keyboard.SafetyKeyboardService"
 adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")   # emulators say that they have a real one

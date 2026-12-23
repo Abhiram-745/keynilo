@@ -1,0 +1,4 @@
+# What Android should turn into machine code when the app is installed, instead of working it out while somebody waits for
+# the keyboard. The app's own code is small, so that is all of it. Compose brings a profile of its own.
+HSPLapp/safetykeyboard/**->**(**)**
+Lapp/safetykeyboard/**;
