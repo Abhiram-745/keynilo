@@ -227,6 +227,23 @@ class DeviceTest {
     }
 
     @Test
+    fun aFingerThatSlidesWritesAWord() {
+        type("hi")
+        slide("thanks")
+        typed("hi thanks ")
+        slide("morning")
+        typed("hi thanks morning ")
+        picture("10 slid words")
+        press("Delete")
+        typed("hi thanks ")
+    }
+
+    private fun slide(word: String) {
+        val keys = word.map { letter -> steady { find(key("$letter")).visibleCenter } }
+        device.swipe(keys.toTypedArray(), 6)
+    }
+
+    @Test
     fun darkThemeReachesTheKeyboard() {
         shell("cmd uimode night yes")
         try {
@@ -261,7 +278,8 @@ class DeviceTest {
         find(By.text("Hold on a sec"))
     }
 
-    private fun press(key: String) = tap(By.desc(java.util.regex.Pattern.compile("(capital )?" + java.util.regex.Pattern.quote(Spoken.of(key)), java.util.regex.Pattern.CASE_INSENSITIVE)).pkg(app.packageName))
+    private fun key(face: String) = By.desc(java.util.regex.Pattern.compile("(capital )?" + java.util.regex.Pattern.quote(Spoken.of(face)), java.util.regex.Pattern.CASE_INSENSITIVE)).pkg(app.packageName)
+    private fun press(face: String) = tap(key(face))
 
     @Test
     fun aNotificationBecomesAnAlert() {
