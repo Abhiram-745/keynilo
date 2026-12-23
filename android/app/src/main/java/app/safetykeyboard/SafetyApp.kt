@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import app.safetykeyboard.data.AlertStore
 import app.safetykeyboard.data.KeystoreSealer
+import app.safetykeyboard.data.OwnWords
 import app.safetykeyboard.data.PeopleStore
 import app.safetykeyboard.data.Sealer
 import app.safetykeyboard.data.Settings
@@ -25,6 +26,7 @@ class Graph(context: Context, sealer: Sealer) {
     val settings = Settings.get(context)
     val people = PeopleStore(vault, io)
     val alerts = AlertStore(vault, io)
+    val words = OwnWords(vault, io)
     val stats = StatsStore(context)
     val model by lazy { ModelManager(context, settings, io) }
 }

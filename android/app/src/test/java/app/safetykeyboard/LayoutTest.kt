@@ -30,6 +30,7 @@ import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
+import app.safetykeyboard.keyboard.Suggestion
 import app.safetykeyboard.listen.ChatApps
 import app.safetykeyboard.model.Connection
 import app.safetykeyboard.model.Failure
@@ -52,7 +53,7 @@ class LayoutTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val home = HomeData("Bartholomew", Protection.Unfinished, Sample.week, Sample.alerts, true, Sample.NOW, ModelState.Failed(Failure.NETWORK, 5))
-    private val choices = Settings.Snapshot(true, "Sam", true, true, Carefulness.CAREFUL, true, setOf("a"), 0, false)
+    private val choices = Settings.Snapshot(true, "Sam", true, true, Carefulness.CAREFUL, true, setOf("a"), 0, false, true, true, true)
     private val setup = SetupStatus(true, false, false)
 
     private val screens: Map<String, @Composable () -> Unit> = mapOf(
@@ -89,6 +90,7 @@ class LayoutTest {
         "keyboard, numbers" to { Board { start(numbers = true, enter = "search", extra = "+") } },
         "privacy" to { AboutPrivacyScreen(true, {}, {}) },
         "home, offline" to { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(model = ModelState.Waiting(5_000_000, wifiOnly = true), offline = true), HomeActions()) } },
+        "keyboard, words" to { Board { suggestions = listOf(Suggestion("tomoro", Suggestion.Kind.Typed), Suggestion("tomorrow", Suggestion.Kind.Fix), Suggestion("hi")) } },
         "settings, offline" to { MainTabs(Tab.Settings, {}) { SettingsScreen(choices, setup, 3, ModelState.NotDownloaded, SettingsActions(), offline = true) } },
         "check, rules only" to { CheckScreen(Sample.BANK, {}, {}, rulesOnly = true) { t, _ -> CheckResult(Sample.bank.verdict, t, emptyList()) } },
         "check" to { CheckScreen("", {}, {}) { t, _ -> CheckResult(Sample.bank.verdict, t, emptyList()) } },

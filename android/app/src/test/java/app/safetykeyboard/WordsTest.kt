@@ -132,7 +132,7 @@ class WordsTest {
     fun theHomeCardNeverClaimsTooMuch() {
         val on = SetupStatus(true, true, true)
         fun choices(incoming: Boolean = true, outgoing: Boolean = true, apps: Set<String> = setOf("a")) =
-            Settings.Snapshot(true, "", incoming, outgoing, app.safetykeyboard.data.Carefulness.BALANCED, false, apps, 0, false)
+            Settings.Snapshot(true, "", incoming, outgoing, app.safetykeyboard.data.Carefulness.BALANCED, false, apps, 0, false, true, true, true)
         assertEquals(Protection.On, protection(choices(), on))
         assertEquals(Protection.Partly, protection(choices(), on.copy(notifications = false)))
         assertEquals(Protection.Partly, protection(choices(), on.copy(keyboardChosen = false)))

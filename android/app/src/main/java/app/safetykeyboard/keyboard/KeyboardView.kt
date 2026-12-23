@@ -12,6 +12,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
+import androidx.compose.runtime.key
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -97,6 +100,7 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -268,7 +272,8 @@ private fun KeyRows(state: KeyboardState, keys: Keys, bubble: MutableState<Bubbl
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.15f))) {
         Column(modifier.fillMaxWidth().semantics { isTraversalGroup = true; paneTitle = state.pageName }.padding(horizontal = 8.dp - KeyGap / 2)) {
-            // The card needs the room more than the extra row does. Everything below stays where it was.
+            // The card needs the room more than the words and the extra row do. Everything below stays where it was.
+            state.suggestions?.takeIf { state.card == null }?.let { WordStrip(it, state.notice, typing, (if (low) 34.dp else 40.dp) + RowGap) }
             if (state.card == null && !low) Row(Modifier.height(40.dp + RowGap)) { for (k in state.extras) LetterKey(k, typing) }
             when (state.layer) {
                 Layer.Numbers -> NumberRows(state, keys, typing, height)
@@ -302,6 +307,56 @@ private class Typing(val state: KeyboardState, val keys: Keys, val bubble: Mutab
     fun swap(text: String) {
         delete()
         type(text)
+    }
+}
+
+/** Three words of the same width. The middle of an empty strip stays empty, so that nothing jumps while typing. */
+@Composable
+private fun WordStrip(words: List<Suggestion>, notice: String, typing: Typing, height: Dp) {
+    Box(Modifier.height(height).semantics { isTraversalGroup = true }) {
+        Box(Modifier.matchParentSize().semantics { liveRegion = LiveRegionMode.Polite; if (notice.isNotEmpty()) contentDescription = notice })
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            words.forEachIndexed { i, word ->
+                if (i > 0) Box(Modifier.size(1.dp, 20.dp).background(SafetyColor.KeyPressed))
+                key(i) { WordChoice(word, typing) }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun RowScope.WordChoice(choice: Suggestion, typing: Typing) {
+    val view = LocalView.current
+    val own = choice.kind == Suggestion.Kind.Own
+    Box(
+        Modifier
+            .weight(1f).fillMaxSize().clip(SafetyShape.Key)
+            .combinedClickable(
+                role = Role.Button,
+                onLongClickLabel = if (own) "Forget this word" else null,
+                onLongClick = if (own) ({ typing.keys.hold(choice) }) else null,
+            ) {
+                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                typing.state.struck()
+                typing.keys.pick(choice)
+            }
+            .semantics {
+                contentDescription = when (choice.kind) {
+                    Suggestion.Kind.Typed -> "Keep ${choice.word}"
+                    Suggestion.Kind.Fix -> "Change to ${choice.word}"
+                    else -> "Suggestion, ${choice.word}"
+                }
+            }
+            .padding(horizontal = 6.dp),
+        Alignment.Center,
+    ) {
+        val fix = choice.kind == Suggestion.Kind.Fix
+        Text(
+            if (choice.kind == Suggestion.Kind.Typed) "“${choice.word}”" else choice.word, Modifier.clearAndSetSemantics {},
+            style = SafetyType.titleSmall.copy(fontSize = (if (LocalLargerText.current) 20 else 17).sp, fontWeight = if (fix) FontWeight.Bold else FontWeight.Medium),
+            color = SafetyColor.Ink, maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
+        )
     }
 }
 

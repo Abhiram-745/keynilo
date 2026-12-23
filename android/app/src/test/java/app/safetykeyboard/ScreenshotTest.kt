@@ -14,6 +14,7 @@ import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
+import app.safetykeyboard.keyboard.Suggestion
 import app.safetykeyboard.detect.Verdict
 import app.safetykeyboard.model.Connection
 import app.safetykeyboard.model.ModelState
@@ -55,7 +56,7 @@ class ScreenshotTest {
 
     private val on = SetupStatus(keyboardOn = true, keyboardChosen = true, notifications = true)
     private val home = HomeData("Sam", Protection.On, Sample.week, Sample.alerts, unseen = true, now = Sample.NOW)
-    private fun choices(larger: Boolean = false) = Settings.Snapshot(true, "Sam", true, true, Carefulness.BALANCED, larger, setOf("com.whatsapp"), 0, false)
+    private fun choices(larger: Boolean = false) = Settings.Snapshot(true, "Sam", true, true, Carefulness.BALANCED, larger, setOf("com.whatsapp"), 0, false, true, true, true)
 
     @Test fun s01_welcome() = shoot("01 Welcome") { WelcomeScreen({}, {}) }
     @Test fun s02a_how() = shoot("02a How it works 1") { HowScreen({}, {}, 0) }
@@ -119,6 +120,11 @@ class ScreenshotTest {
     }
     @Test @Config(qualifiers = "w800dp-h360dp-land-xxhdpi") fun k_landscape() = shoot("keyboard Landscape") { Keyboard {} }
     @Test @Config(qualifiers = "+night") fun k_dark() = shoot("dark keyboard Letters") { Keyboard {} }
+    private val offer = listOf(Suggestion("tomoro", Suggestion.Kind.Typed), Suggestion("tomorrow", Suggestion.Kind.Fix), Suggestion("tomorrows"))
+    @Test fun k_words() = shoot("keyboard Words") { Keyboard { suggestions = listOf("morning", "night", "luck").map { Suggestion(it) } } }
+    @Test @Config(qualifiers = "+night") fun k_words_dark() = shoot("dark keyboard Words") { Keyboard { suggestions = offer } }
+    @Test @Config(qualifiers = SMALL) fun k_words_small() = shoot("huge keyboard Words", larger = true, fontScale = 2f) { Keyboard { suggestions = offer.map { it.copy(word = it.word + "andtomorrow") } } }
+    @Test @Config(qualifiers = "w800dp-h360dp-land-xxhdpi") fun k_words_low() = shoot("keyboard Landscape words") { Keyboard { suggestions = offer } }
     @Test fun k_symbols() = shoot("keyboard Symbols") { Keyboard { toggleSymbols() } }
     @Test fun k_emoji() = shoot("keyboard Emoji") { Keyboard { openEmoji() } }
     @Test fun k_phone() = shoot("keyboard Phone") { Keyboard { start(numbers = true, enter = "next", extra = "+") } }

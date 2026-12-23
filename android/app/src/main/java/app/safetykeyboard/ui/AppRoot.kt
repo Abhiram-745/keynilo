@@ -162,6 +162,9 @@ private sealed interface Sheet {
     object Language : Sheet {
         override val title = "Language"
     }
+    object ClearWords : Sheet {
+        override val title = "Clear learned words?"
+    }
     object ClearHistory : Sheet {
         override val title = "Delete alert history?"
     }
@@ -192,6 +195,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     val graph = context.graph
     val settings = graph.settings
     val choices by settings.snapshot.collectAsStateWithLifecycle()
+    val learned by graph.words.items.collectAsStateWithLifecycle()
     val people by graph.people.items.collectAsStateWithLifecycle()
     val alerts by graph.alerts.items.collectAsStateWithLifecycle()
     val week by graph.stats.week.collectAsStateWithLifecycle()
@@ -350,9 +354,11 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                                     },
                                     setup = { go(Routes.TURN_ON) }, model = { go(Routes.MODEL) },
                                     largerText = { settings.largerText = it }, language = { sheet = Sheet.Language },
-                                    privacy = { go(Routes.PRIVACY) }, clearHistory = { sheet = Sheet.ClearHistory }, licences = { go(Routes.LICENCES) },
+                                    privacy = { go(Routes.PRIVACY) }, clearHistory = { sheet = Sheet.ClearHistory },
+                                    suggestWords = { settings.suggestWords = it }, fixTypos = { settings.fixTypos = it }, learnWords = { settings.learnWords = it },
+                                    clearWords = { sheet = Sheet.ClearWords }, licences = { go(Routes.LICENCES) },
                                 ),
-                                offline,
+                                offline, learned.size,
                             )
                         }
                     }
@@ -413,7 +419,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
             is Sheet.Consent -> ConsentContent(
                 if (current.notifications) Disclosure.notifications else Disclosure.keyboard,
                 onAgree = {
-                    if (current.notifications) settings.checkIncoming = true else settings.checkOutgoing = true
+                    if (current.notifications) settings.checkIncoming = true else settings.agreeToKeyboard()
                     if (settings.watchedApps.isEmpty()) sheet = Sheet.Apps("Carry on", current.then) else {
                         sheet = null
                         current.then()
@@ -462,6 +468,17 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                 Text("English (UK) is the only language for now. Warnings work best on messages in English.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
                 Spacer(Modifier.height(24.dp))
                 SafetyButton("OK", Modifier.fillMaxWidth()) { sheet = null }
+            }
+            is Sheet.ClearWords -> {
+                Text("The keyboard forgets every new word that it has learnt from you, such as names. The words that came with it stay.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+                Spacer(Modifier.height(24.dp))
+                SafetyButton("Clear them", Modifier.fillMaxWidth(), ButtonKind.Strong) {
+                    graph.words.clear()
+                    sheet = null
+                    confirmations.show("Learned words cleared")
+                }
+                Spacer(Modifier.height(12.dp))
+                SafetyButton("Keep them", Modifier.fillMaxWidth(), ButtonKind.Secondary) { sheet = null }
             }
             is Sheet.ClearHistory -> {
                 Text("Every saved alert and daily count goes from this phone. You can’t undo it.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)

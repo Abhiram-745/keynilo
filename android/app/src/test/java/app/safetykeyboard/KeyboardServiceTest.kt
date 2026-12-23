@@ -38,6 +38,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlinx.coroutines.runBlocking
 import org.robolectric.Shadows.shadowOf
 
 /** The real keyboard, typing into a pretend chat box. */
@@ -83,11 +84,11 @@ class KeyboardServiceTest {
         app.graph.settings.watchedApps = setOf(CHAT)
     }
 
-    private fun open(type: Int = InputType.TYPE_CLASS_TEXT, app: String = CHAT) {
+    private fun open(type: Int = InputType.TYPE_CLASS_TEXT, app: String = CHAT, options: Int = EditorInfo.IME_ACTION_SEND) {
         val info = EditorInfo().apply {
             packageName = app
             inputType = type
-            imeOptions = EditorInfo.IME_ACTION_SEND
+            imeOptions = options
         }
         keyboard.box = ChatBox(View(this.app), info)
         keyboard.onStartInputView(info, false)
@@ -325,7 +326,142 @@ class KeyboardServiceTest {
         assertEquals("hi there. ", box.text)
     }
 
+    // ── Words ──
+
+    private val words get() = keyboard.state.suggestions?.map { it.word }
+    private fun tap(word: String) = keyboard.pick(keyboard.state.suggestions!!.first { it.word == word })
+    private fun notes(options: Int = EditorInfo.IME_ACTION_SEND, app: String = OTHER) {
+        for (i in 0 until 100) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (keyboard.ready) break
+            Thread.sleep(50)   // the list is read on another thread
+        }
+        open(PROSE, app, options)
+    }
+
+    @Test
+    fun aTappedWordTakesThePlaceOfWhatWasTyped() {
+        notes()
+        keyboard.say("see you tomor")
+        tap("tomorrow")
+        assertEquals("see you tomorrow ", box.text)
+        keyboard.type(" ")
+        assertEquals("a space out of habit is not a full stop", "see you tomorrow ", box.text)
+        keyboard.delete()
+        keyboard.type(" ")
+        keyboard.say("mor")
+        tap("morning")
+        keyboard.type("!")
+        assertEquals("see you tomorrow morning!", box.text)
+    }
+
+    @Test
+    fun spaceMendsASlipAndDeletePutsItBack() {
+        notes()
+        keyboard.say("I like teh")
+        assertEquals("teh", words!![0])
+        keyboard.type(" ")
+        assertEquals("I like the ", box.text)
+        assertEquals("Changed teh to the", keyboard.state.notice)
+        keyboard.delete()
+        assertEquals("I like teh ", box.text)
+        keyboard.delete()
+        assertEquals("I like teh", box.text)
+        keyboard.type(" ")
+        assertEquals("and it is not changed again", "I like teh ", box.text)
+        keyboard.say("adn ")
+        keyboard.say("x")
+        keyboard.delete()
+        keyboard.delete()
+        assertEquals("after another key, Delete only deletes", "I like teh and", box.text)
+    }
+
+    @Test
+    fun anAddressIsNotMended() {
+        notes()
+        keyboard.say("gogle.com")
+        assertEquals("gogle.com", box.text)
+        keyboard.say(" see you tomorow. ok")
+        assertEquals("gogle.com see you tomorrow. ok", box.text)
+    }
+
+    @Test
+    fun noWordsWhereTheyAreNoHelp() {
+        for (type in listOf(
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI, InputType.TYPE_CLASS_NUMBER, InputType.TYPE_NULL,
+            PROSE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
+        )) {
+            open(type)
+            assertNull("$type", words)
+            if (type != InputType.TYPE_NULL) {
+                keyboard.say("teh ")
+                assertEquals("teh ", box.text)
+            }
+        }
+        app.graph.settings.suggestWords = false
+        app.graph.settings.fixTypos = false
+        notes()
+        assertNull(words)
+        keyboard.say("teh ")
+        assertEquals("teh ", box.text)
+    }
+
+    private fun learnt(): List<String> = runBlocking { app.graph.words.loaded() }.map { it.word }
+    private fun settle() = repeat(10) { Thread.sleep(20); shadowOf(Looper.getMainLooper()).idle() }
+
+    @Test
+    fun learnsANewWordTheSecondTimeAndOnlyWithConsent() {
+        notes()
+        keyboard.say("ask Florbina ask Florbina ")
+        settle()
+        assertEquals("nobody agreed to this yet", emptyList<String>(), learnt())
+        app.graph.settings.agreeToKeyboard()
+        notes()
+        keyboard.say("ask Florbina ")
+        settle()
+        assertEquals("once is not enough", emptyList<String>(), learnt())
+        keyboard.say("and Florbina my code is q4821z q4821z ")
+        settle()
+        assertEquals("the word, and never the code", listOf("Florbina"), learnt())
+        keyboard.say("hi flor")
+        assertTrue("Florbina" in words!!)
+        keyboard.hold(keyboard.state.suggestions!!.first { it.word == "Florbina" })
+        press("Forget it")
+        settle()
+        assertEquals(emptyList<String>(), learnt())
+        assertNull(card)
+    }
+
+    @Test
+    fun learnsNothingInPrivateTabsAndSearches() {
+        app.graph.settings.agreeToKeyboard()
+        for (options in listOf(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING, EditorInfo.IME_ACTION_SEARCH)) {
+            notes(options)
+            keyboard.say("Florbina Florbina ")
+        }
+        settle()
+        assertEquals(emptyList<String>(), learnt())
+        app.graph.settings.learnWords = false
+        app.graph.settings.agreeToKeyboard()
+        assertFalse("a no stays a no", app.graph.settings.learnWords)
+    }
+
+    /** The check reads what is in the box, so a mended or tapped word is checked like any other. */
+    @Test
+    fun wordsFromTheStripAreCheckedToo() {
+        notes(app = CHAT)
+        keyboard.say("my passwo")
+        tap("password")
+        keyboard.say("is hunter22")
+        pause()
+        assertTrue(card!!.nudge.text.isNotEmpty())
+        assertEquals("my password is hunter22", box.text)
+    }
+
     private companion object {
+        const val OTHER = "com.example.notes"
+        const val PROSE = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
         const val CHAT = "com.whatsapp"
     }
 

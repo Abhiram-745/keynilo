@@ -197,6 +197,22 @@ class DeviceTest {
     }
 
     @Test
+    fun wordsAreOfferedAndSlipsAreMended() {
+        type("hi")
+        press("Space")
+        for (key in "tomor") press("$key")
+        tap(By.desc("Suggestion, tomorrow"))
+        typed("hi tomorrow ")
+        for (key in "teh") press("$key")
+        find(By.desc("Change to the"))
+        picture("9 words")
+        press("Space")
+        typed("hi tomorrow the ")
+        press("Delete")
+        typed("hi tomorrow teh ")
+    }
+
+    @Test
     fun darkThemeReachesTheKeyboard() {
         shell("cmd uimode night yes")
         try {

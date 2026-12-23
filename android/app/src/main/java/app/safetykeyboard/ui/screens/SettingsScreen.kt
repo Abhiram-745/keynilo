@@ -55,11 +55,15 @@ class SettingsActions(
     val privacy: () -> Unit = {},
     val clearHistory: () -> Unit = {},
     val licences: () -> Unit = {},
+    val suggestWords: (Boolean) -> Unit = {},
+    val fixTypos: (Boolean) -> Unit = {},
+    val learnWords: (Boolean) -> Unit = {},
+    val clearWords: () -> Unit = {},
 )
 
 /** 10 */
 @Composable
-fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, appCount: Int, model: ModelState, actions: SettingsActions, offline: Boolean = false) =
+fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, appCount: Int, model: ModelState, actions: SettingsActions, offline: Boolean = false, learned: Int = 0) =
     ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
         ScreenTitle("Settings")
         Spacer(Modifier.height(16.dp))
@@ -90,6 +94,14 @@ fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, appCount: Int
             if (!setup.done) add { LinkRow("Finish setting up", "${listOf(setup.keyboardOn, setup.keyboardChosen, setup.notifications).count { it }} of 3 steps done", onClick = actions.setup) }
             if (model !is ModelState.Unsupported) add { LinkRow("Smarter checker", describe(model, offline), onClick = actions.model) }
         })
+
+        Section("Typing")
+        RowCard(rows = listOf(
+            { SwitchRow("Word suggestions", "Three words above the keys", choices.suggestWords, onChange = actions.suggestWords) },
+            { SwitchRow("Fix typing slips", "Delete puts back what you typed", choices.fixTypos, onChange = actions.fixTypos) },
+            { SwitchRow("Learn new words", "Such as names. They stay on this phone", choices.learnWords, onChange = actions.learnWords) },
+            { LinkRow("Clear learned words", if (learned == 0) "None yet" else if (learned == 1) "1 word" else "$learned words", onClick = actions.clearWords) },
+        ))
 
         Section("Privacy")
         RowCard(rows = listOf(
@@ -161,8 +173,9 @@ fun ConsentContent(paragraphs: List<String>, onAgree: () -> Unit, onDecline: () 
 object Disclosure {
     val keyboard = listOf(
         "Safety Keyboard reads what you type in the chat apps you pick, to warn you before you send something risky.",
-        "It is checked on this phone and then forgotten. It is never saved, sent or shared. Password boxes are never read.",
-        "Android shows a warning about every new keyboard, saying that it may collect what you type. This one doesn’t.",
+        "Your messages are checked on this phone and then forgotten. They are never saved, sent or shared. Password boxes are never read.",
+        "To suggest words, the keyboard remembers new words that you use more than once in any app, such as names. Only the words, encrypted, on this phone. You can switch that off or clear them in Settings.",
+        "Android shows a warning about every new keyboard, saying that it may collect what you type. This one sends nothing to anyone.",
     )
     val notifications = listOf(
         "Safety Keyboard reads new message notifications from the chat apps you pick, to look for signs of scams, pressure and bullying. It does this even when the app is closed.",

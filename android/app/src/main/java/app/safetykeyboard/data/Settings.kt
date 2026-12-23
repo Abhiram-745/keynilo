@@ -31,6 +31,9 @@ class Settings private constructor(context: Context) {
         val watchedApps: Set<String>,
         val alertsSeen: Long,
         val mobileDataAllowed: Boolean,
+        val suggestWords: Boolean,
+        val fixTypos: Boolean,
+        val learnWords: Boolean,
     )
 
     var onboarded by Flag("onboarded")
@@ -68,12 +71,28 @@ class Settings private constructor(context: Context) {
     /** The person agreed to use mobile data for the model download. */
     var mobileDataAllowed by Flag("mobile_data")
 
+    /** Words above the keys. These need no permission, because they come from a list in the app and nothing is kept. */
+    var suggestWords by Flag("suggest_words", usually = true)
+
+    /** Space mends a slip, and Delete takes that back. */
+    var fixTypos by Flag("fix_typos", usually = true)
+
+    /** Keeps new words that are used more than once. Off until the person has agreed to it. */
+    var learnWords by Flag("learn_words")
+
+    /** The person agreed to what the keyboard reads and keeps. Somebody who has switched learning off keeps it off. */
+    fun agreeToKeyboard() {
+        checkOutgoing = true
+        if (!prefs.contains("learn_words")) learnWords = true
+    }
+
     private fun read() = Snapshot(
         onboarded, name, checkIncoming, checkOutgoing, carefulness, largerText, watchedApps, alertsSeen, mobileDataAllowed,
+        suggestWords, fixTypos, learnWords,
     )
 
-    private inner class Flag(private val key: String) {
-        operator fun getValue(owner: Any?, p: Any?): Boolean = prefs.getBoolean(key, false)
+    private inner class Flag(private val key: String, private val usually: Boolean = false) {
+        operator fun getValue(owner: Any?, p: Any?): Boolean = prefs.getBoolean(key, usually)
         operator fun setValue(owner: Any?, p: Any?, v: Boolean) = prefs.edit { putBoolean(key, v) }
     }
 

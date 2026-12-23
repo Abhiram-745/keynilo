@@ -9,7 +9,7 @@ Drafts to paste into Play Console. Check each one against the build you upload.
 | Does your app collect or share any of the required user data types? | **No** |
 
 Why that is true: Play counts data as collected only when it is sent off the device. Messages, drafts,
-contacts and history are processed and stored on the phone only. The one network request is the model
+learned words, contacts and history are processed and stored on the phone only. The one network request is the model
 download. It sends no identifiers, but the host sees an IP address, as with any download. Before you answer,
 **check what the host logs and for how long**. If you host the file yourself and keep logs that link to a
 person, answer again with that in mind.
@@ -41,10 +41,14 @@ picking apps, Android's setting, a test message and the warning.
 
 > Safety Keyboard reads what you type in the chat apps you pick, to warn you before you send something risky.
 >
-> It is checked on this phone and then forgotten. It is never saved, sent or shared. Password boxes are never
-> read.
+> Your messages are checked on this phone and then forgotten. They are never saved, sent or shared. Password boxes are
+> never read.
 >
-> Android shows a warning about every new keyboard, saying that it may collect what you type. This one doesn't.
+> To suggest words, the keyboard remembers new words that you use more than once in any app, such as names. Only the
+> words, encrypted, on this phone. You can switch that off or clear them in Settings.
+>
+> Android shows a warning about every new keyboard, saying that it may collect what you type. This one sends nothing to
+> anyone.
 
 ## User-initiated data transfer (`RUN_USER_INITIATED_JOBS`)
 

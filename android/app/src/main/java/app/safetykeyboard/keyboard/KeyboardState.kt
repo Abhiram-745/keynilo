@@ -23,6 +23,10 @@ interface Keys {
     fun enter()
     fun shield()
     fun switchKeyboard()
+
+    /** A word in the strip was tapped, or held down. */
+    fun pick(suggestion: Suggestion) = Unit
+    fun hold(suggestion: Suggestion) = Unit
 }
 
 /** Which keys are showing. No Android classes, so the rules of shift and layers can be unit tested. */
@@ -34,6 +38,12 @@ class KeyboardState {
         private set
     var enterLabel by mutableStateOf("return")
     var card by mutableStateOf<Card?>(null)
+
+    /** The strip above the keys. Null in boxes where words are no help, and then there is no strip. */
+    var suggestions by mutableStateOf<List<Suggestion>?>(null)
+
+    /** A screen reader says this when it changes, because nobody touched the word that was mended. */
+    var notice by mutableStateOf("")
 
     /** The key left of the 0 on the number pad: a point, or a plus for phone numbers. */
     var numberExtra by mutableStateOf(".")

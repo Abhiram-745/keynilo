@@ -53,6 +53,8 @@ fun AboutPrivacyScreen(modelOffered: Boolean, onBack: () -> Unit, onLicences: ()
     Block("What stays on this phone")
     Fact(SafetyIcons.Bookmark, "Flagged messages", "Kept for 30 days, encrypted. You can delete them in Settings.")
     Divider()
+    Fact(SafetyIcons.Keyboard, "New words you use", "Such as names, to suggest them while you type. Only the words, encrypted, and never the message. You can clear them in Settings.")
+    Divider()
     Fact(SafetyIcons.People, "Your trusted people", "Their names and numbers, encrypted. They are not told that you added them.")
     Divider()
     Fact(SafetyIcons.Check, "Daily counts", "How many messages were checked. Not who or what.")
@@ -95,6 +97,7 @@ internal class Licence(val name: String, val about: String, val file: String)
 internal val licences = listOf(
     Licence("Llama 3.2", "Built with Llama. Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.", "llama-3.2.txt"),
     Licence("llama.cpp", "MIT License", "llama.cpp.txt"),
+    Licence("Word lists", "SCOWL, and counts from Google Books Ngrams by way of SymSpell, CC BY 3.0", "word-lists.txt"),
     Licence("DM Sans", "SIL Open Font License 1.1", "dm-sans.txt"),
     Licence("Bricolage Grotesque", "SIL Open Font License 1.1", "bricolage-grotesque.txt"),
     Licence("Kotlin, Jetpack Compose and AndroidX", "Apache License 2.0", "apache-2.0.txt"),

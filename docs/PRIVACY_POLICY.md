@@ -13,12 +13,14 @@ This policy is for the Android app Safety Keyboard, and "we" means the people wh
 
 ## What the app looks at
 
-Only after you agree in the app, and only for the chat apps that you pick:
+The checks start only after you agree in the app, and only for the chat apps that you pick:
 
 - **New message notifications**, if you turn on *Check notifications*. The app reads the sender's name and
   the text to look for signs of scams, pressure and bullying. This also happens when the app is closed.
 - **What you type** with the Safety Keyboard in those chat apps, if you turn on *Keyboard warnings*. It is
   looked at while you type and then forgotten. Password, PIN and number boxes are never read.
+- **The last few words before the cursor**, in any app where you use the keyboard, to suggest the next word and
+  fix typing slips. They are forgotten straight away. Password, PIN, number, email and web address boxes are left out.
 - **A message that you paste or share** into *Check a message*. It is not saved.
 
 All of this checking happens on your phone. It works in flight mode.
@@ -28,11 +30,12 @@ All of this checking happens on your phone. It works in flight mode.
 | What | Why | How long |
 |---|---|---|
 | Flagged messages: the text, the sender's name, the app and the time | So that you can look at them again | 30 days, or until you delete them |
+| New words that you use more than once, such as names: only the words, not when, where or next to what you typed them | So that the keyboard can suggest them | Until you clear them. At most 500 |
 | People you trust: name, number, and how you know them | So that you can ask them quickly | Until you remove them |
 | How many messages were checked each day, with no text | For the numbers on the home screen | About a week |
 | Your settings and first name | So that the app works the way you chose | Until you delete the app |
 
-Flagged messages and trusted people are encrypted with a key that is held by your phone's secure key store.
+Flagged messages, learned words and trusted people are encrypted with a key that is held by your phone's secure key store.
 Messages that look safe are not saved. The app switches off Android's backup, so none of this is copied to
 the cloud or to a new phone.
 
@@ -51,7 +54,10 @@ We do not sell or share data, because we never receive any.
 
 ## Deleting your data
 
-*Settings > Delete alert history* removes every flagged message at once. Removing a person deletes their
+*Settings > Delete alert history* removes every flagged message at once. *Settings > Clear learned words* does the
+same for words, and holding a learned word above the keys removes that one. *Learn new words* switches learning off.
+The keyboard learns nothing before you agree to it, in search boxes, from anything with a number in it, or where another app asks
+keyboards not to learn, as browsers do in private tabs. Removing a person deletes their
 details. Uninstalling the app deletes everything.
 
 ## Young people

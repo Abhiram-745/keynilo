@@ -15,6 +15,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -33,6 +34,7 @@ import app.safetykeyboard.keyboard.Card
 import app.safetykeyboard.keyboard.CardAction
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
+import app.safetykeyboard.keyboard.Suggestion
 import app.safetykeyboard.keyboard.Keys
 import app.safetykeyboard.keyboard.SafetyKeyboardService
 import app.safetykeyboard.keyboard.Shift
@@ -58,6 +60,7 @@ class KeyboardWindowTest {
 
     private val typed = StringBuilder()
     private var picker = 0
+    private val picked = mutableListOf<String>()
     private val state = KeyboardState()
 
     private fun show() = rule.setContent {
@@ -72,6 +75,8 @@ class KeyboardWindowTest {
                         override fun enter() = Unit
                         override fun shield() = Unit
                         override fun switchKeyboard() { picker++ }
+                        override fun pick(suggestion: Suggestion) { picked += suggestion.word }
+                        override fun hold(suggestion: Suggestion) { picked += "held ${suggestion.word}" }
                     },
                 )
             }
@@ -268,6 +273,26 @@ class KeyboardWindowTest {
         assertTrue("the chat makes room for the card", after.contentTopInsets < before.contentTopInsets)
         assertTrue(after.touchableRegion.contains(10, after.contentTopInsets + 5))
         assertEquals(space, key("Space").getBoundsInRoot())
+    }
+
+    @Test
+    fun theWordStripCanBeTappedHeldAndHeard() {
+        state.suggestions = listOf(Suggestion("teh", Suggestion.Kind.Typed), Suggestion("the", Suggestion.Kind.Fix), Suggestion("Florbina", Suggestion.Kind.Own))
+        show()
+        val before = key("q").getBoundsInRoot()
+        rule.onNodeWithContentDescription("Keep teh").performClick()
+        rule.onNodeWithContentDescription("Change to the").performClick()
+        rule.onNodeWithContentDescription("Suggestion, Florbina").performClick().performTouchInput { longClick() }
+        assertEquals(listOf("teh", "the", "Florbina", "held Florbina"), picked)
+        for (name in listOf("Keep teh", "Change to the", "Suggestion, Florbina")) rule.onNodeWithContentDescription(name).assertTouchHeightIsEqualTo(48.dp)
+        state.notice = "Changed teh to the"
+        rule.onNodeWithContentDescription("Changed teh to the").assertExists()
+        state.suggestions = emptyList()
+        rule.waitForIdle()
+        assertEquals("an empty strip keeps its place", before, key("q").getBoundsInRoot())
+        state.card = Card(Explain.alreadySent, emptyList())
+        rule.waitForIdle()
+        assertEquals("and so does the strip that makes way for a card", before.top, key("q").getBoundsInRoot().top)
     }
 
     @Test
