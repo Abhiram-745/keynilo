@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -128,7 +129,9 @@ fun KeyboardSurface(state: KeyboardState, keys: Keys, modifier: Modifier = Modif
                 .fillMaxWidth()
                 .background(SafetyColor.KeyBoard, SafetyShape.Sheet)
                 // The gesture bar or the three buttons below the keys, and in landscape the camera or the buttons beside them.
-                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                // Android 15 counts the strip with its hide and switch buttons as a caption bar, which is taller than the
+                // gesture bar. Without it, those buttons lie over the last row of keys.
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.captionBar).union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                 .padding(bottom = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

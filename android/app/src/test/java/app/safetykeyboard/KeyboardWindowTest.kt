@@ -196,9 +196,10 @@ class KeyboardWindowTest {
     fun theKeysKeepClearOfTheBarsAndTheCamera() {
         show()
         val view = rule.activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
-        fun inset(left: Int, bottom: Int) = rule.runOnUiThread {
+        fun inset(left: Int, bottom: Int, buttons: Int = 0) = rule.runOnUiThread {
             val insets = WindowInsetsCompat.Builder()
                 .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, bottom))
+                .setInsets(WindowInsetsCompat.Type.captionBar(), Insets.of(0, 0, 0, buttons))
                 .setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(left, 0, 0, 0)).build()
             ViewCompat.dispatchApplyWindowInsets(view, insets)
         }
@@ -209,6 +210,9 @@ class KeyboardWindowTest {
             rule.waitForIdle()
             assertEquals("bar of $bar", (plain.bottom - bar.dp).value, key("Space").getBoundsInRoot().bottom.value, 1f)
         }
+        inset(0, (24 * density).toInt(), buttons = (48 * density).toInt())
+        rule.waitForIdle()
+        assertEquals("Android 15 with its own buttons", (plain.bottom - 48.dp).value, key("Space").getBoundsInRoot().bottom.value, 1f)
         inset((40 * density).toInt(), 0)
         rule.waitForIdle()
         assertTrue(key("q").getBoundsInRoot().left >= 40.dp)

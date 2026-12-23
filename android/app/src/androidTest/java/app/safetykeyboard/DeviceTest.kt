@@ -11,6 +11,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiObject2
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.detect.Direction
@@ -140,8 +141,16 @@ class DeviceTest {
 
     private fun typed(words: String) {
         val end = System.currentTimeMillis() + 5_000
-        while (find(By.clazz("android.widget.EditText")).text != words && System.currentTimeMillis() < end) Thread.sleep(100)
-        assertEquals(words, find(By.clazz("android.widget.EditText")).text)
+        while (words() != words && System.currentTimeMillis() < end) Thread.sleep(100)
+        assertEquals(words, words())
+    }
+
+    private fun words(): String = steady { find(By.clazz("android.widget.EditText")).text.orEmpty() }
+
+    /** What we found can be redrawn before we look at it. Then nothing was read or tapped yet, so find it again. */
+    private fun <T> steady(look: () -> T): T {
+        repeat(4) { try { return look() } catch (_: StaleObjectException) { Thread.sleep(100) } }
+        return look()
     }
 
     @Test
@@ -204,13 +213,16 @@ class DeviceTest {
         for (key in "4821") press("$key")
         find(By.text("Hold on a sec"))
         picture("3 keyboard warning")
-        assertEquals("the words stay", "hi my pin is 4821", find(By.clazz("android.widget.EditText")).text.lowercase())
+        assertEquals("the words stay", "hi my pin is 4821", words().lowercase())
+        // Android puts its own buttons below the keys, in a strip of 48 dp.
+        val below = device.displayHeight - steady { find(By.desc("Space")).visibleBounds.bottom }
+        assertTrue("only $below px below the keys", below >= 47 * android.content.res.Resources.getSystem().displayMetrics.density)
         find(By.text("Clear reply")).click()
         find(By.text("Put it back")).click()
         find(By.text("Hold on a sec"))
     }
 
-    private fun press(key: String) = find(By.desc(java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(key), java.util.regex.Pattern.CASE_INSENSITIVE))).click()
+    private fun press(key: String) = steady { find(By.desc(java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(key), java.util.regex.Pattern.CASE_INSENSITIVE))).click() }
 
     @Test
     fun aNotificationBecomesAnAlert() {
