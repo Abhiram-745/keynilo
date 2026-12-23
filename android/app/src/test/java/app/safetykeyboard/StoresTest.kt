@@ -3,6 +3,7 @@ package app.safetykeyboard
 import androidx.test.core.app.ApplicationProvider
 import app.safetykeyboard.data.AlertState
 import app.safetykeyboard.data.AlertStore
+import app.safetykeyboard.data.OwnWords
 import app.safetykeyboard.data.PeopleStore
 import app.safetykeyboard.data.Sealer
 import app.safetykeyboard.data.StatsStore
@@ -132,6 +133,29 @@ class StoresTest {
         store.remove("3")
         testScheduler.advanceUntilIdle()
         assertEquals(listOf("Mum", "Grandpa", "Auntie Sarah"), PeopleStore(vault, this).loaded().map { it.name })
+    }
+
+    @Test
+    fun aNewWordIsKeptTheSecondTime() = runTest {
+        val store = OwnWords(vault, this)
+        store.used("florbina", exact = false)
+        testScheduler.advanceUntilIdle()
+        assertFalse("nothing is written for a word that was typed once", File(folder.root, "words").exists())
+        store.used("Florbina")
+        store.used("teh", sure = true)
+        testScheduler.advanceUntilIdle()
+        assertFalse("Florbina" in File(folder.root, "words").readText())
+        assertEquals(listOf("teh", "Florbina"), OwnWords(vault, this).loaded().map { it.word })
+        repeat(20) { store.used("florbina", exact = false) }
+        testScheduler.advanceUntilIdle()
+        assertEquals("written as it was in the middle of a sentence", OwnWords.Word("Florbina", 6), store.byKey["florbina"])
+        repeat(600) { store.used("word" + "abcdefghij"[it / 100] + "abcdefghij"[it / 10 % 10] + "abcdefghij"[it % 10], sure = true) }
+        testScheduler.advanceUntilIdle()
+        assertEquals("the oldest make room", 500, store.items.value.size)
+        store.clear()
+        testScheduler.advanceUntilIdle()
+        assertFalse(File(folder.root, "words").exists())
+        assertEquals(emptyMap<String, OwnWords.Word>(), store.byKey)
     }
 
     @Test

@@ -8,6 +8,7 @@ import app.safetykeyboard.detect.Source
 import app.safetykeyboard.detect.Verdict
 import app.safetykeyboard.detect.Action
 import java.time.LocalDate
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
@@ -160,6 +161,77 @@ class AlertStore(vault: Vault, io: CoroutineScope, private val clock: () -> Long
         private val KEEP_MS = TimeUnit.DAYS.toMillis(KEEP_DAYS)
         private const val MAX_ALERTS = 200
         private const val MAX_TEXT = 1_000
+    }
+}
+
+/**
+ * New words that the person uses, such as names, for the suggestions. Only the words: not where, when or next to what they
+ * were typed. A word that was typed once is remembered in memory only. The second time makes it worth keeping.
+ */
+class OwnWords(vault: Vault, io: CoroutineScope) : VaultList<OwnWords.Word>(vault, "words", io) {
+    data class Word(val word: String, val times: Int) {
+        val key: String get() = word.lowercase(Locale.ROOT)
+    }
+
+    private val once = object : LinkedHashSet<String>() {
+        override fun add(element: String): Boolean {
+            if (size >= MAX_ONCE) remove(first())
+            return super.add(element)
+        }
+    }
+
+    private var seen: List<Word> = emptyList()
+    private var lookedUp: Map<String, Word> = emptyMap()
+
+    /** By their small letters. */
+    val byKey: Map<String, Word>
+        get() {
+            val now = items.value
+            if (now !== seen) {
+                lookedUp = now.associateBy { it.key }
+                seen = now
+            }
+            return lookedUp
+        }
+
+    /**
+     * [sure] when the person put the word back after we had changed it. [exact] is false at the start of a sentence, where
+     * a capital says nothing about the word.
+     */
+    fun used(word: String, sure: Boolean = false, exact: Boolean = true) {
+        val key = word.lowercase(Locale.ROOT)
+        val known = items.value.firstOrNull { it.key == key }
+        when {
+            known != null && known.times >= ENOUGH -> return   // often enough: nothing left to write down
+            known == null && !sure && once.add(key) -> return
+        }
+        once.remove(key)
+        change { list ->
+            val old = list.firstOrNull { it.key == key }
+            // The latest use goes first, so that the ones that have not been used for longest fall off the end.
+            listOf(Word(if (old == null || exact) word else old.word, ((old?.times ?: 1) + 1).coerceAtMost(ENOUGH))) + list.filter { it.key != key }
+        }
+    }
+
+    fun forget(word: String) {
+        val key = word.lowercase(Locale.ROOT)
+        once.remove(key)
+        change { list -> list.filter { it.key != key } }
+    }
+
+    fun clear() {
+        once.clear()
+        empty()
+    }
+
+    override fun tidy(items: List<Word>) = items.distinctBy { it.key }.take(MAX_WORDS)
+    override fun toJson(item: Word): JSONObject = JSONObject().put("word", item.word).put("times", item.times)
+    override fun fromJson(o: JSONObject) = Word(o.getString("word"), o.getInt("times"))
+
+    private companion object {
+        const val ENOUGH = 6
+        const val MAX_WORDS = 500
+        const val MAX_ONCE = 200
     }
 }
 
