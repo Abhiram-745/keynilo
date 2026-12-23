@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
@@ -56,7 +57,7 @@ class ScreenshotTest {
 
     private val on = SetupStatus(keyboardOn = true, keyboardChosen = true, notifications = true)
     private val home = HomeData("Sam", Protection.On, Sample.week, Sample.alerts, unseen = true, now = Sample.NOW)
-    private fun choices(larger: Boolean = false) = Settings.Snapshot(true, "Sam", true, true, Carefulness.BALANCED, larger, setOf("com.whatsapp"), 0, false, true, true, true)
+    private fun choices(larger: Boolean = false) = Settings.Snapshot(true, "Sam", true, true, Carefulness.BALANCED, larger, setOf("com.whatsapp"), 0, false, true, true, true, true)
 
     @Test fun s01_welcome() = shoot("01 Welcome") { WelcomeScreen({}, {}) }
     @Test fun s02a_how() = shoot("02a How it works 1") { HowScreen({}, {}, 0) }
@@ -118,6 +119,29 @@ class ScreenshotTest {
         rule.mainClock.advanceTimeBy(600)
         capture("keyboard Held")
     }
+    @Test fun k_slide() = slideOver("safety", "keyboard Sliding")
+    @Test @Config(qualifiers = "+night") fun k_slide_dark() = slideOver("thanks", "dark keyboard Sliding")
+
+    /** A finger on its way: it has not lifted yet. */
+    private fun slideOver(word: String, name: String) {
+        rule.setContent { Frame(false, 1f, still = false) { Keyboard { glides = true; suggestions = listOf("the", "to", "that").map { Suggestion(it) } } } }
+        rule.waitForIdle()
+        val spots = word.map { rule.onNodeWithContentDescription("$it").fetchSemanticsNode().boundsInRoot.center }
+        rule.onRoot().performTouchInput {
+            down(spots[0])
+            for (i in 0..12 * spots.lastIndex) moveTo(catmull(spots, i / 12f))
+        }
+        capture(name)
+    }
+
+    /** A point on a smooth line through these spots, because a finger does not turn sharp corners. */
+    private fun catmull(spots: List<Offset>, at: Float): Offset {
+        val i = at.toInt().coerceAtMost(spots.lastIndex - 1)
+        val t = at - i
+        val (a, b, c, d) = (-1..2).map { spots[(i + it).coerceIn(spots.indices)] }
+        return (b * 2f + (c - a) * t + (a * 2f - b * 5f + c * 4f - d) * (t * t) + (b * 3f - a - c * 3f + d) * (t * t * t)) * .5f
+    }
+
     @Test @Config(qualifiers = "w800dp-h360dp-land-xxhdpi") fun k_landscape() = shoot("keyboard Landscape") { Keyboard {} }
     @Test @Config(qualifiers = "+night") fun k_dark() = shoot("dark keyboard Letters") { Keyboard {} }
     private val offer = listOf(Suggestion("tomoro", Suggestion.Kind.Typed), Suggestion("tomorrow", Suggestion.Kind.Fix), Suggestion("tomorrows"))

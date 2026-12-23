@@ -6,6 +6,7 @@ import android.text.InputType
 import android.text.Selection
 import android.view.KeyEvent
 import android.view.View
+import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
@@ -22,9 +23,11 @@ import app.safetykeyboard.detect.Source
 import app.safetykeyboard.detect.Verdict
 import app.safetykeyboard.keyboard.Card
 import app.safetykeyboard.keyboard.Emoji
+import app.safetykeyboard.keyboard.GlidePath
 import app.safetykeyboard.keyboard.Layer
 import app.safetykeyboard.keyboard.SafetyKeyboardService
 import app.safetykeyboard.keyboard.Shift
+import app.safetykeyboard.keyboard.Suggestion
 import java.time.Duration
 import kotlinx.coroutines.delay
 import org.junit.Assert.assertEquals
@@ -452,6 +455,183 @@ class KeyboardServiceTest {
         pause()
         assertTrue(card!!.nudge.text.isNotEmpty())
         assertEquals("my password is hunter22", box.text)
+    }
+
+    // ── Sliding ──
+
+    /** As the keys do it: the letter where the finger lands is typed at once, and the word comes when it lifts. */
+    private fun slideOver(word: String, path: GlidePath = slide(word)) {
+        val landed = keyboard.state.face(word.take(1).lowercase())
+        keyboard.state.typed(landed)
+        keyboard.type(landed)
+        keyboard.glide(landed, path)
+    }
+
+    /** What the app says after every change. */
+    private fun appAnswers() = keyboard.onUpdateSelection(0, 0, box.text.length, box.text.length, -1, -1)
+
+    @Test
+    fun aSlidWordBringsItsSpaces() {
+        notes()
+        slideOver("hello")
+        assertEquals("hello ", box.text)
+        slideOver("there")
+        assertEquals("hello there ", box.text)
+        keyboard.type(" ")
+        assertEquals("a space out of habit is not a full stop", "hello there ", box.text)
+        keyboard.delete()
+        keyboard.say(", see")
+        slideOver("you")
+        assertEquals("letters that were typed are a word of their own", "hello there, see you ", box.text)
+        keyboard.type("!")
+        slideOver("bring")
+        assertEquals("hello there, see you! bring ", box.text)
+        keyboard.say("5")
+        slideOver("eggs")
+        assertEquals("hello there, see you! bring 5 eggs ", box.text)
+    }
+
+    @Test
+    fun quotesBracketsAndDashesGetTheRightSpaces() {
+        for ((want, keys) in listOf(
+            "\"hello\" there " to listOf("\"", "hello", "\"", "there"), "(maybe) see " to listOf("(", "maybe", ")", "see"),
+            "Tom's dog " to listOf("tom", "'", "s", "dog"), "and/or " to listOf("and", "/", "or"), "ok - see " to listOf("ok ", "-", "see"),
+            "well-known " to listOf("w", "e", "l", "l", "-", "known"), "well… maybe " to listOf("well", "…", "maybe"),
+        )) {
+            notes()
+            for (key in keys) if (key.trim().length > 1) slideOver(key.trim()) else keyboard.say(key)
+            assertEquals(want.lowercase(), box.text.lowercase())
+        }
+    }
+
+    @Test
+    fun aSlidWordHasTheCapitalsOfItsPlace() {
+        open(PROSE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, OTHER)
+        slideOver("hello")
+        keyboard.type(".")
+        slideOver("how")
+        slideOver("are")
+        assertEquals("the space before it makes it a new sentence", "Hello. How are ", box.text)
+        keyboard.state.tapShift(1_000)
+        slideOver("brown")
+        keyboard.state.lockShift()
+        slideOver("now")
+        assertEquals("Hello. How are Brown NOW ", box.text)
+        assertTrue(words.toString(), words!!.all { it == it.uppercase() })
+    }
+
+    @Test
+    fun theStripShowsHowElseToReadIt() {
+        notes()
+        slideOver("good")
+        assertEquals("good ", box.text)
+        val others = words!!
+        assertTrue(others.toString(), "god" in others && "good" !in others)
+        assertTrue(keyboard.state.suggestions!!.all { it.kind == Suggestion.Kind.Other })
+        appAnswers()
+        assertEquals("the answer of the app changes nothing", others, words)
+        tap("god")
+        assertEquals("god ", box.text)
+        assertTrue("then come the next words again", keyboard.state.suggestions!!.none { it.kind == Suggestion.Kind.Other })
+        keyboard.type(".")
+        assertEquals("god.", box.text)
+    }
+
+    @Test
+    fun deleteTakesBackAWholeSlidWord() {
+        notes()
+        slideOver("hello")
+        slideOver("there")
+        keyboard.delete()
+        assertEquals("hello ", box.text)
+        keyboard.delete()
+        assertEquals("and then letter by letter", "hello", box.text)
+        slideOver("there")
+        keyboard.say("x")
+        keyboard.delete()
+        keyboard.delete()
+        assertEquals("not after another key", "hello there", box.text)
+    }
+
+    /** The space that comes with a slid word finishes the word before it, as the Space key does. */
+    @Test
+    fun aSlipIsMendedWhenTheNextWordIsSlid() {
+        notes()
+        keyboard.say("teh")
+        slideOver("dog")
+        assertEquals("the dog ", box.text)
+        keyboard.delete()
+        keyboard.delete()
+        assertEquals("first the word goes, then the mend", "teh ", box.text)
+        notes()
+        keyboard.say("see you tomorow.")
+        slideOver("bring")
+        assertEquals("the letter under the finger does not make it an address", "see you tomorrow. bring ", box.text)
+    }
+
+    @Test
+    fun slidingInTheMiddleNeverLeavesTwoSpaces() {
+        notes()
+        box.commitText("go to  shop", 1)
+        box.setSelection(6, 6)
+        keyboard.onUpdateSelection(11, 11, 6, 6, -1, -1)
+        slideOver("their")
+        assertEquals("go to their shop", box.text)
+        tap(words!!.first())
+        assertTrue(box.text, Regex("go to [\\w']+ shop").matches(box.text))
+        slideOver("lovely")
+        keyboard.delete()
+        assertTrue(box.text, Regex("go to [\\w']+  shop").matches(box.text))
+    }
+
+    @Test
+    fun aPathThatIsNoWordLeavesTheLetter() {
+        notes()
+        slideOver("g", slide("gfgfgfgf"))
+        assertEquals("g", box.text)
+        keyboard.glide("g", slide("hello"))
+        assertEquals("hello ", box.text)
+        keyboard.glide("h", slide("hello"))
+        assertEquals("only right behind its own letter", "hello ", box.text)
+    }
+
+    @Test
+    fun slidingWritesOnlyWhereWordsBelong() {
+        fun slides(type: Int): Boolean {
+            open(type)
+            return keyboard.state.glides
+        }
+        for (type in listOf(PROSE, InputType.TYPE_CLASS_TEXT, PROSE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)) assertTrue("$type", slides(type))
+        for (type in listOf(
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI, InputType.TYPE_CLASS_NUMBER, InputType.TYPE_NULL,
+        )) assertFalse("$type", slides(type))
+        app.graph.settings.suggestWords = false
+        assertTrue("it does not need the strip", slides(PROSE))
+        slideOver("hello")
+        assertEquals("hello ", box.text)
+        assertNull(words)
+        app.graph.settings.glideTyping = false
+        assertFalse(slides(PROSE))
+        app.graph.settings.glideTyping = true
+        shadowOf(app.getSystemService(AccessibilityManager::class.java)).setTouchExplorationEnabled(true)
+        assertFalse("a finger that slides over a screen reader is looking for a key", slides(PROSE))
+    }
+
+    /** The check reads what is in the box, so a slid word is checked like any other. */
+    @Test
+    fun slidWordsAreCheckedToo() {
+        notes(app = CHAT)
+        for (word in listOf("my", "password", "is")) slideOver(word)
+        keyboard.say("hunter22")
+        pause()
+        assertTrue(card!!.nudge.text.isNotEmpty())
+        assertEquals("my password is hunter22", box.text)
+        notes(app = CHAT)
+        for (word in listOf("want", "to", "kill", "myself")) slideOver(word)
+        assertEquals("want to kill myself ", box.text)
+        pause()
+        assertTrue("and a cry for help arrives as it was meant", card!!.nudge.support)
     }
 
     private companion object {

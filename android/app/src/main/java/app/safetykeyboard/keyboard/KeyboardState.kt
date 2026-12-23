@@ -27,6 +27,9 @@ interface Keys {
     /** A word in the strip was tapped, or held down. */
     fun pick(suggestion: Suggestion) = Unit
     fun hold(suggestion: Suggestion) = Unit
+
+    /** A finger slid over the letters. The one that it [landed] on has been typed already. */
+    fun glide(landed: String, path: GlidePath) = Unit
 }
 
 /** Which keys are showing. No Android classes, so the rules of shift and layers can be unit tested. */
@@ -41,6 +44,9 @@ class KeyboardState {
 
     /** The strip above the keys. Null in boxes where words are no help, and then there is no strip. */
     var suggestions by mutableStateOf<List<Suggestion>?>(null)
+
+    /** Whether sliding from letter to letter writes a word. */
+    var glides by mutableStateOf(false)
 
     /** A screen reader says this when it changes, because nobody touched the word that was mended. */
     var notice by mutableStateOf("")

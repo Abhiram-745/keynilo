@@ -33,6 +33,7 @@ class Settings private constructor(context: Context) {
         val mobileDataAllowed: Boolean,
         val suggestWords: Boolean,
         val fixTypos: Boolean,
+        val glideTyping: Boolean,
         val learnWords: Boolean,
     )
 
@@ -77,6 +78,9 @@ class Settings private constructor(context: Context) {
     /** Space mends a slip, and Delete takes that back. */
     var fixTypos by Flag("fix_typos", usually = true)
 
+    /** Sliding a finger from letter to letter writes a word. */
+    var glideTyping by Flag("glide_typing", usually = true)
+
     /** Keeps new words that are used more than once. Off until the person has agreed to it. */
     var learnWords by Flag("learn_words")
 
@@ -88,7 +92,7 @@ class Settings private constructor(context: Context) {
 
     private fun read() = Snapshot(
         onboarded, name, checkIncoming, checkOutgoing, carefulness, largerText, watchedApps, alertsSeen, mobileDataAllowed,
-        suggestWords, fixTypos, learnWords,
+        suggestWords, fixTypos, glideTyping, learnWords,
     )
 
     private inner class Flag(private val key: String, private val usually: Boolean = false) {

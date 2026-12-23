@@ -4,6 +4,7 @@ import android.content.Intent
 import android.text.InputType
 import android.text.TextUtils
 import android.view.KeyEvent
+import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
@@ -78,6 +79,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
 
     /** Null for the moment that it takes to read the list. */
     private var suggester: Suggester? = null
+    private var reader: Glide? = null
 
     /** Whether this box gets suggestions, has its slips mended, and may teach us a word. */
     private var suggests = false
@@ -89,11 +91,19 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
 
     private class Mended(val typed: String, val word: String, val end: String)
 
-    /** The last thing that happened was a mend, so Delete takes it back. */
+    /** What we have just mended, so that Delete can take it back. */
     private var mended: Mended? = null
 
-    /** The space before the cursor came with a word from the strip, so a full stop may take its place. */
+    /** A mend that we took back ourselves, because a letter came right behind the full stop, as in an address. */
+    private var address: Mended? = null
+
+    /** The space before the cursor came with a word, from the strip or from a glide, so a full stop may take its place. */
     private var spaced = false
+
+    private class Slid(val word: String, val end: String, val others: List<String>, val now: String)
+
+    /** The last thing that happened was a glide. The strip shows how else to read it, and Delete takes back the whole word. */
+    private var slid: Slid? = null
 
     /** The cursor is inside a word or something is selected. No suggestions then. */
     private var inside = false
@@ -103,8 +113,13 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         graph.people.items   // read them now, so that the first card already knows who to ask
         graph.words.items
         scope.launch {
-            val list = withContext(SafetyPipeline.background) { WordList.get(this@SafetyKeyboardService) }
-            suggester = Suggester(list) { graph.words.byKey }
+            withContext(SafetyPipeline.background) {
+                val list = WordList.get(this@SafetyKeyboardService)
+                Suggester(list) { graph.words.byKey } to Glide(list) { graph.words.byKey }
+            }.let { (words, glides) ->
+                suggester = words
+                reader = glides
+            }
             suggest()
         }
     }
@@ -413,13 +428,15 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         val last = mended?.takeIf { before.endsWith(it.word + it.end) }
         val space = spaced && before.endsWith(' ')
         mended = null
+        address = null
         spaced = false
+        slid = null
         val now = when {
-            space && text == " " -> before   // the strip has already put one there
-            space && text.length == 1 && text in CLOSERS -> ic.replace(before, 1, text)
+            space && text == " " -> before   // the word has already brought one
+            space && text.length == 1 && (text in STICKERS || text == "\"" && Suggester.inQuotes(before)) -> ic.replace(before, 1, text)
             text == " " && KeyboardState.isDoubleSpace(before) -> ic.replace(before, 1, ". ")
             // "gmail." and then a letter: an address, not the end of a sentence. Put the first part back.
-            last?.end == "." && text.length == 1 && text[0].isLetterOrDigit() -> ic.replace(before, last.word.length + 1, last.typed + "." + text)
+            last?.end == "." && text.length == 1 && text[0].isLetterOrDigit() -> ic.replace(before, last.word.length + 1, last.typed + "." + text).also { address = last }
             suggests && text.length == 1 && (text == " " || text in CLOSERS) -> endWord(ic, before, text)
             else -> ic.replace(before, 0, text)
         }
@@ -480,21 +497,59 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
     override fun pick(suggestion: Suggestion) {
         val ic = currentInputConnection ?: return
         val before = ic.getTextBeforeCursor(CAPITAL_LOOK, 0)?.toString().orEmpty()
-        val typed = Suggester.wordAt(before) ?: return
+        val typed = (if (suggestion.kind == Suggestion.Kind.Other) slid(before)?.run { word + end } else Suggester.wordAt(before)) ?: return
+        val end = spaceAfter(ic)
         mended = null
+        slid = null
         if (suggestion.kind == Suggestion.Kind.Typed) {
             kept += key(typed)
             learn(typed, sure = true)
         } else {
             learn(suggestion.word)
         }
-        val now = ic.replace(before, typed.length, suggestion.word + " ")
+        val now = ic.replace(before, typed.length, suggestion.word + end)
         state.typed(suggestion.word)
-        spaced = true
+        spaced = end.isNotEmpty()
         capitals(now)
         suggest(now)
         checkSoon()
     }
+
+    /** What goes behind a whole word: a space, unless there is one already. */
+    private fun spaceAfter(ic: InputConnection) = if (ic.getTextAfterCursor(1, 0)?.firstOrNull()?.isWhitespace() == true) "" else " "
+
+    /**
+     * The letter where the finger landed is in the box already. The word takes its place, and gets a space in front if it needs
+     * one. When the path is like no word at all, the letter stays.
+     */
+    override fun glide(landed: String, path: GlidePath) {
+        val ic = currentInputConnection ?: return
+        val before = ic.getTextBeforeCursor(CAPITAL_LOOK, 0)?.toString().orEmpty()
+        if (!before.endsWith(landed, ignoreCase = true)) return
+        val words = reader?.read(path, before.dropLast(landed.length)).orEmpty()
+        if (words.isEmpty()) return
+        val end = spaceAfter(ic)
+        ic.beginBatchEdit()
+        var now = ic.replace(before, landed.length, "")
+        address?.let { now = ic.replace(now, it.typed.length + it.end.length, it.word + it.end) }   // it was a new sentence after all
+        if (!Suggester.startsHere(now)) {
+            now = endWord(ic, now, " ")
+            capitals(now)   // only now can the box tell whether a sentence starts here
+        }
+        val loud = state.shift == Shift.Locked || (currentInputEditorInfo?.inputType ?: 0) and InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS != 0
+        val capital = landed[0].isUpperCase() || state.shift == Shift.Once
+        val written = words.map { with(Suggester) { if (loud) it.uppercase() else if (capital) it.capital() else it } }
+        now = ic.replace(now, 0, written[0] + end)
+        ic.endBatchEdit()
+        slid = Slid(written[0], end, written.drop(1), now)
+        spaced = end.isNotEmpty()
+        capitals(now)
+        suggest(now)
+        checkSoon()
+    }
+
+    /** The last glide, if nothing has changed since. */
+    private fun slid(before: String) = slid?.takeIf { it.now.takeLast(CAPITAL_LOOK) == before.takeLast(CAPITAL_LOOK) }
 
     override fun hold(suggestion: Suggestion) {
         if (suggestion.kind != Suggestion.Kind.Own) return
@@ -525,7 +580,8 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         if (ic == null || words == null) return
         if (known == null) inside = !ic.getSelectedText(0).isNullOrEmpty() || ic.getTextAfterCursor(1, 0)?.firstOrNull()?.isLetterOrDigit() == true
         val before = known ?: ic.getTextBeforeCursor(CAPITAL_LOOK, 0)?.toString().orEmpty()
-        val found = if (inside) emptyList() else words.suggest(before, state.shift != Shift.Off, mends, kept)
+        val others = slid(before)?.others.orEmpty().map { Suggestion(it, Suggestion.Kind.Other) }
+        val found = if (inside) emptyList() else others.ifEmpty { words.suggest(before, state.shift != Shift.Off, mends, kept) }
         state.suggestions = if (state.shift == Shift.Locked) found.map { if (it.kind == Suggestion.Kind.Typed) it else it.copy(word = it.word.uppercase()) } else found
     }
 
@@ -533,7 +589,10 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
     private fun wordHelp(info: EditorInfo) {
         val variation = info.inputType and InputType.TYPE_MASK_VARIATION
         val refused = InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_FLAG_AUTO_COMPLETE
-        suggests = !privateField && info.inputType and refused == 0 && variation !in NO_WORDS
+        val words = !privateField && variation !in NO_WORDS
+        suggests = words && info.inputType and refused == 0
+        // With a screen reader, a finger that slides is looking for a key.
+        state.glides = words && settings.glideTyping && !getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
         // The rule that Android's own keyboard has: a box of one line has to ask for it.
         mends = suggests && settings.fixTypos && info.inputType and (InputType.TYPE_TEXT_FLAG_AUTO_CORRECT or InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
         learns = suggests && settings.learnWords && info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING == 0 &&
@@ -542,7 +601,9 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         state.notice = ""
         kept.clear()
         mended = null
+        address = null
         spaced = false
+        slid = null
         inside = false
     }
 
@@ -556,9 +617,11 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         spaced = false
         if (ic.getSelectedText(0).isNullOrEmpty()) {
             val before = ic.getTextBeforeCursor(CAPITAL_LOOK, 0) ?: ""
-            if (putBack(ic, before.toString())) return checkSoon()
+            val last = slid(before.toString())
+            slid = null
+            if (last == null && putBack(ic, before.toString())) return checkSoon()
             // Some web pages do not say what is before the cursor. A key press still works there.
-            if (before.isEmpty()) sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) else ic.deleteSurroundingText(Emoji.lastLength(before), 0)
+            if (before.isEmpty()) sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) else ic.deleteSurroundingText(last?.run { word.length + end.length } ?: Emoji.lastLength(before), 0)
         } else {
             ic.commitText("", 1)
         }
@@ -572,6 +635,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         val keep = before.trimEnd().dropLastWhile { !it.isWhitespace() }.length
         if (before.length - keep > 0) currentInputConnection?.deleteSurroundingText(before.length - keep, 0)
         mended = null
+        slid = null
         suggest()
         checkSoon()
     }
@@ -641,6 +705,9 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
 
         /** These end a word, and belong right behind it. */
         const val CLOSERS = ".,!?:;)"
+
+        /** These stick to a word, so the space that came with it gives way. */
+        const val STICKERS = "$CLOSERS…'/"
 
         val NO_WORDS = setOf(
             InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,

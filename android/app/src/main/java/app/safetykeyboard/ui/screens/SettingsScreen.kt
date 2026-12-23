@@ -57,6 +57,7 @@ class SettingsActions(
     val licences: () -> Unit = {},
     val suggestWords: (Boolean) -> Unit = {},
     val fixTypos: (Boolean) -> Unit = {},
+    val glideTyping: (Boolean) -> Unit = {},
     val learnWords: (Boolean) -> Unit = {},
     val clearWords: () -> Unit = {},
 )
@@ -99,6 +100,7 @@ fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, appCount: Int
         RowCard(rows = listOf(
             { SwitchRow("Word suggestions", "Three words above the keys", choices.suggestWords, onChange = actions.suggestWords) },
             { SwitchRow("Fix typing slips", "Delete puts back what you typed", choices.fixTypos, onChange = actions.fixTypos) },
+            { SwitchRow("Swipe typing", "Slide from letter to letter to write a word", choices.glideTyping, onChange = actions.glideTyping) },
             { SwitchRow("Learn new words", "Such as names. They stay on this phone", choices.learnWords, onChange = actions.learnWords) },
             { LinkRow("Clear learned words", if (learned == 0) "None yet" else if (learned == 1) "1 word" else "$learned words", onClick = actions.clearWords) },
         ))

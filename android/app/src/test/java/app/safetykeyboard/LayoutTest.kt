@@ -53,7 +53,7 @@ class LayoutTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val home = HomeData("Bartholomew", Protection.Unfinished, Sample.week, Sample.alerts, true, Sample.NOW, ModelState.Failed(Failure.NETWORK, 5))
-    private val choices = Settings.Snapshot(true, "Sam", true, true, Carefulness.CAREFUL, true, setOf("a"), 0, false, true, true, true)
+    private val choices = Settings.Snapshot(true, "Sam", true, true, Carefulness.CAREFUL, true, setOf("a"), 0, false, true, true, true, true)
     private val setup = SetupStatus(true, false, false)
 
     private val screens: Map<String, @Composable () -> Unit> = mapOf(

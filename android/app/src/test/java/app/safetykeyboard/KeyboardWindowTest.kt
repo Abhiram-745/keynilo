@@ -19,6 +19,7 @@ import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -32,6 +33,8 @@ import app.safetykeyboard.advice.Explain
 import app.safetykeyboard.keyboard.Alternates
 import app.safetykeyboard.keyboard.Card
 import app.safetykeyboard.keyboard.CardAction
+import app.safetykeyboard.keyboard.Glide
+import app.safetykeyboard.keyboard.GlidePath
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
 import app.safetykeyboard.keyboard.Suggestion
@@ -39,6 +42,7 @@ import app.safetykeyboard.keyboard.Keys
 import app.safetykeyboard.keyboard.SafetyKeyboardService
 import app.safetykeyboard.keyboard.Shift
 import app.safetykeyboard.keyboard.Spoken
+import app.safetykeyboard.keyboard.WordList
 import app.safetykeyboard.ui.theme.SafetyTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -77,13 +81,26 @@ class KeyboardWindowTest {
                         override fun switchKeyboard() { picker++ }
                         override fun pick(suggestion: Suggestion) { picked += suggestion.word }
                         override fun hold(suggestion: Suggestion) { picked += "held ${suggestion.word}" }
+                        override fun glide(landed: String, path: GlidePath) { typed.append("<$landed ${reader.read(path, "").firstOrNull()}>") }
                     },
                 )
             }
         }
     }
 
+    private val reader by lazy { Glide(WordList.get(rule.activity)) }
     private fun key(face: String) = rule.onNodeWithContentDescription(Spoken.of(face))
+
+    /** Slides a finger over these letters without lifting it, as fast as people do. */
+    private fun slideOver(letters: String, finger: Int = 0) {
+        val spots = letters.map { key("$it").fetchSemanticsNode().boundsInRoot.center }
+        rule.onRoot().performTouchInput {
+            down(finger, spots[0])
+            for ((from, to) in spots.zipWithNext()) for (i in 1..8) moveTo(finger, from + (to - from) * (i / 8f))
+        }
+    }
+
+    private fun lift(finger: Int = 0) = rule.onRoot().performTouchInput { up(finger) }
     private fun later(ms: Long) { rule.mainClock.advanceTimeBy(ms) }
 
     @Test
@@ -117,6 +134,119 @@ class KeyboardWindowTest {
         later(500)
         key("U").performTouchInput { moveBy(Offset((-40).dp.toPx(), 0f)); up() }
         assertEquals("a capital has capital accents", "éeÚ", typed.toString())
+    }
+
+    @Test
+    fun slidingOverTheLettersWritesAWord() {
+        state.glides = true
+        show()
+        slideOver("helo")
+        assertEquals("the first letter is there at once", "h", typed.toString())
+        lift()
+        assertEquals("h<h hello>", typed.toString())
+        typed.clear()
+        slideOver("as")
+        lift()
+        assertEquals("also to the next key", "a<a as>", typed.toString())
+        typed.clear()
+        state.tapShift(1_000)
+        rule.waitForIdle()
+        key("P").performTouchInput { down(center) }
+        val spots = "peace".map { key("$it").fetchSemanticsNode().boundsInRoot.center }
+        rule.onRoot().performTouchInput {
+            for ((from, to) in spots.zipWithNext()) for (i in 1..8) moveTo(from + (to - from) * (i / 8f))
+            up()
+        }
+        assertEquals("the word needs to know that it began with a capital", "P<P peace>", typed.toString())
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land-xxhdpi")
+    fun slidingWorksWithThePhoneOnItsSide() {
+        state.glides = true
+        show()
+        slideOver("thanks")
+        lift()
+        assertEquals("t<t thanks>", typed.toString())
+    }
+
+    @Test
+    fun aSlipOfTheFingerIsStillATap() {
+        state.glides = true
+        show()
+        val wide = key("g").fetchSemanticsNode().boundsInRoot.width
+        for ((from, by) in listOf(0f to .4f, -.45f to .9f, .4f to .5f)) {   // from there, in keys from the middle, and how far it slips
+            typed.clear()
+            key("g").performTouchInput { down(center + Offset(from * wide, 0f)); moveBy(Offset(by * wide, 0f)); up() }
+            assertEquals("$from and $by", "g", typed.toString())
+        }
+    }
+
+    @Test
+    fun slidingWritesNothingWhereItIsOff() {
+        show()
+        slideOver("helo")
+        lift()
+        assertEquals("h", typed.toString())
+        state.glides = true
+        key("Numbers and symbols").performClick()
+        rule.waitForIdle()
+        typed.clear()
+        slideOver("1234")
+        lift()
+        assertEquals("only over letters", "1", typed.toString())
+    }
+
+    /** Fast thumbs: the next key goes down before the finger that writes has lifted. */
+    @Test
+    fun theWordComesBeforeWhatTheOtherThumbTypes() {
+        state.glides = true
+        show()
+        slideOver("helo")
+        key("Space").performTouchInput { down(1, center); up(1) }
+        assertEquals("h<h hello> ", typed.toString())
+        slideOver("p", finger = 1)
+        lift(1)
+        lift()
+        assertEquals("and the first finger has nothing more to say", "h<h hello> p", typed.toString())
+        typed.clear()
+        key("t").performTouchInput { down(0, center) }
+        key("o").performTouchInput { down(1, center); up(1) }
+        key("t").performTouchInput { moveBy(0, Offset(400f, 0f)); up(0) }
+        assertEquals("a letter that is not the last one any more is not taken back", "to", typed.toString())
+    }
+
+    @Test
+    fun aGlideThatAndroidTakesAwayWritesNothing() {
+        state.glides = true
+        show()
+        slideOver("helo")
+        rule.onRoot().performTouchInput { cancel() }
+        assertEquals("h", typed.toString())
+        slideOver("is")
+        lift()
+        assertEquals("hi<i is>", typed.toString())
+    }
+
+    /** From the signs of a number box straight to a chat: the keys stay where they are and only change their faces. */
+    @Test
+    fun theLettersAreFoundAfterEveryChangeOfKeys() {
+        state.glides = true
+        state.start(numbers = true, enter = "next")
+        show()
+        state.toggleSymbols()
+        rule.waitForIdle()
+        state.start(numbers = false, enter = "send")
+        rule.waitForIdle()
+        slideOver("helo")
+        lift()
+        assertEquals("h<h hello>", typed.toString())
+    }
+
+    @Test
+    fun holdingAKeyIsTheSameWhenSlidingWrites() {
+        state.glides = true
+        slidingChoosesAnAccentAndMovingAwayKeepsTheLetter()
     }
 
     @Test
