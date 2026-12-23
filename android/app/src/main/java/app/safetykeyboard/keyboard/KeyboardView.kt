@@ -49,6 +49,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -76,6 +77,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -83,12 +85,16 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
@@ -123,8 +129,10 @@ private val KeyGap = 4.dp
 @Composable
 fun KeyboardSurface(state: KeyboardState, keys: Keys, modifier: Modifier = Modifier, smoothSpace: Boolean = false) {
     val bubble = remember { mutableStateOf<Bubble?>(null) }
+    val view = LocalView.current
+    LaunchedEffect(view) { Spoken.markKeys(view) }
     var origin by remember { mutableStateOf(Offset.Zero) }
-    Box(modifier.fillMaxWidth().onGloballyPositioned { origin = it.positionInRoot() }) {
+    Box(modifier.fillMaxWidth().semantics { testTagsAsResourceId = true }.onGloballyPositioned { origin = it.positionInRoot() }) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -178,6 +186,7 @@ fun WarningCard(card: Card, modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .heightIn(max = limit)
+            .semantics { isTraversalGroup = true }
             .background(if (dark) SafetyColor.Hero else SafetyColor.Pop, SafetyShape.Card)
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
@@ -258,7 +267,7 @@ private fun KeyRows(state: KeyboardState, keys: Keys, bubble: MutableState<Bubbl
     // Letters already have a size of their own. Android's font scale may still nudge them, but not off their keys.
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.15f))) {
-        Column(modifier.fillMaxWidth().padding(horizontal = 8.dp - KeyGap / 2)) {
+        Column(modifier.fillMaxWidth().semantics { isTraversalGroup = true; paneTitle = state.pageName }.padding(horizontal = 8.dp - KeyGap / 2)) {
             // The card needs the room more than the extra row does. Everything below stays where it was.
             if (state.card == null && !low) Row(Modifier.height(40.dp + RowGap)) { for (k in state.extras) LetterKey(k, typing) }
             when (state.layer) {
@@ -327,14 +336,14 @@ private fun TextRows(state: KeyboardState, keys: Keys, typing: Typing, height: D
         IconKey(SafetyIcons.Backspace, "Delete", side, onHold = typing::deleteWord, onPress = typing::delete)
     }
     Row(Modifier.height(height)) {
-        if (state.layer == Layer.Letters) WordKey("123", "Numbers and symbols", Modifier.width(55.dp + KeyGap)) { state.toggleSymbols() } else HomeKey(state)
+        HomeKey(state)   // one key that changes, so that a screen reader stays on it
         val third = Modifier.width(48.dp + KeyGap)
-        if (state.layer == Layer.Letters) IconKey(SafetyIcons.ShieldCheck, "Safety Keyboard", third, fill = SafetyColor.Green, onPress = keys::shield)
+        if (state.layer == Layer.Letters) IconKey(SafetyIcons.ShieldCheck, "Safety Keyboard", third, fill = SafetyColor.Green, quick = false, onPress = keys::shield)
         else IconKey(SafetyIcons.Smile, "Emoji", third) { state.openEmoji() }
         SpaceKey(Modifier.weight(if (low) 5f else 1f), typing)
         // On its side there is no room for the punctuation row. Hold this one for the rest.
         if (low && state.layer == Layer.Letters) LetterKey(".", typing)
-        WordKey(state.enterLabel, state.enterLabel, Modifier.width(74.dp + KeyGap), onPress = keys::enter)
+        EnterKey(state, keys)
     }
 }
 
@@ -347,18 +356,22 @@ private fun NumberRows(state: KeyboardState, keys: Keys, typing: Typing, height:
         IconKey(SafetyIcons.Backspace, "Delete", Modifier.weight(1f), onHold = typing::deleteWord, onPress = typing::delete)
     }
     Row(Modifier.height(height)) {
-        IconKey(SafetyIcons.Swap, "Change keyboard", Modifier.width(50.dp + KeyGap), onPress = keys::switchKeyboard)
+        IconKey(SafetyIcons.Swap, "Change keyboard", Modifier.width(50.dp + KeyGap), quick = false, onPress = keys::switchKeyboard)
         WordKey("#+=", "Symbols", Modifier.width(55.dp + KeyGap), small = true) { state.toggleSymbols() }
         SpaceKey(Modifier.weight(1f), typing)
-        WordKey(state.enterLabel, state.enterLabel, Modifier.width(74.dp + KeyGap), onPress = keys::enter)
+        EnterKey(state, keys)
     }
 }
 
-/** Back to the letters, or to the number pad in a number box. */
+/** To the symbols, and back to the letters, or to the number pad in a number box. */
 @Composable
 private fun HomeKey(state: KeyboardState) {
-    val numbers = state.home == Layer.Numbers
-    WordKey(if (numbers) "123" else "ABC", if (numbers) "Numbers" else "Letters", Modifier.width(55.dp + KeyGap)) { state.toggleSymbols() }
+    val (word, spoken) = when {
+        state.layer == Layer.Letters -> "123" to "Numbers and symbols"
+        state.home == Layer.Numbers -> "123" to "Numbers"
+        else -> "ABC" to "Letters"
+    }
+    WordKey(word, spoken, Modifier.width(55.dp + KeyGap)) { state.toggleSymbols() }
 }
 
 @Composable
@@ -367,7 +380,7 @@ private fun EmojiRows(state: KeyboardState, keys: Keys, typing: Typing, height: 
         items(Emoji.all) { face ->
             val view = LocalView.current
             Box(
-                Modifier.height(48.dp).clip(SafetyShape.Key).clickable(role = Role.Button) {
+                Modifier.height(48.dp).clip(SafetyShape.Key).testTag(Spoken.KEY).clickable(role = Role.Button) {
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     typing.type(face)
                 },
@@ -379,22 +392,29 @@ private fun EmojiRows(state: KeyboardState, keys: Keys, typing: Typing, height: 
         HomeKey(state)
         SpaceKey(Modifier.weight(1f), typing)
         IconKey(SafetyIcons.Backspace, "Delete", Modifier.width(50.dp + KeyGap), onHold = typing::deleteWord, onPress = typing::delete)
-        WordKey(state.enterLabel, state.enterLabel, Modifier.width(74.dp + KeyGap), onPress = keys::enter)
+        EnterKey(state, keys)
     }
+}
+
+@Composable
+private fun EnterKey(state: KeyboardState, keys: Keys) {
+    val word = state.enterLabel
+    val spoken = if (word == "…") "Checking" else word.replaceFirstChar(Char::uppercase)
+    WordKey(word, spoken, Modifier.width(74.dp + KeyGap), quick = false, onPress = keys::enter)   // never sent by lifting a finger
 }
 
 private val LetterStyle = TextStyle(fontSize = 25.sp, lineHeight = 30.sp, letterSpacing = 0.em)
 
 @Composable
 private fun RowScope.LetterKey(face: String, typing: Typing) {
-    KeyBox(face, Modifier.weight(1f), SafetyColor.Key, typing = typing, onPress = { typing.type(face) }) {
+    KeyBox(Spoken.of(face), Modifier.weight(1f), SafetyColor.Key, face = face, typing = typing, onPress = { typing.type(face) }) {
         Text(face, style = SafetyType.bodyLarge.merge(LetterStyle).let { if (LocalLargerText.current) it.copy(fontSize = 28.sp) else it }, color = SafetyColor.Ink)
     }
 }
 
 @Composable
-private fun WordKey(word: String, spoken: String, modifier: Modifier, small: Boolean = false, onPress: () -> Unit) {
-    KeyBox(spoken, modifier, SafetyColor.KeyFunction, onPress = onPress) {
+private fun WordKey(word: String, spoken: String, modifier: Modifier, small: Boolean = false, quick: Boolean = true, onPress: () -> Unit) {
+    KeyBox(spoken, modifier, SafetyColor.KeyFunction, quick = quick, onPress = onPress) {
         Text(word, style = SafetyType.titleSmall.copy(fontSize = (if (small) 15 else 16).let { if (LocalLargerText.current) it + 2 else it }.sp, fontWeight = FontWeight.Medium), color = SafetyColor.Ink, maxLines = 1, softWrap = false)
     }
 }
@@ -402,9 +422,9 @@ private fun WordKey(word: String, spoken: String, modifier: Modifier, small: Boo
 @Composable
 private fun IconKey(
     icon: ImageVector, spoken: String, modifier: Modifier, fill: Color = SafetyColor.KeyFunction,
-    stateText: String? = null, onHold: (() -> Unit)? = null, onPress: () -> Unit,
+    onHold: (() -> Unit)? = null, quick: Boolean = true, onPress: () -> Unit,
 ) {
-    KeyBox(spoken, modifier, fill, stateText, onHold, onPress = onPress) { Icon(icon, null, Modifier.size(24.dp), SafetyColor.on(fill)) }
+    KeyBox(spoken, modifier, fill, onHold, quick = quick, onPress = onPress) { Icon(icon, null, Modifier.size(24.dp), SafetyColor.on(fill)) }
 }
 
 /** The part of a key that you see. The part that you touch reaches halfway into the gaps, so no tap is lost. */
@@ -428,6 +448,7 @@ private fun ShiftKey(icon: ImageVector, now: String, state: KeyboardState, modif
             .fillMaxSize()
             .clearAndSetSemantics {
                 contentDescription = "Shift"
+                testTag = Spoken.KEY
                 role = Role.Button
                 stateDescription = now
                 onClick { state.tapShift(System.currentTimeMillis()); true }
@@ -522,13 +543,13 @@ private suspend fun AwaitPointerEventScope.chooseAlternate(options: List<String>
  */
 @Composable
 private fun KeyBox(
-    spoken: String, modifier: Modifier, fill: Color, stateText: String? = null, onHold: (() -> Unit)? = null,
-    typing: Typing? = null, onPress: () -> Unit, content: @Composable () -> Unit,
+    spoken: String, modifier: Modifier, fill: Color, onHold: (() -> Unit)? = null,
+    face: String = "", typing: Typing? = null, quick: Boolean = true, onPress: () -> Unit, content: @Composable () -> Unit,
 ) {
     var pressed by remember { mutableStateOf(false) }
     val press by rememberUpdatedState(onPress)
     val hold by rememberUpdatedState(onHold)
-    val now by rememberUpdatedState(spoken)
+    val now by rememberUpdatedState(face)
     val view = LocalView.current
     var place by remember { mutableStateOf<LayoutCoordinates?>(null) }
     Box(
@@ -537,10 +558,11 @@ private fun KeyBox(
             .onGloballyPositioned { place = it }
             .clearAndSetSemantics {
                 contentDescription = spoken
-                if (typing != null) customActions = Alternates.of(spoken).map { CustomAccessibilityAction(it) { typing.type(it); true } }
+                if (typing != null) customActions = Alternates.of(face).map { CustomAccessibilityAction(Spoken.of(it)) { typing.type(it); true } }
                 role = Role.Button
-                if (stateText != null) stateDescription = stateText
+                if (quick) testTag = Spoken.KEY
                 onClick { press(); true }
+                hold?.let { more -> onLongClick("Delete a word") { more(); true } }   // only Delete has one
             }
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -590,6 +612,7 @@ private fun SpaceKey(modifier: Modifier, typing: Typing) {
             .fillMaxSize()
             .clearAndSetSemantics {
                 contentDescription = "Space"
+                testTag = Spoken.KEY
                 role = Role.Button
                 onClick { typing.type(" "); true }
                 onLongClick("Switch keyboard") { typing.keys.switchKeyboard(); true }

@@ -1,6 +1,7 @@
 package app.safetykeyboard
 
 import android.inputmethodservice.InputMethodService
+import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -9,6 +10,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -21,15 +25,18 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.children
 import androidx.lifecycle.Lifecycle
 import app.safetykeyboard.advice.Explain
 import app.safetykeyboard.keyboard.Alternates
 import app.safetykeyboard.keyboard.Card
+import app.safetykeyboard.keyboard.CardAction
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
 import app.safetykeyboard.keyboard.Keys
 import app.safetykeyboard.keyboard.SafetyKeyboardService
 import app.safetykeyboard.keyboard.Shift
+import app.safetykeyboard.keyboard.Spoken
 import app.safetykeyboard.ui.theme.SafetyTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -71,7 +78,7 @@ class KeyboardWindowTest {
         }
     }
 
-    private fun key(name: String) = rule.onNodeWithContentDescription(name)
+    private fun key(face: String) = rule.onNodeWithContentDescription(Spoken.of(face))
     private fun later(ms: Long) { rule.mainClock.advanceTimeBy(ms) }
 
     @Test
@@ -140,6 +147,56 @@ class KeyboardWindowTest {
         }
         assertTrue("é" in Alternates.of("e") && "É" in Alternates.of("E") && "ŵ" in Alternates.of("w"))
         assertTrue("ß has no capital on a keyboard", "ß" in Alternates.of("S"))
+    }
+
+    @Test
+    fun everyKeyHasANameThatCanBeSaid() {
+        assertEquals("Full stop", Spoken.of("."))
+        assertEquals("Capital A", Spoken.of("A"))
+        assertEquals("e acute", Spoken.of("é"))
+        assertEquals("Capital e acute", Spoken.of("É"))
+        assertEquals("Space", Spoken.of("Space"))
+        val faces = ('a'..'z').map { "$it" } + ('A'..'Z').map { "$it" } + ('0'..'9').map { "$it" } + KeyboardState.EVERY_SIGN
+        for (face in faces + faces.flatMap(Alternates::of)) {
+            val said = Spoken.of(face)
+            assertTrue("\"$face\" is said as \"$said\"", said.length > 1 || said[0] in 'a'..'z' || said[0] in '0'..'9')
+        }
+    }
+
+    /** What TalkBack is really told, through the same door that Android uses. */
+    @Test
+    fun screenReadersKnowWhichButtonsAreKeys() {
+        state.card = Card(Explain.alreadySent, listOf(CardAction("Close") {}))
+        show()
+        rule.waitForIdle()
+        fun View.compose(): View? = if (accessibilityNodeProvider != null) this else (this as? ViewGroup)?.children?.firstNotNullOfOrNull { it.compose() }
+        val tree = rule.activity.window.decorView.compose()!!.accessibilityNodeProvider
+        fun info(node: SemanticsNodeInteraction) = tree.createAccessibilityNodeInfo(node.fetchSemanticsNode().id)!!
+        for (name in listOf("q", "Space", "Delete", "Shift", "Numbers and symbols")) assertTrue(name, info(key(name)).isTextEntryKey)
+        for (name in listOf("Return", "Safety Keyboard")) assertFalse("$name must not fire when a finger lifts", info(key(name)).isTextEntryKey)
+        assertFalse(info(rule.onNodeWithText("Close")).isTextEntryKey)
+    }
+
+    @Test
+    fun aScreenReaderKeepsItsPlaceAndHearsWhichPageThisIs() {
+        show()
+        fun page() = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)).fetchSemanticsNode().config[SemanticsProperties.PaneTitle]
+        assertEquals("Letters", page())
+        val before = key("Numbers and symbols").fetchSemanticsNode().id
+        key("Numbers and symbols").performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        assertEquals("Symbols", page())
+        assertEquals("the focus stays on the key that was pressed", before, key("Letters").fetchSemanticsNode().id)
+        key("Emoji").performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        assertEquals("Emoji", page())
+        key("Letters").performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+
+        val more = key("e").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals("e acute", more[1].label)
+        rule.runOnUiThread { more[1].action() }
+        assertEquals("é", typed.toString())
     }
 
     /** A thumb that rests on one key while the other hand types on must not take anything back. */
@@ -284,7 +341,7 @@ class KeyboardWindowTest {
     fun theServiceDrawsTheKeyboard() {
         val service = Robolectric.buildService(SafetyKeyboardService::class.java).create().get()
         rule.runOnUiThread { rule.activity.setContentView(service.onCreateInputView()) }
-        for (key in listOf("q", "Shift", "Delete", "Space", "Safety Keyboard", "return")) rule.onNodeWithContentDescription(key).assertExists()
+        for (key in listOf("q", "Shift", "Delete", "Space", "Safety Keyboard", "Return")) rule.onNodeWithContentDescription(key).assertExists()
         rule.onNodeWithContentDescription("Safety Keyboard").performClick()
         rule.onNodeWithText("Switch keyboard").assertExists()
         assertEquals("the card is the service's own", "Safety Keyboard", service.state.card?.nudge?.title)

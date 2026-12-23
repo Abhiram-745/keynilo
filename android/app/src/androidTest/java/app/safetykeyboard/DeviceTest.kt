@@ -13,6 +13,7 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiObject2
+import app.safetykeyboard.keyboard.Spoken
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.detect.Direction
 import app.safetykeyboard.detect.Label
@@ -171,7 +172,7 @@ class DeviceTest {
         press("Numbers and symbols")
         press("7")
         press("?")
-        find(By.desc("£")).click(800)   // held down: another currency
+        find(By.desc(Spoken.of("£"))).click(800)   // held down: another currency
         typed("Ok. Yes7?€")
         press("Delete")
         typed("Ok. Yes7?")
@@ -222,7 +223,7 @@ class DeviceTest {
         find(By.text("Hold on a sec"))
     }
 
-    private fun press(key: String) = steady { find(By.desc(java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(key), java.util.regex.Pattern.CASE_INSENSITIVE))).click() }
+    private fun press(key: String) = steady { find(By.desc(java.util.regex.Pattern.compile("(capital )?" + java.util.regex.Pattern.quote(Spoken.of(key)), java.util.regex.Pattern.CASE_INSENSITIVE))).click() }
 
     @Test
     fun aNotificationBecomesAnAlert() {

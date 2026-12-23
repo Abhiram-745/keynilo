@@ -116,6 +116,16 @@ class KeyboardState {
             Layer.Numbers -> NUMBERS
         }
 
+    /** What a screen reader says when the keys turn into other keys. */
+    val pageName: String
+        get() = when (layer) {
+            Layer.Letters -> "Letters"
+            Layer.Symbols -> "Symbols"
+            Layer.MoreSymbols -> "More symbols"
+            Layer.Emoji -> "Emoji"
+            Layer.Numbers -> "Numbers"
+        }
+
     /** The slim row above the keys. */
     val extras: List<String>
         get() = when (layer) {
@@ -136,6 +146,7 @@ class KeyboardState {
         val SIGNS = "+ = * _ € $ ~ …".split(" ")
         val MORE_SIGNS = "© ® ™ ½ ¼ ¾ ✓ →".split(" ")
         val NUMBER_SIGNS = "- * / # ( ) , :".split(" ")
+        internal val EVERY_SIGN: List<String> get() = ((SYMBOLS + MORE_SYMBOLS).flatten() + PUNCTUATION + SIGNS + MORE_SIGNS + NUMBER_SIGNS).distinct()
 
         /** What two quick spaces mean: a full stop, if there is a word before them. */
         fun isDoubleSpace(before: CharSequence?): Boolean =

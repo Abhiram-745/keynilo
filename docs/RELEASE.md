@@ -74,6 +74,8 @@ The automated tests run on a computer. These need a real phone. Use one from abo
       opens the right alert, and the lock screen does not show the message.
 - [ ] Glass tab bar: smooth while the page scrolls, and readable over every screen.
 - [ ] TalkBack through every screen and the keyboard. Largest font and display size. Animations off.
+- [ ] TalkBack on the keyboard: letters type when the finger lifts, Send needs a double tap, signs and accents have
+      names, and switching to the symbols says so and keeps the place.
 - [ ] Model: time for the first and later answers, memory, heat after ten minutes, and battery over a day.
       A draft gets the rules' answer if the model needs more than five seconds. If that happens often, change
       `draftTimeoutMs` in `SafetyClassifier.kt`.
