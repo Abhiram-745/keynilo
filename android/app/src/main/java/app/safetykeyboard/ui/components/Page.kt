@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -64,7 +65,8 @@ fun ScrollPage(
 ) {
     val covered = with(LocalDensity.current) { bottom.toPx() + if (overNavigation) WindowInsets.navigationBars.getBottom(this) else 0 }
     val clear = remember(covered) { ClearOfTheBar(covered) }
-    Box(modifier.fillMaxSize().background(SafetyColor.Page)) {
+    // The page ends where the keyboard starts, so the box that someone types in moves up to stay in view.
+    Box(modifier.fillMaxSize().background(SafetyColor.Page).imePadding()) {
         CompositionLocalProvider(LocalBringIntoViewSpec provides clear) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(Modifier.widthIn(max = ReadingWidth).fillMaxWidth().statusBarsPadding().padding(horizontal = SafetySpace.screen)) {

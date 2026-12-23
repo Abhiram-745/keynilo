@@ -2,6 +2,8 @@ package app.safetykeyboard
 
 import android.Manifest
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -10,9 +12,12 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
+import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.detect.Direction
 import app.safetykeyboard.detect.Label
+import app.safetykeyboard.detect.LlamaCppClassifier
 import app.safetykeyboard.detect.NativeLlama
+import app.safetykeyboard.detect.PreFilter
 import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.detect.Source
@@ -44,6 +49,7 @@ class DeviceTest {
     @Before
     fun setUp() {
         device.findObject(By.res("android", "aerr_wait"))?.click()   // left from the start of a slow emulator
+        shell("settings put secure show_ime_with_hard_keyboard 1")   // emulators say that they have a real keyboard
         usualKeyboard = shell("settings get secure default_input_method").trim()
         if (Build.VERSION.SDK_INT >= 33) tools.uiAutomation.grantRuntimePermission(app.packageName, Manifest.permission.POST_NOTIFICATIONS)
         RiskStore.clearAll()
@@ -109,10 +115,12 @@ class DeviceTest {
     @Test
     fun androidListsUsInSettings() {
         tools.runOnMainSync { SetupIntents.keyboardList(app) }
-        find(By.textContains("Safety Keyboard"))
+        find(By.pkg("com.android.settings").textContains("Safety Keyboard"))   // and not our icon on the home screen
+        Thread.sleep(800)
         picture("5 keyboard list")
         tools.runOnMainSync { SetupIntents.notificationAccess(app) }
-        find(By.textContains("Safety Keyboard"))
+        find(By.pkg("com.android.settings").textContains("Safety Keyboard"))
+        Thread.sleep(800)
         picture("6 notification access")
         device.pressHome()
     }
@@ -175,6 +183,12 @@ class DeviceTest {
             type("hi")
             Thread.sleep(800)
             picture("8 dark")
+            // Android 10 and 11 can wait for the screen to go off before they change.
+            if (Build.VERSION.SDK_INT >= 31) {
+                val screen = tools.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
+                val tray = screen.getPixel(3, find(By.desc("Space")).visibleBounds.centerY())
+                assertTrue("the keyboard is dark", Color.luminance(tray) < .1f)
+            }
         } finally {
             shell("cmd uimode night no")
         }
@@ -233,8 +247,10 @@ class DeviceTest {
         val end = System.currentTimeMillis() + 15 * 60_000
         while (graph.model.status.value.let { it !is ModelState.Ready && it !is ModelState.Failed } && System.currentTimeMillis() < end) Thread.sleep(1_000)
         assertEquals(ModelState.Ready, graph.model.status.value)
-        val pipeline = SafetyPipeline.get(app)
-        pipeline.warmUp()
+        // The same pipeline as in the app, but patient: an emulator is many times slower than a phone.
+        fun asset(name: String) = app.assets.open(name).bufferedReader().use { it.readText() }
+        val model = LlamaCppClassifier(SafetyPipeline.modelFile(app), asset("safety.gbnf"), timeoutMs = 5 * 60_000)
+        val pipeline = SafetyPipeline(PreFilter(asset("prefilter_rules.json"), asset("safety_net.json")), model, { Carefulness.BALANCED }, true)
         val scam = runBlocking { pipeline.check("Hi mum, new number. Can you send £300 today please?", Direction.INCOMING) }
         assertEquals("the model answered, not the rules", Source.MODEL, scam.source)
         assertEquals(Label.FINANCIAL, scam.label)

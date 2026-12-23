@@ -86,6 +86,7 @@ picture("release 1 after setup")
 print("the engine is loaded")
 
 keyboard = f"{APP}/.keyboard.SafetyKeyboardService"
+adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")   # emulators say that they have a real one
 adb("shell", "ime", "enable", keyboard)
 adb("shell", "ime", "set", keyboard)
 adb("shell", "am", "start", "-W", "-a", "android.intent.action.INSERT", "-t", "vnd.android.cursor.dir/contact")

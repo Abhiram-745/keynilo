@@ -69,6 +69,8 @@ The automated tests run on a computer. These need a real phone. Use one from abo
 - [ ] Glass tab bar: smooth while the page scrolls, and readable over every screen.
 - [ ] TalkBack through every screen and the keyboard. Largest font and display size. Animations off.
 - [ ] Model: time for the first and later answers, memory, heat after ten minutes, and battery over a day.
+      A draft gets the rules' answer if the model needs more than five seconds. If that happens often, change
+      `draftTimeoutMs` in `SafetyClassifier.kt`.
 - [ ] Flight mode: everything except the download works.
 - [ ] Nothing about messages in the log:
 
