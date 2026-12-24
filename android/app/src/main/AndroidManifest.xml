@@ -69,20 +69,62 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Share a message from any app to check it. -->
-            <intent-filter android:label="@string/share_label">
-                <action android:name="android.intent.action.SEND" />
+            <!-- Android's own pages about this app lead to its settings: notifications, app info, and holding the tile. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.NOTIFICATION_PREFERENCES" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity>
+
+        <!-- The quick check: a sheet over the app that the person is in. -->
+        <activity
+            android:name=".connect.CheckActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/share_label"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Safety.Over">
+            <!-- The menu over selected text, in any app. -->
+            <intent-filter>
                 <action android:name="android.intent.action.PROCESS_TEXT" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
-            <!-- Share a screenshot or photo to check QR codes and text on this phone. -->
-            <intent-filter android:label="@string/share_label">
+            <!-- Share a message from any app, or a screenshot or photo to check QR codes and text on this phone. -->
+            <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
                 <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
+
+        <!-- The same for what was copied last. Closed to other apps, so none of them can make us read the clipboard. -->
+        <activity
+            android:name=".connect.CheckCopiedActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/tile_label"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Safety.Over" />
+
+        <!-- A button in Quick Settings, for those who add it. Only Android itself can bind to it. -->
+        <service
+            android:name=".connect.CheckTile"
+            android:exported="true"
+            android:icon="@drawable/ic_shield_check"
+            android:label="@string/tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <!-- Reads incoming message notifications, only after the person turns it on in Android settings. -->
         <service

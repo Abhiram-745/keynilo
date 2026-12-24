@@ -6,4 +6,8 @@
     <string name="keyboard_subtype">English (UK)</string>
     <string name="listener_label">Safety Keyboard message checks</string>
     <string name="share_label">Check this message</string>
+    <string name="tile_label">Check copied text</string>
+    <string name="shortcut_check">Check a message</string>
+    <string name="shortcut_ask">Ask someone I trust</string>
+    <string name="shortcut_help">Get help</string>
 </resources>

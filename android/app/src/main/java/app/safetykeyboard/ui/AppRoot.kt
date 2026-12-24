@@ -148,6 +148,8 @@ sealed interface Request {
     data class CheckText(val text: String) : Request
     data class CheckImage(val uri: android.net.Uri) : Request
     data object OpenFamily : Request
+    data object OpenCheck : Request
+    data object AskSomeone : Request
 }
 
 /** Everything that can come up in the bottom sheet. */
@@ -273,7 +275,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
         sharedImage = null
         go(Routes.CHECK)
     }
-    fun askSomeone() = when (people.size) {
+    fun askSomeone(people: List<Person> = graph.people.items.value) = when (people.size) {
         0 -> {
             show(Tab.People)
             sheet = Sheet.EditPerson(null)
@@ -324,6 +326,11 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
             is Request.OpenAlert -> go("${Routes.ALERT}/${android.net.Uri.encode(request.id)}")
             is Request.OpenTab -> if (settings.onboarded) show(request.tab)
             is Request.OpenFamily -> if (familiesOffered) go(FamilyRoutes.HOME)
+            is Request.OpenCheck -> {
+                nav.popBackStack(Routes.CHECK, inclusive = true)
+                checkMessage()
+            }
+            is Request.AskSomeone -> if (settings.onboarded) askSomeone(graph.people.loaded())
             is Request.CheckText -> {
                 shared = request.text
                 sharedImage = null

@@ -13,6 +13,14 @@
         <item name="android:forceDarkAllowed">false</item>
     </style>
 
+    <!-- A sheet over another app, which stays in view behind it. The sheet brings its own shade and its own way in and out. -->
+    <style name="Theme.Safety.Over">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
     <style name="Theme.Safety.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/page</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>

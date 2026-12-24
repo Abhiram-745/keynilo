@@ -16,6 +16,7 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiObject2
+import app.safetykeyboard.connect.CheckCopiedActivity
 import app.safetykeyboard.keyboard.Spoken
 import app.safetykeyboard.data.Appearance
 import app.safetykeyboard.data.Carefulness
@@ -119,6 +120,20 @@ class DeviceTest {
     private fun picture(name: String) {
         val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File) ?: app.getExternalFilesDir(null)!!
         device.takeScreenshot(File(folder.apply { mkdirs() }, "$name.png"))
+    }
+
+    @Test
+    fun aSharedMessageIsCheckedOverTheOtherApp() {
+        app.startActivity(Intent(Intent.ACTION_SEND).setType("text/plain").setPackage(app.packageName).putExtra(Intent.EXTRA_TEXT, "Your bank account is locked. Send us the 6-digit code now or lose your money.").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        find(By.text("Asks for your bank code"))
+        picture("quick check")
+    }
+
+    @Test
+    fun copiedTextIsCheckedFromItsShortcut() {
+        tools.runOnMainSync { app.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("", "Your bank account is locked. Send us the 6-digit code now or lose your money.")) }
+        app.startActivity(Intent(app, CheckCopiedActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        find(By.text("Quick check"))
     }
 
     @Test
