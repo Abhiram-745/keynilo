@@ -313,6 +313,34 @@ class KeyboardServiceTest {
         assertEquals(0, app.graph.stats.week.value.last().checked)
     }
 
+    /** The privacy policy and the consent text say so, without an exception for chat apps. */
+    @Test
+    fun searchAndAddressBoxesAreNeverCheckedInsideChatAppsEither() {
+        val text = InputType.TYPE_CLASS_TEXT
+        val boxes = listOf(
+            text to EditorInfo.IME_ACTION_SEARCH,
+            text or InputType.TYPE_TEXT_VARIATION_FILTER to EditorInfo.IME_ACTION_DONE,
+            text or InputType.TYPE_TEXT_VARIATION_URI to EditorInfo.IME_ACTION_GO,
+            text or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS to EditorInfo.IME_ACTION_NEXT,
+            text or InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS to EditorInfo.IME_ACTION_NEXT,
+        )
+        for (all in listOf(true, false)) {
+            app.graph.settings.checkAllMessages = all
+            for ((type, action) in boxes) {
+                open(type, CHAT, action)
+                keyboard.say("my pin is 4821")
+                pause()
+                assertNull("all apps: $all, box $type, action $action", card)
+                keyboard.shield()
+                assertEquals("Checks pause in search, number and address boxes.", card?.nudge?.text)
+            }
+            open()
+            keyboard.say("my pin is 4821")
+            pause()
+            assertEquals("the message box beside it is still checked", "Hold on a sec", card?.nudge?.title)
+        }
+    }
+
     @Test
     fun allAppsModeProtectsUnknownEmailAndChatApps() {
         for (pkg in listOf("ch.protonmail.android", "com.slack")) {

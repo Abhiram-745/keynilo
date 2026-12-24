@@ -19,9 +19,8 @@ skip an app or switch to only the apps you pick in Settings. This is what the ap
 - **New message notifications**, if you turn on *Check notifications*. The app reads the sender's name and
   the text to look for signs of scams, pressure and bullying. This also happens when the app is closed.
 - **What you type** with the Safety Keyboard in message, email and other apps, if you turn on *Keyboard warnings*. It is
-  looked at while you type and then forgotten. Password, PIN and number boxes are never checked. Search, email address and web
-  address boxes are not checked either, except inside the chat and email apps that the app knows by name, such as WhatsApp and
-  Gmail.
+  looked at while you type and then forgotten. Password, PIN, number, search, email address and web
+  address boxes are never checked.
 - **The last few words before the cursor**, in any app where you use the keyboard, to suggest the next word, fix typing slips,
   and get spaces and capitals right. This works as soon as you use the keyboard. The words are forgotten straight away. Password,
   PIN and number boxes are left out, and email and web address boxes get no suggestions.

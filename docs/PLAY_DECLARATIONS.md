@@ -34,7 +34,7 @@ picking apps, Android's setting, a test message and the warning.
 > Safety Keyboard reads what you type in message, email and other text apps (unless you skip an app in Settings), to warn you before you send something risky.
 >
 > Your messages are checked on this phone and then forgotten. They are never saved, sent or shared. Password, PIN, search and web-address boxes are
-> never read.
+> never checked.
 >
 > To suggest words, the keyboard remembers new words that you use more than once in any app, such as names. Only the
 > words, encrypted, on this phone. You can switch that off or clear them in Settings.
