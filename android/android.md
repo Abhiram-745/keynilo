@@ -51,6 +51,7 @@ In `app/src/main/java/app/safetykeyboard/`:
 | `model/` | The download: resume, SHA-256, pause, and the background job |
 | `family/` | Optional: signing in, families, and alerts for guardians. With `model/`, the only code that goes online. [BACKEND_SETUP.md](../docs/BACKEND_SETUP.md) says how it works and how to switch it on |
 | `keyboard/` | The keyboard service, its keys, word suggestions, swipe typing, and the warning card |
+| `island/` | The island at the top of the screen: what it shows and when (`IslandScript`), how it looks and moves (`IslandBody`), and its window over other apps (`IslandWindow`) |
 | `listen/` | The notification listener, the chat apps it knows, and our own heads-up |
 | `data/` | Settings, encrypted alerts and people, and daily counts |
 | `advice/` | Turns a verdict into plain words, highlights and helplines |
@@ -117,6 +118,10 @@ For an emulator on a PC, build the engine for it too:
 - **The reminder before a reply** follows the app, not the exact chat.
 - **Notifications miss** chats that are open on screen, muted chats, and messages that the app hides.
 - **Android 15 and later** hide one-time codes from notification listeners, so the app never sees them.
+- **The island** is a window over other apps, not an accessibility service, so Android keeps taps on the clock and battery for itself.
+  What can be tapped hangs below them. It is not there on the lock screen, over apps that hide such windows, or while Do Not Disturb
+  is on. The usual heads-up takes over on the lock screen and with Do Not Disturb. When the chat app shows a banner of its own, the island stays small for about five seconds,
+  because Android draws banners on top of it.
 - **Photos, voice notes and stickers** are not checked.
 - **The keyboard knows English only:** its suggestions, mended slips and swipe typing use a British word list. Swipe typing was
   measured on 4,816 real slides by volunteers: 91% gave the right word at once, and for 98% it was at least offered.

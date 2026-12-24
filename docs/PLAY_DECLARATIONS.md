@@ -101,6 +101,7 @@ Never describe the app as a way to see somebody's messages, or to watch them wit
 | `POST_NOTIFICATIONS` | The heads-up about a risky message, the download's progress, and family alerts for guardians |
 | `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` | Come with Android's WorkManager. A guardian's phone looks for alerts every 15 minutes, also after a restart |
 | `VIBRATE` | A small tap on each key |
+| `SYSTEM_ALERT_WINDOW` | The island at the top of the screen, which shows checks and warnings over other apps. Off until the person turns it on in the app and in Android's settings. It shows no message text and no sender |
 | `BIND_NOTIFICATION_LISTENER_SERVICE`, `BIND_INPUT_METHOD` | Held by Android, so that only the system can start the two services |
 
 Not used: AccessibilityService, SMS, call log, contacts, location, camera, microphone, all-files access,

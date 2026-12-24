@@ -349,6 +349,31 @@ class DeviceTest {
         assertTrue("and cannot be read there", "phone broke" !in saved)
     }
 
+    /** Over another app, in a window of its own. The pictures show where it sits next to the real clock and camera. */
+    @Test
+    fun theIslandOpensOverAnotherApp() {
+        shell("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow")
+        graph.settings.island = true
+        try {
+            device.pressHome()
+            Thread.sleep(1_500)
+            assertTrue("Android allows it", graph.island.allowed)
+            graph.island.example()
+            Thread.sleep(500)
+            picture("12 island, checking")
+            find(By.text("Take a moment"))
+            Thread.sleep(700)
+            picture("13 island, speaking")
+            tap(By.text("Got it"))
+            val end = System.currentTimeMillis() + WAIT
+            while (device.hasObject(By.text("Take a moment")) && System.currentTimeMillis() < end) Thread.sleep(100)
+            assertTrue("it went away", !device.hasObject(By.text("Take a moment")))
+        } finally {
+            graph.settings.island = false
+            shell("appops set ${app.packageName} SYSTEM_ALERT_WINDOW default")
+        }
+    }
+
     @Test
     fun theEngineLoads() = assertTrue(NativeLlama.available)
 

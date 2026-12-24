@@ -17,6 +17,7 @@ The checks start only after you agree in the app. By default they cover message,
 
 - **New message notifications**, if you turn on *Check notifications*. The app reads the sender's name and
   the text to look for signs of scams, pressure and bullying. This also happens when the app is closed.
+  If you also turn on *Check every app*, it does the same with alerts from all your other apps.
 - **What you type** with the Safety Keyboard in message, email and other text apps, if you turn on *Keyboard warnings*. It is
   looked at while you type and then forgotten. Password, PIN, number, search and web-address boxes are never read.
 - **The last few words before the cursor**, in any app where you use the keyboard, to suggest the next word and

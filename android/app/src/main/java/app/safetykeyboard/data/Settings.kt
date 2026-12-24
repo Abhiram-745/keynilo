@@ -41,6 +41,9 @@ class Settings private constructor(context: Context) {
         val appearance: Appearance = Appearance.SYSTEM,
         val checkAllMessages: Boolean = true,
         val skippedApps: Set<String> = emptySet(),
+        val island: Boolean = false,
+        val islandChecks: Boolean = true,
+        val checkEverything: Boolean = false,
     )
 
     var onboarded by Flag("onboarded")
@@ -85,6 +88,17 @@ class Settings private constructor(context: Context) {
     /** True when [app] is eligible for incoming/outgoing checks under the user's current scope choice. */
     fun watches(app: String): Boolean = if (checkAllMessages) app !in skippedApps else app in watchedApps
 
+    /** With [checkAllMessages], also look at alerts from apps that are neither for messages nor for email. */
+    var checkEverything: Boolean
+        get() = prefs.getBoolean("check_everything", false)
+        set(v) = prefs.edit { putBoolean("check_everything", v); putLong("listened_until", System.currentTimeMillis()) }
+
+    /** The island at the top of the screen. Android has a switch of its own for it, so this alone does not show it. */
+    var island by Flag("island")
+
+    /** Also a tick for messages that look fine, and not just the warnings. */
+    var islandChecks by Flag("island_checks", usually = true)
+
     /** When the alert list was last opened, for the dot on the bell. */
     var alertsSeen: Long
         get() = prefs.getLong("alerts_seen", 0)
@@ -114,6 +128,7 @@ class Settings private constructor(context: Context) {
     private fun read() = Snapshot(
         onboarded, name, checkIncoming, checkOutgoing, carefulness, largerText, watchedApps, alertsSeen, mobileDataAllowed,
         suggestWords, fixTypos, glideTyping, learnWords, appearance, checkAllMessages, skippedApps,
+        island, islandChecks, checkEverything,
     )
 
     private inner class Flag(private val key: String, private val usually: Boolean = false) {

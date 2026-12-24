@@ -66,6 +66,8 @@ object AllScreens {
         "keyboard" to { Board {} },
         "keyboard, signs" to { Board { toggleSymbols() } },
         "keyboard, numbers" to { Board { start(numbers = true, enter = "search", extra = "+") } },
+        "island" to { IslandScreen(choices.copy(island = true), allowed = true, listening = true, IslandPageActions()) },
+        "island, not allowed yet" to { IslandScreen(choices.copy(island = true), allowed = false, listening = true, IslandPageActions()) },
         "privacy" to { AboutPrivacyScreen(true, true, {}, onPolicy = {}) {} },
         "home, offline" to { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(model = ModelState.Waiting(5_000_000, wifiOnly = true), offline = true), HomeActions()) } },
         "keyboard, words" to { Board { suggestions = listOf(Suggestion("tomoro", Suggestion.Kind.Typed), Suggestion("tomorrow", Suggestion.Kind.Fix), Suggestion("hi")) } },
