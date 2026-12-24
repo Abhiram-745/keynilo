@@ -1,5 +1,8 @@
 package app.safetykeyboard
 
+import android.app.Notification
+import android.app.NotificationManager
+import android.appwidget.AppWidgetManager
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -7,6 +10,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.PersistableBundle
 import android.provider.Settings as Android
+import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -19,8 +24,19 @@ import app.safetykeyboard.connect.CheckActivity
 import app.safetykeyboard.connect.CheckCopiedActivity
 import app.safetykeyboard.connect.CheckTile
 import app.safetykeyboard.connect.Given
+import app.safetykeyboard.connect.HomeWidget
+import app.safetykeyboard.connect.NoteReceiver
+import app.safetykeyboard.data.Alert
+import app.safetykeyboard.data.AlertState
 import app.safetykeyboard.data.Person
+import app.safetykeyboard.detect.Action
 import app.safetykeyboard.detect.Direction
+import app.safetykeyboard.detect.Label
+import app.safetykeyboard.detect.Policy
+import app.safetykeyboard.detect.Source
+import app.safetykeyboard.detect.Verdict
+import app.safetykeyboard.listen.Warnings
+import app.safetykeyboard.ui.screens.Protection
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlinx.coroutines.runBlocking
@@ -148,6 +164,51 @@ class ConnectTest {
         val tile = Robolectric.buildService(CheckTile::class.java).create().get()
         tile.onClick()
         assertEquals(CheckCopiedActivity::class.java.name, shadowOf(app).nextStartedActivity.component?.className)
+    }
+
+    @Test
+    fun theWidgetSaysWhatIsOnAndNothingElse() {
+        val manager = shadowOf(AppWidgetManager.getInstance(app))
+        val id = manager.createWidget(HomeWidget::class.java, R.layout.widget_wide)
+        app.graph.alerts.add(Sample.bank.copy(time = System.currentTimeMillis()))
+        app.graph.stats.addChecked()
+        HomeWidget.refresh(app)
+        val card = manager.getViewFor(id)
+        assertEquals("Nearly there", card.findViewById<TextView>(R.id.widget_title).text)
+        fun words(state: Protection, checked: Int) = HomeWidget.views(app, state, checked, small = false).apply(app, FrameLayout(app)).findViewById<TextView>(R.id.widget_help).text
+        assertEquals("286 checked this week", words(Protection.On, 286))
+        assertEquals("1 message checked this week", words(Protection.Partly, 1))
+        assertEquals("Tap to switch it on", words(Protection.Off, 9))
+        card.findViewById<android.view.View>(R.id.widget_check).performClick()
+        assertEquals(CheckCopiedActivity::class.java.name, shadowOf(app).nextStartedActivity.component?.className)
+    }
+
+    private fun note(alert: Alert): Notification {
+        if (android.os.Build.VERSION.SDK_INT >= 33) shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        Warnings.show(app, alert)
+        return app.getSystemService(NotificationManager::class.java).activeNotifications.single().notification
+    }
+
+    @Test
+    fun aHeadsUpCanBeSettledWithoutOpeningTheApp() {
+        val alert = Sample.bank.copy(time = System.currentTimeMillis())
+        runBlocking { app.graph.alerts.add(alert).join() }
+        val note = note(alert)
+        assertEquals(listOf("Ask someone", "It’s fine"), note.actions.map { it.title })
+        val fine = shadowOf(note.actions[1].actionIntent)
+        assertTrue(fine.isBroadcast)
+        NoteReceiver().onReceive(app, fine.savedIntent)   // the pretend Android does not deliver to receivers without a filter
+        rule.waitUntil(PATIENCE) { app.graph.alerts.items.value.single().state == AlertState.FINE }
+        assertTrue(app.getSystemService(NotificationManager::class.java).activeNotifications.isEmpty())
+        note.actions[0].actionIntent.send()
+        assertTrue(shadowOf(app).nextStartedActivity.getBooleanExtra(MainActivity.EXTRA_ASK, false))
+    }
+
+    /** Nobody should be able to wave this one off with a stray tap. */
+    @Test
+    fun aCryForHelpOffersHelp() {
+        val crisis = Sample.chat.copy(verdict = Verdict(Label.HARASSMENT, .9, listOf(Policy.ENCOURAGES_SELF_HARM), Action.WARN, Source.MODEL))
+        assertEquals(listOf("Get help"), note(crisis).actions.map { it.title })
     }
 
     /** A shortcut that points nowhere only shows itself on a phone. */

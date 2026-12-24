@@ -23,6 +23,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.safetykeyboard.connect.Given
+import app.safetykeyboard.connect.HomeWidget
 import app.safetykeyboard.data.Appearance
 import app.safetykeyboard.ui.AppRoot
 import app.safetykeyboard.ui.Request
@@ -80,6 +81,12 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    /** Something that the widget shows may have been switched on or off. */
+    override fun onStop() {
+        super.onStop()
+        HomeWidget.refresh(this)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -99,7 +106,8 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(EXTRA_FAMILY, false)) return Request.OpenFamily
         if (intent.getBooleanExtra(EXTRA_CHECK, false)) return Request.OpenCheck
         if (intent.getBooleanExtra(EXTRA_ASK, false)) return Request.AskSomeone
-        if (intent.hasCategory(Notification.INTENT_CATEGORY_NOTIFICATION_PREFERENCES) || intent.action == Intent.ACTION_APPLICATION_PREFERENCES || intent.action == TileService.ACTION_QS_TILE_PREFERENCES) return Request.OpenTab(Tab.Settings)
+        if (intent.hasCategory(Notification.INTENT_CATEGORY_NOTIFICATION_PREFERENCES) || intent.action == Intent.ACTION_APPLICATION_PREFERENCES) return Request.OpenTab(Tab.Settings)
+        if (intent.action == TileService.ACTION_QS_TILE_PREFERENCES) return Request.OpenConnections
         return Tab.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_TAB) }?.let { Request.OpenTab(it) }
     }
 

@@ -118,7 +118,9 @@ object LinkInspector {
                 severe = true
             }
             for (match in ANGLE_EMAIL.findAll(raw)) {
-                if (isSpoofedHeader(match.groupValues[1], match.groupValues[2].lowercase().trimEnd('.'))) {
+                // The screenshot reader can put the subject on the same line: "Grandma's apple pie. Anna Baker <anna@...>".
+                val name = match.groupValues[1].substringAfterLast(". ")
+                if (isSpoofedHeader(name, match.groupValues[2].lowercase().trimEnd('.'))) {
                     reasons += "spoofed sender"
                     severe = true
                     marks += match.range

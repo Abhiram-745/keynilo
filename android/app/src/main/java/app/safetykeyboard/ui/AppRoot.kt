@@ -58,6 +58,8 @@ import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.advice.Advice
 import app.safetykeyboard.advice.TrustedContact
 import app.safetykeyboard.advice.open
+import app.safetykeyboard.connect.CheckTile
+import app.safetykeyboard.connect.HomeWidget
 import app.safetykeyboard.data.Alert
 import app.safetykeyboard.data.AlertState
 import app.safetykeyboard.data.Person
@@ -94,6 +96,7 @@ import app.safetykeyboard.ui.screens.AskSheetContent
 import app.safetykeyboard.ui.screens.BlockSheetContent
 import app.safetykeyboard.ui.screens.CheckResult
 import app.safetykeyboard.ui.screens.CheckScreen
+import app.safetykeyboard.ui.screens.ConnectScreen
 import app.safetykeyboard.ui.screens.ConsentContent
 import app.safetykeyboard.ui.screens.Disclosure
 import app.safetykeyboard.ui.screens.EditPersonContent
@@ -150,6 +153,7 @@ sealed interface Request {
     data object OpenFamily : Request
     data object OpenCheck : Request
     data object AskSomeone : Request
+    data object OpenConnections : Request
 }
 
 /** Everything that can come up in the bottom sheet. */
@@ -214,6 +218,7 @@ private object Routes {
     const val PRACTICE = "practice"
     const val CHECK = "check"
     const val ISLAND = "island"
+    const val CONNECT = "connect"
     private val setup = setOf(WELCOME, HOW, PROMISE, TURN_ON, ALL_SET)
 
     fun isSetup(entry: NavBackStackEntry) = entry.destination.route in setup
@@ -330,6 +335,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                 nav.popBackStack(Routes.CHECK, inclusive = true)
                 checkMessage()
             }
+            is Request.OpenConnections -> go(Routes.CONNECT)
             is Request.AskSomeone -> if (settings.onboarded) askSomeone(graph.people.loaded())
             is Request.CheckText -> {
                 shared = request.text
@@ -449,7 +455,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                                         appearance = { settings.appearance = it }, largerText = { settings.largerText = it }, language = { sheet = Sheet.Language },
                                         privacy = { go(Routes.PRIVACY) }, clearHistory = { sheet = Sheet.ClearHistory },
                                         suggestWords = { settings.suggestWords = it }, fixTypos = { settings.fixTypos = it }, glideTyping = { settings.glideTyping = it }, learnWords = { settings.learnWords = it },
-                                        clearWords = { sheet = Sheet.ClearWords }, island = { go(Routes.ISLAND) }, licences = { go(Routes.LICENCES) },
+                                        clearWords = { sheet = Sheet.ClearWords }, island = { go(Routes.ISLAND) }, connect = { go(Routes.CONNECT) }, licences = { go(Routes.LICENCES) },
                                     ),
                                     offline, learned.size, vision,
                                 )
@@ -501,6 +507,13 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     }
                     composable(Routes.LICENCES) { LicencesScreen(::back) { go("${Routes.LICENCES}/$it") } }
                     composable("${Routes.LICENCES}/{index}") { LicenceScreen(it.arguments?.getString("index")?.toIntOrNull() ?: 0, ::back) }
+                    composable(Routes.CONNECT) {
+                        ConnectScreen(
+                            ::back,
+                            onWidget = { if (!HomeWidget.offer(context)) confirmations.show("Hold your home screen, then pick Widgets") },
+                            onTile = { CheckTile.offer(context) { confirmations.show(it) } },
+                        )
+                    }
                     composable(Routes.ISLAND) {
                         val allowed = rememberIslandAllowed()
                         IslandScreen(choices, allowed, choices.checkIncoming && setup.notifications, IslandPageActions(
