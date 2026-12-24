@@ -28,8 +28,9 @@ family, joining it and leaving were tried on the live project that day.
 - [x] The tables are online (step 3).
 - [x] The `alert` function is online (step 4). The default ntfy server needs no extra secret.
 - [x] Both checks below give the expected answers.
-- [ ] `20261224160000_alerts_that_arrive.sql` and the new `alert` function are online: steps 3 and 4 again, the migration first.
-      Until then test alerts and cancelling a code do not work in the app, and alerts that ntfy refuses are lost.
+- [x] `20261224161350_alerts_that_arrive.sql` and version 2 of the `alert` function are online. The whole way from signing up to a
+      guardian finding an alert was tried on the live project after that. The names of the files are the versions that the
+      project knows, so that `db push` does not run them twice.
 - [ ] Test an invitation and a guardian alert with two accounts. Check that no message text appears in the alert.
 - [ ] Before public release, switch Clerk to production and update the matching Supabase provider and Android configuration.
 
