@@ -104,6 +104,8 @@ internal class Licence(val name: String, val about: String, val file: String)
 
 internal val licences = listOf(
     Licence("Llama 3.2", "Built with Llama. Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.", "llama-3.2.txt"),
+    Licence("SmolVLM 500M Instruct", "Apache License 2.0. Optional screenshot checker", "apache-2.0.txt"),
+    Licence("ZXing", "Apache License 2.0. Offline QR code reader", "apache-2.0.txt"),
     Licence("llama.cpp", "MIT License", "llama.cpp.txt"),
     Licence("Word lists", "SCOWL, and counts from Google Books Ngrams by way of SymSpell, CC BY 3.0", "word-lists.txt"),
     Licence("DM Sans", "SIL Open Font License 1.1", "dm-sans.txt"),

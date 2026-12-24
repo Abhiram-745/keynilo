@@ -211,25 +211,71 @@ private class PracticeKeys(
 
 // ── Check a message ───────────────────────────────────────────────────────────────────────────────
 
-class CheckResult(val verdict: Verdict, val text: String, val marks: List<IntRange>, val raw: String? = null, val shortOfMemory: Boolean = false)
+class CheckResult(
+    val verdict: Verdict,
+    val text: String,
+    val marks: List<IntRange>,
+    val raw: String? = null,
+    val shortOfMemory: Boolean = false,
+    val qrPayload: String? = null,
+    val visualCue: String? = null,
+    val fromScreenshot: Boolean = false,
+    val visionUsed: Boolean = false,
+)
 
-/** For a letter, an email or a message from an app that we do not watch. Also opened by Share in other apps. */
+/** For a letter, an email, a screenshot, or a message from an app that we do not watch. Also opened by Share in other apps. */
 @Composable
-fun CheckScreen(shared: String, onBack: () -> Unit, onAsk: () -> Unit, rulesOnly: Boolean = false, check: suspend (String, Direction) -> CheckResult) {
+fun CheckScreen(
+    shared: String,
+    onBack: () -> Unit,
+    onAsk: () -> Unit,
+    rulesOnly: Boolean = false,
+    sharedImage: android.net.Uri? = null,
+    visionOffered: Boolean = false,
+    visionReady: Boolean = false,
+    onVisionModel: () -> Unit = {},
+    checkImage: (suspend (android.net.Uri) -> CheckResult)? = null,
+    check: suspend (String, Direction) -> CheckResult,
+) {
     var text by rememberSaveable { mutableStateOf(shared.take(2_000)) }
     var direction by rememberSaveable { mutableStateOf(Direction.INCOMING) }
     var asked by remember { mutableIntStateOf(if (shared.isBlank()) 0 else 1) }
+    var imageUri by remember { mutableStateOf(sharedImage) }
+    var imageAsked by remember { mutableIntStateOf(if (sharedImage == null) 0 else 1) }
     var result by remember { mutableStateOf<CheckResult?>(null) }
     var busy by remember { mutableStateOf(false) }
+
+    val pickImage = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            result = null
+            imageUri = uri
+            imageAsked++
+        }
+    }
+
     LaunchedEffect(asked) {
         if (asked == 0 || text.isBlank()) return@LaunchedEffect
         busy = true
         result = check(text, direction)
         busy = false
     }
+    LaunchedEffect(imageAsked) {
+        val uri = imageUri ?: return@LaunchedEffect
+        val runner = checkImage ?: return@LaunchedEffect
+        if (imageAsked == 0) return@LaunchedEffect
+        busy = true
+        result = runner(uri)
+        text = result?.text.orEmpty().take(2_000)
+        direction = Direction.INCOMING
+        imageUri = null
+        busy = false
+    }
+
     val focus = LocalFocusManager.current
     val view = remember { BringIntoViewRequester() }
-    DetailPage("Check a message", onBack, "Paste it here. It’s checked on this phone and not saved.") {
+    DetailPage("Check a message", onBack, "Paste it or check a screenshot. It’s checked on this phone and not saved.") {
         SegmentedControl(listOf(Direction.INCOMING to "I got it", Direction.OUTGOING to "I wrote it"), direction) {
             direction = it
             result = null
@@ -243,6 +289,26 @@ fun CheckScreen(shared: String, onBack: () -> Unit, onAsk: () -> Unit, rulesOnly
         SafetyButton(if (busy) "Checking…" else "Check it", Modifier.fillMaxWidth(), enabled = text.isNotBlank() && !busy) {
             focus.clearFocus()   // the answer is worth more than the keyboard now
             asked++
+        }
+        if (checkImage != null) {
+            Spacer(Modifier.height(12.dp))
+            SafetyButton(
+                if (busy && imageUri != null) "Reading screenshot…" else "Check a screenshot",
+                Modifier.fillMaxWidth(),
+                ButtonKind.Secondary,
+                enabled = !busy,
+            ) {
+                focus.clearFocus()
+                pickImage.launch(
+                    androidx.activity.result.PickVisualMediaRequest(
+                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                    ),
+                )
+            }
+            if (visionOffered && !visionReady) {
+                Spacer(Modifier.height(8.dp))
+                SafetyButton("Add screenshot reader (546 MB)", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onVisionModel)
+            }
         }
         result?.let {
             key(it) {
@@ -262,6 +328,11 @@ fun CheckScreen(shared: String, onBack: () -> Unit, onAsk: () -> Unit, rulesOnly
 @Composable
 private fun Answer(result: CheckResult, rulesOnly: Boolean, onAsk: () -> Unit) {
     val safe = result.verdict.action == Action.ALLOW
+    if (result.fromScreenshot && safe && result.text.isBlank()) {
+        Text("Nothing could be checked. Try a clearer screenshot or paste the message above.",
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = SafetyType.bodyLarge, color = SafetyColor.Ink)
+        return
+    }
     Column(
         Modifier.fillMaxWidth().background(if (safe) SafetyColor.Card else SafetyColor.Warn, SafetyShape.Card).padding(20.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
@@ -269,15 +340,26 @@ private fun Answer(result: CheckResult, rulesOnly: Boolean, onAsk: () -> Unit) {
         val category = Explain.category(result.verdict)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             AdviceIcon(category.icon)
-            DisplayText(if (safe) "No warning signs" else category.title, Modifier.weight(1f).semantics { heading() }, style = SafetyType.titleLarge, color = SafetyColor.Title)
+            DisplayText(if (safe && result.fromScreenshot && !result.visionUsed) "QR code only" else if (safe) "No warning signs" else category.title, Modifier.weight(1f).semantics { heading() }, style = SafetyType.titleLarge, color = SafetyColor.Title)
         }
         Spacer(Modifier.height(16.dp))
         if (safe) {
-            Text("That doesn’t prove it’s safe. If something feels off, ask someone before you reply.", style = SafetyType.bodyLarge, color = SafetyColor.Ink)
+            Text(
+                if (result.fromScreenshot && !result.visionUsed)
+                    "Only the QR code was checked. Paste the message above to check its text too."
+                else "That doesn’t prove it’s safe. If something feels off, ask someone before you reply.",
+                style = SafetyType.bodyLarge, color = SafetyColor.Ink,
+            )
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 for (reason in Explain.reasons(result.verdict, result.text)) TwoLines(reason.title, reason.body, helpColour = SafetyColor.Ink)
             }
+        }
+        if (!result.qrPayload.isNullOrBlank()) {
+            Text("QR code: ${result.qrPayload.take(160)}", Modifier.padding(top = 12.dp), style = SafetyType.bodySmall, color = SafetyColor.Ink)
+        }
+        if (!result.visualCue.isNullOrBlank()) {
+            Text("Visual note: ${result.visualCue}", Modifier.padding(top = 8.dp), style = SafetyType.bodySmall, color = SafetyColor.Ink)
         }
         if (rulesOnly || result.shortOfMemory) Text(
             if (rulesOnly) "Checked by the built-in rules. The smarter checker notices more, and you can add it in Settings."

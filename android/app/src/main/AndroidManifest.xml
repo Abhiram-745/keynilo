@@ -74,6 +74,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- Share a screenshot or photo to check QR codes and text on this phone. -->
+            <intent-filter android:label="@string/share_label">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity>
 
         <!-- Reads incoming message notifications, only after the person turns it on in Android settings. -->
@@ -135,6 +141,12 @@
         <!-- Downloads the model, and nothing else. -->
         <service
             android:name=".model.ModelDownloadJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Downloads the optional screenshot vision helper (SmolVLM-500M). -->
+        <service
+            android:name=".vision.VisionDownloadJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>

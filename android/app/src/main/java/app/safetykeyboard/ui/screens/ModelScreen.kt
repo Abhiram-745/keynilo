@@ -54,7 +54,16 @@ class ModelActions(
 
 /** The download. It is optional, and the screen says so: the rules are already checking. */
 @Composable
-fun ModelScreen(state: ModelState, total: Long, connection: Connection, settingUp: Boolean, actions: ModelActions) {
+fun ModelScreen(
+    state: ModelState,
+    total: Long,
+    connection: Connection,
+    settingUp: Boolean,
+    actions: ModelActions,
+    titleAdd: String = "Add the smarter checker",
+    readyBody: String = "The smarter checker is on this phone. It works with no internet.",
+    fallbackHint: String = "Built-in rules check your messages until then.",
+) {
     val context = LocalContext.current
     fun size(bytes: Long) = Formatter.formatShortFileSize(context, bytes)
     val done = if (state is ModelState.Verifying || state is ModelState.Ready) total else state.done
@@ -63,9 +72,9 @@ fun ModelScreen(state: ModelState, total: Long, connection: Connection, settingU
     val (title, text) = when (state) {
         is ModelState.Waiting -> when {
             offline -> "You’re offline" to
-                "${here}It will ${if (done > 0) "carry on" else "start"} by itself when you’re ${if (state.wifiOnly) "on Wi‑Fi" else "back online"}. Built-in rules check your messages until then."
+                "${here}It will ${if (done > 0) "carry on" else "start"} by itself when you’re ${if (state.wifiOnly) "on Wi‑Fi" else "back online"}. $fallbackHint"
             state.wifiOnly && connection == Connection.MOBILE -> "Waiting for Wi‑Fi" to
-                "${here}It will ${if (done > 0) "carry on" else "start"} by itself. You can close this page. Built-in rules check your messages until then."
+                "${here}It will ${if (done > 0) "carry on" else "start"} by itself. You can close this page. $fallbackHint"
             state.again -> "The connection dropped" to "${here}We’ll try again soon, or you can try now."
             else -> "Starting" to "${here}You can close this page and it will carry on."
         }
@@ -73,11 +82,11 @@ fun ModelScreen(state: ModelState, total: Long, connection: Connection, settingU
         is ModelState.Verifying -> "Checking it" to "Making sure that every part arrived safely."
         is ModelState.Paused -> "Paused" to "${here}Carry on whenever you like."
         is ModelState.Failed -> "It stopped" to why(state.why, size(total - done))
-        ModelState.Ready -> "It’s ready" to "The smarter checker is on this phone. It works with no internet."
-        else -> "Add the smarter checker" to "A one-time download of ${size(total)}. " + when (connection) {
-            Connection.WIFI -> "Until it’s here, built-in rules check your messages."
-            Connection.MOBILE -> "You’re on mobile data, so you may want to wait for Wi‑Fi. Built-in rules check your messages until then."
-            Connection.OFFLINE -> "You’re offline right now, so it will start when you’re on Wi‑Fi. Built-in rules check your messages until then."
+        ModelState.Ready -> "It’s ready" to readyBody
+        else -> titleAdd to "A one-time download of ${size(total)}. " + when (connection) {
+            Connection.WIFI -> fallbackHint
+            Connection.MOBILE -> "You’re on mobile data, so you may want to wait for Wi‑Fi. $fallbackHint"
+            Connection.OFFLINE -> "You’re offline right now, so it will start when you’re on Wi‑Fi. $fallbackHint"
         }
     }
     val later = if (settingUp) "Do this later" else "Not now"

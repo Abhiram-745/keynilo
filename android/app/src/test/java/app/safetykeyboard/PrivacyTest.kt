@@ -28,7 +28,7 @@ class PrivacyTest {
         assertEquals("the family server, and ntfy", setOf("SupabaseBackend.kt", "Ntfy.kt"), filesWith("""\bWeb\.(get|post)\("""))
         assertEquals("web pages open in the browser: the policy, and where to get the ntfy app", setOf("PolicyPage.kt", "Push.kt"), filesWith("ACTION_VIEW"))
         assertEquals("no address is hidden in the code", setOf("PolicyPage.kt", "Push.kt", "FamilyScreens.kt"), filesWith("https?://"))
-        for (name in listOf("safety.privacy.url", "safety.model.url", "supabase.url", "ntfy.server.url")) {
+        for (name in listOf("safety.privacy.url", "safety.model.url", "vision.model.url", "vision.mmproj.url", "supabase.url", "ntfy.server.url")) {
             val address = File("../gradle.properties").readLines().single { it.startsWith("$name=") }.substringAfter('=')
             assertTrue("$name: empty, or a safe address: $address", address.isEmpty() || address.startsWith("https://"))
         }

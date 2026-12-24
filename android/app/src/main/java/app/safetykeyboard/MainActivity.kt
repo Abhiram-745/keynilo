@@ -84,11 +84,22 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Other apps can start this screen too, so take nothing for granted. The worst they can do is open a page. */
+    @Suppress("DEPRECATION")
     private fun read(intent: Intent): Request? {
         if (intent.action == Intent.ACTION_PROCESS_TEXT) {
             return intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.let { Request.CheckText(it.toString().take(2_000)) }
         }
-        if (intent.action == Intent.ACTION_SEND) return intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.let { Request.CheckText(it.toString().take(2_000)) }
+        if (intent.action == Intent.ACTION_SEND) {
+            if (intent.type?.startsWith("image/") == true) {
+                val uri = if (Build.VERSION.SDK_INT >= 33) {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
+                } else {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM)
+                }
+                if (uri != null && uri.scheme == "content") return Request.CheckImage(uri)
+            }
+            return intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.let { Request.CheckText(it.toString().take(2_000)) }
+        }
         intent.getStringExtra(EXTRA_ALERT)?.let { return Request.OpenAlert(it.take(64)) }
         if (intent.getBooleanExtra(EXTRA_FAMILY, false)) return Request.OpenFamily
         return Tab.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_TAB) }?.let { Request.OpenTab(it) }

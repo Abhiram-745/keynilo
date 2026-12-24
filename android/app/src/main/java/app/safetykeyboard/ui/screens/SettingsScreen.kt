@@ -43,6 +43,7 @@ class SettingsActions(
     val checkMessage: () -> Unit = {},
     val setup: () -> Unit = {},
     val model: () -> Unit = {},
+    val vision: () -> Unit = {},
     val appearance: (Appearance) -> Unit = {},
     val largerText: (Boolean) -> Unit = {},
     val language: () -> Unit = {},
@@ -58,7 +59,16 @@ class SettingsActions(
 
 /** 10 */
 @Composable
-fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, appCount: Int, model: ModelState, actions: SettingsActions, offline: Boolean = false, learned: Int = 0) =
+fun SettingsScreen(
+    choices: Settings.Snapshot,
+    setup: SetupStatus,
+    appCount: Int,
+    model: ModelState,
+    actions: SettingsActions,
+    offline: Boolean = false,
+    learned: Int = 0,
+    vision: ModelState = ModelState.Unsupported,
+) =
     ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
         PageTop("Settings")
         Section("Protection", card = true)
@@ -81,6 +91,7 @@ fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, appCount: Int
             add { LinkRow("Check a message", "Paste one you’re not sure about", leading = { SpotIcon(Spot.Saved, size = 40.dp, delayMs = 70) }, onClick = actions.checkMessage) }
             if (!setup.done) add { LinkRow("Finish setting up", "${listOf(setup.keyboardOn, setup.keyboardChosen, setup.notifications).count { it }} of 3 steps done", leading = { SpotIcon(Spot.Device, size = 40.dp, delayMs = 70) }, onClick = actions.setup) }
             if (model !is ModelState.Unsupported) add { LinkRow("Smarter checker", describe(model, offline), leading = { SpotIcon(Spot.Download, size = 40.dp, delayMs = 70) }, onClick = actions.model) }
+            if (vision !is ModelState.Unsupported) add { LinkRow("Screenshot reader", describe(vision, offline), leading = { SpotIcon(Spot.Device, size = 40.dp, delayMs = 70) }, onClick = actions.vision) }
         })
 
         Section("Typing", card = true)

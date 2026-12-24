@@ -21,7 +21,7 @@ The checks start only after you agree in the app. By default they cover message,
   looked at while you type and then forgotten. Password, PIN, number, search and web-address boxes are never read.
 - **The last few words before the cursor**, in any app where you use the keyboard, to suggest the next word and
   fix typing slips. They are forgotten straight away. Password, PIN, number, email and web address boxes are left out.
-- **A message that you paste or share** into *Check a message*. It is not saved.
+- **A message that you paste or share** into *Check a message*, or a **screenshot** you pick or share to check QR codes and text. It is not saved.
 
 All of this checking happens on your phone. It works in flight mode.
 
@@ -43,9 +43,9 @@ the cloud or to a new phone.
 
 Your messages never do. Other things only do if you start them:
 
-- **The smarter checker.** If you choose to download it, the app fetches one large file from
-  GitHub. As with any download, GitHub sees your phone's internet address. The app adds no
-  name, account, identifier or message. You can use the app without this download.
+- **The smarter checker and optional screenshot reader.** If you choose to download them, the app fetches the model files from
+  GitHub (main checker) or Hugging Face (optional screenshot reader). As with any download, those hosts see your phone's internet address. The app adds no
+  name, account, identifier or message. You can use the app without either download.
 - **Asking someone you trust.** The app opens your own messaging app with a short text. It leaves out the
   flagged message, and nothing goes until you press send.
 - **Opening this policy, or writing to us.** Your browser or your email app does that, like for any other page or letter.

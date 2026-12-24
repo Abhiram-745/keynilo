@@ -35,6 +35,12 @@ android {
         buildConfigField("String", "MODEL_URL", "\"${prop("safety.model.url")}\"")
         buildConfigField("String", "MODEL_SHA256", "\"${prop("safety.model.sha256")}\"")
         buildConfigField("long", "MODEL_BYTES", "${prop("safety.model.bytes")}L")
+        buildConfigField("String", "VISION_MODEL_URL", "\"${prop("vision.model.url")}\"")
+        buildConfigField("String", "VISION_MODEL_SHA256", "\"${prop("vision.model.sha256")}\"")
+        buildConfigField("long", "VISION_MODEL_BYTES", "${prop("vision.model.bytes")}L")
+        buildConfigField("String", "VISION_MMPROJ_URL", "\"${prop("vision.mmproj.url")}\"")
+        buildConfigField("String", "VISION_MMPROJ_SHA256", "\"${prop("vision.mmproj.sha256")}\"")
+        buildConfigField("long", "VISION_MMPROJ_BYTES", "${prop("vision.mmproj.bytes")}L")
         buildConfigField("String", "PRIVACY_URL", "\"${prop("safety.privacy.url")}\"")
         buildConfigField("String", "CONTACT_EMAIL", "\"${prop("safety.contact.email")}\"")
         buildConfigField("String", "CLERK_KEY", "\"${prop("clerk.publishable.key")}\"")
@@ -159,6 +165,8 @@ dependencies {
     }
     implementation("org.unifiedpush.android:connector:3.3.6")
     implementation("androidx.work:work-runtime-ktx:2.11.2")
+    // Pure-Java offline QR code decoder (Apache 2.0, zero Play Services, zero network).
+    implementation("com.google.zxing:core:3.5.3")
 
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     testImplementation(platform("androidx.compose:compose-bom:2026.03.01"))

@@ -24,6 +24,7 @@ import app.safetykeyboard.family.GuardianFeed
 import app.safetykeyboard.family.Ntfy
 import app.safetykeyboard.family.SupabaseBackend
 import app.safetykeyboard.model.ModelManager
+import app.safetykeyboard.vision.VisionManager
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +43,7 @@ class Graph(context: Context, sealer: Sealer, account: () -> Account, families: 
     val words = OwnWords(vault, io)
     val stats = StatsStore(context)
     val model by lazy { ModelManager(context, settings, io) }
+    val vision by lazy { VisionManager(context, settings, io) }
 
     // Families are optional, so nothing here starts by itself. Without one, all that ever happens is a look at an empty file.
     val family = FamilyStore(vault, io)

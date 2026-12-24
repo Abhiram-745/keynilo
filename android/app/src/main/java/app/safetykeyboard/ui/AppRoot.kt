@@ -141,6 +141,7 @@ sealed interface Request {
     data class OpenAlert(val id: String) : Request
     data class OpenTab(val tab: Tab) : Request
     data class CheckText(val text: String) : Request
+    data class CheckImage(val uri: android.net.Uri) : Request
     data object OpenFamily : Request
 }
 
@@ -193,6 +194,7 @@ private object Routes {
     const val PROMISE = "promise"
     const val TURN_ON = "turn_on"
     const val MODEL = "model"
+    const val VISION = "vision"
     const val ALL_SET = "all_set"
     const val MAIN = "main"
     const val ALERTS = "alerts"
@@ -219,6 +221,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     val families by graph.family.items.collectAsStateWithLifecycle()
     val family = families.firstOrNull()
     val model by graph.model.status.collectAsStateWithLifecycle()
+    val vision by graph.vision.status.collectAsStateWithLifecycle()
     val connection by graph.model.connection.collectAsStateWithLifecycle(remember { graph.model.connectionNow() })
     val offline = connection == Connection.OFFLINE
     val setup = rememberSetupStatus()
@@ -228,6 +231,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     var shared by rememberSaveable { mutableStateOf("") }
+    var sharedImage by remember { mutableStateOf<android.net.Uri?>(null) }
     var settingUp by rememberSaveable { mutableStateOf(!settings.onboarded) }
     var triedNotifications by rememberSaveable { mutableStateOf(false) }
     val now = rememberNow()
@@ -296,6 +300,13 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
             is Request.OpenFamily -> if (familiesOffered) go(FamilyRoutes.HOME)
             is Request.CheckText -> {
                 shared = request.text
+                sharedImage = null
+                nav.popBackStack(Routes.CHECK, inclusive = true)
+                go(Routes.CHECK)
+            }
+            is Request.CheckImage -> {
+                shared = ""
+                sharedImage = request.uri
                 nav.popBackStack(Routes.CHECK, inclusive = true)
                 go(Routes.CHECK)
             }
@@ -331,6 +342,15 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                             ModelActions(::back, { graph.model.start(it) }, graph.model::pause, graph.model::delete, leave),
                         )
                     }
+                    composable(Routes.VISION) {
+                        ModelScreen(
+                            vision, graph.vision.totalBytes, connection, settingUp = false,
+                            ModelActions(::back, { graph.vision.start(it) }, graph.vision::pause, graph.vision::delete, ::back),
+                            titleAdd = "Add screenshot reader",
+                            readyBody = "The screenshot reader is on this phone. It reads screenshots and checks QR codes offline.",
+                            fallbackHint = "QR codes are checked right away. Add this to read text and visual clues in screenshots too.",
+                        )
+                    }
                     composable(Routes.ALL_SET) {
                         AllSetScreen(onAddPerson = {
                             tab = Tab.People
@@ -359,7 +379,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                                     privacyKey = { PrivacyKey(page) },
                                 )
                                 Tab.People -> PeopleScreen(people, { sheet = Sheet.EditPerson(null, it) }, family, if (familiesOffered) ({ go(FamilyRoutes.HOME) }) else null) { sheet = Sheet.OnePerson(it) }
-                                Tab.Help -> HelpScreen({ shared = ""; go(Routes.CHECK) }, ::open)
+                                Tab.Help -> HelpScreen({ shared = ""; sharedImage = null; go(Routes.CHECK) }, ::open)
                                 Tab.Settings -> SettingsScreen(
                                     choices, setup, remember(choices.watchedApps) { ChatApps.installed(context).count { it.id in choices.watchedApps } }, model,
                                     SettingsActions(
@@ -374,15 +394,16 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                                         example = { go(Routes.PRACTICE) },
                                         checkMessage = {
                                             shared = ""
+                                            sharedImage = null
                                             go(Routes.CHECK)
                                         },
-                                        setup = { go(Routes.TURN_ON) }, model = { go(Routes.MODEL) },
+                                        setup = { go(Routes.TURN_ON) }, model = { go(Routes.MODEL) }, vision = { go(Routes.VISION) },
                                         appearance = { settings.appearance = it }, largerText = { settings.largerText = it }, language = { sheet = Sheet.Language },
                                         privacy = { go(Routes.PRIVACY) }, clearHistory = { sheet = Sheet.ClearHistory },
                                         suggestWords = { settings.suggestWords = it }, fixTypos = { settings.fixTypos = it }, glideTyping = { settings.glideTyping = it }, learnWords = { settings.learnWords = it },
                                         clearWords = { sheet = Sheet.ClearWords }, licences = { go(Routes.LICENCES) },
                                     ),
-                                    offline, learned.size,
+                                    offline, learned.size, vision,
                                 )
                             }
                         }
@@ -430,7 +451,28 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     composable("${Routes.LICENCES}/{index}") { LicenceScreen(it.arguments?.getString("index")?.toIntOrNull() ?: 0, ::back) }
                     composable(Routes.PRACTICE) { PracticeScreen(people.firstOrNull()?.name?.substringBefore(' ')?.take(10) ?: "Mum", ::back) }
                     composable(Routes.CHECK) {
-                        CheckScreen(shared, ::back, ::askSomeone, rulesOnly = model !is ModelState.Unsupported && model !is ModelState.Ready) { text, direction ->
+                        CheckScreen(
+                            shared,
+                            ::back,
+                            ::askSomeone,
+                            rulesOnly = model !is ModelState.Unsupported && model !is ModelState.Ready,
+                            sharedImage = sharedImage,
+                            visionOffered = vision !is ModelState.Unsupported,
+                            visionReady = vision is ModelState.Ready,
+                            onVisionModel = { go(Routes.VISION) },
+                            checkImage = { uri ->
+                                val res = graph.vision.analyze(uri, context.contentResolver)
+                                CheckResult(
+                                    res.verdict,
+                                    res.extractedText,
+                                    res.marks,
+                                    qrPayload = res.qrPayload,
+                                    visualCue = res.visualCue,
+                                    fromScreenshot = true,
+                                    visionUsed = res.visionUsed,
+                                )
+                            },
+                        ) { text, direction ->
                             val pipeline = SafetyPipeline.ready(context)
                             val verdict = pipeline.check(text, direction)
                             val raw = if (BuildConfig.DEBUG && model is ModelState.Ready) {
