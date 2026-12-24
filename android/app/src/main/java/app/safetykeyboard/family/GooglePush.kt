@@ -1,6 +1,7 @@
 package app.safetykeyboard.family
 
 import android.content.Context
+import androidx.core.content.edit
 import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.graph
 import com.google.firebase.FirebaseApp
@@ -31,7 +32,7 @@ class GooglePush(context: Context) : Bell {
 
     override suspend fun number(): String? {
         if (!start(app)) return null
-        prefs.edit().putBoolean(USED, true).apply()
+        prefs.edit { putBoolean(USED, true) }
         return withTimeoutOrNull(WAIT_MS) {
             suspendCancellableCoroutine { waiting ->
                 FirebaseMessaging.getInstance().token.addOnCompleteListener { waiting.resume(if (it.isSuccessful) it.result else null) }
@@ -41,7 +42,7 @@ class GooglePush(context: Context) : Bell {
 
     override fun forget() {
         if (!prefs.getBoolean(USED, false) || !start(app)) return
-        FirebaseMessaging.getInstance().deleteToken().addOnSuccessListener { prefs.edit().remove(USED).apply() }
+        FirebaseMessaging.getInstance().deleteToken().addOnSuccessListener { prefs.edit { remove(USED) } }
     }
 
     companion object {
