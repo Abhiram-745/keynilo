@@ -5,9 +5,11 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.RectF
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.view.Display
 import android.view.InputDevice
 import android.view.MotionEvent
 import androidx.compose.ui.unit.dp
@@ -421,16 +423,22 @@ class DeviceTest {
             for (name in own) shell("cmd overlay disable $name")
             for ((name, fits) in kinds) {
                 val kind = name.substringAfterLast('.')
-                shell("cmd overlay enable $name")
-                Thread.sleep(3_000)   // the whole system draws itself again
-                val settled = System.currentTimeMillis() + WAIT
-                while (!fits(graph.island.place) && System.currentTimeMillis() < settled) Thread.sleep(500)
+                // Now and then Android misses the switch, and its own display goes on with the old camera or with none. So ask again.
+                for (attempt in 1..5) {
+                    shell("cmd overlay enable $name")
+                    Thread.sleep(3_000)   // the whole system draws itself again
+                    val settled = System.currentTimeMillis() + 6_000
+                    while (!fits(graph.island.place) && System.currentTimeMillis() < settled) Thread.sleep(500)
+                    if (fits(graph.island.place)) break
+                    shell("cmd overlay disable $name")
+                    Thread.sleep(2_000)
+                }
                 device.pressHome()
                 graph.settings.island = true
                 tools.runOnMainSync { graph.island.wake() }
                 Thread.sleep(2_000)
                 val place = graph.island.place
-                assertTrue("$kind is ${place.fit}: $place, ${overlays().filter { it.startsWith("[x]") }}", fits(place))
+                assertTrue("$kind is ${place.fit}: $place, but the display says ${app.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).cutout}", fits(place))
                 picture("14 island, $kind")
                 if (place.canRest) assertBlackAround(kind, place)
                 graph.island.example()
@@ -451,7 +459,8 @@ class DeviceTest {
             shell("appops set ${app.packageName} SYSTEM_ALERT_WINDOW default")
             Thread.sleep(2_000)
         }
-        assertTrue("a camera in the middle was among them: $names", kinds.keys.any { it.startsWith(phones) })
+        // The emulator of Android 12 only knows older Pixels, which have theirs on the left.
+        if (Build.VERSION.SDK_INT >= 34) assertTrue("a camera in the middle was among them: $names", kinds.keys.any { it.startsWith(phones) })
     }
 
     /** All the way round the camera, a little outside of it, there is nothing but the island. */
