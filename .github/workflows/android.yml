@@ -43,6 +43,54 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # The real screenshot reader on sample screenshots, on a computer: an emulator is far too slow for it.
+  reader:
+    name: Screenshot reader
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get llama.cpp at its pinned commit
+        working-directory: .
+        run: git submodule update --init --depth 1 android/llama.cpp
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Keep the reader's files between runs
+        uses: actions/cache@v4
+        with:
+          path: ~/reader
+          key: reader-${{ hashFiles('android/gradle.properties') }}
+      # The same addresses and hashes as in the app, so this also shows that its download still works.
+      - name: Download the reader
+        run: |
+          mkdir -p ~/reader
+          value() { grep "^$1=" gradle.properties | cut -d= -f2-; }
+          for part in model mmproj; do
+            [ -f ~/reader/$part.gguf ] || curl -fL --retry 3 -o ~/reader/$part.gguf "$(value vision.$part.url)"
+            echo "$(value vision.$part.sha256)  $HOME/reader/$part.gguf" | sha256sum -c -
+          done
+      - name: Build the engine for this computer
+        run: |
+          cmake -S app/src/main/cpp -B ~/engine -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DCMAKE_CXX_FLAGS="-I$JAVA_HOME/include -I$JAVA_HOME/include/linux"
+          cmake --build ~/engine --target safety_llama -j"$(nproc)"
+      - name: Read the sample screenshots
+        run: |
+          ./gradlew :app:testDebugUnitTest --tests '*VisionEngineTest' --info --stacktrace \
+            -Dsafety.engine.lib="$HOME/engine/libsafety_llama.so" \
+            -Dsafety.engine.vision="$HOME/reader/model.gguf" -Dsafety.engine.mmproj="$HOME/reader/mmproj.gguf"
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-reader
+          path: android/app/build/reports/tests
+          if-no-files-found: ignore
+          retention-days: 14
+
   build:
     name: Debug APK and release AAB
     runs-on: ubuntu-latest
