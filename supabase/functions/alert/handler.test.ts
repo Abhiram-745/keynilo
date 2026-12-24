@@ -113,6 +113,6 @@ test('an ntfy account and an old project key go where they belong', async () => 
 test('the app, the function and the database know the same kinds', () => {
   const app = readFileSync('android/app/src/main/java/app/safetykeyboard/family/RiskKind.kt', 'utf8')
   assert.deepEqual(Object.fromEntries([...app.matchAll(/\w+\("(\w+)", "([^"]+)"/g)].map((m) => [m[1], m[2]])), titles)
-  const sql = readFileSync('supabase/migrations/20261224160000_alerts_that_arrive.sql', 'utf8')
+  const sql = readFileSync('supabase/migrations/20261224161350_alerts_that_arrive.sql', 'utf8')
   assert.deepEqual([...sql.match(/kind in \(([^)]+)\)/)![1].matchAll(/\w+/g)].map((m) => m[0]), Object.keys(titles))
 })
