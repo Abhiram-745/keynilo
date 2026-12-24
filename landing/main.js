@@ -67,22 +67,39 @@ async function story() {
 }
 if (!still.matches) story()
 
-/* The shield keeps an eye on the pointer. */
+/* The guardian: it changes mood, hops when poked, and keeps an eye on the pointer. */
+const meet = $('.meet')
+const guardian = $('.guardian')
+const does = {
+  watch: 'Stays quiet until you need it.',
+  check: 'Looks for scams, pressure and bullying, right on your phone.',
+  off: 'Says why, calmly. You decide what happens next.',
+}
+function hop() {
+  guardian.classList.remove('boing')
+  void guardian.getBoundingClientRect() // start the hop again
+  guardian.classList.add('boing')
+}
+function feel(mood) {
+  meet.dataset.mood = mood
+  $('.does').textContent = does[mood]
+  $$('[data-set]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.set === mood))
+  hop()
+}
+$$('[data-set]').forEach((button) => button.addEventListener('click', () => feel(button.dataset.set)))
+guardian.addEventListener('click', hop)
+
 if (!still.matches && matchMedia('(hover: hover)').matches) {
-  const faces = $$('.mascot')
   let queued = false
-  addEventListener('pointermove', ({ clientX, clientY }) => {
+  meet.addEventListener('pointermove', ({ clientX, clientY }) => {
     if (queued) return
     queued = true
     requestAnimationFrame(() => {
       queued = false
-      for (const face of faces) {
-        const box = face.getBoundingClientRect()
-        if (box.bottom < 0 || box.top > innerHeight) continue
-        const x = clientX - box.left - box.width / 2, y = clientY - box.top - box.height / 3
-        const far = Math.hypot(x, y) || 1, reach = Math.min(1, far / 160)
-        $('.look', face).style.transform = `translate(${(x / far) * reach * 7}px, ${(y / far) * reach * 5}px)`
-      }
+      const box = guardian.getBoundingClientRect()
+      const x = clientX - box.left - box.width / 2, y = clientY - box.top - box.height * .45
+      const far = Math.hypot(x, y) || 1, reach = Math.min(1, far / 200)
+      $('.look', guardian).style.transform = `translate(${(x / far) * reach * 9}px, ${(y / far) * reach * 7}px)`
     })
   }, { passive: true })
 }
@@ -109,7 +126,7 @@ const messages = {
   },
   mum: {
     text: 'Running 10 mins late, sorry! Can you put the oven on? x',
-    reasons: [['shield', 'Looks fine', 'Nothing risky here, so we stay out of your way.']],
+    reasons: [['device', 'Looks fine', 'Nothing risky here, so we stay out of your way.']],
   },
 }
 

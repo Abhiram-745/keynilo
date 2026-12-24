@@ -42,19 +42,17 @@ h1, h2 { font: 800 clamp(3.1rem, 8.6vw, 8.2rem)/.86 Bricolage, 'Arial Black', sa
 .button.small { min-height: 46px; padding: 0 22px; font-size: 1rem }
 
 .brand { display: inline-flex; align-items: center; gap: 9px; font: 800 1.6rem/1 Bricolage, sans-serif; letter-spacing: -.04em; text-decoration: none; color: inherit }
-.brand svg { width: 30px; height: 32px; fill: currentColor }
+.button.small, .switch label span { white-space: nowrap }
+.brand svg { flex: none; width: 30px; height: 32px; fill: currentColor }
 
 /* The landscapes: wide layers that stay centred and are never narrower than the picture needs. */
 .stage { position: relative; isolation: isolate }
 .layer { position: absolute; left: 50%; width: max(100%, 1240px); transform: translateX(-50%); pointer-events: none }
 .layer img { width: 100%; max-width: none }
 
-.mascot { overflow: visible }
-.mascot .look path, .island .face path { fill: none; stroke: #163300; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round }
-.night .mascot .look path, .island .face path { stroke: #0d2730 }
-.mascot .look { transition: transform .25s ease-out }
-.mascot .lids { transform-box: fill-box; transform-origin: center; animation: blink 5.2s infinite }
-@keyframes blink { 0%, 95%, 100% { transform: none } 97% { transform: scaleY(.12) } }
+.lids { transform-box: fill-box; transform-origin: center; animation: blink 4.8s infinite }
+@keyframes blink { 0%, 94%, 100% { transform: none } 96.5% { transform: scaleY(.08) } }
+@keyframes hello { 0%, 100% { transform: rotate(-88deg) } 50% { transform: rotate(-116deg) } }
 @keyframes bob { 50% { transform: translateY(-14px) rotate(3deg) } }
 
 /* Morning */
@@ -87,7 +85,7 @@ h1 { font-size: clamp(3.5rem, min(11.4vw, 17.5vh), 11rem) }
 @keyframes rise { from { transform: translateY(112%) } }
 @keyframes arrive { from { opacity: 0; transform: translateY(20px) } }
 
-.hero .stage { height: clamp(616px, 43vw, 700px); margin-top: clamp(20px, 3vh, 40px) }
+.hero .stage { height: clamp(640px, 45vw, 720px); margin-top: clamp(32px, 5vh, 56px) }
 .hero .far { bottom: 150px; z-index: 0 }
 .hero .mid { bottom: calc(290px - .188 * max(100vw, 1240px)); z-index: 1 }
 .hero .front { bottom: calc(178px - .1667 * max(100vw, 1240px)); z-index: 4 }
@@ -97,12 +95,15 @@ h1 { font-size: clamp(3.5rem, min(11.4vw, 17.5vh), 11rem) }
 .hero .front img { animation-delay: .2s }
 @keyframes grow { from { transform: translateY(240px) } }
 .teen, .gran { position: absolute; bottom: 110px; animation: pop 1.1s .75s var(--spring) backwards; transform-origin: 50% 100% }
-.teen { left: 7%; width: 30% }
-.gran { right: 5%; width: 34%; animation-delay: .87s }
+.teen { left: 8%; width: 31% }
+.gran { right: 5%; width: 35.5%; animation-delay: .87s }
 @keyframes pop { from { transform: translateY(75%) scale(.85) } }
-.hero .mascot { position: absolute; z-index: 2; width: clamp(74px, 10vw, 118px); right: calc(50% - clamp(170px, 17.5vw, 214px)); top: -26px; animation: bob 4.5s ease-in-out infinite }
 
-.phone { position: absolute; left: 50%; top: 8px; width: clamp(236px, 25vw, 312px); aspect-ratio: 312 / 640; margin-left: calc(clamp(236px, 25vw, 312px) / -2); padding: 9px; border-radius: 50px; background: #0b1c08; box-shadow: inset 0 0 0 2px #3e5a33, inset 0 0 0 4px #0b1c08, 18px 22px 0 #14502b59; animation: pop 1.1s .5s var(--spring) backwards; container-type: inline-size }
+.phone { position: absolute; left: 50%; top: 40px; width: clamp(236px, 25vw, 312px); aspect-ratio: 312 / 640; margin-left: calc(clamp(236px, 25vw, 312px) / -2); padding: 9px; border-radius: 50px; background: #0b1c08; box-shadow: inset 0 0 0 2px #3e5a33, inset 0 0 0 4px #0b1c08, 18px 22px 0 #14502b59; animation: pop 1.1s .5s var(--spring) backwards; container-type: inline-size }
+.peek { position: absolute; width: clamp(104px, 10vw, 126px); left: calc(50% + clamp(10px, 2.6vw, 34px)); top: calc(40px - clamp(104px, 10vw, 126px) * .64); animation: peek .9s 1.7s var(--spring) backwards }
+@keyframes peek { from { transform: translateY(80%) } }
+.paws { position: absolute; z-index: 3; top: -7px; left: calc(50% + clamp(18px, 3.4vw, 46px) + clamp(104px, 10vw, 126px) * .2); width: calc(clamp(104px, 10vw, 126px) * .6); height: 17px; background: radial-gradient(ellipse at 50% 38%, #6fcf5a 0 45%, #45ab43 46% 100%) 0 0 / 21px 17px no-repeat, radial-gradient(ellipse at 50% 38%, #6fcf5a 0 45%, #45ab43 46% 100%) 100% 0 / 21px 17px no-repeat; -webkit-mask: radial-gradient(ellipse 10.5px 8.5px at 10.5px 8.5px, #000 98%, #0000), radial-gradient(ellipse 10.5px 8.5px at calc(100% - 10.5px) 8.5px, #000 98%, #0000); mask: radial-gradient(ellipse 10.5px 8.5px at 10.5px 8.5px, #000 98%, #0000), radial-gradient(ellipse 10.5px 8.5px at calc(100% - 10.5px) 8.5px, #000 98%, #0000); animation: paws .3s 2s var(--spring) backwards }
+@keyframes paws { from { transform: scale(0) } }
 .screen { position: relative; height: 100%; border-radius: 41px; overflow: hidden; background: #fff; font-size: 4.9cqw; line-height: 1.35 }
 .who, .chat { position: absolute; inset-inline: 0; transition: opacity .35s, transform .6s var(--glide) }
 .who { top: 17cqw; text-align: center; display: grid; padding-bottom: 3.4cqw; border-bottom: 1px solid #e3e8de }
@@ -136,7 +137,7 @@ h1 { font-size: clamp(3.5rem, min(11.4vw, 17.5vh), 11rem) }
 .say small { color: var(--green); font-size: 4.1cqw }
 .say b { font: 800 6.9cqw/1.05 Bricolage, sans-serif; letter-spacing: -.03em }
 .say p span { color: #c6cbc2; font-size: 4.5cqw }
-.say .face { position: absolute; left: 5.4cqw; top: 9.4cqw; width: 15cqw }
+.say .face { position: absolute; left: 5cqw; top: 7.6cqw; width: 14.6cqw; height: 19.9cqw }
 .say em { font-style: normal; font-weight: 700; font-size: 4.7cqw; text-align: center; padding: 2.9cqw 0; border-radius: 9cqw; background: #262626 }
 .say .go { background: var(--green); color: var(--forest) }
 
@@ -165,6 +166,48 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 @keyframes message { from { transform: scale(.9) rotate(-1.5deg) } }
 @keyframes sweep { from { background-size: 0 100% } }
 
+/* Meet your guardian */
+.meet { position: relative; overflow: clip; background: #a5e0f5; border-radius: 50% 50% 0 0 / clamp(40px, 8vw, 130px) clamp(40px, 8vw, 130px) 0 0 }
+.meet .wrap { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px clamp(16px, 4vw, 60px); align-items: center; padding-block: clamp(110px, 12vw, 180px) clamp(120px, 14vw, 230px) }
+.meet h2 { font-size: clamp(3rem, 6.5vw, 6.2rem) }
+.does, .intro > p { text-wrap: balance }
+.intro > p:not(.does) { margin-top: 24px; max-width: 24em; font-size: clamp(1.13rem, 1.6vw, 1.4rem); line-height: 1.4; color: var(--forest) }
+.moods { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 32px }
+.moods button { min-height: 56px; padding: 0 24px; border: 0; border-radius: 99px; background: #fff; color: var(--forest); font: 700 1.06rem 'DM Sans', sans-serif; cursor: pointer; transition: background .2s, color .2s, transform .5s var(--spring) }
+.moods button:hover { transform: translateY(-3px) }
+.moods button:active { transform: scale(.95) }
+.moods [aria-pressed=true] { background: var(--forest); color: var(--green) }
+.does { margin-top: 20px; min-height: 3em; max-width: 25em; font-size: 1.13rem; color: var(--forest) }
+.meet .cloud.a { width: clamp(150px, 21vw, 320px); top: 13%; right: -5vw }
+.meet .cloud.b { width: clamp(90px, 11vw, 170px); top: 17%; left: 49% }
+.bank { position: absolute; z-index: 1; bottom: -1px; left: 50%; width: max(100%, 1240px); translate: -50% }
+.bank img { width: 100%; max-width: none }
+.guardian { width: min(100%, 520px); justify-self: center; overflow: visible; cursor: pointer; margin-bottom: clamp(-110px, -6.5vw, -20px) }
+.guardian .hop { transform-origin: 160px 329px }
+.guardian.boing .hop { animation: hop .75s }
+.guardian.boing .ground { animation: under .75s }
+@keyframes hop { 0%, 100% { transform: none } 18% { transform: scale(1.08, .88) } 48% { transform: translateY(-52px) scale(.95, 1.06) } 76% { transform: scale(1.07, .91) } 90% { transform: scale(.98, 1.03) } }
+@keyframes under { 48% { transform: scale(.6) } }
+.ground { transform-origin: 160px 329px }
+.breathe { transform-origin: 160px 300px; animation: breathe 3.2s ease-in-out infinite }
+@keyframes breathe { 50% { transform: scale(1.015, .978) } }
+.leaf { transform-origin: 160px 80px; animation: sway 3.2s ease-in-out infinite }
+@keyframes sway { 0%, 100% { transform: rotate(-5deg) } 50% { transform: rotate(6deg) } }
+.arm, .hello { transform-origin: 256px 190px; transition: transform .6s var(--spring) }
+.hello, [data-mood=watch] .arm.right { transform: rotate(-102deg); animation: hello 1.1s ease-in-out infinite }
+[data-mood=check] .arm.right { transform: rotate(12deg) }
+[data-mood=off] .arm.right { transform: rotate(-112deg) }
+[data-mood=off] .arm.left { transform: rotate(-58deg) }
+.guardian .look { transition: transform .25s ease-out }
+.guardian .in, .lens, .alert { opacity: 0; transition: opacity .15s, transform .55s var(--spring) }
+[data-mood=watch] .in.watch, [data-mood=check] .in.check, [data-mood=off] .in.off, [data-mood=check] .lens, [data-mood=off] .alert { opacity: 1 }
+.lens { transform-origin: 260px 238px; transform: rotate(60deg) scale(.4) }
+[data-mood=check] .lens { transform: none }
+.scan { animation: scan 2.4s ease-in-out infinite }
+@keyframes scan { 0%, 100% { transform: translateX(-7px) } 50% { transform: translateX(7px) } }
+.alert { transform-origin: 82px 106px; transform: scale(0) }
+[data-mood=off] .alert { transform: none }
+
 /* In charge, and not alone */
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding-bottom: clamp(80px, 9vw, 140px) }
 .pair article { position: relative; overflow: hidden; display: flex; flex-direction: column; border-radius: clamp(32px, 4vw, 56px); padding: clamp(32px, 4.2vw, 60px) clamp(26px, 4vw, 56px) 0 }
@@ -173,11 +216,12 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 .pair img { margin: auto auto 0; transition: transform .8s var(--spring); transform-origin: 50% 100% }
 .pair article:hover img { transform: scale(1.03) }
 .charge { background: var(--yellow) }
-.charge img { width: min(82%, 480px); padding-top: 28px; margin-bottom: -6px }
+.charge img { width: min(84%, 470px); padding-top: 28px; margin-bottom: clamp(24px, 3vw, 40px) }
 .help { background: var(--forest); color: #e8f3df }
 .help h2 { color: var(--green) }
-.help a { color: var(--green); font-weight: 700; text-underline-offset: 4px }
-.help img { width: 112%; max-width: none; margin-inline: -6%; padding-top: 40px }
+.call { align-self: start; margin-top: 22px; padding: 14px 26px 16px; border-radius: 99px; background: var(--green); color: var(--forest); font: 800 clamp(2rem, 3.2vw, 2.9rem)/1 Bricolage, sans-serif; letter-spacing: -.03em; text-decoration: none; transition: transform .5s var(--spring) }
+.call:hover { transform: scale(1.05) }
+.help img { width: calc(100% + 2 * clamp(10px, 2.4vw, 36px)); max-width: none; margin-inline: calc(-1 * clamp(10px, 2.4vw, 36px)); padding-top: 44px }
 
 /* Night */
 .night { position: relative; overflow: clip; background: #0a1440; color: #fff; border-radius: 50% 50% 0 0 / clamp(40px, 8vw, 130px) clamp(40px, 8vw, 130px) 0 0 }
@@ -206,8 +250,9 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 .night .cast { position: absolute; z-index: 3; inset: 0; overflow: clip; overflow-clip-margin: 200px }
 .people { position: absolute; left: 50%; bottom: calc(var(--crest) - clamp(40px, 5.4vw, 84px)); width: clamp(330px, 46vw, 640px); translate: -50%; transform: translateY(130%); transition: transform .9s var(--spring) }
 [data-mode=family] .people { transform: none }
-.night .mascot { position: absolute; left: 50%; width: clamp(130px, 15vw, 210px); bottom: calc(var(--crest) - 30px); margin-left: calc(clamp(130px, 15vw, 210px) / -2); transform-origin: 50% 100%; transition: transform .9s var(--spring) }
-[data-mode=family] .mascot { transform: translateY(-118%) scale(.56) }
+.buddy { position: absolute; z-index: 5; width: clamp(104px, 12.5vw, 190px); left: calc(50% - clamp(170px, 36vw, 620px)); bottom: calc(var(--crest) - clamp(76px, 8.6vw, 150px)); overflow: visible }
+.sam { position: absolute; left: 50%; bottom: calc(var(--crest) - clamp(44px, 5.4vw, 84px)); width: clamp(210px, 25vw, 350px); translate: -50%; transform-origin: 50% 100%; transition: transform .9s var(--spring) }
+[data-mode=family] .sam { transform: translateY(130%) }
 .note { position: absolute; z-index: 3; left: calc(50% + clamp(-20px, 9vw, 130px)); bottom: calc(var(--crest) + clamp(180px, 20.5vw, 300px)); display: flex; align-items: center; gap: 13px; padding: 14px 22px 14px 14px; border-radius: 22px 22px 22px 6px; background: #fff; color: var(--grey); font-size: 1rem; line-height: 1.3; white-space: nowrap; transform: scale(0); transform-origin: 0 100%; transition: transform .3s }
 .note b { display: block; color: var(--ink) }
 .note svg { flex: none; width: 44px; height: 44px; padding: 10px; border-radius: 50%; background: var(--green); fill: var(--forest) }
@@ -216,12 +261,16 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 /* Give it a go */
 .get { position: relative; z-index: 5; margin-top: calc(var(--dip) * -1); padding-top: calc(var(--dip) * .4); background: var(--green); overflow: clip; --dip: clamp(40px, 8vw, 130px); border-radius: 50% 50% 0 0 / var(--dip) var(--dip) 0 0 }
 .get .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 32px; align-items: center }
-.get .wrap > div:first-child { padding-block: clamp(64px, 8vw, 130px) }
+.get .wrap > div:first-child { padding-block: clamp(56px, 7vw, 110px) }
 .get .button { margin-top: clamp(24px, 3vw, 40px) }
-.get p { margin-top: 20px; max-width: 23em; color: var(--forest) }
+.get .wrap > div { position: relative }
+.get p { text-wrap: balance; margin-top: 20px; max-width: 23em; color: var(--forest) }
 .five { position: relative; align-self: end }
-.five .sun { position: absolute; left: 50%; top: 50%; width: 96%; max-width: none; margin: -58% 0 0 -48%; animation: turn 80s linear infinite }
-.friends { position: relative; width: 100%; margin-bottom: -4px; transform-origin: 50% 100% }
+.get .front { bottom: calc(150px - .1667 * max(100vw, 1240px)); z-index: 1 }
+.get .wrap { padding-bottom: 92px }
+.get .cloud.a { width: clamp(150px, 20vw, 310px); top: 26%; right: -3vw }
+.get .cloud.b { top: 21%; left: 42% }
+.friends { position: relative; width: 100%; transform-origin: 50% 100% }
 .js .friends, .js .grandad { transform: translateY(34%) scale(.9); opacity: 0; transition: transform 1s var(--spring), opacity .25s }
 .js .friends.in, .js .grandad.in { transform: none; opacity: 1 }
 
@@ -242,7 +291,14 @@ footer a:not(.brand) { padding-block: 10px; text-underline-offset: 4px }
   }
 }
 
+@media (max-width: 1100px) {
+  .note { left: 50%; translate: -50%; transform-origin: 50% 100%; border-radius: 22px }
+}
 @media (max-width: 860px) {
+  .meet .wrap { grid-template-columns: minmax(0, 1fr); padding-top: 100px }
+  .meet .cloud { display: none }
+  .guardian { width: min(78%, 360px); margin-block: 6px 0 }
+  .does { min-height: 0 }
   .spot .wrap, .pair, .get .wrap { grid-template-columns: minmax(0, 1fr) }
   .grandad { grid-column: 1; grid-row: 2; width: min(78%, 360px); margin: 26px auto -4px }
   .picks { display: grid; grid-template-columns: 1fr 1fr }
@@ -253,20 +309,27 @@ footer a:not(.brand) { padding-block: 10px; text-underline-offset: 4px }
   .pair h2 { font-size: clamp(2.8rem, 13vw, 5.6rem) }
   h1 { font-size: clamp(3.4rem, 16.4vw, 8rem) }
   .get .wrap > div:first-child { padding-bottom: 0 }
-  .five { width: min(100%, 460px); margin-inline: auto; padding-top: 20px }
+  .five { width: min(100%, 520px); margin-inline: auto }
+  .get .cloud { display: none }
 }
 @media (max-width: 640px) {
-  .hero .stage { height: 520px; margin-top: 34px }
+  .hero .stage { height: 545px; margin-top: 30px }
   .hero .sun { top: 400px; left: -50px }
   .hero .cloud.a { top: 390px; right: -60px }
   .cloud.b { left: 4vw; top: 78px }
   .teen { left: -13%; width: 50% }
   .gran { right: -17%; width: 56%; z-index: 1 }
-  .hero .mascot { right: calc(50% - 150px); top: -34px }
   .bar { gap: 18px }
   .night .stage { height: 470px; margin-top: 10px }
-  .note { left: 50%; translate: -50%; bottom: calc(var(--crest) + 190px); font-size: .95rem; transform-origin: 50% 100%; border-radius: 22px }
-  [data-mode=family] .mascot { transform: translateY(-84%) scale(.5) }
+  .note { bottom: calc(var(--crest) + 190px); font-size: .95rem }
+  .sam { left: 57% }
+  .buddy { left: 3%; width: 104px }
+}
+
+@media (max-width: 370px) {
+  .bar .quiet { display: none }
+  .meet h2 { font-size: 2.6rem }
+  .switch label span { min-width: 132px; padding: 0 10px }
 }
 
 @media (prefers-reduced-motion: reduce) {

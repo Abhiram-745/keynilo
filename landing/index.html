@@ -22,6 +22,12 @@
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="logo" viewBox="28 23 55 59"><path fill-rule="evenodd" d="M43 30H60Q60 43 77 44V53Q77 69 56 80Q54 81 52 80L43 74L32 77Q29 78 30 74L33 64Q29 59 29 51V44Q29 30 43 30ZM39 53Q41 50 44 52L50 58L62 46Q65 43 68 46Q70 49 67 52L53 66Q50 69 47 66L39 58Q37 56 39 53Z"/><path d="M72 24Q73 33 82 34Q73 35 72 44Q71 35 62 34Q71 33 72 24Z"/></symbol>
+  <symbol id="face" viewBox="0 0 320 360">
+    <image href="img/guardian-leaf.webp" width="320" height="360"/><image href="img/guardian-body.webp" width="320" height="360"/>
+    <g fill="#ff7a59" opacity=".7"><ellipse cx="95" cy="201" rx="14" ry="9"/><ellipse cx="225" cy="201" rx="14" ry="9"/></g>
+    <g class="lids"><ellipse cx="122" cy="168" rx="18" ry="23" fill="#163300"/><ellipse cx="198" cy="168" rx="18" ry="23" fill="#163300"/><g fill="#fff"><circle cx="116" cy="158" r="7.5"/><circle cx="192" cy="158" r="7.5"/><circle cx="128" cy="178" r="3.5"/><circle cx="204" cy="178" r="3.5"/></g></g>
+    <path d="M146 190Q160 194 174 190Q172 208 160 208Q148 208 146 190Z" fill="#163300"/><path d="M151 202Q160 195 169 202Q166 208 160 208Q154 208 151 202Z" fill="#ff7a59"/>
+  </symbol>
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 4v14M5.5 12 12 18.5 18.5 12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
@@ -54,23 +60,20 @@
     <div class="layer mid" aria-hidden="true"><img src="img/day-mid.webp" alt="" width="2400" height="740"></div>
 
     <div class="cast">
-      <img class="teen" src="img/art-teen.webp" alt="A teenager smiling at his phone" width="463" height="570">
-      <img class="gran" src="img/art-gran.webp" alt="A grandmother reading a message on her phone" width="530" height="570">
+      <img class="teen" src="img/art-teen.webp" alt="A teenager smiling at his phone" width="854" height="1040">
+      <img class="gran" src="img/art-gran.webp" alt="A grandmother reading a message on her phone" width="836" height="904">
 
-      <svg class="mascot" viewBox="0 0 120 132" aria-hidden="true">
-        <image href="img/art-shield.webp" width="120" height="132" preserveAspectRatio="none"/>
-        <g class="look" fill="#163300"><g class="lids"><ellipse cx="42" cy="40.5" rx="5" ry="6.5"/><ellipse cx="78" cy="40.5" rx="5" ry="6.5"/></g><path d="M48.5 54C51 59.5 55 62.3 60 62.3S69 59.5 71.5 54M48 83.5 56 91.5 72 75.5"/></g>
-      </svg>
-
+      <svg class="peek" viewBox="0 0 320 360" aria-hidden="true"><use href="#face"/></svg>
       <div class="phone" role="img" aria-label="A stranger asks for a 6-digit bank code. Keynilo opens at the top of the phone and says: Take a moment. Asks for your bank code.">
+        <i class="paws" aria-hidden="true"></i>
         <div class="screen typing" data-chat="scam">
           <div class="island" data-state="open">
             <i class="lens"></i>
-            <img class="tiny" src="img/art-shield-night.webp" alt="" width="382" height="420">
+            <svg class="tiny" viewBox="44 4 232 306"><use href="#face" width="320" height="360"/></svg>
             <i class="spin"></i>
             <svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#9FE870"/><path d="m7 12.5 3.4 3.4L17 9" fill="none" stroke="#163300" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <div class="say">
-              <svg class="face" viewBox="0 0 120 132"><image href="img/art-shield-night.webp" width="120" height="132" preserveAspectRatio="none"/><g fill="#0D2730"><ellipse cx="42" cy="40.5" rx="5" ry="6.5"/><ellipse cx="78" cy="40.5" rx="5" ry="6.5"/><path d="M48.5 54C51 59.5 55 62.3 60 62.3S69 59.5 71.5 54M48 83.5 56 91.5 72 75.5"/></g></svg>
+              <svg class="face" viewBox="44 4 232 306"><use href="#face" width="320" height="360"/></svg>
               <p><small>Keynilo</small><b>Take a moment</b><span>Asks for your bank code</span></p>
               <em class="go">See why</em><em>Not now</em>
             </div>
@@ -111,16 +114,63 @@
     </div>
   </section>
 
+  <section class="meet" aria-labelledby="meet-title" data-mood="watch">
+    <img class="cloud a" src="img/cloud-sky.webp" alt="" width="700" height="300" loading="lazy">
+    <img class="cloud b" src="img/cloud-sky.webp" alt="" width="700" height="300" loading="lazy">
+    <div class="wrap">
+      <div class="intro">
+        <h2 id="meet-title" data-rise><span class="line"><span>Meet your</span></span> <span class="line"><span>AI guardian.</span></span></h2>
+        <p>A small AI that lives on your phone. It even works in flight mode.</p>
+        <div class="moods" role="group" aria-label="See what your guardian does">
+          <button type="button" data-set="watch" aria-pressed="true">Keeping watch</button>
+          <button type="button" data-set="check" aria-pressed="false">Checking</button>
+          <button type="button" data-set="off" aria-pressed="false">Something’s off</button>
+        </div>
+        <p class="does" aria-live="polite">Stays quiet until you need it.</p>
+      </div>
+      <svg class="guardian" viewBox="0 0 320 360" aria-hidden="true">
+        <ellipse class="ground" cx="160" cy="329" rx="104" ry="11" fill="#86c9e2"/>
+        <g class="hop">
+          <image href="img/guardian-legs.webp" width="320" height="360"/>
+          <g class="breathe">
+            <g transform="matrix(-1 0 0 1 320 0)"><g class="arm left"><image href="img/guardian-arm.webp" width="320" height="360"/></g></g>
+            <g class="arm right"><image href="img/guardian-arm.webp" width="320" height="360"/></g>
+            <image class="leaf" href="img/guardian-leaf.webp" width="320" height="360"/>
+            <image href="img/guardian-body.webp" width="320" height="360"/>
+            <path d="M146 247 156 257 176 236" fill="none" stroke="#3fa24b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+            <g class="look">
+              <g fill="#ff7a59" opacity=".7"><ellipse cx="95" cy="201" rx="14" ry="9"/><ellipse cx="225" cy="201" rx="14" ry="9"/></g>
+              <g class="lids"><ellipse cx="122" cy="168" rx="18" ry="23" fill="#163300"/><ellipse cx="198" cy="168" rx="18" ry="23" fill="#163300"/><g fill="#fff"><circle cx="116" cy="158" r="7.5"/><circle cx="192" cy="158" r="7.5"/><circle cx="128" cy="178" r="3.5"/><circle cx="204" cy="178" r="3.5"/></g></g>
+              <g class="in watch"><path d="M144 189Q160 194 176 189Q174 211 160 211Q146 211 144 189Z" fill="#163300"/><path d="M150 204Q160 196 170 204Q167 211 160 211Q153 211 150 204Z" fill="#ff7a59"/></g>
+              <path class="in check" d="M150 198Q160 202 168 195" fill="none" stroke="#163300" stroke-width="5.5" stroke-linecap="round"/>
+              <g class="in off" stroke="#163300" stroke-width="5.5" stroke-linecap="round" fill="none"><path d="M103 139 128 131M217 139 192 131"/><ellipse cx="160" cy="200" rx="6" ry="7" fill="#163300" stroke="none"/></g>
+            </g>
+            <g class="lens">
+              <path d="M226 200 256 233" stroke="#163300" stroke-width="13" stroke-linecap="round"/><path d="M238 213 246 222" stroke="#ffc52e" stroke-width="13"/>
+              <circle cx="198" cy="169" r="40" fill="#f3fdff" stroke="#163300" stroke-width="9"/>
+              <g class="scan"><ellipse cx="198" cy="170" rx="22" ry="27" fill="#163300"/><circle cx="191" cy="158" r="9" fill="#fff"/><circle cx="206" cy="182" r="4" fill="#fff"/></g>
+              <path d="M171 154Q176 142 188 138" fill="none" stroke="#bfe9f7" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="260" cy="238" r="20" fill="#56bd4b"/><path d="M249 231Q260 224 271 230M248 241Q260 235 273 241" fill="none" stroke="#267c3c" stroke-width="3" stroke-linecap="round"/>
+            </g>
+          </g>
+        </g>
+        <g class="alert"><path d="M34 18H82Q98 18 98 34V70Q98 86 82 86H76L82 106 58 86H34Q18 86 18 70V34Q18 18 34 18Z" fill="#ffe15c"/><path d="M58 34V54" stroke="#163300" stroke-width="9" stroke-linecap="round"/><circle cx="58" cy="70" r="5.5" fill="#163300"/></g>
+      </svg>
+    </div>
+    <div class="bank" aria-hidden="true"><img src="img/cloud-bank.webp" alt="" width="2400" height="420" loading="lazy"></div>
+  </section>
+
   <section class="pair wrap">
     <article class="charge">
       <h2 data-rise><span class="line"><span>You stay</span></span> <span class="line"><span>in charge.</span></span></h2>
       <p>Block them, ask someone you trust, or say it’s fine. You always decide.</p>
-      <img src="img/art-choose.webp" alt="A grandmother picking from three buttons: stop, ask someone, and it’s fine" width="590" height="595" loading="lazy">
+      <img src="img/art-choose.webp" alt="A grandmother picking from three buttons: stop, ask someone, and it’s fine" width="944" height="972" loading="lazy">
     </article>
     <article class="help">
       <h2 data-rise><span class="line"><span>You’re not</span></span> <span class="line"><span>alone.</span></span></h2>
-      <p>If words hurt, help is one tap away. Samaritans are free, day or night: <a href="tel:116123">116&nbsp;123</a>.</p>
-      <img src="img/art-help.webp" alt="A teenager and his grandmother talking on a sofa" width="880" height="427" loading="lazy">
+      <p>If words hurt, help is one tap away. Samaritans are free, day or night.</p>
+      <a class="call" href="tel:116123">116&nbsp;123</a>
+      <img src="img/art-help.webp" alt="A teenager and his grandmother talking on a sofa" width="1264" height="665" loading="lazy">
     </article>
   </section>
 
@@ -144,17 +194,21 @@
       <div class="layer far" aria-hidden="true"><img src="img/night-far.webp" alt="" width="2400" height="640" loading="lazy"></div>
       <div class="cast">
         <div class="note" aria-hidden="true"><svg><use href="#logo"/></svg><p><b>Possible scam message detected</b>Sam, 14:32</p></div>
-        <img class="people" src="img/art-people.webp" alt="" width="880" height="370" loading="lazy">
-        <svg class="mascot" viewBox="0 0 120 132" aria-hidden="true">
-          <image href="img/art-shield-night.webp" width="120" height="132" preserveAspectRatio="none"/>
-          <g class="look" fill="#0D2730"><g class="lids"><ellipse cx="42" cy="40.5" rx="5" ry="6.5"/><ellipse cx="78" cy="40.5" rx="5" ry="6.5"/></g><path d="M48.5 54C51 59.5 55 62.3 60 62.3S69 59.5 71.5 54M48 83.5 56 91.5 72 75.5"/></g>
-        </svg>
+        <img class="people" src="img/art-people.webp" alt="" width="1195" height="597" loading="lazy">
+        <img class="sam" src="img/art-teen.webp" alt="" width="854" height="1040" loading="lazy">
       </div>
       <div class="layer front" aria-hidden="true"><img src="img/night-front.webp" alt="" width="2400" height="800" loading="lazy"></div>
+      <svg class="buddy" viewBox="0 0 320 360" aria-hidden="true">
+        <ellipse cx="160" cy="329" rx="100" ry="10" fill="#061d17" opacity=".7"/>
+        <image href="img/guardian-legs.webp" width="320" height="360"/><image href="img/guardian-arm.webp" width="320" height="360" transform="matrix(-1 0 0 1 320 0)"/>
+        <g class="hello"><image href="img/guardian-arm.webp" width="320" height="360"/></g><use href="#face"/>
+      </svg>
     </div>
   </section>
 
   <section class="get" id="get" aria-labelledby="get-title">
+    <img class="cloud a" src="img/cloud-a.webp" alt="" width="700" height="300" loading="lazy">
+    <img class="cloud b" src="img/cloud-b.webp" alt="" width="460" height="200" loading="lazy">
     <div class="wrap">
       <div>
         <h2 id="get-title" data-rise><span class="line"><span>Give it</span></span> <span class="line"><span>a go.</span></span></h2>
@@ -162,10 +216,10 @@
         <p>Free, for Android 10 or newer. It’s an early build.</p>
       </div>
       <div class="five">
-        <img class="sun" src="img/sun.webp" alt="" width="520" height="520" loading="lazy">
-        <img class="friends" src="img/art-celebrate.webp" alt="A teenager and his grandfather giving each other a high five" width="620" height="485" loading="lazy">
+        <img class="friends" src="img/art-celebrate.webp" alt="A teenager and his grandfather giving each other a high five" width="1055" height="700" loading="lazy">
       </div>
     </div>
+    <div class="layer front" aria-hidden="true"><img src="img/day-front.webp" alt="" width="2400" height="520" loading="lazy"></div>
   </section>
 </main>
 
