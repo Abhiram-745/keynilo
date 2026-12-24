@@ -12,6 +12,35 @@ const entrance = new IntersectionObserver((entries) => {
 }, { threshold: .25 })
 $$('[data-rise], .grandad, .friends').forEach((el) => entrance.observe(el))
 
+/* The aeroplane flies in along its smoke, loops, and stays next to the headline. */
+async function fly() {
+  const plane = $('.plane')
+  const smoke = $$('.smoke').find((svg) => svg.getClientRects().length)
+  const route = $('.route', smoke), length = route.getTotalLength(), unit = 100 / smoke.viewBox.baseVal.width
+  const steps = 90, frames = []
+  let turn = null
+  for (let i = 0; i <= steps; i++) {
+    const at = (i / steps) * length
+    const { x, y } = route.getPointAtLength(at)
+    const a = route.getPointAtLength(Math.max(0, at - 14)), b = route.getPointAtLength(Math.min(length, at + 14))
+    let angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI
+    if (turn !== null) angle += Math.round((turn - angle) / 360) * 360 // keep turning the same way through the loop
+    turn = angle
+    frames.push({ x, y, angle, far: i / steps })
+  }
+  const whole = Math.round(turn / 360) * 360
+  const flight = frames.map(({ x, y, angle, far }) => {
+    const settle = Math.max(0, (far - .86) / .14) // the last stretch eases into level flight
+    return { translate: `${x * unit}cqw ${y * unit}cqw`, rotate: `${(angle + 6) * (1 - settle) + whole * settle}deg`, scale: `${.55 + .45 * far}` }
+  })
+  const timing = { duration: 4200, delay: 500, easing: 'cubic-bezier(.35, .1, .3, 1)', fill: 'both' }
+  plane.animate(flight, timing)
+  await $('.reveal', smoke).animate([{ strokeDashoffset: 1 }, { strokeDashoffset: .035 }], timing).finished
+  smoke.parentElement.classList.add('landed')
+}
+if (still.matches) $('.flight').classList.add('landed')
+else fly()
+
 /* The phone plays a short story: a scam, then a message that is fine. After three rounds it rests on the warning. */
 const phone = $('.phone')
 const screen = $('.screen')
@@ -67,7 +96,7 @@ async function story() {
 }
 if (!still.matches) story()
 
-/* The guardian: it changes mood, hops when poked, and keeps an eye on the pointer. */
+/* The guardian: it changes mood, hops when poked, and turns to the pointer. */
 const meet = $('.meet')
 const guardian = $('.guardian')
 const does = {
@@ -90,17 +119,10 @@ $$('[data-set]').forEach((button) => button.addEventListener('click', () => feel
 guardian.addEventListener('click', hop)
 
 if (!still.matches && matchMedia('(hover: hover)').matches) {
-  let queued = false
-  meet.addEventListener('pointermove', ({ clientX, clientY }) => {
-    if (queued) return
-    queued = true
-    requestAnimationFrame(() => {
-      queued = false
-      const box = guardian.getBoundingClientRect()
-      const x = clientX - box.left - box.width / 2, y = clientY - box.top - box.height * .45
-      const far = Math.hypot(x, y) || 1, reach = Math.min(1, far / 200)
-      $('.look', guardian).style.transform = `translate(${(x / far) * reach * 9}px, ${(y / far) * reach * 7}px)`
-    })
+  meet.addEventListener('pointermove', ({ clientX }) => {
+    const box = guardian.getBoundingClientRect()
+    const x = (clientX - box.left - box.width / 2) / innerWidth
+    guardian.style.setProperty('--turn', `${Math.max(-1, Math.min(1, x * 1.6)) * 16}deg`)
   }, { passive: true })
 }
 
