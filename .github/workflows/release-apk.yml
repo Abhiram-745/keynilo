@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Optional tag name (defaults to test-<short-sha>)'
+        description: 'Tag. Empty: a test build. v1.2.3: a release, with the notes in docs/releases/v1.2.3.md'
         required: false
         type: string
       title:
@@ -89,7 +89,14 @@ jobs:
           short_sha = subprocess.check_output(["git", "rev-parse", "--short=7", "HEAD"], text=True).strip()
           tag = env("INPUT_TAG") or f"test-{short_sha}"
           title = env("INPUT_TITLE") or f"Test build {short_sha}"
-          apk_name = f"SafetyKeyboard-{version_name}-{tag}.apk"
+          release = re.fullmatch(r"v\d+\.\d+\.\d+", tag) is not None
+          if release:
+              if tag != f"v{version_name}":
+                  sys.exit(f"The tag is {tag}, but versionName is {version_name}.")
+              if not Path(f"docs/releases/{tag}.md").is_file():
+                  sys.exit(f"Write the notes first: docs/releases/{tag}.md")
+              title = env("INPUT_TITLE") or f"Keynilo {version_name}"
+          apk_name = f"Keynilo-{version_name}.apk" if release else f"SafetyKeyboard-{version_name}-{tag}.apk"
 
           unsigned_apk = Path("android/app/build/outputs/apk/release/app-release-unsigned.apk")
           if not unsigned_apk.is_file():
@@ -154,6 +161,7 @@ jobs:
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
               f.write(f"tag={tag}\n")
+              f.write(f"release={str(release).lower()}\n")
               f.write(f"title={title}\n")
               f.write(f"version={version_name}\n")
               f.write(f"short_sha={short_sha}\n")
@@ -171,12 +179,13 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Create GitHub pre-release
+      - name: Create GitHub release
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.sign.outputs.tag }}
           TITLE: ${{ steps.sign.outputs.title }}
+          RELEASE: ${{ steps.sign.outputs.release }}
           VERSION: ${{ steps.sign.outputs.version }}
           SHORT_SHA: ${{ steps.sign.outputs.short_sha }}
           APK_NAME: ${{ steps.sign.outputs.apk_name }}
@@ -184,6 +193,14 @@ jobs:
           APK_SHA256: ${{ steps.sign.outputs.apk_sha256 }}
           CERT_SHA256: ${{ steps.sign.outputs.cert_sha256 }}
         run: |
+          if [ "$RELEASE" = true ]; then
+            sed -e "s|@APK@|$APK_NAME|g" -e "s|@COMMIT@|$SHORT_SHA|g" -e "s|@APK_SHA256@|$APK_SHA256|g" \
+              -e "s|@CERT_SHA256@|$CERT_SHA256|g" "docs/releases/$TAG.md" > release-notes.md
+            gh release create "$TAG" "$APK_PATH" --target "${{ github.sha }}" --title "$TITLE" \
+              --notes-file release-notes.md --latest
+            exit 0
+          fi
+
           cat > release-notes.md <<EOF
           Release-signed test build of \`main\` @ ${SHORT_SHA}. Version ${VERSION} (arm64-v8a, Android 10+). Built and signed in GitHub Actions with the upload key.
 
@@ -192,8 +209,6 @@ jobs:
           2. Open the app on Wi-Fi so it can download the AI model (about 808 MB) on first run.
           3. Enable the keyboard: Settings > System > Keyboard > On-screen keyboards > turn on Safety Keyboard, then switch to it from any text box.
           4. Grant notification access when the app asks, so it can check incoming messages.
-
-          This repo is private, so open this release page while signed in to GitHub (Abhiram-745) on your phone to download the APK.
 
           APK SHA-256: \`${APK_SHA256}\`
           Signing certificate SHA-256: \`${CERT_SHA256}\`
