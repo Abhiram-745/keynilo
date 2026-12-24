@@ -290,4 +290,11 @@ Object.assign(art, {
 })
 window.draw = (name) => art[name]().canvas.toDataURL('image/webp', .86)
 window.names = Object.keys(art)
+/** One part of the guardian for the app: only its [x, y, w, h] of the 320 x 360 grid, at 2 pixels a unit. */
+window.cut = (name, [x, y, w, h]) => {
+  const small = Object.assign(document.createElement('canvas'), { width: w * 2, height: h * 2 }), c = small.getContext('2d')
+  c.imageSmoothingQuality = 'high'
+  c.drawImage(art[name]().canvas, x * 3, y * 3, w * 3, h * 3, 0, 0, w * 2, h * 2)
+  return small.toDataURL('image/webp', .86)
+}
 </script>

@@ -1,121 +1,155 @@
 package app.safetykeyboard.ui.art
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import app.safetykeyboard.R
-import app.safetykeyboard.ui.theme.LocalPalette
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyMotion
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
- * The shield with the friendly face. Drawn on a 120 x 132 grid:
- *
- *  - The outline is mirrored exactly about x = 60, with the same corner on both shoulders.
- *  - Eyes, smile and tick share that axis. The eyes sit 18 either side of it, and the smile spans 23.
- *  - Smile and tick use one 6-unit stroke with round ends, and the eyes are 10 wide to match its weight.
- *  - The tick is 24 wide and runs from 48 to 72, so its box is centred on the axis as well.
- *  - The shield narrows towards the bottom, so its visual centre (y = 64.2, the middle of its area) is above the middle
- *    of its box. The face, from the top of the eyes (34) to the bottom of the tick (94.5), is centred on that point.
- *
- * MascotTest measures all of this, here and in the launcher and splash icons.
+ * The guardian: a little shield with a leaf, arms and boots, the same one as on the landing page. It is drawn on the
+ * page's 320 x 360 grid and mirrored about x = 160. landing/art/scenery.html paints the parts, and
+ * `node art/render.mjs app` (from landing/) writes them here. The face is drawn on top, so that it can blink.
  */
-object MascotShape {
-    const val WIDTH = 120f
-    const val HEIGHT = 132f
-    const val SHIELD = "M60 5C62.8 5 65.3 6 67.4 7.9C76.4 16 88.3 21.2 101.4 22.6C108.3 23.3 113 28.2 113 35V54C113 87.5 94.6 112.6 66.6 125.4C62.4 127.3 57.6 127.3 53.4 125.4C25.4 112.6 7 87.5 7 54V35C7 28.2 11.7 23.3 18.6 22.6C31.7 21.2 43.6 16 52.6 7.9C54.7 6 57.2 5 60 5Z"
-    const val SMILE = "M48.5 54C51 59.5 55 62.3 60 62.3C65 62.3 69 59.5 71.5 54"
-    const val TICK = "M48 83.5L56 91.5L72 75.5"
-    const val STROKE = 6f
-    const val EYES = 40.5f
-
-    val shield: Path by lazy { PathParser().parsePathString(SHIELD).toPath() }
-    val smile: Path by lazy { PathParser().parsePathString(SMILE).toPath() }
-    val tick: Path by lazy { PathParser().parsePathString(TICK).toPath() }
+internal enum class GuardianPart(@param:DrawableRes val image: Int, val box: Rect) {
+    Body(R.drawable.art_guardian_body, Rect(Offset(48f, 71f), Size(224f, 234f))),
+    Leaf(R.drawable.art_guardian_leaf, Rect(Offset(116f, 8f), Size(90f, 76f))),
+    Legs(R.drawable.art_guardian_legs, Rect(Offset(97f, 256f), Size(126f, 76f))),
+    /** The arm on the right, hanging down. Mirrored for the left. */
+    Arm(R.drawable.art_guardian_arm, Rect(Offset(242f, 176f), Size(62f, 86f))),
 }
+
+private val Whole = Rect(12f, 6f, 308f, 334f)
+private val Portrait = Rect(46f, 6f, 274f, 306f)
+private val Shoulder = Offset(256f, 190f)
+private const val WAVE = -102f
+private val Coral = Color(0xFFFF7A59)
+
+private val Smile by lazy { path("M144 189Q160 194 176 189Q174 211 160 211Q146 211 144 189Z") }
+private val Tongue by lazy { path("M150 204Q160 196 170 204Q167 211 160 211Q153 211 150 204Z") }
+private val Asleep by lazy { path("M106 167Q122 182 138 167M182 167Q198 182 214 167M149 194Q160 202 171 194") }
+private val Tick by lazy { path("M146 247L156 257L176 236") }
+
+private fun path(data: String) = PathParser().parsePathString(data).toPath()
 
 enum class Mood { On, Resting }
 
 /**
- * [mood] Resting is for when protection is not fully on: eyes closed, and no tick, because nothing is being checked.
- * When [alive], the tick draws itself in and the eyes blink now and then. Reduced motion turns both off.
+ * [mood] Resting is for when protection is not fully on: asleep, arms down, and no tick, because nothing is being checked.
+ * [whole] false leaves out the arms and legs, for small places.
+ * When [alive], it lifts its hand to wave, the tick draws itself in, and it blinks now and then. Reduced motion turns that off.
  */
 @Composable
-fun Mascot(modifier: Modifier = Modifier, mood: Mood = Mood.On, alive: Boolean = true) {
-    val still = LocalReducedMotion.current || !alive || mood == Mood.Resting
+fun Mascot(modifier: Modifier = Modifier, mood: Mood = Mood.On, alive: Boolean = true, whole: Boolean = true) {
+    val on = mood == Mood.On
+    val still = LocalReducedMotion.current || !alive || !on
     val tick = remember(mood, still) { Animatable(if (still) 1f else 0f) }
     val lid = remember(mood, still) { Animatable(1f) }
+    val arm = remember(mood, still) { Animatable(if (still && on) WAVE else 0f) }
+    val leaf = remember(mood, still) { Animatable(if (on) 0f else 14f) }
     if (!still) {
         LaunchedEffect(tick) {
             delay(420)
-            tick.animateTo(1f, SafetyMotion.slide())
+            launch { tick.animateTo(1f, SafetyMotion.slide()) }
+            arm.animateTo(WAVE, SafetyMotion.slide())
             while (true) {
-                delay(5200)
-                lid.animateTo(.12f, androidx.compose.animation.core.tween(90))
-                lid.animateTo(1f, androidx.compose.animation.core.tween(130))
+                launch {
+                    leaf.animateTo(-6f, tween(420))
+                    leaf.animateTo(5f, tween(560))
+                    leaf.animateTo(0f, tween(420))
+                }
+                repeat(2) {
+                    arm.animateTo(WAVE + 16f, tween(240))
+                    arm.animateTo(WAVE - 8f, tween(280))
+                }
+                arm.animateTo(WAVE, tween(200))
+                delay(4200)
+                lid.animateTo(.08f, tween(90))
+                lid.animateTo(1f, tween(130))
             }
         }
     }
-    val dark = LocalPalette.current.dark
-    val shell = when (mood) {
-        Mood.On -> if (dark) R.drawable.art_shield_night else R.drawable.art_shield
-        Mood.Resting -> if (dark) R.drawable.art_shield_lavender else R.drawable.art_shield_honey
-    }
-    val ink = if (dark) Color(0xFF0D2730) else SafetyColor.Forest
-    // Only the face needs to redraw during a blink.
-    Box(modifier.aspectRatio(MascotShape.WIDTH / MascotShape.HEIGHT)) {
-        Image(painterResource(shell), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-        Canvas(Modifier.fillMaxSize()) {
-            scale(size.width / MascotShape.WIDTH, size.height / MascotShape.HEIGHT, Offset.Zero) {
-                translate(top = if (mood == Mood.On) 0f else 12.5f) {
-                    drawFace(mood, ink, lid.value, tick.value.coerceIn(0f, 1f))
-                }
+    val body = part(GuardianPart.Body)
+    val sprout = part(GuardianPart.Leaf)
+    val legs = if (whole) part(GuardianPart.Legs) else null
+    val hand = if (whole) part(GuardianPart.Arm) else null
+    val frame = if (whole) Whole else Portrait
+    Canvas(modifier.aspectRatio(frame.width / frame.height)) {
+        withTransform({
+            scale(size.width / frame.width, size.height / frame.height, Offset.Zero)
+            translate(-frame.left, -frame.top)
+        }) {
+            legs?.let { draw(it, GuardianPart.Legs) }
+            hand?.let {
+                scale(-1f, 1f, Offset(160f, 0f)) { draw(it, GuardianPart.Arm) }
+                rotate(arm.value, Shoulder) { draw(it, GuardianPart.Arm) }
             }
+            rotate(leaf.value, Offset(160f, 80f)) { draw(sprout, GuardianPart.Leaf) }
+            draw(body, GuardianPart.Body)
+            drawFace(on, lid.value)
+            if (on) drawTick(tick.value.coerceIn(0f, 1f))
         }
     }
 }
 
-private fun DrawScope.drawFace(mood: Mood, ink: Color, open: Float, tick: Float) {
-    val stroke = Stroke(MascotShape.STROKE, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    repeat(2) { eye ->
-        val x = 42f + 36f * eye
-        if (mood == Mood.On) {
-            val h = 13f * open
-            drawOval(ink, Offset(x - 5f, MascotShape.EYES - h / 2), Size(10f, h.coerceAtLeast(3f)))
-        } else {
-            drawArc(ink, 20f, 140f, false, Offset(x - 6.5f, MascotShape.EYES - 7.5f), Size(13f, 11f), style = Stroke(4.5f, cap = StrokeCap.Round))
-        }
+/** Mostly shown far smaller than it is, and without mipmaps the grain would turn into noise. */
+@Composable
+private fun part(part: GuardianPart) = ImageBitmap.imageResource(part.image).also { it.asAndroidBitmap().setHasMipMap(true) }
+
+private fun DrawScope.draw(image: ImageBitmap, part: GuardianPart) = translate(part.box.left, part.box.top) {
+    drawImage(image, dstOffset = IntOffset.Zero, dstSize = IntSize(part.box.width.toInt(), part.box.height.toInt()))
+}
+
+private fun DrawScope.drawFace(awake: Boolean, open: Float) {
+    val ink = SafetyColor.Forest
+    for (side in listOf(-1, 1)) drawOval(Coral.copy(alpha = .7f), Offset(160f + 65f * side - 14f, 192f), Size(28f, 18f))
+    if (!awake) {
+        drawPath(Asleep, ink, style = Stroke(6.5f, cap = StrokeCap.Round))
+        return
     }
-    drawPath(MascotShape.smile, ink, style = stroke)
-    if (mood == Mood.On && tick >= 1f) {
-        drawPath(MascotShape.tick, ink, style = stroke)
-    } else if (mood == Mood.On && tick > 0f) {
-        val measure = PathMeasure().apply { setPath(MascotShape.tick, false) }
-        val drawn = Path()
-        measure.getSegment(0f, measure.length * tick, drawn, true)
-        drawPath(drawn, ink, style = stroke)
+    for (x in listOf(122f, 198f)) scale(1f, open, Offset(x, 168f)) {
+        drawOval(ink, Offset(x - 18f, 145f), Size(36f, 46f))
+        drawCircle(Color.White, 7.5f, Offset(x - 6f, 158f))
+        drawCircle(Color.White, 3.5f, Offset(x + 6f, 178f))
     }
+    drawPath(Smile, ink)
+    drawPath(Tongue, Coral)
+}
+
+private fun DrawScope.drawTick(progress: Float) {
+    if (progress <= 0f) return
+    val shown = if (progress >= 1f) Tick else Path().also { part ->
+        PathMeasure().apply { setPath(Tick, false) }.let { it.getSegment(0f, it.length * progress, part, true) }
+    }
+    drawPath(shown, Color(0xFF3FA24B), style = Stroke(8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
 }

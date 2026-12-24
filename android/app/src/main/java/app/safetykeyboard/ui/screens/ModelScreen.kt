@@ -140,7 +140,7 @@ private fun why(failure: Failure, needed: String) = when (failure) {
     Failure.SERVER -> "The download isn’t available right now. Please try again later."
 }
 
-/** A ring around the mascot. The shield is centred by the middle of its shape, not of its box, so it sits true in the circle. */
+/** A ring around the mascot, which sleeps until the download is there. */
 @Composable
 private fun ProgressMascot(state: ModelState, progress: Float, diameter: Dp) {
     val shown by animateFloatAsState(progress.coerceIn(0f, 1f), tween(400), label = "progress")
@@ -160,6 +160,6 @@ private fun ProgressMascot(state: ModelState, progress: Float, diameter: Dp) {
             drawArc(track, 0f, 360f, false, at, box, style = Stroke(width))
             if (shown > 0f) drawArc(done, -90f, 360f * shown, false, at, box, style = Stroke(width, cap = StrokeCap.Round))
         }
-        Mascot(Modifier.width(diameter / 2).padding(top = diameter / 52), if (state is ModelState.Ready) Mood.On else Mood.Resting)
+        Mascot(Modifier.width(diameter * .6f), if (state is ModelState.Ready) Mood.On else Mood.Resting)
     }
 }

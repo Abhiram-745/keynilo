@@ -90,9 +90,9 @@ fun WelcomeScene(modifier: Modifier = Modifier) = Scene(360.dp, 306.dp, modifier
         translationX = size.width * .26f * it
         rotationZ = 7f * it
     }) { Image(painterResource(R.drawable.art_gran), null, Modifier.fillMaxWidth()) }
-    Box(Modifier.align(Alignment.Center).offset((-4).dp * fit, 14.dp * fit).size(79.dp * fit), Alignment.Center) {
+    Box(Modifier.align(Alignment.Center).offset((-6).dp * fit, (-22).dp * fit).size(104.dp * fit), Alignment.Center) {
         StarBurst(Modifier.matchParentSize(), 630)
-        PopIn(405, Modifier.width(52.dp * fit), from = {
+        PopIn(405, Modifier.width(78.dp * fit), from = {
             rotationY = 70 * it
             rotationZ = -10f + 28 * it
             scaleX = 1f - it * .65f
@@ -306,9 +306,9 @@ fun PeopleScene(modifier: Modifier = Modifier) = Scene(340.dp, 143.dp, modifier,
 @Composable
 fun FamilyScene(modifier: Modifier = Modifier) = Scene(340.dp, 222.dp, modifier) { fit ->
     PeopleScene(Modifier.align(Alignment.BottomCenter).size(340.dp * fit, 143.dp * fit))
-    Box(Modifier.align(Alignment.TopCenter).size(92.dp * fit), Alignment.Center) {
+    Box(Modifier.align(Alignment.TopCenter).size(100.dp * fit), Alignment.Center) {
         StarBurst(Modifier.matchParentSize(), 420)
-        PopIn(260, Modifier.width(56.dp * fit), from = {
+        PopIn(260, Modifier.width(74.dp * fit), from = {
             translationY = size.height * .6f * it
             rotationZ = -12f * it
             scaleX = 1f - .6f * it
