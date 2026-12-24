@@ -151,7 +151,7 @@ class ConnectTest {
     fun aLongerLookOpensTheAppWithTheSameMessage() {
         ActivityScenario.launch<CheckActivity>(shared(Sample.BANK)).use {
             waitFor("Asks for your bank code")
-            tap("Open in Safety Keyboard")
+            tap("Open in Keynilo")
             val next = shadowOf(app).nextStartedActivity
             assertEquals(MainActivity::class.java.name, next.component?.className)
             assertEquals(Sample.BANK, next.getStringExtra(Intent.EXTRA_TEXT))

@@ -104,7 +104,7 @@ fun IslandScreen(choices: Settings.Snapshot, allowed: Boolean, listening: Boolea
         })
         if (choices.island && !allowed) {
             Spacer(Modifier.height(20.dp))
-            Text("One more switch, in Android. Find Safety Keyboard in the list and turn on “Allow display over other apps”.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+            Text("One more switch, in Android. Find Keynilo in the list and turn on “Allow display over other apps”.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
             Spacer(Modifier.height(16.dp))
             SafetyButton("Open Android’s switch", Modifier.fillMaxWidth(), onClick = actions.allow)
         } else if (on && !listening) {

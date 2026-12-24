@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Names that Android itself shows. The words inside the app live next to the screens that use them. -->
 <resources>
-    <string name="app_name">Safety Keyboard</string>
-    <string name="keyboard_label">Safety Keyboard</string>
+    <string name="app_name">Keynilo</string>
+    <string name="keyboard_label">Keynilo</string>
     <string name="keyboard_subtype">English (UK)</string>
-    <string name="listener_label">Safety Keyboard message checks</string>
+    <string name="listener_label">Keynilo message checks</string>
     <string name="share_label">Check this message</string>
     <string name="tile_label">Check copied text</string>
     <string name="widget_label">Protection</string>

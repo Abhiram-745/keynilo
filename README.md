@@ -1,4 +1,7 @@
-# Safety Keyboard: Android app
+# Keynilo: Android app
+
+It used to be called Safety Keyboard. The app ID and some names in the code still say so, because changing them would
+make it a new app that no longer updates the old one.
 
 **[Download Keynilo for Android](https://github.com/Abhiram-745/keynilo/releases/latest)**
 

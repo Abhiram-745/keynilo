@@ -48,7 +48,7 @@ object Warnings {
         )
         val advice = Advice.forIncoming(alert.verdict)
         val channel = if (quiet) QUIET else CHANNEL
-        val hidden = base(context, channel).setContentTitle("Safety Keyboard has a note for you").build()   // all that the lock screen says
+        val hidden = base(context, channel).setContentTitle("Keynilo has a note for you").build()   // all that the lock screen says
         val notification = base(context, channel)
             .setContentTitle(advice.title)
             .setContentText(advice.summary)

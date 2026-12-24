@@ -443,7 +443,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         }
         show(
             Card(
-                Nudge("Safety Keyboard", text, SafetyIcons.ShieldCheck, gentle = false, support = false),
+                Nudge("Keynilo", text, SafetyIcons.ShieldCheck, gentle = false, support = false),
                 listOfNotNull(if (checkThisField && !sendWaiting && draft().isNotBlank()) CardAction("Check now", ::checkNow) else null, CardAction("Settings") { openApp { putExtra(MainActivity.EXTRA_TAB, "Settings") } }, CardAction("Switch keyboard", ::switchKeyboard)),
             ),
             ABOUT,

@@ -336,7 +336,7 @@ class KeyboardWindowTest {
         val tree = rule.activity.window.decorView.compose()!!.accessibilityNodeProvider
         fun info(node: SemanticsNodeInteraction) = tree.createAccessibilityNodeInfo(node.fetchSemanticsNode().id)!!
         for (name in listOf("q", "Space", "Delete", "Shift", "Numbers and symbols")) assertTrue(name, info(key(name)).isTextEntryKey)
-        for (name in listOf("Return", "Safety Keyboard")) assertFalse("$name must not fire when a finger lifts", info(key(name)).isTextEntryKey)
+        for (name in listOf("Return", "Keynilo")) assertFalse("$name must not fire when a finger lifts", info(key(name)).isTextEntryKey)
         assertFalse(info(rule.onNodeWithText("Close")).isTextEntryKey)
     }
 
@@ -543,9 +543,9 @@ class KeyboardWindowTest {
     fun theServiceDrawsTheKeyboard() {
         val service = Robolectric.buildService(SafetyKeyboardService::class.java).create().get()
         rule.runOnUiThread { rule.activity.setContentView(service.onCreateInputView()) }
-        for (key in listOf("q", "Shift", "Delete", "Space", "Safety Keyboard", "Return")) rule.onNodeWithContentDescription(key).assertExists()
-        rule.onNodeWithContentDescription("Safety Keyboard").performClick()
+        for (key in listOf("q", "Shift", "Delete", "Space", "Keynilo", "Return")) rule.onNodeWithContentDescription(key).assertExists()
+        rule.onNodeWithContentDescription("Keynilo").performClick()
         rule.onNodeWithText("Switch keyboard").assertExists()
-        assertEquals("the card is the service's own", "Safety Keyboard", service.state.card?.nudge?.title)
+        assertEquals("the card is the service's own", "Keynilo", service.state.card?.nudge?.title)
     }
 }

@@ -172,7 +172,7 @@ fun InviteContent(invite: Invite?, busy: Boolean, trouble: Trouble?, onMake: (Ro
         }
         Spacer(Modifier.height(16.dp))
         Text(
-            "For one ${invite.role.id}, until ${day(invite.until)}. They open Safety Keyboard, go to Trusted people, then Family alerts, and type it in.",
+            "For one ${invite.role.id}, until ${day(invite.until)}. They open Keynilo, go to Trusted people, then Family alerts, and type it in.",
             style = SafetyType.bodyLarge, color = SafetyColor.Grey,
         )
         Spacer(Modifier.height(24.dp))
@@ -186,7 +186,7 @@ internal fun day(time: Long, zone: ZoneId = ZoneId.systemDefault()): String = In
 
 /** Goes out as a text message, so it says what the app is and that nobody has to do this. */
 internal fun invitation(family: String, invite: Invite) =
-    "Join “$family” on Safety Keyboard. Open the app, go to Trusted people, then Family alerts, and type in this code: ${invite.spoken}. It works once, until ${day(invite.until)}."
+    "Join “$family” on Keynilo. Open the app, go to Trusted people, then Family alerts, and type in this code: ${invite.spoken}. It works once, until ${day(invite.until)}."
 
 /** Every "are you sure" about a family: what happens, a button that does it and one that does not. */
 @Composable

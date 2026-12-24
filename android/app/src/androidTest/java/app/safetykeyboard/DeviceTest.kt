@@ -181,11 +181,11 @@ class DeviceTest {
     @Test
     fun androidListsUsInSettings() {
         tools.runOnMainSync { SetupIntents.keyboardList(app) }
-        find(By.pkg("com.android.settings").textContains("Safety Keyboard"))   // and not our icon on the home screen
+        find(By.pkg("com.android.settings").textContains("Keynilo"))   // and not our icon on the home screen
         Thread.sleep(800)
         picture("5 keyboard list")
         tools.runOnMainSync { SetupIntents.notificationAccess(app) }
-        find(By.pkg("com.android.settings").textContains("Safety Keyboard"))
+        find(By.pkg("com.android.settings").textContains("Keynilo"))
         Thread.sleep(800)
         picture("6 notification access")
         device.pressHome()
