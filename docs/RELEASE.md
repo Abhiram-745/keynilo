@@ -83,6 +83,13 @@ and signs the APK for phones, and publishes it as a pre-release named `test-` an
 older test build. To try a change before anything is published, take `safety-keyboard-debug-apk` from any run of *Android* instead.
 That one has another signature, so remove the app from the phone first, which also deletes its history and models.
 
+### A release on GitHub
+
+Raise `versionCode` and `versionName`, write `docs/releases/v<versionName>.md`, and make its pictures with
+`node tools/store/release.js`. Merge that, then run *Release APK* on `main` with the tag `v<versionName>`. It publishes
+`Keynilo-<versionName>.apk` as the latest release, which the landing page's button opens. The signing key and the app ID stay the
+same, so it installs over older builds.
+
 ## 3. Every release
 
 - [ ] Raise `versionCode`, and `versionName` if it is a visible change.
