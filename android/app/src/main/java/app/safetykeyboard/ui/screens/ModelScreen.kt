@@ -160,6 +160,6 @@ private fun ProgressMascot(state: ModelState, progress: Float, diameter: Dp) {
             drawArc(track, 0f, 360f, false, at, box, style = Stroke(width))
             if (shown > 0f) drawArc(done, -90f, 360f * shown, false, at, box, style = Stroke(width, cap = StrokeCap.Round))
         }
-        Mascot(Modifier.width(diameter * .6f), if (state is ModelState.Ready) Mood.On else Mood.Resting)
+        Mascot(Modifier.width(diameter * .7f), if (state is ModelState.Ready) Mood.On else Mood.Resting)
     }
 }

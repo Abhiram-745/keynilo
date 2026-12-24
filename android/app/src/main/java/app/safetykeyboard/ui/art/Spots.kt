@@ -37,7 +37,7 @@ enum class Spot(@get:DrawableRes val image: Int) {
     Clock(R.drawable.spot_clock),
     Key(R.drawable.spot_key),
     Parcel(R.drawable.spot_parcel),
-    Shield(R.drawable.spot_shield),
+    Shield(R.drawable.art_guardian_body),
     Move(R.drawable.spot_move),
     Delete(R.drawable.spot_delete),
     Pause(R.drawable.spot_pause),
@@ -47,7 +47,8 @@ enum class Spot(@get:DrawableRes val image: Int) {
 /** Use the artwork edge to edge when moving the individual pieces in a scene. */
 @Composable
 fun SpotImage(spot: Spot, modifier: Modifier = Modifier) {
-    Image(painterResource(spot.image), null, modifier)
+    if (spot == Spot.Shield) Box(modifier, Alignment.Center) { Mascot(alive = false, whole = false) }
+    else Image(painterResource(spot.image), null, modifier)
 }
 
 @Composable
@@ -76,7 +77,7 @@ internal fun AdviceIcon(symbol: ImageVector, size: Dp = 44.dp) {
         SafetyIcons.Bookmark -> Spot.Saved
         SafetyIcons.Check -> Spot.Counts
         SafetyIcons.CloudOff -> Spot.Offline
-        SafetyIcons.DeviceCheck -> Spot.Shield
+        SafetyIcons.DeviceCheck -> Spot.Device
         SafetyIcons.Download -> Spot.Download
         SafetyIcons.Phone -> Spot.Call
         SafetyIcons.Chat -> Spot.Chats

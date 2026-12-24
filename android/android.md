@@ -80,9 +80,9 @@ so TalkBack reads the action once. Give an icon-only button a label on its touch
 
 The app loads the generated WebP artwork directly from [`drawable-nodpi/`](app/src/main/res/drawable-nodpi).
 The `spot_*` files supply the illustrated icons. The `art_*` files supply scene layers, backgrounds
-and the parts of the mascot. `Mascot.kt` puts those together and draws the face and checkmark. They come from the
-landing page's drawing: `node art/render.mjs app` in `landing/` writes them again. Keep moving parts separate
-when replacing assets. In `Scenes.kt`, the conversation and checkmark use the coordinate spaces of the
+and the parts of the mascot. `Mascot.kt` puts those together, waves and
+blinks. They are renders of the landing page's 3D guardian: `landing/art/3d/app.py` writes them again. Keep moving
+parts separate when replacing assets. In `Scenes.kt`, the conversation and checkmark use the coordinate spaces of the
 painted phone and yellow button. Update the anchors if you replace those two paintings. The heart above
 the high-five and the sun and shooting star on Home are paths in `Embellishments.kt`.
 

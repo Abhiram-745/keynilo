@@ -5,7 +5,6 @@ import android.graphics.RectF
 import androidx.core.graphics.PathParser
 import app.safetykeyboard.ui.art.GuardianPart
 import java.io.File
-import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,27 +22,16 @@ class MascotTest {
 
     private fun box(data: String) = points(data).let { p -> RectF(p.minOf { it.first }, p.minOf { it.second }, p.maxOf { it.first }, p.maxOf { it.second }) }
 
-    private val guardian = Regex("const SHIELD = '([^']+)'").find(File("../../landing/art/scenery.html").readText())!!.groupValues[1]
-
-    @Test
-    fun theGuardianIsMirrored() {
-        assertEquals(160f, box(guardian).centerX(), .01f)
-        val p = points(guardian)
-        assertTrue("the outline has two equal halves", p.all { (x, y) -> p.any { (x2, y2) -> abs(320 - x - x2) < 1f && abs(y - y2) < 1f } })
-    }
-
     @Test
     fun thePartsFitTheirBoxes() {
         for (part in GuardianPart.entries) {
             val image = BitmapFactory.decodeResource(RuntimeEnvironment.getApplication().resources, part.image)
-            assertEquals("$part", part.box.width * 2 to part.box.height * 2, image.width.toFloat() to image.height.toFloat())
+            assertEquals("$part", part.box.width to part.box.height, image.width to image.height)
         }
     }
 
     @Test
-    fun theIconsUseTheSameDrawing() {
-        assertTrue("ic_splash", guardian in File("src/main/res/drawable/ic_splash.xml").readText())
-
+    fun theLauncherIconsUseTheSameDrawing() {
         fun normalize(s: String) = s.replace(Regex("""\s+"""), " ").trim()
         val mark = Regex("""d="([^"]+)"""").findAll(File("../../design/keynilo.svg").readText()).map { normalize(it.groupValues[1]) }.toList()
         assertEquals("expected Keynilo shield and sparkle paths", 2, mark.size)

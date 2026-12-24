@@ -19,6 +19,7 @@ import app.safetykeyboard.ui.screens.CheckScreen
 import app.safetykeyboard.ui.theme.SafetyTheme
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -117,5 +118,19 @@ class CheckScreenTest {
         box.performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
         box.assertIsFocused()
+    }
+
+    /** The page moves when the answer comes. A finger on its way to the text box must not start something else then. */
+    @Test
+    @Config(qualifiers = "w393dp-h700dp")
+    fun aTapThatComesTooLateStartsNothing() {
+        open("See you at four")
+        val finger = box.fetchSemanticsNode().boundsInRoot.center
+        answer(0, Verdict.SAFE)
+        rule.onNodeWithText("No warning signs").assertIsDisplayed()
+        for (button in listOf("Check a screenshot", "Add screenshot reader (546 MB)", "Ask someone I trust")) {
+            val place = rule.onNodeWithText(button).fetchSemanticsNode().boundsInRoot
+            assertFalse("$button is at $place now, under a finger at $finger", place.contains(finger))
+        }
     }
 }

@@ -20,8 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
@@ -90,9 +88,9 @@ fun WelcomeScene(modifier: Modifier = Modifier) = Scene(360.dp, 306.dp, modifier
         translationX = size.width * .26f * it
         rotationZ = 7f * it
     }) { Image(painterResource(R.drawable.art_gran), null, Modifier.fillMaxWidth()) }
-    Box(Modifier.align(Alignment.Center).offset((-6).dp * fit, (-22).dp * fit).size(104.dp * fit), Alignment.Center) {
+    Box(Modifier.align(Alignment.Center).offset((-3).dp * fit, (-42).dp * fit).size(104.dp * fit), Alignment.Center) {
         StarBurst(Modifier.matchParentSize(), 630)
-        PopIn(405, Modifier.width(78.dp * fit), from = {
+        PopIn(405, Modifier.width(92.dp * fit), from = {
             rotationY = 70 * it
             rotationZ = -10f + 28 * it
             scaleX = 1f - it * .65f
@@ -308,7 +306,7 @@ fun FamilyScene(modifier: Modifier = Modifier) = Scene(340.dp, 222.dp, modifier)
     PeopleScene(Modifier.align(Alignment.BottomCenter).size(340.dp * fit, 143.dp * fit))
     Box(Modifier.align(Alignment.TopCenter).size(100.dp * fit), Alignment.Center) {
         StarBurst(Modifier.matchParentSize(), 420)
-        PopIn(260, Modifier.width(74.dp * fit), from = {
+        PopIn(260, Modifier.width(94.dp * fit), from = {
             translationY = size.height * .6f * it
             rotationZ = -12f * it
             scaleX = 1f - .6f * it
@@ -325,29 +323,5 @@ fun HelpScene(modifier: Modifier = Modifier) = Scene(340.dp, 165.dp, modifier, A
         scaleY = scaleX
         rotationZ = -12f * it
         translationY = size.height * .13f * it
-    }
-}
-
-/** An empty list: a message, an answer with a tick, and nothing to worry about. Drawn on a 152 x 96 grid, in the shapes of the message cards. */
-@Composable
-fun QuietScene(on: Color, modifier: Modifier = Modifier) = Canvas(modifier.size(133.dp, 84.dp)) {
-    fun bubble(x: Float, y: Float, mine: Boolean, grow: Float = 0f) = Path().apply {
-        fun round(r: Float) = CornerRadius(r + grow)
-        addRoundRect(
-            RoundRect(
-                Rect(x - grow, y - grow, x + 88 + grow, y + 56 + grow), topLeft = round(20f), topRight = round(20f),
-                bottomRight = round(if (mine) 6f else 20f), bottomLeft = round(if (mine) 20f else 6f),
-            ),
-        )
-    }
-    scale(size.width / 152, size.height / 96, Offset.Zero) {
-        drawPath(bubble(0f, 4f, mine = false), Color(0xFFDDF1D0))
-        for ((y, width) in listOf(22f to 50f, 36f to 32f)) drawRoundRect(Color.White, Offset(16f, y), Size(width, 7f), CornerRadius(3.5f))
-        drawPath(bubble(60f, 38f, mine = true, grow = 5f), on)   // a gap in the colour of the card keeps the two apart
-        drawPath(bubble(60f, 38f, mine = true), SafetyColor.Green)
-        drawPath(Path().apply { moveTo(90f, 66f); lineTo(100f, 76f); lineTo(119f, 56f) }, SafetyColor.Forest, style = Stroke(7f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        for ((from, to) in listOf(Offset(112f, 25f) to Offset(108f, 15f), Offset(126f, 22f) to Offset(127f, 11f), Offset(140f, 26f) to Offset(146f, 17f))) {
-            drawLine(SafetyColor.Yellow, from, to, 5f, StrokeCap.Round)
-        }
     }
 }

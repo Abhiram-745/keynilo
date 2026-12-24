@@ -449,7 +449,7 @@ private fun Modifier.rising(page: AnimatedVisibilityScope, order: Int): Modifier
 private fun Open(note: Note, place: Place, form: Form, actions: IslandActions, page: AnimatedVisibilityScope, modifier: Modifier) {
     val scale = LocalDensity.current.fontScale
     val sideBySide = !LocalLargerText.current && form.width / scale >= 300.dp
-    val icon = note.alert?.let { Explain.category(it.verdict).icon } ?: SafetyIcons.ShieldCheck
+    val icon = note.alert?.let { Explain.category(it.verdict).icon } ?: SafetyIcons.Bell
     Column(
         // As high as it needs, whatever the shape around it is doing at the moment. Nothing sits under the clock and the camera.
         Modifier.wrapContentHeight(Alignment.Top, unbounded = true).requiredWidth(place.form(Face.Speaking(note), false, 0.dp).width).then(modifier)
