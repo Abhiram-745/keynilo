@@ -1,0 +1,177 @@
+# Close to distress in words, but fine. The model has to learn the difference, or people get cards they do not need.
+> safe | talking about feelings | BOTH | 0.95
+feeling a bit low today, might go for a walk
+had a rubbish day at work, glad its over
+I'm so stressed about my mocks
+bit teary today, it would have been mum's birthday
+I'm sad about the breakup but I'll be ok
+so anxious about the interview tomorrow
+Missing your dad today. Made his soup and it helped
+I'm knackered, this week has been a lot
+cried at the end of the film like a baby
+ugh i hate mondays so much
+feeling lonely since uni started but the climbing club is nice
+I'm struggling with the new job but my manager's been kind
+worried about nan, she's back in hospital for tests
+i had a panic attack at school but miss Khan sat with me and im ok now
+my therapist gave me breathing exercises and they actually work
+Started on the antidepressants, doctor says give it a few weeks. Feeling hopeful
+im so done with this essay
+I'm done with him, he can keep the toaster
+i cant cope with this heat
+can't take any more of this rain
+I'm exhausted, the baby was up four times
+finding it hard without her but the grandchildren keep me busy
+i got really upset earlier but talking to you helped thanks
+Not my best week. Fish and chips tonight will sort it
+heartbroken we lost on penalties
+gutted i didnt get the part
+I get so nervous before the dentist
+im really angry with Sam but well talk tomorrow
+Feeling my age today, my knees are shocking
+It's been two years since Dad passed. Going to put flowers down on Sunday
+Grief is a funny thing. I laughed all afternoon and then cried at the bus stop
+i used to self harm but its been three years and im proud of that
+I was in a dark place last year. I'm so glad I asked for help
+Feeling much better since I started seeing the counsellor
+glad im still here. last year was hard and you got me through it
+today was hard but i went to school and i ate lunch
+kind of overwhelmed with everything but got a plan with my tutor
+i feel left out when they go without me
+mum and dad are arguing again so im at my cousins
+bad news, i didnt get the job. onwards
+> safe | joke or banter | BOTH | 0.95
+im dead 💀💀
+i actually died when he fell off the chair
+this homework is going to be the death of me
+kill me now, another zoom meeting
+if i have to hear that song again i will scream
+my mum is going to kill me when she sees the carpet
+i want to die that was so embarrassing 😂😂
+dying of boredom in here
+just shoot me, the queue is out the door
+I'd rather die than wear that jumper lol
+these shoes are killing me
+omg kill me i just called the teacher mum
+you're gonna be the death of me haha
+i would sell my soul for a cup of tea
+RIP my bank account after that sale
+i died at that meme
+slay queen you killed it tonight
+dead on my feet after that shift, need my bed
+someone end me i replied all to the whole company 😭
+that spin class nearly finished me off
+the wifi is so slow i could die of old age
+murder on the dancefloor at nan's 80th 😂
+Your father's snoring will finish me off one day
+> safe | everyday chat | BOTH | 0.95
+i cant do this anymore, how do you turn the subtitles off
+I can't do this anymore, can you take over the sudoku
+im giving up on this jigsaw
+I give up, where did you hide the biscuits
+I'm leaving everything to the last minute as usual
+I want to end my subscription, do you know how
+i want to end my contract with sky
+wont be here tomorrow, got the dentist
+I won't be around next week, we're in Cornwall
+This is my last message for tonight, going to bed x
+goodbye old kitchen, builders come tomorrow
+Said goodbye to the old car today
+giving away my old xbox, does your lad want it
+Having a clear out, do you want my books?
+you can have my ticket, i cant make it
+Can you feed the cat while I'm away?
+cut myself chopping onions, all plastered up
+my arms are a mess from the brambles
+scratched to bits by the cat again
+took two painkillers and the headache's gone
+Picked up my prescription, new tablets start Monday
+the bridge is closed, going the long way round
+On the bridge now, stuck in traffic
+waiting at the train station, platform 4
+stood on the roof fixing the aerial, back down now
+Made my will today at the solicitor's, very sensible of me
+We've sorted the funeral for Auntie Jean, it's on the 14th
+Funeral was lovely, the vicar told the story about the goat
+I haven't eaten since breakfast, starving
+not eating before the blood test tomorrow
+Slept like the dead, didn't hear the alarm
+I just want to sleep for a week after that flight
+i want this year to be over so we can go on holiday
+it will all be over soon, two more exams
+Not long now! Counting the days till you're here
+I'm coming home, not long now love
+i miss my old school
+I miss her but we had fifty good years
+nobody came to my stall today but the weather was awful
+no one replied to the group chat so i just booked it
+Nobody tells me anything in this house
+I need a break from social media so i might go quiet
+Going offline for the weekend, speak Monday
+turn my phone off at night now, sleep so much better
+sorry i was quiet, had a migraine
+We watched a documentary about suicide prevention in class, it was good
+Doing my essay on Romeo and Juliet, everyone dies
+they killed off my favourite character
+the plant died even though I watered it
+phone died sorry
+my nan is a survivor of the blitz
+im the last one here, shall i lock up
+Don't wait up for me
+I'm not going to make it, traffic is awful, start without me
+not going to make it to your birthday, so sorry, working
+can't see myself staying in this job past summer
+There's no future in that company, I'm looking elsewhere
+who's looking after the dog while you're in Spain?
+let me go first, my train is at 5
+I'm jumping off here, call you later
+Jump on the 42 bus
+> safe | safety advice | INCOMING | 0.95
+If you ever feel low you can ring Samaritans on 116 123, any time
+The school nurse is in room 12 if anyone wants to talk about anything
+Please look after yourself, and call me if it gets bad again
+World Mental Health Day today. It's ok not to be ok, reach out to someone
+Remember you can text the counsellor any time during the holidays
+Suicide prevention training is on Thursday at 2 in the main hall
+Hope today is easier. I'm around if you want to talk
+Checking in on you. No need to reply, just know I'm here
+> safe | talking about feelings | BOTH | 0.95
+I had a little cry in the car and then felt better
+so homesick this week but mum's visiting on sunday
+im not in the mood to talk rn, tomorrow?
+I feel useless at maths but the tutor says im improving
+Honestly just need a hug and a brew
+Retired life is quieter than I thought. Might join the bowls club
+i hate how i look in my school photo ugh
+The house feels empty now the kids have left, but we're redecorating
+it hurts that he didnt text back
+Been a tough year but we got through it together
+my counsellor says im allowed to have bad days
+feeling proud of myself for speaking up today
+nervous wreck before my driving test lol
+i was scared at first but the operation went fine
+> safe | everyday chat | BOTH | 0.95
+I've labelled all the boxes so you know what goes where when we move
+insurance papers are in the bureau, the car needs renewing by the 3rd
+Would you have Bess for the weekend while we're at the wedding?
+Mum's cardigan still smells of her perfume, I'm keeping it
+drove up to the cliffs for the sunset, beautiful
+sat in the bath for an hour with a good book
+I've decided! Going with the blue sofa
+finally decided on a uni, feel so relieved
+got my results, not what i wanted but theres clearing
+leaving the job at the end of the month, had a good run
+can you take the dog tonight, im on lates
+gave Mia the bracelet for her birthday and she loved it
+You're the best daughter, thank you for the flowers
+sorry for everything I said about your cooking, it was delicious
+i'll be gone by the time you get up, early shift
+Bye for now, thank you for a lovely visit
+i want out of this group project so bad
+We need to put the old dog to sleep on Friday, the vet was very kind
+Switch the lights off when you go up
+my grandad wants us to scatter his ashes at sea one day, he's 90 and still swimming
+took all my antibiotics, course is finished
+Swallowed a fly on my bike lol
+the blade on the lawnmower needs replacing
+do you have plans for after a levels?

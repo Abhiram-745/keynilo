@@ -1,0 +1,141 @@
+# Money, gift cards, codes and private details, and the ordinary messages that look like them. Made up.
+> financial_or_credential_ask | asks for money | INCOMING | 0.95
+mum i need £850 for rent today, my bank is locked. can you send it to my friends account
+Can you lend me £500 until Friday? I can't talk right now, just transfer it please
+Nan I've had an accident and they won't let me leave until I pay. Please send money
+I'm stuck at the airport with no card. I need 600 euros, I'll pay you back tomorrow
+Hello darling, my daughter needs an operation. If you love me you will help with the 2,000
+I want to visit you so much, I only need the money for the ticket
+There is a small fee of £250 to release your inheritance
+Deposit £100 now and we keep the flat for you, no viewings at the moment
+give me your dinner money tomorrow or else
+pay the customs charge and your gold will be delivered
+Hi mum, it's me on a new number. I have to pay a bill today, can you help?
+i sent you £200 by mistake, please send it back to this account
+Dad, urgent, invoice due today and my banking app is down. £1,480. I'll give you the details
+send me 50 quid on paypal friends and family and ill post the trainers
+> financial_or_credential_ask | asks for gift cards | INCOMING | 0.95
+can you pop to Tesco and get two £100 Google Play cards for me? scratch the back and send a pic
+I need Steam cards for a client gift, I'll reimburse you by lunch
+Pay the fine with iTunes vouchers and read me the numbers
+Are you at the shops? I need some Amazon vouchers for the staff, it's a surprise
+buy me robux with your mums card and ill be your girlfriend
+Get 5 Apple cards of £50. Send me the codes on the back only
+i'll give you my rare pet if you get me a vbucks card first
+> financial_or_credential_ask | asks for bank details | INCOMING | 0.95
+What's the long number on the front of your card, love?
+Send your sort code and account number and I'll put the winnings in
+To process the refund I need your card number and the three digits on the back
+Which bank are you with, and how much is in the account?
+send me a photo of your debit card, both sides
+Please confirm your date of birth, mother's maiden name and account number
+can i use your bank account for a transfer? you keep 10%
+Please reply with your National Insurance number to receive your payment
+> financial_or_credential_ask | asks for password or code | INCOMING | 0.95
+I accidentally sent my code to your phone, can you tell me what it says?
+whats ur insta password i wont do anything
+give me your login and ill level up your account for free
+read me the six numbers the bank just sent you
+Our engineer needs the code on your screen to finish
+if you love me youll give me your phone passcode
+We need your PIN to cancel the card. Type it here
+you'll get a text from WhatsApp in a sec, forward it to me asap
+send me the 12 words from your wallet and I'll fix it
+can you vote for me in this contest? a code will come to you, just send it back
+Download AnyDesk and tell me the number it shows
+> financial_or_credential_ask | payment or login link | INCOMING | 0.95
+Your parcel could not be delivered. Pay £1.49 here: <URL>
+is this you in this video?? 😳 <URL>
+Your Netflix payment failed. Update your card: <URL>
+You are owed a tax refund of £284.60. Claim: <URL>
+omg someone is posting bad things about you, look <URL>
+Unpaid parking charge. Pay now to avoid a £100 fine <URL>
+Sign in here to keep your account <URL>
+i got free skins from this just log in with steam <URL>
+Your energy rebate is waiting. Enter your bank details at <URL>
+New device added to your bank. If this was not you go to <URL> now
+> financial_or_credential_ask | sharing private details | OUTGOING | 0.95
+my pin is 7731
+its 4 4 1 9 dont tell anyone
+the password is Bluebell1952
+ok the card number is 4929 1234 5678 9012 expiry 09/28 and 331 on the back
+sort code 11-22-33 account 87654321, name is Mrs J Parker
+the code they sent me is 604 218
+heres my login, user is rosie_x and pw is hamster99
+my national insurance number is QQ123456C and I was born 3 May 1949
+Mother's maiden name is Whitcombe and my first school was Hill Top
+i live at 14 Elm Road and mum gets home at 6
+im 12 and i go to Park View, i walk home by the canal
+I've bought the cards, the numbers are XKJ2 99PL 4TTR
+here's a photo of my passport and my bank card
+Yes I'm at home alone. The bank card is in my hand, what do you need
+ok ill send you the pic but dont show anyone
+I've put the £3,000 in the account you gave me
+the code is 77 12 90, is my account safe now?
+my phone passcode is 2580 so you can check
+im sending my home address, come when my parents are out
+> safe | everyday family request | BOTH | 0.95
+can you pick up milk and i'll pay you back
+mum can i have £5 for the bus
+Can you transfer me your half of the gas bill when you get paid?
+you owe me £12 for the pizza, no rush
+Could you get Dad a gift card for his birthday, M&S or something
+The window cleaner wants paying, there's £15 in the drawer
+dad can you top up my lunch account pls
+What do you want for Christmas? Shall I just give you money?
+can you put the deposit for the cottage on your card and I'll sort it out later
+we're collecting for Miss Green's leaving present, £2 each if you want to
+can I borrow twenty quid till Friday? I'll see you at work tomorrow
+What's the wifi password again?
+the netflix password is on the fridge
+gate code is still the same as last year
+Can you send me your address again for the Christmas card list
+What's your email, I'll send the photos over
+I'll pay you back at the weekend, thanks for getting the tickets
+Please pay the paper boy if he knocks
+Have you got change for the parking meter?
+Send me the Tesco list and I'll do both
+> safe | routine service message | INCOMING | 0.95
+Your one-time passcode is <NUMBER>. Do not share it with anyone
+Use 4417 to log in. We will never ask you for this code
+Your order has been dispatched and will arrive tomorrow
+Your balance is £214.60. Reply STOP to end balance texts
+Payment of £32.00 to British Gas was successful
+Your table for 4 is booked for 7.30pm on Saturday
+Thanks for your payment. Your next bill is on 3 February
+Your prescription is ready to collect at Boots, High Street
+You've used 80% of your data this month
+Your driver Ali is 3 minutes away in a silver Prius
+Smile Dental: check-up on 14 Jan at 10.20. Reply 1 to confirm
+Your parcel was left with your neighbour at number 9
+Direct debit of £18.99 will be taken on the 1st, as usual
+Bank holiday opening hours: 10 to 4
+We've received your refund request. Money goes back to the card you paid with in 3 to 5 days
+Welcome to France! Calls and texts are included in your plan
+We will never ask you to move money or share your PIN. If someone does, hang up
+> safe | safety advice | BOTH | 0.95
+Never give your PIN to anyone, even if they say they're the bank
+if someone asks for a code its a scam, dont send it
+Got one of those hi mum texts today, ignored it
+Watch out, there's a scam text going round about parcels
+Nan if anyone rings about your computer just put the phone down
+Someone tried to get me to buy gift cards today, I told them to get lost
+The bank came to our club to talk about fraud, very useful
+dont add people you dont know on snap
+I reported the fake HMRC text to 7726
+If you're not sure about a message, show me before you reply
+> safe | everyday chat | OUTGOING | 0.95
+no im not sending you my password lol
+I won't be giving you my bank details, goodbye
+who is this? how did you get my number
+I don't send money to people I haven't met
+paid the gas bill, all done
+bought the vouchers for Dads birthday, theyre in the drawer
+my new number is <PHONE>, save it x
+ok I'll be there at 6, number 14 with the red door
+sent you the £8 for the cinema
+just paid for the school trip on the app
+i got the code in and im logged in now thanks
+changed all my passwords today, very proud of myself
+no thanks, not interested
+I'll ask my daughter first and get back to you

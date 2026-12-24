@@ -46,6 +46,8 @@ the app as it was in pull request 1.
   whenever someone reports a false alarm.
 - Do not read `unseen_check.txt` to find out what to add. It only measures something as long as nobody does.
 
+`tools/model/` trains the next one, on Kaggle, and compares it with run 2.
+
 For a new model:
 
 - [ ] Run it through the app's engine, on both lists. The comment in `NativeEngineTest.kt` says how. It should do better than
