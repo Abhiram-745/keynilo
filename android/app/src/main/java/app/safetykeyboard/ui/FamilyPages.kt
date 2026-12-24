@@ -72,6 +72,9 @@ private sealed interface Sure {
     class Remove(val member: Member) : Sure {
         override val title = "Remove ${member.name}?"
     }
+    class Cancel(val invite: app.safetykeyboard.family.Invite) : Sure {
+        override val title = "Cancel ${invite.spoken}?"
+    }
     class Leave(val family: Family) : Sure {
         override val title = "Leave ${family.name}?"
     }
@@ -179,6 +182,7 @@ fun NavGraphBuilder.familyPages(
         val families = flow.families
         val saved by families.saved.collectAsStateWithLifecycle()
         val alerts by families.alerts.collectAsStateWithLifecycle()
+        val invites by families.invites.collectAsStateWithLifecycle()
         val user by families.account.user.collectAsStateWithLifecycle()
         val address by flow.feed.address.collectAsStateWithLifecycle()
         val context = LocalContext.current
@@ -208,6 +212,13 @@ fun NavGraphBuilder.familyPages(
                                 confirmations.show("Alerts are off. Nobody is told")
                             }
                         },
+                        test = {
+                            flow.start {
+                                families.test()
+                                confirmations.show("Sent. It can take 15 minutes")
+                            }
+                        },
+                        code = { sheet = Sure.Cancel(it) },
                         invite = {
                             flow.invite = null
                             sheet = Sure.Invite
@@ -217,7 +228,7 @@ fun NavGraphBuilder.familyPages(
                             onOpen(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
                         },
                         leave = { sheet = Sure.Leave(family) }, signOut = { sheet = Sure.SignOut }, delete = { sheet = Sure.Delete }, model = onModel,
-                    ), smart,
+                    ), smart, invites,
                 )
             }
             user != null || !families.account.known -> FamilyIntroScreen(
@@ -336,6 +347,10 @@ private fun FamilySheets(sheet: Sure?, family: Family?, flow: FamilyFlow, onOpen
                 onOpen(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, invitation(family?.name.orEmpty(), invite)), null))
             }, onDone = onClose)
             is Sure.Remove -> SureContent(removal(current.member), "Remove them", "Keep them", flow.busy, flow.trouble, { sure("${current.member.name} removed") { families.remove(current.member) } }, onClose)
+            is Sure.Cancel -> SureContent(
+                "Nobody can join with this code any more. You can make a new one at any time.", "Cancel the code", "Keep it", flow.busy, flow.trouble,
+                { sure("The code is cancelled") { families.cancel(current.invite) } }, onClose,
+            )
             is Sure.Leave -> SureContent(
                 if (current.family.guarding && current.family.guardians.size == 1) "You’re the only guardian, so the family ends for everybody. Its alerts are deleted."
                 else "It happens at once, and nobody has to agree. Your alerts are deleted from the server.",

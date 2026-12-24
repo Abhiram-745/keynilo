@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.family.Family
 import app.safetykeyboard.family.FamilyAlert
+import app.safetykeyboard.family.Invite
 import app.safetykeyboard.family.Member
 import app.safetykeyboard.family.RiskKind
 import app.safetykeyboard.family.Role
@@ -164,7 +165,9 @@ class FamilyActions(
     val back: () -> Unit = {},
     val share: (Boolean) -> Unit = {},
     val model: () -> Unit = {},
+    val test: () -> Unit = {},
     val invite: () -> Unit = {},
+    val code: (Invite) -> Unit = {},
     val person: (Member) -> Unit = {},
     val instant: () -> Unit = {},
     val notifications: () -> Unit = {},
@@ -179,7 +182,7 @@ class FamilyActions(
  */
 @Composable
 fun FamilyScreen(
-    family: Family, alerts: List<FamilyAlert>, email: String?, now: Long, instant: Boolean, mayNotify: Boolean, trouble: Trouble?, actions: FamilyActions, smart: Boolean = true,
+    family: Family, alerts: List<FamilyAlert>, email: String?, now: Long, instant: Boolean, mayNotify: Boolean, trouble: Trouble?, actions: FamilyActions, smart: Boolean = true, invites: List<Invite> = emptyList(),
 ) =
     DetailPage(family.name, actions.back, if (family.guarding) "You’re a guardian here." else "${family.guardians.map { it.name }.together()} ${if (family.guardians.size == 1) "is your guardian" else "are your guardians"}.") {
         Problem(trouble)
@@ -200,6 +203,7 @@ fun FamilyScreen(
             RowCard(rows = buildList {
                 add { SwitchRow("Share alerts", if (family.sharing) "Guardians hear about high-risk messages" else "Nobody is told anything", family.sharing, onChange = actions.share) }
                 if (family.sharing && !smart) add { LinkRow("Get the smarter checker", "Without it, guardians hear about threats and cries for help, but not about scams", onClick = actions.model) }
+                if (family.sharing) add { LinkRow("Send a test alert", "See whether it reaches your guardians", onClick = actions.test) }
             })
             Spacer(Modifier.height(12.dp))
             Text("They get the kind of risk, your name and the time. Never the message, and never who sent it.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
@@ -214,6 +218,10 @@ fun FamilyScreen(
         if (family.guarding) {
             Spacer(Modifier.height(16.dp))
             SafetyButton("Invite somebody", Modifier.fillMaxWidth(), icon = SafetyIcons.Plus, onClick = actions.invite)
+            if (invites.isNotEmpty()) {
+                Section("Open codes", card = true)
+                RowCard(rows = invites.map { invite -> { LinkRow(invite.spoken, "For one ${invite.role.id}, until ${day(invite.until)}") { actions.code(invite) } } })
+            }
         }
 
         Section("Your account", card = true)
@@ -242,6 +250,7 @@ internal fun icon(kind: RiskKind): ImageVector = when (kind) {
     RiskKind.SECRECY -> SafetyIcons.Lock
     RiskKind.THREAT -> SafetyIcons.ChatMinus
     RiskKind.DISTRESS -> SafetyIcons.Heart
+    RiskKind.TEST -> SafetyIcons.Check
 }
 
 /** How alerts get from "within a quarter of an hour" to "now". */

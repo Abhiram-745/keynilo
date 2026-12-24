@@ -77,10 +77,8 @@ class ClerkAccount(context: Context, private val key: String) : Account {
             is ClerkResult.Failure -> {
                 if (answer.error?.errors?.firstOrNull()?.code != "form_identifier_not_found") throw trouble(answer)
                 // Nobody has this address yet, so it becomes a new account.
-                val fresh = Clerk.auth.signUp {
-                    this.email = email
-                    password = unusedPassword()
-                }.orThrow()
+                // Without a password: Clerk refuses one when passwords are off. If they are on, complete() hands one in.
+                val fresh = Clerk.auth.signUp { this.email = email }.orThrow()
                 signUp = fresh.sendCode { this.email = email }.orThrow()
             }
         }

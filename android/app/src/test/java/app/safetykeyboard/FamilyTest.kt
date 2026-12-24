@@ -17,6 +17,9 @@ import app.safetykeyboard.family.FamilyNotes
 import app.safetykeyboard.family.GuardianAlerts
 import app.safetykeyboard.family.GuardianFeed
 import app.safetykeyboard.family.Invitation
+import app.safetykeyboard.family.FamilyAlert
+import app.safetykeyboard.family.Invite
+import app.safetykeyboard.family.LookWorker
 import app.safetykeyboard.family.Notice
 import app.safetykeyboard.family.Ntfy
 import app.safetykeyboard.family.RiskKind
@@ -118,7 +121,7 @@ class FamilyTest {
     fun aGuardianIsNotToldSomethingElse() {
         assertEquals("Money or password ask", Explain.category(scam).title)
         assertEquals(RiskKind.entries.size, RiskKind.entries.map { it.title }.toSet().size)
-        for (kind in RiskKind.entries) assertTrue(kind.title, kind.title.startsWith("Possible ") && "message" in kind.title)   // we can be wrong, and it is not about the member
+        for (kind in RiskKind.entries - RiskKind.TEST) assertTrue(kind.title, kind.title.startsWith("Possible ") && "message" in kind.title)   // we can be wrong, and it is not about the member
     }
 
     // ── The server ────────────────────────────────────────────────────────────────────────────────────
@@ -186,10 +189,22 @@ class FamilyTest {
 
     @Test
     fun guardiansCanLookBack() = runBlocking {
-        answers += 200 to """[{"kind":"scam","at":"2026-12-23T14:32:07+00:00","members":{"name":"Sam"}},{"kind":"from a newer app","at":"2026-12-23T14:32:07+00:00","members":{"name":"Sam"}}]"""
+        answers += 200 to """[{"kind":"scam","at":"2026-12-23T14:32:07+00:00","sent_at":"2026-12-23T14:32:08.5+00:00","clock":"15:32","members":{"name":"Sam"}},
+            {"kind":"from a newer app","at":"2026-12-23T14:32:07+00:00","sent_at":"2026-12-23T14:32:07+00:00","clock":null,"members":{"name":"Sam"}}]"""
         val alert = server.alerts().single()
-        assertEquals(listOf(RiskKind.SCAM, "Sam", 1_798_036_327_000L), listOf(alert.kind, alert.name, alert.at))
-        assertTrue(asked.single().path.startsWith("GET /rest/v1/alerts?select=kind,at,members(name)&"))
+        assertEquals(FamilyAlert(RiskKind.SCAM, "Sam", 1_798_036_327_000L, 1_798_036_328_500L, "15:32"), alert)
+        assertTrue(asked.single().path.startsWith("GET /rest/v1/alerts?select=*,members(name)&"))
+    }
+
+    @Test
+    fun openCodesCanBeCancelled() = runBlocking {
+        answers += 200 to """[{"code":"K7M4XQ2P","role":"guardian","expires_at":"2026-12-30T13:07:22.451046+00:00"}]"""
+        val invite = server.invites().single()
+        assertEquals(Invite("K7M4XQ2P", Role.GUARDIAN, 1_798_636_042_451L), invite)
+        answers += 204 to ""
+        server.cancel(invite)
+        assertEquals("POST /rest/v1/rpc/cancel_invite", asked.last().path)
+        assertEquals("""{"invite_code":"K7M4XQ2P"}""", asked.last().body)
     }
 
     @Test
@@ -247,7 +262,30 @@ class FamilyTest {
         assertEquals("tomorrow at the same time it is another one", 2, shown.size)
     }
 
-    /** Everybody in the family knows the topic, and could write there. Only words that our own server uses get on the screen. */
+    /** ntfy turns alerts away when it is busy. The family server has every one. */
+    @Test
+    fun anAlertThatNtfyNeverGotIsFoundOnTheFamilyServer() {
+        fun alert(sent: Long, clock: String? = "14:32", kind: RiskKind = RiskKind.SCAM) = FamilyAlert(kind, "Sam", sent, sent, clock)
+        feed.known(listOf(alert(now)))
+        assertTrue("not for somebody who is no guardian", shown.isEmpty())
+        feed.open = true
+        feed.known(listOf(alert(now - 3_600_000)))
+        assertTrue("a new guardian does not hear about yesterday", shown.isEmpty())
+        feed.known(listOf(alert(now)))
+        assertEquals(listOf(Notice(RiskKind.SCAM, "Sam · 14:32")), shown)
+        feed.known(listOf(alert(now)))
+        feed.pushed("${RiskKind.SCAM.title}\nSam · 14:32")
+        look(posted("Sam · 14:32"))
+        assertEquals("once, whoever brings it", 1, shown.size)
+        now += 48 * 3_600_000
+        feed.known(listOf(alert(now - 48 * 3_600_000), alert(now - 3_600_000, "13:05"), alert(now, "14:05", RiskKind.THREAT)))
+        assertEquals("after two days without a connection, what is new, oldest first", listOf("Sam · 13:05", "Sam · 14:05"), shown.drop(1).map { it.line })
+        look(posted("Dev · 09:00"))
+        feed.known(listOf(alert(now + 1_000, "14:06")))
+        assertEquals("ntfy bringing another one does not hide it", 5, shown.size)
+    }
+
+    /** Everybody who is a guardian knows the topic, and could write there. Only words that our own server uses get on the screen. */
     @Test
     fun nobodyCanPutOtherWordsOnTheScreen() {
         feed.open = true
@@ -313,6 +351,31 @@ class FamilyTest {
         assertNotEquals("its own switch in Android's settings", "warnings", note.channelId)
     }
 
+    /** Silence would look like good news. */
+    @Test
+    fun whoeverIsSignedOutWithoutAskingIsToldOnce() {
+        shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val manager = shadowOf(app.getSystemService(NotificationManager::class.java))
+        app.server.family = Shahs.seenBy(Shahs.priya)
+        runBlocking { families.refresh() }
+        fun work(trouble: Trouble?) = runBlocking {
+            app.server.trouble = trouble
+            // No topic to fall back on, so that the test stays off the network.
+            app.graph.guardianFeed.open = false
+            androidx.work.testing.TestListenableWorkerBuilder<LookWorker>(app).build().doWork()
+        }
+        work(Trouble.OFFLINE)
+        assertEquals("a bad connection is not worth a word", 0, manager.size())
+        work(Trouble.SIGNED_OUT)
+        assertEquals("Family alerts have stopped", manager.allNotifications.single().extras.getCharSequence(Notification.EXTRA_TITLE))
+        app.getSystemService(NotificationManager::class.java).cancelAll()
+        work(Trouble.SIGNED_OUT)
+        assertEquals("once is enough", 0, manager.size())
+        work(null)
+        work(Trouble.SIGNED_OUT)
+        assertEquals("but the next time counts again", 1, manager.size())
+    }
+
     // ── Joining and leaving ───────────────────────────────────────────────────────────────────────────
 
     private val families get() = app.graph.families
@@ -356,7 +419,7 @@ class FamilyTest {
         app.graph.guardianFeed.moved("https://ntfy.sh/upAbc?up=1")
         families.refresh()
         assertTrue(app.graph.guardianFeed.open)
-        assertEquals(listOf("family", "push to https://ntfy.sh/upAbc?up=1", "alerts"), app.server.calls)
+        assertEquals(listOf("family", "push to https://ntfy.sh/upAbc?up=1", "alerts", "invites"), app.server.calls)
         families.signOut()
         assertEquals("push to null", app.server.calls.last())
         assertEquals("sign out", app.account.calls.last())

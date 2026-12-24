@@ -15,7 +15,7 @@ class SupabaseBackend(private val url: String, private val key: String, private 
 
     override suspend fun invite(role: Role): Invite {
         val answer = database("create_invite", "invited_as" to role.id)
-        return read { JSONObject(answer).let { Invite(it.getString("code"), Role.of(it.getString("role")), time(it.getString("expires_at"))) } }
+        return read { invite(JSONObject(answer)) }
     }
 
     override suspend fun look(code: String): Invitation {
@@ -34,15 +34,25 @@ class SupabaseBackend(private val url: String, private val key: String, private 
     override suspend fun pushTo(address: String?) = change("set_push_address", "address" to (address ?: JSONObject.NULL))
 
     override suspend fun alerts(): List<FamilyAlert> {
-        val answer = asking { headers -> Web.get("$url/rest/v1/alerts?select=kind,at,members(name)&order=at.desc&limit=$MOST_ALERTS", headers) }
+        val answer = asking { headers -> Web.get("$url/rest/v1/alerts?select=*,members(name)&order=at.desc&limit=$MOST_ALERTS", headers) }
         return read {
             val all = JSONArray(answer)
             (0 until all.length()).map(all::getJSONObject).mapNotNull {
                 // A kind that a newer version of the app knows is left out, not shown wrongly.
-                FamilyAlert(RiskKind.of(it.getString("kind")) ?: return@mapNotNull null, it.getJSONObject("members").getString("name"), time(it.getString("at")))
+                FamilyAlert(RiskKind.of(it.getString("kind")) ?: return@mapNotNull null, it.getJSONObject("members").getString("name"), time(it.getString("at")),
+                    time(it.getString("sent_at")), if (it.isNull("clock")) null else it.getString("clock"))
             }
         }
     }
+
+    override suspend fun invites(): List<Invite> {
+        val answer = asking { headers -> Web.get("$url/rest/v1/invites?select=code,role,expires_at&expires_at=gt.now()&order=expires_at.desc", headers) }
+        return read { JSONArray(answer).let { all -> (0 until all.length()).map { invite(all.getJSONObject(it)) } } }
+    }
+
+    override suspend fun cancel(invite: Invite) = change("cancel_invite", "invite_code" to invite.code)
+
+    private fun invite(o: JSONObject) = Invite(o.getString("code"), Role.of(o.getString("role")), time(o.getString("expires_at")))
 
     override suspend fun raise(kind: RiskKind, at: String) {
         asking { headers -> Web.post("$url/functions/v1/alert", headers, JSONObject().put("kind", kind.id).put("at", at).toString()) }

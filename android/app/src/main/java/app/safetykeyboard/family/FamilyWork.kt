@@ -51,7 +51,12 @@ object FamilyWork {
 
 class LookWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        applicationContext.graph.families.lookForAlerts()
+        val families = applicationContext.graph.families
+        when (families.lookForAlerts()) {
+            null -> FamilyNotes.working(applicationContext)
+            Trouble.SIGNED_OUT -> if (families.current()?.guarding == true) FamilyNotes.stopped(applicationContext)
+            else -> Unit   // there is another look in a quarter of an hour
+        }
         return Result.success()
     }
 }
@@ -62,8 +67,10 @@ class RaiseWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val at = inputData.getString(FamilyWork.AT) ?: return Result.failure()
         return try {
             applicationContext.graph.families.raise(kind, at)
+            FamilyNotes.working(applicationContext)
             Result.success()
         } catch (e: FamilyException) {
+            if (e.trouble == Trouble.SIGNED_OUT) FamilyNotes.stopped(applicationContext)
             if (e.trouble != Trouble.SIGNED_OUT && runAttemptCount < TRIES) Result.retry() else Result.failure()
         }
     }

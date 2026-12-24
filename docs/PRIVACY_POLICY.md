@@ -79,6 +79,7 @@ short alert. It does so by itself, once the member has agreed to alerts. This is
   may get alerts about them, and sees first what is in one. Without a yes, nothing is sent.
 - **An alert says three things:** the kind of risk (a scam, a "keep this secret" message, a threat or bullying, or a cry
   for help), the first name that the member gave the family, and the time. For example: "Possible scam message detected. Sam, 14:32".
+  A member can also send a test alert, which says that it is one.
 - **It never says** what the message was, who sent it or which app it came in. What a member types is never reported at
   all. Our server has no place for any of this, and turns away an alert that holds more than it should.
 - **It can be stopped at any time.** A member can switch alerts off or leave the family in the app, at once and without
@@ -91,14 +92,14 @@ A family needs an account and a few services. This is what they keep:
 | Your email address, and when, on what kind of device and from which internet address you signed in. If you sign in with Google, also the name and picture that Google passes on | Clerk, the service that signs you in | Until you delete your account |
 | The family's name, your first name, whether you are a member or a guardian, and whether you share alerts | Supabase, our database, in London | Until you leave the family, a guardian removes you, or the family ends |
 | Alerts: the kind of risk, the time, and which member it was about | Supabase | 30 days, or until that member is no longer in the family |
-| Codes to join with | Supabase | Until they are used, or 7 days |
+| Codes to join with | Supabase | Until they are used or a guardian cancels them, or 7 days |
 | The alert on its way to the guardians | ntfy.sh, a service that carries short notes to phones | 12 hours |
 | For guardians who use the ntfy app: the address where it takes in their alerts | Supabase | Until they remove the connection in that app, sign out or leave the family |
 
 A family ends when its last guardian leaves. Then its name, its members and its alerts are deleted from our database.
 
-Like every website, these services see the internet address of the phone that talks to them. A guardian's phone asks ntfy.sh for
-new alerts about every 15 minutes, also when the app is closed. Clerk and ntfy.sh may
+Like every website, these services see the internet address of the phone that talks to them. A guardian's phone asks Supabase for
+new alerts about every 15 minutes, also when the app is closed, and asks ntfy.sh if Supabase does not answer. Clerk and ntfy.sh may
 handle this data outside the United Kingdom. The others in your family can see your first name, whether you are a member
 or a guardian, and whether you share alerts. Your email address is not shown to them.
 

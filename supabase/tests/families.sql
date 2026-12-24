@@ -68,7 +68,9 @@ select public.join_family(lower(test.noted('code')), 'Sam');
 select test.is('they are in', public.my_family() #>> '{members,1,name}', 'Sam');
 select test.note('sam', public.my_family() ->> 'me');
 select test.is('and nothing is shared yet', (public.my_family() #>> '{members,1,shares_alerts}')::boolean, false);
-select test.is('a member can read the topic', public.my_family() ->> 'topic', test.noted('topic'));
+select test.is('a member does not get the topic', public.my_family() ->> 'topic', '');
+select test.refused('and cannot look it up', 'select topic from public.families', '42501');
+select test.is('but sees whose family it is', (select name from public.families), 'The Shahs');
 
 select test.as_person('user_mallory');
 select test.refused('a code works once', format('select public.join_family(%L, %L)', test.noted('code'), 'M'), 'code_unknown');
@@ -77,7 +79,7 @@ select test.refused('a code works once', format('select public.join_family(%L, %
 select public.create_family('Others', 'Mallory');
 select test.is('another family sees only itself', (select count(*) from public.families), 1::bigint);
 select test.is('and only its own people', (select count(*) from public.members), 1::bigint);
-select test.is('and its own topic', (select topic from public.families) = test.noted('topic'), false);
+select test.is('and its own topic', public.my_family() ->> 'topic' = test.noted('topic'), false);
 select test.refused('nobody reads a Clerk ID', 'select user_id from public.members', '42501');
 select test.refused('no direct changes', $$update public.families set name = 'x'$$, '42501');
 select test.refused('no direct members', $$insert into public.members (family_id, user_id, name, role) select id, 'x', 'x', 'guardian' from public.families$$, '42501');
@@ -96,18 +98,22 @@ select public.share_alerts(true);
 select test.is('they agreed', (public.my_family() #>> '{members,1,shares_alerts}')::boolean, true);
 select test.note('alert', public.raise_alert('scam', now())::text);
 select test.is('an alert goes out', test.noted('alert') is not null, true);
+select test.is('with the time on the phone', public.raise_alert('test', now(), '14:32') is not null, true);
+select test.is('that is what guardians will read', (select clock from public.alerts where kind = 'test'), '14:32');
+select test.refused('and only a time', $$select public.raise_alert('secrecy', now(), 'hello')$$, '23514');
+select test.is('a second test waits a minute', public.raise_alert('test', now(), '14:32'), null::uuid);
 select test.is('the same kind waits for ten minutes', public.raise_alert('scam', now()), null::uuid);
 select test.is('another kind does not', public.raise_alert('threat', now()) is not null, true);
 select test.refused('words do not fit in an alert', $$select public.raise_alert('Hi mum, send me the code', now())$$, '23514');
 select test.is('nothing from yesterday', public.raise_alert('secrecy', now() - interval '1 day'), null::uuid);
 select test.is('nothing from the future', public.raise_alert('secrecy', now() + interval '1 hour'), null::uuid);
-select test.is('members see their own', (select count(*) from public.alerts), 2::bigint);
+select test.is('members see their own', (select count(*) from public.alerts), 3::bigint);
 reset role;
 select test.is('there is no place for a message', (select string_agg(column_name, ' ' order by ordinal_position) from information_schema.columns where table_schema = 'public' and table_name = 'alerts'),
-  'id family_id member_id kind at sent_at');
+  'id family_id member_id kind at sent_at clock');
 
 select test.as_person('user_priya');
-select test.is('guardians see them', (select count(*) from public.alerts), 2::bigint);
+select test.is('guardians see them', (select count(*) from public.alerts), 3::bigint);
 select test.is('with the name', (select string_agg(distinct m.name, ',') from public.alerts a join public.members m on m.id = a.member_id), 'Sam');
 select public.set_push_address('https://ntfy.sh/upAAAAAAAAAAAA?up=1');
 select test.refused('only a web address', $$select public.set_push_address('file:///etc/passwd')$$, '23514');
@@ -165,6 +171,20 @@ select test.refused('after a week a code is worth nothing', format('select publi
 select test.as_person('user_mallory');
 select test.note('codes', count(public.create_invite('member'))::text) from generate_series(1, 10);
 select test.refused('ten open codes are enough', $$select public.create_invite('member')$$, 'too_many_invites');
+reset role;
+
+select test.as_person('user_sam');
+select public.create_family('Third', 'Sam');
+select test.note('open', (select max(code) from public.invites));
+select test.as_person('user_mallory');
+select test.note('open', (select max(code) from public.invites));
+select test.as_person('user_sam');
+select public.cancel_invite(test.noted('open'));
+select test.as_person('user_mallory');
+select test.is('nobody cancels the code of another family', (select count(*) from public.invites), 10::bigint);
+select public.cancel_invite(lower(test.noted('open')));
+select test.is('a guardian can cancel their own', (select count(*) from public.invites), 9::bigint);
+select test.is('and make another one', public.create_invite('member') is not null, true);
 reset role;
 
 -- ── What is old is forgotten, every night ──
