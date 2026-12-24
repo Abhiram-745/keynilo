@@ -73,11 +73,11 @@ print(f"shoulder: Offset({at.x * W:.0f}f, {(1 - at.y) * H:.0f}f)")
 
 # Closed eyes, for a blink. Asleep, it also has its arms down and no tick, because nothing is being checked.
 dark = bpy.data.materials["ink"]
-eyes = [stroke([(side * .37 + x, .15 + 3.4 * x * x) for x in (-.17, -.13, -.08, -.03, .03, .08, .13, .17)], .055) for side in (-1, 1)]
-smile = stroke([(x, -.2 + 3 * x * x) for x in (-.13, -.09, -.045, 0, .045, .09, .13)], .05)
+eyes = [stroke([(side * .375 + x, .05 + 3.4 * x * x) for x in (-.17, -.13, -.08, -.03, .03, .08, .13, .17)], .055) for side in (-1, 1)]
+smile = stroke([(x, -.25 + 3 * x * x) for x in (-.13, -.09, -.045, 0, .045, .09, .13)], .05)
 draw = lambda shape: child(g.put("asleep", shape, .03, dark), g.body)
 lids = [draw(e) for e in eyes]
-save("blink", shot("blink", face + lids, props + [right, *g.eyes]), (205, 270, 470, 392))
+save("blink", shot("blink", face + lids, props + [right, *g.eyes]), (195, 265, 480, 425))
 draw(smile)
 g.pose("asleep", left=12, right=12, turn=TURN)
 save("asleep", shot("asleep", [g.root], props + [*g.eyes, *(o for o in face if o.name.startswith("tick"))]))

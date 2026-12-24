@@ -5,11 +5,11 @@ import bpy
 import numpy as np
 
 from shapes import Flat, Space, blend, ellipse, path, pillow, stroke
-from studio import vinyl
+from studio import linear, vinyl
 
-# The app's own shield, on its 120 x 132 grid.
-SHIELD = "M60 5C62.8 5 65.3 6 67.4 7.9C76.4 16 88.3 21.2 101.4 22.6C108.3 23.3 113 28.2 113 35V54C113 87.5 94.6 112.6 66.6 125.4C62.4 127.3 57.6 127.3 53.4 125.4C25.4 112.6 7 87.5 7 54V35C7 28.2 11.7 23.3 18.6 22.6C31.7 21.2 43.6 16 52.6 7.9C54.7 6 57.2 5 60 5Z"
-DEEP = .66
+# A round-cheeked shield, on a 120 x 132 grid.
+SHIELD = "M60 7C64 7 67 9 71 11.500C80 17 90 19.500 102 20.500C111 21.500 116 27.500 116 37V55C116 88 95 110 68.500 121.500C63 124 57 124 51.500 121.500C25 110 4 88 4 55V37C4 27.500 9 21.500 18 20.500C30 19.500 40 17 49 11.500C53 9 56 7 60 7Z"
+DEEP = .68
 
 
 def outline(scale=1.0):
@@ -31,125 +31,154 @@ def holder(name, at=(0, 0, 0), parent=None):
     return o
 
 
+def tone(*stops):
+    """Colours that run into each other from the bottom up: pairs of a height and a colour."""
+    z, c = np.array([k for k, _ in stops]), np.array([linear(k)[:3] for _, k in stops])
+    return lambda v: np.stack([np.interp(v[:, 2], z, c[:, i]) for i in range(3)], 1)
+
+
+def glove(s, side=1):
+    """A hand with a thumb and three soft fingers, hanging down from the wrist at (0, 0, -.5)."""
+    palm = s.ball((.0, 0, -.7), (.17, .125, .175))
+    hand = blend(palm, s.capsule((0, 0, -.52), (0, 0, -.6), .1, .12), .08)
+    for x, z, lean, r in ((-.095, -.8, -.05, .07), (.005, -.83, 0, .075), (.1, -.79, .05, .068)):
+        hand = blend(hand, s.capsule((x, 0, z + .1), (x + lean, -.02, z - .12), r, r * .92), .035)
+    return blend(hand, s.capsule((-.1, -.03, -.62), (-.25, -.09, -.7), .07, .062), .05)
+
+
 class Guardian:
     def __init__(self, legs=True):
-        rim = vinyl("rim", "#2fa834", other="#a9f06c")
-        limb = vinyl("limb", "#36ad39")
-        ink = vinyl("ink", "#041000", rough=.22, coat=.15, soft=0)
-        ink.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = .25
+        rim, pad = vinyl("rim", "#259436", rough=.3, painted=True), vinyl("pad", "#a5f067", rough=.36, coat=.22, painted=True)
+        limb = vinyl("limb", "#2b9c3a", painted=True)
         white = vinyl("white", "#ffffff", rough=.3, soft=0, glow=.55)
-        cheek = vinyl("cheek", "#ff8d6b", rough=.6, coat=0)
-        tongue = vinyl("tongue", "#ff6f55", rough=.4)
-        deep = vinyl("deep", "#1f8a2c")
+        cream = vinyl("cream glove", "#fff6e0", rough=.42, coat=.2)
+        gold = vinyl("gold", "#ffc22b", rough=.24, coat=.6, soft=0)
+        ink = vinyl("ink", "#16330a", rough=.4, coat=.1, soft=0)
         self.root = holder("guardian")
         self.body = holder("body", parent=self.root)
 
-        inner = Flat(outline(.79), 230)
-        near = inner.sample(inner.edge, -1.0)
-        at = lambda x, z: near(np.stack([x, z], -1))
-        step = lambda e, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((e - a) / (b - a), 0, 1))
-        bump = lambda x, z: .055 * step(at(x, z), 0, .13) - .035 * np.exp(-(at(x, z) / .03) ** 2)
-        shell, flat = pillow("shell", outline(), DEEP, rim, cells=230, power=.46, extra=bump, back=.8,
-                             colour=lambda v: np.minimum(at(v[:, 0], v[:, 2]) / .024 + .5, -v[:, 1] * 20))
-        gx, gz = np.meshgrid(flat.x, flat.z, indexing="ij")
-        self.on = flat.sample(DEEP * flat.rise ** .46 + bump(gx, gz), 0.0)
+        # The body, and a padded face lying on it.
+        shell, flat = pillow("shell", outline(), DEEP, rim, cells=260, power=.5, back=.85, paint=tone((-1.2, "#0f7030"), (-.2, "#1f9438"), (1.1, "#43c04a")))
         child(shell, self.body)
+        ground = flat.sample(DEEP * flat.rise ** .5, 0.0)
+        skin = tone((-1.05, "#6fd544"), (-.1, "#a2ee62"), (.95, "#c9fb8c"))
+        rose = np.array(linear("#ff8a5c")[:3])
 
-        self.eyes, self.moods = [], {"happy": [], "keen": [], "worried": []}
+        def face(v):
+            blush = sum(np.exp(-((v[:, 0] - side * .655) / .15) ** 2 - ((v[:, 2] + .165) / .1) ** 2) for side in (-1, 1))[:, None]
+            return skin(v) * (1 - .82 * blush) + rose * .82 * blush
+        front, puff = pillow("face", outline(.835), .15, pad, on=ground, cells=260, power=.42, paint=face)
+        child(front, self.body)
+        rise = puff.sample(.15 * puff.rise ** .42, 0.0)
+        self.on = lambda p: ground(p) + rise(p)
+
+        # Large eyes that glow a little at the bottom.
+        glass = vinyl("glass eye", "#0b2408", rough=.3, coat=.3, soft=0, painted=True)
+        iris = tone((-.13, "#3fa53c"), (.02, "#14511c"), (.18, "#06170a"), (.4, "#041006"))
+        self.eyes, self.brows, self.moods = [], [], {"happy": [], "keen": [], "worried": []}
         for side in (-1, 1):
-            eye = holder("eye", (side * .37, 0, .2), self.body)
-            parts = [self.put("ball", ellipse(side * .37, .2, .185, .245), .075, ink),
-                     self.put("shine", ellipse(side * .37 - .062, .295, .068, .08), .02, white, .066),
-                     self.put("glint", ellipse(side * .37 + .068, .1, .032, .036), .012, white, .06)]
+            x, z = side * .375, .1
+            eye = holder("eye", (x, 0, z), self.body)
+            parts = [self.put("ball", ellipse(x, z, .215, .275), .085, glass, paint=iris),
+                     self.put("shine", ellipse(x - .066, z + .11, .08, .092, .3), .02, white, .076),
+                     self.put("glint", ellipse(x + .078, z - .1, .036, .04), .014, white, .066)]
             for p in parts:
                 child(p, eye)
-                p.location = (-side * .37, 0, -.2)
+                p.location = (-x, 0, -z)
             self.eyes.append(eye)
-            child(self.put("cheek", ellipse(side * .63, -.12, .13, .082), .022, cheek), self.body)
 
-        smile = path("M-22 0Q0 7 22 0Q20 28 0 28Q-20 28 -22 0Z", .01, (0, -.07))
-        self.moods["happy"] = [self.put("mouth", smile, .03, ink, .004),
-                               self.put("tongue", path("M-12 20Q0 9 12 20Q8 27 0 27Q-8 27 -12 20Z", .01, (0, -.065)), .02, tongue, .026)]
+        mouth, tongue = vinyl("mouth", "#5a1220", rough=.45, coat=.1, soft=0), vinyl("tongue", "#ff7a63", rough=.4)
+        smile = path("M-23 0Q0 7 23 0C25 -.5 26 1.500 25 4C21 18 11 25 0 25C-11 25 -21 18 -25 4C-26 1.500 -25 -.5 -23 0Z", .01, (0, -.17))
+        self.moods["happy"] = [self.put("mouth", smile, .03, mouth, .004),
+                               self.put("tongue", path("M-15 18Q0 7 15 18Q9 24 0 24Q-9 24 -15 18Z", .01, (0, -.168)), .02, tongue, .024)]
         arc = lambda a, b, dip, n=9: [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - dip * 4 * t * (1 - t)) for t in np.linspace(0, 1, n)]
-        self.moods["keen"] = [self.put("line", stroke(arc((-.13, -.13), (.06, -.12), .05), .05), .03, ink)]
-        self.moods["worried"] = [self.put("oh", ellipse(0, -.17, .07, .085), .03, ink)]
+        self.moods["keen"] = [self.put("line", stroke(arc((-.11, -.21), (.09, -.19), .055), .05), .03, mouth)]
+        self.moods["worried"] = [self.put("oh", ellipse(0, -.25, .068, .08), .03, mouth)]
         for side in (-1, 1):
-            self.moods["worried"].append(self.put("brow", stroke(arc((side * .56, .5), (side * .27, .6), -.03), .062), .035, ink))
+            self.moods["happy"].append(self.put("brow", stroke(arc((side * .5, .5), (side * .29, .53), -.035), .05), .03, ink))
+            self.moods["keen"].append(self.put("brow", stroke(arc((side * .5, .45 + .07 * (side > 0)), (side * .29, .45 + .07 * (side > 0)), -.03), .05), .03, ink))
+            self.moods["worried"].append(self.put("brow", stroke(arc((side * .53, .44), (side * .28, .55), -.02), .05), .03, ink))
         for parts in self.moods.values():
             for p in parts:
                 child(p, self.body)
-        child(self.put("tick", stroke([(-.14, -.55), (-.03, -.655), (.16, -.445)], .085), .04, deep), self.body)
+        child(self.put("tick", stroke([(-.1, .665), (-.02, .59), (.115, .74)], .07), .045, gold), self.body)
 
         self.arms = []
         for side in (-1, 1):
-            s = Space((-.5, -.4, -1.12), (.5, .4, .3), .016)
-            arm = s.capsule((-.05, 0, .06), (.05, 0, -.5), .165, .135)
-            hand = blend(s.ball((.07, 0, -.72), (.235, .2, .24)), s.capsule((-.06, -.06, -.62), (-.185, -.1, -.7), .08, .07), .06)
-            arm = child(s.mesh("arm", blend(arm, hand, .12), limb), self.body)
-            arm.location = (side * .96, .02, .02)
+            s = Space((-.42, -.3, -1.12), (.42, .3, .3), .014)
+            arm = s.mesh("arm", s.capsule((-.06, 0, .06), (0, 0, -.46), .135, .098), limb, paint=tone((-.5, "#2fa63e"), (.1, "#1c8434")))
+            child(arm, self.body)
+            arm.location = (side * .99, .02, -.08)
             arm.scale.x = side
             arm.rotation_mode = "ZYX"
+            child(s.mesh("glove", glove(s), cream), arm)
+            child(s.mesh("cuff", np.sqrt((np.sqrt(s.x ** 2 + s.y ** 2) - .098) ** 2 + ((s.z + .5) / 1.25) ** 2) - .042, gold), arm)
             self.arms.append(arm)
 
         self.legs = []
         if legs:
-            shoe, sole, lace = vinyl("shoe", "#0f4a20", rough=.4, other="#fdfdf4"), vinyl("sole", "#fdfdf4", rough=.5), vinyl("lace", "#ffd23f")
+            shoe, sole = vinyl("shoe", "#1c7c38", rough=.35, other="#fff6e0"), vinyl("sole", "#fff6e0", rough=.5, coat=.15)
             for side in (-1, 1):
-                foot = holder("foot", (side * .36, 0, -1.45), self.root)
-                s = Space((-.4, -.62, -.12), (.4, .42, .8), .016)
-                child(s.mesh("leg", s.capsule((0, .02, .1), (0, .02, .7), .125, .14), limb), foot)
-                upper = blend(s.ball((0, -.2, .1), (.235, .3, .19)), s.ball((0, .08, .14), (.2, .22, .23)), .12)
-                child(s.mesh("shoe", np.maximum(upper, -.015 - s.z), shoe, colour=lambda v: (-v[:, 1] - .335 + .25 * (.12 - v[:, 2])) / .02), foot)
-                slab = np.sqrt((s.x / .255) ** 2 + ((s.y + .1) / .42) ** 2)
-                child(s.mesh("sole", blend(np.maximum((slab - 1) * .26, np.abs(s.z + .015) - .045), np.full_like(s.x, 9.), .01) - .012, sole), foot)
-                child(s.mesh("cuff", np.maximum(np.abs(np.sqrt(s.x ** 2 + (s.y - .05) ** 2) - .165) - .03, np.abs(s.z - .33) - .03) - .018, lace), foot)
+                foot = holder("foot", (side * .35, 0, -1.42), self.root)
+                foot.rotation_euler.z = math.radians(side * 9)
+                s = Space((-.4, -.66, -.14), (.4, .46, .8), .015)
+                child(s.mesh("leg", s.capsule((0, .03, .1), (0, .03, .75), .115, .135), limb, paint=lambda v: np.tile(linear("#1d8836")[:3], (len(v), 1))), foot)
+                upper = blend(s.ball((0, -.2, .1), (.25, .31, .21)), s.ball((0, .1, .16), (.215, .23, .24)), .14)
+                child(s.mesh("shoe", np.maximum(upper, .01 - s.z), shoe, colour=lambda v: (-v[:, 1] - .3 + .35 * (.14 - v[:, 2])) / .02), foot)
+                slab = np.sqrt((s.x / .275) ** 2 + ((s.y + .1) / .455) ** 2)
+                child(s.mesh("sole", blend(np.maximum((slab - 1) * .27, np.abs(s.z + .02) - .05), np.full_like(s.x, 9.), .01) - .022, sole), foot)
+                child(s.mesh("sock", np.sqrt((np.sqrt(s.x ** 2 + (s.y - .06) ** 2) - .15) ** 2 + ((s.z - .37) / 1.3) ** 2) - .05, gold), foot)
+                for z, y in ((.235, -.26), (.29, -.17)):
+                    lace = s.capsule((-.1, y, z - .012), (.1, y, z - .012), .026)
+                    child(s.mesh("lace", lace, sole), foot)
                 self.legs.append(foot)
 
         # A magnifying glass, held in the hand on the right.
-        dark, gold, glass = vinyl("frame", "#123b1a", rough=.25), vinyl("gold", "#ffc52e", rough=.25), vinyl("glass", "#e9fbff", rough=.05, coat=0, soft=0)
-        glass.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = .012
-        self.lens = holder("lens", (.37, -1.05, .2), self.body)
-        s = Space((-.5, -.12, -.95), (.75, .12, .5), .013)
+        dark, pane = vinyl("frame", "#17502a", rough=.25), vinyl("glass", "#e9fbff", rough=.05, coat=0, soft=0)
+        pane.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = .012
+        self.lens = holder("lens", (.385, -1.12, .1), self.body)
+        s = Space((-.5, -.12, -1.0), (.8, .12, .5), .013)
         r = np.sqrt(s.x ** 2 + s.z ** 2)
-        child(s.mesh("ring", np.sqrt((r - .37) ** 2 + s.y ** 2) - .055, dark), self.lens)
-        child(s.mesh("pane", np.maximum(r - .37, np.abs(s.y) - .016), glass), self.lens)
-        child(s.mesh("band", s.capsule((.27, 0, -.31), (.34, 0, -.39), .062), gold), self.lens)
-        child(s.mesh("grip", s.capsule((.36, 0, -.41), (.58, 0, -.66), .066, .078), dark), self.lens)
+        child(s.mesh("ring", np.sqrt((r - .38) ** 2 + s.y ** 2) - .052, gold), self.lens)
+        child(s.mesh("pane", np.maximum(r - .38, np.abs(s.y) - .016), pane), self.lens)
+        child(s.mesh("band", s.capsule((.28, 0, -.32), (.35, 0, -.4), .062), gold), self.lens)
+        child(s.mesh("grip", s.capsule((.37, 0, -.42), (.6, 0, -.68), .066, .078), dark), self.lens)
         self.cape = None
         if legs:
             m = bpy.data.meshes.new("cape")
-            nu, nv = 60, 40
+            nu, nv = 90, 48
             m.from_pydata([(0, 0, 0)] * (nu * nv), [], [(i * nv + j, i * nv + j + 1, (i + 1) * nv + j + 1, (i + 1) * nv + j) for i in range(nu - 1) for j in range(nv - 1)])
             m.polygons.foreach_set("use_smooth", np.ones(len(m.polygons), bool))
-            m.materials.append(vinyl("cape", "#ffbf1f", rough=.55, coat=.1, soft=.2, glow=.1))
+            m.materials.append(vinyl("cape", "#ffc02a", rough=.6, coat=.05, soft=.2, glow=.17))
             self.cape = child(bpy.data.objects.new("cape", m), self.body)
             bpy.context.collection.objects.link(self.cape)
             t = self.cape.modifiers.new("thick", "SOLIDIFY")
-            t.thickness = .045
+            t.thickness = .05
             b = self.cape.modifiers.new("round", "BEVEL")
-            b.width, b.segments = .02, 2
+            b.width, b.segments = .022, 3
             self.flow(0)
         # Something is off.
-        yellow = vinyl("alert", "#ffd83d")
-        self.alert = holder("alert", (-1.12, -.3, 1.28), self.root)
-        bubble = path("M22 0H78Q100 0 100 22V62Q100 84 78 84H76L86 112L52 84H22Q0 84 0 62V22Q0 0 22 0Z", .0068, (-.34, .3))
-        o, f = pillow("bubble", bubble, .13, yellow, power=.4)
+        yellow, night = vinyl("alert", "#ffd02e", rough=.3), vinyl("bang", "#5a1220", rough=.4, soft=0)
+        self.alert = holder("alert", (-1.16, -.3, 1.2), self.root)
+        bubble = path("M26 0H74Q100 0 100 24V60Q100 84 74 84L70 84Q74 98 86 108Q62 104 46 84H26Q0 84 0 60V24Q0 0 26 0Z", .0068, (-.34, .3))
+        o, f = pillow("bubble", bubble, .15, yellow, power=.45)
         child(o, self.alert)
-        on = f.sample(.13 * f.rise ** .4, 0.0)
-        child(pillow("bang", stroke([(0, .17), (0, .02)], .085), .035, ink, on=on)[0], self.alert)
-        child(pillow("dot", ellipse(0, -.12, .05, .05), .035, ink, on=on)[0], self.alert)
+        on = f.sample(.15 * f.rise ** .45, 0.0)
+        child(pillow("bang", stroke([(0, .17), (0, .03)], .09), .035, night, on=on)[0], self.alert)
+        child(pillow("dot", ellipse(0, -.12, .052, .052), .035, night, on=on)[0], self.alert)
 
-    def put(self, name, shape, thick, material, lift=0.0):
-        return pillow(name, shape, thick, material, on=self.on, lift=lift)[0]
+    def put(self, name, shape, thick, material, lift=0.0, paint=None):
+        return pillow(name, shape, thick, material, on=self.on, lift=lift, paint=paint)[0]
 
     def flow(self, phase, blow=0.0):
         """Moves the cape: [phase] goes from 0 to 1 and round again."""
-        u, v = np.meshgrid(np.linspace(-1, 1, 60), np.linspace(0, 1, 40), indexing="ij")
+        u, v = np.meshgrid(np.linspace(-1, 1, 90), np.linspace(0, 1, 48), indexing="ij")
         w = 2 * math.pi * phase
-        half = .74 + .62 * v ** 1.1
+        half = .86 + .66 * v ** .9 - .12 * v ** 3
+        fold = np.sin(u * 9 + w + .5 * np.sin(w)) * v ** .8
         x = u * half + blow * v ** 1.5 + .03 * v * np.sin(w + u * 2)
-        z = .78 - 1.98 * v + .1 * v * np.cos(u * 6.5 + .4) + .1 * v * u ** 2
-        y = .34 + .42 * v + .1 * v ** .7 * np.sin(u * 7.5 + w) + .05 * v * np.sin(v * 5 - w)
+        z = .62 - 1.92 * v + .1 * v * u ** 2 + .05 * v * np.cos(u * 9 + w) + .16 * (1 - v) * (1 - u ** 2)
+        y = .2 + .38 * v ** .8 + .25 * (1 - v) * (1 - u ** 2) + .1 * fold + .04 * v * np.sin(v * 5 - w)
         self.cape.data.vertices.foreach_set("co", np.stack([x, y, z], -1).reshape(-1).astype("f"))
         self.cape.data.update()
 
@@ -173,5 +202,5 @@ class Guardian:
             for p in holder_.children:
                 p.hide_render = not on
         if lens is not None:
-            self.lens.location.x, self.lens.location.z = .37 + lens[0], .2 + lens[1]
+            self.lens.location.x, self.lens.location.z = .375 + lens[0], .1 + lens[1]
         self.alert.scale = (max(alert, .01),) * 3

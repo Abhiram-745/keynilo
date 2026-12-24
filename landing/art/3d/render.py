@@ -26,7 +26,7 @@ def check(t):
 
 
 def off(t):
-    return dict(mood="worried", left=74 + 5 * wave(t, 2), right=124 + 5 * wave(t, 2, .2), alert=1 + .07 * wave(t, 2), turn=4 * wave(t), squash=.01 * wave(t, 2), blink=wink(t, .4))
+    return dict(mood="worried", left=60 + 5 * wave(t, 2), right=124 + 5 * wave(t, 2, .2), alert=1 + .07 * wave(t, 2), turn=4 * wave(t), squash=.01 * wave(t, 2), blink=wink(t, .4))
 
 
 def main(out, names):
