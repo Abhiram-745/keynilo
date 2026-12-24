@@ -226,6 +226,68 @@ const art = {
     return l
   },
 }
+/** The guardian, in parts that the page moves on their own. All parts share one 320 x 360 grid. */
+const part = (draw) => () => {
+  const l = new Layer(960, 1080, 77)
+  l.c.scale(3, 3)
+  draw(l)
+  return l
+}
+const dots = [.3, .62]
+const shade = (l, path, [x, y, w, h], colour, count, chance) => l.stipple(path, [x, y, w, h], colour, count, chance, dots)
+const fromLeft = (u, v) => Math.max(0, .62 - u * .75 - v * .6) * 1.5
+const toRight = (u, v) => Math.max(0, u * .75 + v * .6 - .62) ** 1.2 * 2
+const SHIELD = 'M160 72C171 72 181 81 198 86C215 91 233 90 248 95C264 100 271 111 271 127V176C271 240 230 280 178 299Q160 305 142 299C90 280 49 240 49 176V127C49 111 56 100 72 95C87 90 105 91 122 86C139 81 149 72 160 72Z'
+const limb = (d, width) => { // a stroke with round ends, as a shape that can be shaded
+  const p = new Path2D(d); return (l, colour) => { l.c.lineCap = 'round'; l.c.lineWidth = width; l.c.strokeStyle = colour; l.c.stroke(p) }
+}
+Object.assign(art, {
+  'guardian-body': part((l) => {
+    const body = new Path2D(SHIELD), box = [49, 72, 222, 232]
+    l.fill(body, '#56bd4b')
+    shade(l, body, box, '#a4e67c', 13000, fromLeft)
+    shade(l, body, box, '#2f8a42', 14000, toRight)
+    const face = new Path2D()
+    face.addPath(body, new DOMMatrix([.83, 0, 0, .83, 27.2, 33]))
+    l.fill(face, '#e6fbd0')
+    shade(l, face, [66, 92, 188, 194], '#a9dd86', 8000, (u, v) => Math.max(0, u * .7 + v * .7 - .72) ** 1.2 * 1.9)
+    shade(l, face, [66, 92, 188, 194], '#ffffff', 5000, fromLeft)
+  }),
+  'guardian-leaf': part((l) => {
+    limb('M160 80Q159 60 161 45', 6)(l, '#1f6f38')
+    const left = new Path2D('M161 48C140 52 122 42 118 22C140 16 158 26 161 48Z'), right = new Path2D('M161 48C160 26 176 10 202 12C202 34 186 50 161 48Z')
+    l.fill(left, '#2f8f45'); shade(l, left, [118, 16, 43, 34], '#17592e', 1500, toRight); shade(l, left, [118, 16, 43, 34], '#7fd25f', 900, fromLeft)
+    l.fill(right, '#3fa24b'); shade(l, right, [160, 10, 44, 40], '#1f6f38', 1700, toRight); shade(l, right, [160, 10, 44, 40], '#9be673', 1200, fromLeft)
+  }),
+  'guardian-legs': part((l) => {
+    for (const x of [126, 194]) {
+      limb(`M${x} 270V312`, 25)(l, '#3a9f42')
+      const boot = new Path2D(`M${x - 17} 304H${x + 17}Q${x + 28} 306 ${x + 28} 321Q${x + 28} 330 ${x + 20} 330H${x - 20}Q${x - 28} 330 ${x - 28} 321Q${x - 28} 306 ${x - 17} 304Z`)
+      l.fill(boot, '#1c5a2f'); shade(l, boot, [x - 28, 304, 56, 27], '#0b3018', 2200, toRight); shade(l, boot, [x - 28, 304, 56, 27], '#4fae4a', 900, fromLeft)
+    }
+  }),
+  // The arm on the right, hanging down from its shoulder at 256, 190. The page mirrors it for the left.
+  'guardian-arm': part((l) => {
+    limb('M256 190Q276 204 281 228', 25)(l, '#45ab43')
+    const hand = new Path2D(); hand.ellipse(283, 239, 19, 20, 0, 0, 7)
+    const thumb = new Path2D(); thumb.ellipse(267, 235, 7.5, 11, -.7, 0, 7)
+    hand.addPath(thumb)
+    l.fill(hand, '#56bd4b'); shade(l, hand, [258, 218, 46, 42], '#267c3c', 2600, toRight); shade(l, hand, [258, 218, 46, 42], '#b4f088', 1500, fromLeft)
+  }),
+  'cloud-sky'() { const l = new Layer(700, 300, 9); l.cloud(180, 200, 2.2, '#ffffff', '#b5e0f2'); return l },
+  'cloud-bank'() {
+    const l = new Layer(2400, 420, 61), c = l.c
+    for (const [tint, dot, base, from] of [['#d3f0fb', '#9fd6ec', 150, 0], ['#ffffff', '#c3e7f5', 250, 90]]) {
+      const p = new Path2D()
+      for (let x = from - 120; x < 2560; x += between(110, 175)) { const q = new Path2D(); q.arc(x, base + between(10, 60), between(80, 135), 0, 7); p.addPath(q) }
+      l.fill(p, tint); l.fill(new Path2D(`M0 ${base + 60}H2400V420H0Z`), tint)
+      l.stipple(p, [0, base - 140, 2400, 260], dot, 30000, (u, v) => Math.max(0, .75 - v) * (Math.sin(u * 60) * .5 + .5) * .5)
+    }
+    const g = c.createLinearGradient(0, 330, 0, 420); g.addColorStop(0, '#fff0'); g.addColorStop(1, '#fff')
+    c.fillStyle = g; c.fillRect(0, 330, 2400, 90)
+    return l
+  },
+})
 window.draw = (name) => art[name]().canvas.toDataURL('image/webp', .86)
 window.names = Object.keys(art)
 </script>
