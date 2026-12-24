@@ -81,7 +81,7 @@ fun AboutPrivacyScreen(modelOffered: Boolean, familiesOffered: Boolean, onBack: 
     if (modelOffered && familiesOffered) Divider(picture = true)
     if (familiesOffered) InfoRow(
         SafetyIcons.People, "For a family, if you want one",
-        "That takes an account with your email address, kept by Clerk. Supabase keeps your first name, and each alert for 30 days. ${BuildConfig.NTFY_URL.substringAfter("//")} carries the alerts. An alert is the kind of risk, a name and the time.",
+        "That takes an account with your email address, kept by Clerk. Supabase keeps your first name, and each alert for 30 days. ${BuildConfig.NTFY_URL.substringAfter("//")} can carry the alerts. An alert is the kind of risk, a name and the time. Google can wake a guardian’s phone, and isn’t told why.",
     )
     Spacer(Modifier.height(24.dp))
     Text(
@@ -111,7 +111,7 @@ internal val licences = listOf(
     Licence("DM Sans", "SIL Open Font License 1.1", "dm-sans.txt"),
     Licence("Bricolage Grotesque", "SIL Open Font License 1.1", "bricolage-grotesque.txt"),
     Licence("Kotlin, Jetpack Compose and AndroidX", "Apache License 2.0", "apache-2.0.txt"),
-    Licence("UnifiedPush, OkHttp, Retrofit, Gson and Tink", "Apache License 2.0. For families", "apache-2.0.txt"),
+    Licence("Firebase Cloud Messaging, UnifiedPush, OkHttp, Retrofit, Gson and Tink", "Apache License 2.0. For families", "apache-2.0.txt"),
     Licence("Clerk and JWTDecode", "MIT License. For families", "clerk.txt"),
     Licence("Protocol Buffers", "BSD 3-Clause License. For families", "protobuf.txt"),
 )

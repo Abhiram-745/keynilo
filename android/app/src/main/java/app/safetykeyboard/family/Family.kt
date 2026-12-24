@@ -102,4 +102,7 @@ interface FamilyBackend {
 
     /** Where the ntfy app on this phone listens for us. Null when there is none. */
     suspend fun pushTo(address: String?)
+
+    /** The number by which Google rings at this phone. Null when it should not. */
+    suspend fun ringAt(number: String?)
 }

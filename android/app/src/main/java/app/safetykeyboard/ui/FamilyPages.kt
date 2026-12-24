@@ -185,6 +185,7 @@ fun NavGraphBuilder.familyPages(
         val invites by families.invites.collectAsStateWithLifecycle()
         val user by families.account.user.collectAsStateWithLifecycle()
         val address by flow.feed.address.collectAsStateWithLifecycle()
+        val rings by flow.feed.rings.collectAsStateWithLifecycle()
         val context = LocalContext.current
         var sheet by remember { mutableStateOf<Sure?>(null) }
         var mayNotify by remember { mutableStateOf(Warnings.allowed(context)) }
@@ -228,7 +229,7 @@ fun NavGraphBuilder.familyPages(
                             onOpen(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
                         },
                         leave = { sheet = Sure.Leave(family) }, signOut = { sheet = Sure.SignOut }, delete = { sheet = Sure.Delete }, model = onModel,
-                    ), smart, invites,
+                    ), smart, invites, rings,
                 )
             }
             user != null || !families.account.known -> FamilyIntroScreen(

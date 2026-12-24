@@ -78,6 +78,8 @@ class TestApp : SafetyApp() {
 
     val account = FakeAccount()
     val server = FakeBackend()
+    val bell = FakeBell()
+    override fun bell() = bell
     override fun account() = account
     override fun familyBackend(account: Account) = server
 }

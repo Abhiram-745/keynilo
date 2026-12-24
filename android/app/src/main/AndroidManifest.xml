@@ -182,6 +182,22 @@
             </intent-filter>
         </service>
 
+        <!-- Google rings here when there is an alert to fetch, on the phones of guardians. -->
+        <service
+            android:name=".family.GooglePushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <!-- It starts when a guardian needs it (GooglePush), and never with the app. Nothing is counted or measured. -->
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            tools:node="remove" />
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="delivery_metrics_exported_to_big_query_enabled" android:value="false" />
+
         <!-- Work in the background starts when a family needs it (SafetyApp), and never with the app. -->
         <provider
             android:name="androidx.startup.InitializationProvider"

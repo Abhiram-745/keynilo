@@ -26,6 +26,7 @@ class PrivacyTest {
         assertTrue(code.size > 20)
         assertEquals("our own connections", setOf("ModelDownloader.kt", "Web.kt"), filesWith("""HttpURLConnection|openConnection|java\.net|Socket|WebView|okhttp|DownloadManager"""))
         assertEquals("the sign-in library goes online by itself, so one file holds it", setOf("ClerkAccount.kt"), filesWith("""com\.clerk"""))
+        assertEquals("and so can Google's push service", setOf("GooglePush.kt"), filesWith("""com\.google\.(firebase|android\.gms)"""))
         assertEquals("the family server, and ntfy", setOf("SupabaseBackend.kt", "Ntfy.kt"), filesWith("""\bWeb\.(get|post)\("""))
         assertEquals("web pages open in the browser: the policy, and where to get the ntfy app", setOf("PolicyPage.kt", "Push.kt"), filesWith("ACTION_VIEW"))
         assertEquals("no address is hidden in the code", setOf("PolicyPage.kt", "Push.kt", "FamilyScreens.kt"), filesWith("https?://"))
@@ -76,18 +77,30 @@ class PrivacyTest {
         val asked = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!.map { it.removePrefix("android.permission.") }.toSet()
         val ours = setOf("INTERNET", "ACCESS_NETWORK_STATE", "RUN_USER_INITIATED_JOBS", "POST_NOTIFICATIONS", "VIBRATE", "SYSTEM_ALERT_WINDOW")
         val inTheBackground = setOf("WAKE_LOCK", "RECEIVE_BOOT_COMPLETED")   // WorkManager, for families: a look every 15 minutes, also after a restart
-        assertEquals("libraries included", ours + inTheBackground + "${app.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION", asked)
+        assertEquals("libraries included", ours + inTheBackground + "com.google.android.c2dm.permission.RECEIVE" + "${app.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION", asked)
         assertFalse("AccessibilityService" in manifest || "BIND_ACCESSIBILITY" in manifest)
         assertTrue("""android:allowBackup="false"""" in manifest)
         assertTrue("cleartextTrafficPermitted=\"false\"" in File("src/main/res/xml/network_security.xml").readText())
     }
 
+    /** Google's push service would like to start with the app. It may only do so for guardians. */
+    @Test
+    fun googleHearsNothingFromSomebodyWhoIsNoGuardian() {
+        val app = ApplicationProvider.getApplicationContext<TestApp>()
+        val info = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PROVIDERS)
+        assertFalse(info.providers.orEmpty().any { "firebase" in it.name.lowercase() })
+        assertEquals("nothing has started it", 0, com.google.firebase.FirebaseApp.getApps(app).size)
+        val data = app.packageManager.getApplicationInfo(app.packageName, PackageManager.GET_META_DATA).metaData
+        assertFalse(data.getBoolean("firebase_messaging_auto_init_enabled", true))
+        assertFalse(data.getBoolean("delivery_metrics_exported_to_big_query_enabled", true))
+    }
+
     @Test
     fun noTrackersAreBuiltIn() {
         val build = File("build.gradle.kts").readLines().filter { "exclude(" !in it }.joinToString("\n").lowercase()
-        for (name in listOf("firebase", "analytics", "crashlytics", "sentry", "play-services", "facebook")) assertFalse(name, name in build)
+        for (name in listOf("firebase-analytics", "analytics", "crashlytics", "sentry", "play-services", "facebook")) assertFalse(name, name in build)
         // A library could bring one along. If it did, its classes would be here.
-        for (name in listOf("com.google.firebase.FirebaseApp", "com.google.android.gms.common.GoogleApiAvailability", "io.sentry.Sentry", "com.facebook.FacebookSdk", "com.google.android.gms.ads.identifier.AdvertisingIdClient")) {
+        for (name in listOf("com.google.firebase.analytics.FirebaseAnalytics", "com.google.android.gms.measurement.AppMeasurement", "com.google.firebase.crashlytics.FirebaseCrashlytics", "io.sentry.Sentry", "com.facebook.FacebookSdk", "com.google.android.gms.ads.identifier.AdvertisingIdClient")) {
             assertTrue(name, runCatching { Class.forName(name, false, javaClass.classLoader) }.isFailure)
         }
     }

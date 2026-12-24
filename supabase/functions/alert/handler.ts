@@ -5,6 +5,8 @@
  * message, no sender and no app name in here, and a request that brings anything else is refused.
  */
 
+import { ring, type ServiceAccount } from './google.ts'
+
 export type Settings = {
   supabase: string
   publishableKey: string
@@ -13,6 +15,8 @@ export type Settings = {
   ntfy: string
   /** Only for an ntfy server, or an account there, that wants to know who is posting. */
   ntfyToken?: string
+  /** For ringing at once through Google. Without it, phones look by themselves. */
+  google?: ServiceAccount | null
 }
 
 /** The same words as in RiskKind.kt. The app shows nothing that does not start with one of these. */
@@ -69,7 +73,7 @@ export async function handle(request: Request, settings: Settings, fetch: typeof
   // From here on the alert is kept, and nothing that goes wrong may ask the phone to send it again.
   const about = await database('alert_to_send', server, { alert: id }).then((r) => (r.ok ? r.json() : null), () => null)
   if (!about) return answer(200, { sent: true, fast: false })
-  const { name, topic, addresses } = about
+  const { name, topic, addresses, tokens = [] } = about
   const title = titles[alert.kind]
   const line = `${name} · ${alert.clock}`
   const pass = settings.ntfyToken ? { authorization: `Bearer ${settings.ntfyToken}` } : {}
@@ -79,7 +83,10 @@ export async function handle(request: Request, settings: Settings, fetch: typeof
     : post(`${settings.ntfy}/${topic}?title=${encodeURIComponent(title)}&priority=high&firebase=no`, pass, line).then((r) => r.ok || refused(r.status), () => refused(0))
   // The same words, straight to phones that have the ntfy app. Never to another server. If one does not get it, that phone finds it on the topic.
   const near = (addresses as string[]).filter((address) => address.startsWith(`${settings.ntfy}/up`))
-  const [fast] = await Promise.all([onTopic, Promise.allSettled(near.map((address) => post(address, pass, `${title}\n${line}`)))])
-  // Without ntfy it is still sent: the alert is in the database, and the guardians' phones look there every 15 minutes.
-  return answer(200, { sent: true, fast })
+  const rings = settings.google && tokens.length > 0 ? ring(settings.google, tokens, fetch) : Promise.resolve([])
+  const [posted, rung] = await Promise.all([onTopic, rings, Promise.allSettled(near.map((address) => post(address, pass, `${title}\n${line}`)))])
+  const gone = (tokens as string[]).filter((_, i) => rung[i] === 'gone')
+  await Promise.allSettled(gone.map((token) => fetch(`${settings.supabase}/rest/v1/push_tokens?token=eq.${encodeURIComponent(token)}`, { method: 'DELETE', headers: server, signal: AbortSignal.timeout(5_000) })))
+  // Without either it is still sent: the alert is in the database, and the guardians' phones look there every 15 minutes.
+  return answer(200, { sent: true, fast: posted || rung.includes('yes') })
 }

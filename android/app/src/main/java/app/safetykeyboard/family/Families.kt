@@ -19,6 +19,7 @@ class Families(
     private val backend: FamilyBackend,
     private val store: FamilyStore,
     private val feed: GuardianFeed,
+    private val bell: Bell,
     /** Told after every look at the server, for the work that has to start or to stop. */
     private val onKnown: (Family?) -> Unit,
 ) {
@@ -51,6 +52,10 @@ class Families(
                 backend.pushTo(address)
                 sent()
             }
+            bell.number()?.takeUnless(feed::knowsBell)?.let {
+                backend.ringAt(it)
+                feed.bellTold(it)
+            }
             val alerts = backend.alerts()
             val open = backend.invites()
             if (turn == turns.get()) {
@@ -71,6 +76,8 @@ class Families(
         if (!guarding) {
             past.value = emptyList()
             codes.value = emptyList()
+            feed.bellTold(null)
+            bell.forget()
         }
         onKnown(family)
         true
@@ -114,7 +121,10 @@ class Families(
 
     /** The place in the family stays. But this phone tells nobody any more, and nobody tells this phone. */
     suspend fun signOut() {
-        if (current()?.guarding == true) backend.pushTo(null)
+        if (current()?.guarding == true) {
+            backend.pushTo(null)
+            if (feed.rings.value) backend.ringAt(null)
+        }
         account.signOut()
         know(null)
     }

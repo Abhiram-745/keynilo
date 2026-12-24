@@ -98,6 +98,20 @@ Only if you use another ntfy server, or an ntfy account of your own, tell the fu
 npx supabase@3 secrets set NTFY_SERVER_URL=https://ntfy.example.org NTFY_TOKEN=tk_your_token
 ```
 
+### Alerts at once, through Google
+
+Free, and without a payment card. Google only carries "look now"; the phone then fetches the alert from Supabase.
+
+1. In the [Firebase console](https://console.firebase.google.com/), make a project without Google Analytics, and add an Android app
+   with the package name `app.safetykeyboard`.
+2. Copy four public values out of its `google-services.json` into `android/gradle.properties`: `project_id`, `mobilesdk_app_id`,
+   `current_key` and `project_number`, as `firebase.project`, `firebase.app`, `firebase.key` and `firebase.sender`.
+3. *Project settings > Service accounts > Generate new private key*. This file is **secret**: never put it in the repository. Its
+   whole text goes into a [secret of the function](https://supabase.com/dashboard/project/rzvkemlbpcllrzvsbnnu/functions/secrets)
+   named `FCM_SERVICE_ACCOUNT`.
+
+The answer of the function says `"fast":true` when Google or ntfy took the alert. Its log says why one did not.
+
 ### Is it there?
 
 This must print `401`. The function is online, and turns away whoever is not signed in.
@@ -137,7 +151,7 @@ always `424242`. This works on the development app of Clerk only.
   - put the new `pk_live_…` key into `clerk.publishable.key`;
   - under *Native applications*, switch the native API on, and allow the redirect `clerk://app.safetykeyboard.callback`;
   - do step 1 again, with the new domain.
-- **ntfy:** ntfy.sh is free, but it counts messages per sending address, and the function shares its address with other
+- **ntfy:** only the second way, now that Google rings. ntfy.sh is free, but it counts messages per sending address, and the function shares its address with other
   Supabase projects. It said no to every alert in the live test of 24 December 2026. No alert is lost by that: guardians' phones
   look in the database every 15 minutes. For alerts at once, get [an account](https://ntfy.sh/#pricing) and set `NTFY_TOKEN`,
   or [run your own server](https://docs.ntfy.sh/install/) and change both addresses. The function's log says when ntfy refuses.

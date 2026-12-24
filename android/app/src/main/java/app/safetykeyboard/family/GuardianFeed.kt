@@ -93,11 +93,26 @@ class GuardianFeed(
         return if (now == prefs.getString(TOLD, null)) null else now to { prefs.edit { putString(TOLD, now) } }
     }
 
+    // ── Google's bell ─────────────────────────────────────────────────────────────────────────────────
+
+    private val bell = MutableStateFlow(prefs.contains(BELL))
+
+    /** The server knows how to ring here, so alerts come at once. */
+    val rings: StateFlow<Boolean> = bell
+
+    fun knowsBell(number: String): Boolean = prefs.getString(BELL, null) == number
+
+    fun bellTold(number: String?) {
+        prefs.edit { if (number == null) remove(BELL) else putString(BELL, number) }
+        bell.value = number != null
+    }
+
     private companion object {
         const val SINCE = "since"
         const val KNOWN = "known"
         const val SEEN = "seen"
         const val ADDRESS = "address"
+        const val BELL = "bell"
         const val TOLD = "address_told"
         const val MOST = 5
         const val CLOCKS_DIFFER = 300L

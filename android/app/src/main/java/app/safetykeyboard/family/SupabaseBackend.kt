@@ -32,6 +32,7 @@ class SupabaseBackend(private val url: String, private val key: String, private 
     override suspend fun remove(member: Member) = change("remove_member", "member" to member.id)
     override suspend fun share(on: Boolean) = change("share_alerts", "turned_on" to on)
     override suspend fun pushTo(address: String?) = change("set_push_address", "address" to (address ?: JSONObject.NULL))
+    override suspend fun ringAt(number: String?) = change("set_push_token", "token" to (number ?: JSONObject.NULL))
 
     override suspend fun alerts(): List<FamilyAlert> {
         val answer = asking { headers -> Web.get("$url/rest/v1/alerts?select=*,members(name)&order=at.desc&limit=$MOST_ALERTS", headers) }

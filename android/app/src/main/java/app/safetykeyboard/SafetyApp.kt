@@ -13,12 +13,14 @@ import app.safetykeyboard.data.StatsStore
 import app.safetykeyboard.data.Vault
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.family.Account
+import app.safetykeyboard.family.Bell
 import app.safetykeyboard.family.ClerkAccount
 import app.safetykeyboard.family.Families
 import app.safetykeyboard.family.FamilyBackend
 import app.safetykeyboard.family.FamilyNotes
 import app.safetykeyboard.family.FamilyStore
 import app.safetykeyboard.family.FamilyWork
+import app.safetykeyboard.family.GooglePush
 import app.safetykeyboard.family.GuardianAlerts
 import app.safetykeyboard.family.GuardianFeed
 import app.safetykeyboard.family.Ntfy
@@ -33,7 +35,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 
 /** Everything the screens, the keyboard and the listener share. They all run in one process. */
-class Graph(context: Context, sealer: Sealer, account: () -> Account, families: (Account) -> FamilyBackend) {
+class Graph(context: Context, sealer: Sealer, account: () -> Account, families: (Account) -> FamilyBackend, bell: () -> Bell) {
     @OptIn(ExperimentalCoroutinesApi::class)
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val vault = Vault(File(context.filesDir, "vault"), sealer)
@@ -52,13 +54,13 @@ class Graph(context: Context, sealer: Sealer, account: () -> Account, families: 
     val guardianFeed by lazy { GuardianFeed(context, Ntfy(BuildConfig.NTFY_URL)) { FamilyNotes.show(context, it) } }
     val families by lazy {
         val me = account()
-        Families(me, families(me), family, guardianFeed) { FamilyWork.follow(context, it?.guarding == true) }
+        Families(me, families(me), family, guardianFeed, bell()) { FamilyWork.follow(context, it?.guarding == true) }
     }
     val guardianAlerts = GuardianAlerts({ family.loaded().firstOrNull() }) { kind, at -> FamilyWork.raise(context, kind, at) }
 }
 
 open class SafetyApp : Application(), Configuration.Provider {
-    val graph: Graph by lazy { Graph(this, sealer(), ::account, ::familyBackend) }
+    val graph: Graph by lazy { Graph(this, sealer(), ::account, ::familyBackend, ::bell) }
 
     /** Android's helper for work in the background. It starts when a family first needs it, and not with the app. It numbers its jobs well away from the download's. */
     override val workManagerConfiguration = Configuration.Builder().setJobSchedulerJobIdRange(10_000, 20_000).build()
@@ -74,8 +76,9 @@ open class SafetyApp : Application(), Configuration.Provider {
     /** Tests replace this, because the Keystore only exists on a real phone. */
     protected open fun sealer(): Sealer = KeystoreSealer()
 
-    /** And these two, so that no test needs an account or a server. */
+    /** And these three, so that no test needs an account or a server. */
     protected open fun account(): Account = ClerkAccount(this, BuildConfig.CLERK_KEY)
+    protected open fun bell(): Bell = GooglePush(this)
     protected open fun familyBackend(account: Account): FamilyBackend = SupabaseBackend(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, account::token)
 }
 

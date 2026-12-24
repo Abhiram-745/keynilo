@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { generateKeyPairSync, createVerify } from 'node:crypto'
+import { account } from './google.ts'
 import { handle, titles, type Settings } from './handler.ts'
 
 const settings: Settings = { supabase: 'https://db.example', publishableKey: 'sb_publishable_x', secretKey: 'sb_secret_x', ntfy: 'https://ntfy.sh' }
@@ -101,6 +103,40 @@ test('an alert that is in the database counts as sent, whatever happens after th
 test('one phone that is out of reach does not matter', async () => {
   const { fetch } = world({ '/upAbC': () => { throw new TypeError('network') } })
   assert.equal((await handle(ask(scam), settings, fetch)).status, 200)
+})
+
+test('Google rings, and learns nothing about the alert', async () => {
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } })
+  const google = account(JSON.stringify({ type: 'service_account', project_id: 'keynilo-test', client_email: 'x@keynilo-test.example', private_key: privateKey }))
+  const { calls, fetch } = world({
+    [topic]: () => new Response('', { status: 429 }),
+    alert_to_send: () => Response.json({ ...about, tokens: ['phone-one', 'phone-two', 'phone-three'] }),
+    'oauth2.googleapis.com': () => Response.json({ access_token: 'pass', expires_in: 3599 }),
+  })
+  const answers = [() => Response.json({ name: 'x' }), () => Response.json({ error: { details: [{ errorCode: 'UNREGISTERED' }] } }, { status: 404 }), () => Response.json({}, { status: 503 })]
+  const withPhones = (async (url: string, init: RequestInit) => {
+    const response = await fetch(url, init)
+    return url.includes('fcm.googleapis.com') ? answers[['phone-one', 'phone-two', 'phone-three'].indexOf(JSON.parse(String(init.body)).message.token)]() : response
+  }) as typeof globalThis.fetch
+  const response = await handle(ask(scam), { ...settings, google }, withPhones)
+  assert.deepEqual(await response.json(), { sent: true, fast: true }, 'one phone that rang is enough')
+  const rings = calls.filter((c) => c.url.includes('googleapis.com'))
+  assert.equal(rings.length, 4)
+  assert.equal(rings.some((c) => /Sam|scam|14:32|T{43}/.test(c.body)), false)
+  assert.deepEqual(JSON.parse(rings[1].body), { message: { token: 'phone-one', data: { look: 'now' }, android: { priority: 'HIGH', ttl: '43200s' } } })
+  assert.equal(rings[1].url, 'https://fcm.googleapis.com/v1/projects/keynilo-test/messages:send')
+  const [head, claims, signature] = new URLSearchParams(rings[0].body).get('assertion')!.split('.')
+  assert.equal(createVerify('RSA-SHA256').update(`${head}.${claims}`).verify(publicKey, signature, 'base64url'), true)
+  assert.deepEqual(calls.filter((c) => c.method === 'DELETE').map((c) => c.url), ['https://db.example/rest/v1/push_tokens?token=eq.phone-two'], 'only the phone that is gone')
+})
+
+test('a broken key for Google does not stop an alert', async () => {
+  assert.equal(account('{}'), null)
+  assert.equal(account('not json'), null)
+  assert.equal(account(undefined), null)
+  const { fetch } = world({ alert_to_send: () => Response.json({ ...about, tokens: ['phone-one'] }) })
+  const response = await handle(ask(scam), { ...settings, google: { project_id: 'p', client_email: 'other@example', private_key: 'nonsense' } }, fetch)
+  assert.deepEqual([response.status, await response.json()], [200, { sent: true, fast: true }])
 })
 
 test('an ntfy account and an old project key go where they belong', async () => {

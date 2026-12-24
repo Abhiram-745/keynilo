@@ -1,6 +1,7 @@
 package app.safetykeyboard
 
 import app.safetykeyboard.family.Account
+import app.safetykeyboard.family.Bell
 import app.safetykeyboard.family.Family
 import app.safetykeyboard.family.FamilyAlert
 import app.safetykeyboard.family.FamilyBackend
@@ -74,6 +75,16 @@ class FakeAccount : Account {
     }
 }
 
+/** A phone without Google Play, until a test gives it a number. */
+class FakeBell : Bell {
+    var number: String? = null
+    var forgotten = 0
+    override suspend fun number() = number
+    override fun forget() {
+        forgotten++
+    }
+}
+
 /** A server for one person. It does what the database does, in as far as the app can tell. */
 class FakeBackend : FamilyBackend {
     var family: Family? = null
@@ -143,4 +154,5 @@ class FakeBackend : FamilyBackend {
     }
     override suspend fun raise(kind: RiskKind, at: String) = asked("raise ${kind.id} $at")
     override suspend fun pushTo(address: String?) = asked("push to $address")
+    override suspend fun ringAt(number: String?) = asked("ring at $number")
 }
