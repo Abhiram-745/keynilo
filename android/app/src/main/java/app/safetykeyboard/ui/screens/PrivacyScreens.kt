@@ -61,9 +61,9 @@ fun AboutPrivacyScreen(modelOffered: Boolean, familiesOffered: Boolean, onBack: 
         PrivateMessages(Modifier.size(if (LocalLargerText.current) 82.dp else 114.dp), privacyKey)
     }
     Section("What we look at")
-    InfoRow(SafetyIcons.Bell, "New message notifications", "Only from the chat and email apps you picked, and only while “Check notifications” is on.")
+    InfoRow(SafetyIcons.Bell, "New message notifications", "From your chat and email apps, unless you skip some in Settings. Only while “Check notifications” is on. Your other apps only count if you turn on “Check every app”.")
     Divider(picture = true)
-    InfoRow(SafetyIcons.Keyboard, "What you type in those apps", "Checked while you type, then forgotten. Password boxes are never read.")
+    InfoRow(SafetyIcons.Keyboard, "What you type", "Checked while you type, then forgotten, unless you skip the app in Settings. Password, PIN, search and address boxes are never checked.")
     Section("What stays on this phone")
     InfoRow(SafetyIcons.Bookmark, "Flagged messages", "Kept for 30 days, encrypted. You can delete them in Settings.")
     Divider(picture = true)
@@ -77,7 +77,7 @@ fun AboutPrivacyScreen(modelOffered: Boolean, familiesOffered: Boolean, onBack: 
     Divider(picture = true)
     InfoRow(SafetyIcons.Lock, "Tell anyone behind your back", "You choose who to ask, and you press send." + if (familiesOffered) " Guardians in a family only get alerts about you if you agree to that." else "")
     if (modelOffered || familiesOffered) Section("When we go online")
-    if (modelOffered) InfoRow(SafetyIcons.Download, "To fetch the smarter checker", "Only when you tap Download. The website it comes from can see your internet address, as any website can.")
+    if (modelOffered) InfoRow(SafetyIcons.Download, "To fetch the smarter checker or the screenshot reader", "Only when you tap Download. The websites they come from can see your internet address, as any website can.")
     if (modelOffered && familiesOffered) Divider(picture = true)
     if (familiesOffered) InfoRow(
         SafetyIcons.People, "For a family, if you want one",

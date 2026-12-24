@@ -136,6 +136,8 @@ class ScreenshotTest {
         CheckScreen(Sample.BANK, {}, {}) { text, _ -> CheckResult(Sample.bank.verdict, text, marks()) }
     }
     @Test @Config(qualifiers = "+night") fun d_e_icons() = shoot("dark extra Icons") { IconSheet() }
+    @Test fun e_homeOff() = shoot("extra Home, off") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(protection = Protection.Off), HomeActions()) } }
+    @Test fun e_homePartly() = shoot("extra Home, partly on") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(protection = Protection.Partly), HomeActions()) } }
     @Test @Config(qualifiers = "+night") fun d_e_homeOff() = shoot("dark extra Home, off") {
         MainTabs(Tab.Home, {}) { HomeScreen(home.copy(protection = Protection.Off), HomeActions()) }
     }

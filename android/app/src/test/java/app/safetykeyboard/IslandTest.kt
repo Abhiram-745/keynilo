@@ -217,6 +217,19 @@ class IslandPlaceTest {
         assertEquals(Hole(206.dp, 27.dp, 24.dp, 24.dp), placeOf(412.dp, 52.dp, 194.dp, 0.dp, 218.dp, 39.dp).hole)
 
     @Test
+    fun aCameraAtTheVerySideIsCoveredToTheEdge() {
+        for (right in listOf(true, false)) {
+            val place = placeOf(392.dp, 49.dp, if (right) 344.dp else 0.dp, 0.dp, if (right) 392.dp else 48.dp, 48.dp)
+            assertEquals(Fit.Corner, place.fit)
+            for (face in listOf(Face.Hidden, Face.Checking(Kind.Mail), Face.Waiting(NOTE))) {
+                val form = place.form(face, rests = true, words = 0.dp)
+                assertEquals("$face, $form", if (right) 392f else 0f, (if (right) form.x + form.width / 2 else form.x - form.width / 2).value, .01f)
+                assertTrue("$face, $form", form.bottom > 48.dp && form.width > 48.dp && form.corner <= 24.dp)
+            }
+        }
+    }
+
+    @Test
     fun aPersonCanLineItUp() {
         val place = PHONES.getValue("Hole in the middle").nudged(2, -1, 4)
         assertEquals(Hole(208.dp, 25.dp, 30.dp, 30.dp), place.hole)
@@ -296,6 +309,21 @@ class IslandBodyTest {
         assertFalse(gone)
         val form = place.form(Face.Hidden, true, 0.dp)
         assertEquals(DpSize(form.width, form.bottom), room)
+    }
+
+    @Test
+    fun withoutACameraItGoesAwayAsSoonAsItMayNotRest() {
+        // Its window asks again each time, and says no for as long as the island is supposed to rest.
+        var rests by mutableStateOf(true)
+        var asked = 0
+        rule.setContent { Frame(still = false) { IslandBody(Face.Hidden, PHONES.getValue("No camera"), IslandActions(), rests = rests, onGone = { asked++ }) } }
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(1_000)
+        val before = asked
+        rests = false
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(1_000)
+        assertTrue("$before, $asked", asked > before)
     }
 
     @Test
@@ -380,20 +408,32 @@ class IslandListenerTest {
         assertEquals(1, windows().size)
     }
 
+    /** That the window closes again is up to DeviceTest: Compose only moves in one window per run here. */
     @Test
-    fun itLiesAroundTheCameraOnlyWhileAllThreeSwitchesAreOn() {
+    fun itLiesAroundTheCameraOnlyWhenEverySwitchIsOn() {
         ShadowSettings.setCanDrawOverlays(true)
         settings.checkIncoming = true
+        settings.islandRests = false
         settings.island = true
-        context.graph.island.wake()
+        context.graph.island.wake()   // as the listener does when Android starts it
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(windows().isEmpty())
+        settings.islandRests = true
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(1, windows().size)
-        settings.islandRests = false
-        val end = System.currentTimeMillis() + 30_000   // the way out is timed by a real clock
-        while (windows().isNotEmpty() && System.currentTimeMillis() < end) {
-            Thread.sleep(20)
-            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(20))
-        }
+    }
+
+    @Test
+    fun itDoesNotRestWithoutAndroidsSwitchOrWithoutChecks() {
+        settings.island = true
+        settings.checkIncoming = true
+        ShadowSettings.setCanDrawOverlays(false)
+        context.graph.island.wake()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(windows().isEmpty())
+        ShadowSettings.setCanDrawOverlays(true)
+        settings.checkIncoming = false
+        shadowOf(Looper.getMainLooper()).idle()
         assertTrue(windows().isEmpty())
     }
 

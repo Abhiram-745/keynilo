@@ -93,11 +93,15 @@ data class Place(val width: Dp, val bar: Dp, val hole: Hole? = null, val notch: 
     private fun corner(face: Face, rests: Boolean, words: Dp): Form {
         val hole = hole!!
         val top = (hole.y - hole.height / 2 - 5.dp).coerceAtLeast(0.dp)
-        fun hung(width: Dp, height: Dp) = Form(hole.x.coerceIn(width / 2 + 2.dp, this.width - width / 2 - 2.dp), top, width, height, min(width, height) / 2)
+        // Some cameras touch the side of the screen, and then the island does as well.
+        val beside = if (left) hole.x - hole.width / 2 else this.width - hole.x - hole.width / 2
+        val air = beside.coerceIn(0.dp, 2.dp)
+        fun hung(width: Dp, height: Dp) = Form(hole.x.coerceIn(width / 2 + air, this.width - width / 2 - air), top, width, height, min(width, height) / 2)
+            .let { if (beside < 4.dp) it.copy(corner = it.cornerAround(hole)) else it }
         return when (face) {
             Face.Hidden -> if (rests) hung(hole.width + 10.dp, hole.y + hole.height / 2 + 5.dp - top) else Form(hole.x, hole.y - hole.height / 2, hole.width, hole.height, hole.height / 2)
             is Face.Speaking -> open(min(top, 8.dp), words).let { it.copy(corner = it.cornerAround(hole)) }
-            else -> max(hole.width + 10.dp, 44.dp).let { hung(it, bar + 44.dp - top) }.let { it.copy(corner = min(it.width / 2, 24.dp)) }
+            else -> max(hole.width + 10.dp, 44.dp).let { hung(it, bar + 44.dp - top) }.let { it.copy(corner = min(it.corner, 24.dp)) }
         }
     }
 

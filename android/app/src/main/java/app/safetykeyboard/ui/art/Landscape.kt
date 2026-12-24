@@ -9,8 +9,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -18,6 +23,19 @@ import app.safetykeyboard.R
 import app.safetykeyboard.ui.theme.LocalPalette
 import app.safetykeyboard.ui.theme.SafetyMotion
 import app.safetykeyboard.ui.theme.rememberEntrance
+
+/** Takes the colour out of a picture: 1 leaves it as it is, and 0 leaves only greys. */
+internal fun Modifier.drained(colour: () -> Float) = drawWithContent {
+    val left = colour()
+    if (left >= 1f) return@drawWithContent drawContent()
+    val paint = Paint().apply { colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(left) }) }
+    drawIntoCanvas {
+        // A little wider than the picture, because the rays of the sun may reach past its edge.
+        it.saveLayer(size.toRect().inflate(size.minDimension / 4), paint)
+        drawContent()
+        it.restore()
+    }
+}
 
 /** Keep the horizon low. Extend the sky to fit taller text and the wide layouts on tablets. */
 @Composable

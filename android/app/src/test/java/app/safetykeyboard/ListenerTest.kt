@@ -24,6 +24,7 @@ import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.detect.Source
 import app.safetykeyboard.detect.Verdict
 import app.safetykeyboard.listen.MessageListenerService
+import app.safetykeyboard.listen.Warnings
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -97,6 +98,23 @@ class ListenerTest {
         post(chat("Sam" to scam).apply { }, slack)
         checked(2)
         assertEquals(setOf(proton, slack), alerts().map { it.app }.toSet())
+    }
+
+    @Test
+    fun dealingWithAnOldAlertLeavesTheNewerOneStanding() {
+        post(plain(scam))
+        checked(1)
+        post(plain("Your bank account is locked. Send us the 6-digit code now", from = "07700 900111"))
+        checked(2)
+        val (newer, older) = alerts()
+        Warnings.dismiss(context, older)
+        RiskStore.settle(older.id)
+        assertEquals("the note is about the newer one", 1, shown.size)
+        assertEquals(newer.id, RiskStore.get(CHAT)?.alertId)
+        Warnings.dismiss(context, newer)
+        RiskStore.settle(newer.id)
+        assertTrue(shown.isEmpty())
+        assertNull(RiskStore.get(CHAT))
     }
 
     @Test

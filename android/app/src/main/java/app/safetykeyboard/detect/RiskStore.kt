@@ -29,6 +29,12 @@ object RiskStore {
     @Synchronized
     fun clearAll() = risks.clear()
 
+    /** This one alert has been dealt with. A newer one from the same app still counts. */
+    @Synchronized
+    fun settle(alertId: String) {
+        risks.values.removeAll { it.alertId == alertId }
+    }
+
     /** The user has seen the warning, so do not show it again. */
     @Synchronized
     fun clear(app: String) {

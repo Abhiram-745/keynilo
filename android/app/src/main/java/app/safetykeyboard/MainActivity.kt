@@ -88,6 +88,8 @@ class MainActivity : ComponentActivity() {
 
     /** Other apps can start this screen too, so take nothing for granted. The worst they can do is open a page. */
     private fun read(intent: Intent): Request? {
+        // Opened again from the list of recent apps. Android hands over the old intent, with an alert or a text from hours ago.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
         if (intent.action == Intent.ACTION_SEND) return when (val given = Given.from(intent)) {
             is Given.Words -> Request.CheckText(given.text)
             is Given.Picture -> Request.CheckImage(given.uri)
