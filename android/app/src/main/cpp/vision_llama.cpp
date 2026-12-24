@@ -3,7 +3,7 @@
 //
 // Designed for low peak memory alongside the main text model:
 //   * loads both files on demand with mmap (use_extra_bufts = false)
-//   * transcribes visible text + notes visual scam cues in one greedy pass
+//   * transcribes visible text in one greedy pass
 //   * frees model, projector, context and image memory before returning
 //   * never logs image bytes, prompt text, or extracted text
 
@@ -153,10 +153,22 @@ Java_app_safetykeyboard_vision_NativeVision_analyze(
 
     const llama_vocab * vocab = llama_model_get_vocab(g.model);
     std::string answer;
+    // The model often stops after the first lines, such as the sender's name. Then it gets a new line, and it goes on
+    // with the message. A longer answer is let be: after that it would only start to talk about the picture.
+    constexpr size_t SHORT_ANSWER = 160;
+    constexpr int MAX_NUDGES = 3;
+    llama_token new_line = LLAMA_TOKEN_NULL;
+    if (llama_tokenize(vocab, "\n", 1, &new_line, 1, false, false) != 1) new_line = LLAMA_TOKEN_NULL;
+    int nudges = 0;
     for (int i = 0; i < max_tokens && n_past < cp.n_ctx; ++i) {
         if (g_cancel.load()) break;
-        const llama_token tok = argmax(g.ctx, vocab);
-        if (tok < 0 || llama_vocab_is_eog(vocab, tok)) break;
+        llama_token tok = argmax(g.ctx, vocab);
+        if (tok < 0) break;
+        if (llama_vocab_is_eog(vocab, tok)) {
+            if (new_line == LLAMA_TOKEN_NULL || answer.size() >= SHORT_ANSWER) break;
+            tok = new_line;
+            if (++nudges >= MAX_NUDGES) new_line = LLAMA_TOKEN_NULL;
+        }
         char piece[128];
         const int n = llama_token_to_piece(vocab, tok, piece, sizeof(piece), 0, false);
         if (n > 0) answer.append(piece, n);

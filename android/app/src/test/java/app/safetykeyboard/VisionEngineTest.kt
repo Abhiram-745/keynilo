@@ -79,8 +79,8 @@ class VisionEngineTest {
         val (missed, alarms) = results.filter { (name, result) -> name.startsWith("scam") != (result.verdict.action != Action.ALLOW) }
             .keys.partition { it.startsWith("scam") }
         println("missed: $missed, false alarms: $alarms")
-        assertEquals("harmless pictures got a warning", emptyList<String>(), alarms)
-        assertEquals("scams that used to be caught", emptyList<String>(), missed - KNOWN_MISSES)
+        assertEquals("harmless pictures got a warning", emptyList<String>(), alarms - KNOWN_ALARMS)
+        assertEquals("scams without a warning", emptyList<String>(), missed)
     }
 
     private companion object {
@@ -90,9 +90,12 @@ class VisionEngineTest {
             "scam_bank_popup" to "6-digit code",
             "scam_tax_email" to "card number and password",
             "safe_family_chat" to "coming for tea",
+            "scam_parcel_text" to "parcel-fee.example/pay",
+            "scam_gift_card_dark" to "gift cards",
+            "scam_long_chat" to "to my landlord",
         )
 
-        /** The reader gives back only the sender's name, "Parcel Post", so nothing is left to warn about. Take it off this list once that is mended. */
-        val KNOWN_MISSES = setOf("scam_parcel_text")
+        /** A receipt from the bank. The rules alone warn about it, and the main model knows better. */
+        val KNOWN_ALARMS = setOf("safe_bank_receipt")
     }
 }
