@@ -67,6 +67,23 @@ class EngineLifeTest {
     }
 
     @Test
+    fun screenshotReleasesTextWeightsAndAllowsImmediateRecheck() = runTest {
+        val model = model()
+        model.warmUp()
+        testScheduler.runCurrent()
+        assertTrue(engine.inMemory)
+        model.withTextModelUnloaded {
+            assertFalse(engine.inMemory)
+            model.warmUp()
+            testScheduler.runCurrent()
+            assertFalse(engine.inMemory)
+        }
+        assertEquals(Label.SAFE, model.classify("hello", Direction.INCOMING)?.label)
+        assertEquals(2, engine.loads.size)
+        model.close()
+    }
+
+    @Test
     fun aClosedKeyboardLetsGoAfterAMinute() = runTest {
         val model = model()
         model.inUse(true)

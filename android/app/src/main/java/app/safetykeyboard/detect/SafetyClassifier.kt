@@ -109,7 +109,7 @@ class LlamaCppClassifier(
     private var unload: Job? = null
 
     override suspend fun classify(clean: String, direction: Direction): Verdict? {
-        if (broken || !modelFile.exists() || !native.available) return null
+        if (readingImage || broken || !modelFile.exists() || !native.available) return null
         // Loading and waiting for an earlier question count too: a warning about a scam must not come minutes later.
         if (direction == Direction.INCOMING) return ask(clean, direction).await(arrivedTimeoutMs)
         // Somebody is about to press Send. Loading takes too long for that, so the rules answer this time.
@@ -151,7 +151,7 @@ class LlamaCppClassifier(
     }
 
     override fun warmUp() {
-        if (broken || handle != 0L || !modelFile.exists() || !native.available) return
+        if (readingImage || broken || handle != 0L || !modelFile.exists() || !native.available) return
         scope.launch(worker) { engine.withLock { if (load()) unloadLater() } }
     }
 
@@ -185,6 +185,20 @@ class LlamaCppClassifier(
         keyboardOpen = yes
         // The timer that is running was set for the other case.
         scope.launch(worker) { engine.withLock { if (handle != 0L) unloadLater() } }
+    }
+
+    // Keep draft and notification checks on the rules while the screenshot reader owns memory.
+    @Volatile private var readingImage = false
+
+    internal suspend fun <T> withTextModelUnloaded(read: () -> T): T = engine.withLock {
+        readingImage = true
+        try {
+            unload?.cancel()
+            release()
+            read()
+        } finally {
+            readingImage = false
+        }
     }
 
     /** Lets go of the model, and leaves the phone alone for a while instead of loading it again at the next letter. */

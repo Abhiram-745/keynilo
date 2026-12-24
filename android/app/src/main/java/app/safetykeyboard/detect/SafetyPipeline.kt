@@ -126,6 +126,11 @@ class SafetyPipeline internal constructor(
         return merged
     }
 
+    internal suspend fun <T> withTextModelUnloaded(read: () -> T): T {
+        val engine = classifier as? LlamaCppClassifier ?: return read()
+        return engine.withTextModelUnloaded(read)
+    }
+
     fun close() = (classifier as? LlamaCppClassifier)?.close()
 
     /** Relaxed skips the model's unsure warnings. It never hides a pause or a crisis. */

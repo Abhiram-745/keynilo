@@ -14,6 +14,23 @@ repository. Secret keys may not, and the app never needs one.
 | `supabase.url`, `supabase.anon.key` | project `rzvkemlbpcllrzvsbnnu`, `sb_publishable_…` | The Supabase project, in London (eu-west-2) |
 | `ntfy.server.url` | `https://ntfy.sh` | Where alerts are posted. The Edge Function has to use the same one |
 
+## Family alerts checklist
+
+Message, email, screenshot and QR checks run on the phone. They need no database, storage bucket, API key or Edge Function.
+The optional screenshot reader downloads two verified files from Hugging Face. No image is sent there.
+
+On 24 December 2026 the configured project returned HTTP 404 for both the alert function and the families endpoint
+(PGRST205). Confirm the project before applying changes. If the table already exists, check the exposed schema and
+PostgREST schema cache before attempting a migration.
+
+- [ ] Connect Clerk to Supabase and check email codes in step 1.
+- [ ] Link the CLI to the intended project in step 2.
+- [ ] Preview the migration in step 3. Apply only the expected pending migration, `20261223150000_families.sql`.
+- [ ] Deploy the `alert` function in step 4. The default ntfy server needs no extra secret.
+- [ ] Run both checks below. Expect HTTP 401 for an unsigned alert and permission denied for anonymous family reads.
+- [ ] Test an invitation and a guardian alert with two accounts. Check that no message text appears in the alert.
+- [ ] Before public release, switch Clerk to production and update the matching Supabase provider and Android configuration.
+
 ## 1. Let Clerk and Supabase know each other
 
 1. In Clerk, open **[Connect with Supabase](https://dashboard.clerk.com/setup/supabase)**, pick the app and activate it. That puts

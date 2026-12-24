@@ -256,22 +256,24 @@ class VisionManager(
         var usedVision = false
         if (willUseVision) {
             // Release the keyboard model first so peak RAM stays comfortable on 4–6 GB phones.
-            SafetyPipeline.giveBack()
             val vlmBitmap = scaleToMaxSide(qrBitmap, MAX_VLM_SIDE)
             if (vlmBitmap !== qrBitmap) qrBitmap.recycle()
             try {
                 val rgb = toRgb24(vlmBitmap)
                 val threads = (Runtime.getRuntime().availableProcessors() - 2).coerceIn(2, 4)
-                val raw = NativeVision.analyze(
-                    modelFile.path.encodeToByteArray(),
-                    mmprojFile.path.encodeToByteArray(),
-                    rgb,
-                    vlmBitmap.width,
-                    vlmBitmap.height,
-                    PROMPT.encodeToByteArray(),
-                    threads,
-                    MAX_TOKENS,
-                )?.decodeToString()
+                val raw = SafetyPipeline.ready(context).withTextModelUnloaded {
+                    if (Room.now(context, totalBytes) == Room.None) return@withTextModelUnloaded null
+                    NativeVision.analyze(
+                        modelFile.path.encodeToByteArray(),
+                        mmprojFile.path.encodeToByteArray(),
+                        rgb,
+                        vlmBitmap.width,
+                        vlmBitmap.height,
+                        PROMPT.encodeToByteArray(),
+                        threads,
+                        MAX_TOKENS,
+                    )?.decodeToString()
+                }
                 if (!raw.isNullOrBlank()) {
                     parsed = VisionOutput.parse(raw)
                     usedVision = true

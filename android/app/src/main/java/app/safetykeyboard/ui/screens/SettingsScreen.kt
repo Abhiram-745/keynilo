@@ -91,7 +91,7 @@ fun SettingsScreen(
             add { LinkRow("Check a message", "Paste one you’re not sure about", leading = { SpotIcon(Spot.Saved, size = 40.dp, delayMs = 70) }, onClick = actions.checkMessage) }
             if (!setup.done) add { LinkRow("Finish setting up", "${listOf(setup.keyboardOn, setup.keyboardChosen, setup.notifications).count { it }} of 3 steps done", leading = { SpotIcon(Spot.Device, size = 40.dp, delayMs = 70) }, onClick = actions.setup) }
             if (model !is ModelState.Unsupported) add { LinkRow("Smarter checker", describe(model, offline), leading = { SpotIcon(Spot.Download, size = 40.dp, delayMs = 70) }, onClick = actions.model) }
-            if (vision !is ModelState.Unsupported) add { LinkRow("Screenshot reader", describe(vision, offline), leading = { SpotIcon(Spot.Device, size = 40.dp, delayMs = 70) }, onClick = actions.vision) }
+            if (vision !is ModelState.Unsupported) add { LinkRow("Screenshot reader", describe(vision, offline, visionBytes), leading = { SpotIcon(Spot.Device, size = 40.dp, delayMs = 70) }, onClick = actions.vision) }
         })
 
         Section("Typing", card = true)
@@ -124,12 +124,14 @@ fun SettingsScreen(
         ))
     }
 
-private fun describe(model: ModelState, offline: Boolean) = when (model) {
+private const val visionBytes = app.safetykeyboard.BuildConfig.VISION_MODEL_BYTES + app.safetykeyboard.BuildConfig.VISION_MMPROJ_BYTES
+
+private fun describe(model: ModelState, offline: Boolean, total: Long = app.safetykeyboard.BuildConfig.MODEL_BYTES) = when (model) {
     is ModelState.Ready -> "Ready, on this phone"
-    is ModelState.Downloading -> "Downloading, ${model.percent()}% done"
+    is ModelState.Downloading -> "Downloading, ${model.percent(total)}% done"
     is ModelState.Verifying -> "Nearly done"
     is ModelState.Waiting -> if (offline) "Waiting, because you’re offline" else if (model.wifiOnly) "Waiting for Wi‑Fi" else "Waiting for a connection"
-    is ModelState.Paused -> "Paused, ${model.percent()}% done"
+    is ModelState.Paused -> "Paused, ${model.percent(total)}% done"
     is ModelState.Failed -> "The download stopped. Tap to try again"
     else -> "Not downloaded. Built-in rules are checking"
 }
