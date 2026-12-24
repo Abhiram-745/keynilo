@@ -107,7 +107,9 @@ def mesh(name, volume, origin, step, material, warp=None, colour=None, smooth=5)
     m.polygons.foreach_set("use_smooth", np.ones(len(m.polygons), bool))
     if colour is not None:
         a = m.attributes.new("tint", "FLOAT", "POINT")
-        a.data.foreach_set("value", np.clip(colour(v), 0, 1).astype("f"))
+        value = colour(v).astype("f")
+        a.data.foreach_set("value", np.clip(value, 0, 1))
+        m.attributes.new("edge", "FLOAT", "POINT").data.foreach_set("value", value) # not cut off, so that model.py can draw a sharp line
     m.materials.append(material)
     o = bpy.data.objects.new(name, m)
     bpy.context.collection.objects.link(o)

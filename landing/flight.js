@@ -1,0 +1,142 @@
+/* The aeroplane's flight: a closed route in 3D that never leaves the page. It turns, banks and climbs along the way. */
+const still = matchMedia('(prefers-reduced-motion: reduce)')
+
+/* Each route is a ring of points in a box: across, down, and depth (0 is nearest). The curve runs smoothly between them. */
+const skies = {
+  wide: {
+    box: [1440, 560], eye: [720, 270], far: 900, plane: 372, speed: 205, smoke: 34, start: 11, pose: .5,
+    route: [
+      [170, 400, -70], [470, 250, -30], [860, 140, 0], [1210, 380, 0], [1400, 330, -200], [1230, 130, -440], [760, 50, -520], [300, 90, -440], [20, 230, -270],
+      [150, 420, -60], [480, 190, -40], [850, 180, 0], [1190, 230, 0], [1400, 400, -190], [1210, 380, -420], [720, 230, -500], [270, 130, -440], [20, 240, -260],
+    ],
+  },
+  /* The tour: round the back of the phone. */
+  tour: {
+    box: [1440, 700], eye: [720, 260], far: 900, plane: 300, speed: 190, smoke: 28, start: 13, pose: 9.6, back: true,
+    route: [[170, 250, -40], [420, 130, 0], [720, 150, -60], [1040, 240, 0], [1300, 270, -30], [1400, 170, -230], [1150, 60, -430], [760, 130, -500], [360, 90, -430], [70, 120, -240]],
+  },
+  tall: {
+    box: [390, 260], eye: [195, 110], far: 360, plane: 178, speed: 62, smoke: 17, start: 5.6, pose: .3,
+    route: [[80, 138, -30], [195, 150, 0], [310, 140, -20], [350, 96, -110], [255, 42, -190], [135, 44, -190], [40, 92, -110]],
+  },
+}
+
+const mix = (a, b, t) => a + (b - a) * t
+const wrap = (a) => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI
+const ease = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t) }
+
+function chart({ route, box, eye, far, speed, start }) {
+  const n = route.length, count = n * 60, points = [], length = []
+  for (let i = 0; i <= count; i++) {
+    const at = i / count * n, k = Math.floor(at), t = at - k, u = 1 - t
+    const w = [u ** 3 / 6, (3 * t ** 3 - 6 * t ** 2 + 4) / 6, (3 * u ** 3 - 6 * u ** 2 + 4) / 6, t ** 3 / 6]
+    const p = [0, 1, 2].map((axis) => w.reduce((sum, v, j) => sum + v * route[(k + j) % n][axis], 0))
+    points.push(p)
+    if (!i) { length.push(0); continue }
+    const calm = 1.25 - .5 * Math.min(1, Math.abs(p[0] - eye[0]) / box[0] * 2.1) ** 2 // quicker past the words, slower beside them
+    length.push(length[i - 1] + Math.hypot(...p.map((v, axis) => v - points[i - 1][axis])) / calm)
+  }
+  const lap = length[count] / speed
+  const place = (time) => {
+    const want = (((time + start) % lap + lap) % lap) * speed
+    let a = 0, b = count
+    while (b - a > 1) { const m = (a + b) >> 1; if (length[m] <= want) a = m; else b = m }
+    const t = (want - length[a]) / (length[b] - length[a])
+    return [0, 1, 2].map((axis) => mix(points[a][axis], points[b][axis], t))
+  }
+  /* At first the plane is a dot in the distance, and it comes straight at you. */
+  const first = place(1), away = [0, 1].map((axis) => eye[axis] + (first[axis] - eye[axis]) * 8 * far / (far - first[2])).concat(-far * 7)
+  const at = (time) => {
+    const p = place(time), t = 1 - ease((time + .2) / 3.4)
+    p[1] += box[1] * .008 * Math.sin(time * 1.4)
+    return t ? p.map((v, axis) => mix(v, away[axis], t * t)) : p
+  }
+  const see = ([x, y, z]) => { const s = far / (far - z); return [eye[0] + (x - eye[0]) * s, eye[1] + (y - eye[1]) * s, s] }
+  const aim = (time) => {
+    const [a, b] = [at(time - .06), at(time + .06)], v = b.map((k, axis) => k - a[axis])
+    return { yaw: Math.atan2(-v[2], v[0]), pitch: Math.atan2(-v[1], Math.hypot(v[0], v[2])), away: v[2] < 0, front: at(time)[2] > -far * .25 }
+  }
+  return { at, see, aim, lap }
+}
+
+export { skies, chart }
+
+export async function fly(host) {
+  const smoke = host.querySelector('.smoke'), body = host.querySelector('.plane canvas'), holder = host.querySelector('.plane')
+  let plane
+  try {
+    const { build } = await import('./plane.js')
+    plane = await build(body, 'img/plane.bin')
+  } catch (problem) {
+    host.classList.add('parked') // the picture of the plane stands in
+    return
+  }
+  const pen = smoke.getContext('2d')
+  let sky, route, unit, dense, time = 0
+  const measure = () => {
+    const next = skies[host.dataset.sky || (innerWidth <= 640 ? 'tall' : 'wide')]
+    if (next !== sky) { sky = next; route = chart(sky); time = still.matches ? sky.pose + 6 : 0 }
+    unit = host.clientWidth / sky.box[0]
+    dense = Math.min(2, devicePixelRatio || 1)
+    smoke.width = host.clientWidth * dense
+    smoke.height = host.clientHeight * dense
+    holder.style.width = `${sky.plane * unit}px`
+    plane.resize(Math.round(sky.plane * unit * dense))
+    draw()
+  }
+
+  function draw() {
+    const [x, y, size] = route.see(route.at(time)), { yaw, pitch, away, front } = route.aim(time)
+    const turn = wrap(route.aim(time + .3).yaw - route.aim(time - .3).yaw) / .6
+    holder.style.translate = `${x * unit}px ${y * unit}px`
+    plane.draw({
+      yaw, pitch, size, time,
+      bank: -Math.atan(turn * .85) + .05 * Math.sin(time * 1.1), // it leans into its turns
+      swing: -turn * .35,
+      face: 1.25 * Math.sin(-Math.PI / 2 - yaw), // the pilot looks at you, but not over the tail
+      wave: ease((size - .9) * 12) * ease(Math.cos(yaw) * 2),
+    })
+    smoke.style.zIndex = away ? 2 : 1
+    holder.style.zIndex = front && !sky.back ? 4 : 1 // round the headline: across the front, and back behind it
+
+    // Smoke: narrow behind the plane, wider as it spreads, and gone at its end.
+    pen.clearRect(0, 0, smoke.width, smoke.height)
+    pen.strokeStyle = '#fffdf2'
+    pen.lineCap = 'round'
+    const steps = 90, tail = Math.min(4.2, time), gap = .42
+    let before
+    for (let i = 0; i <= steps; i++) {
+      const old = i / steps, [px, py, ps] = route.see(route.at(time - gap - old * tail))
+      if (before) {
+        pen.lineWidth = Math.max(.01, sky.smoke * unit * dense * ps * (.16 + .84 * old ** .8) * Math.min(1, (1 - old) * 2.4))
+        pen.beginPath()
+        pen.moveTo(before[0] * unit * dense, before[1] * unit * dense)
+        pen.lineTo(px * unit * dense, py * unit * dense)
+        pen.stroke()
+      }
+      before = [px, py]
+    }
+  }
+
+  measure()
+  new ResizeObserver(measure).observe(host)
+  host.classList.add('up')
+  if (still.matches) return
+  let on = false, last
+  const frame = (now) => {
+    if (!on) return
+    time += Math.min(50, now - (last ?? now)) / 1000
+    last = now
+    draw()
+    requestAnimationFrame(frame)
+  }
+  new IntersectionObserver(([{ isIntersecting }]) => {
+    if (isIntersecting === on) return
+    on = isIntersecting
+    last = undefined
+    if (on) requestAnimationFrame(frame)
+  }).observe(host)
+}
+
+const host = globalThis.document?.querySelector('.flight')
+if (host) fly(host)
