@@ -4,11 +4,13 @@ import android.Manifest
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.RectF
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -456,11 +458,15 @@ class DeviceTest {
         val hole = place.hole!!
         val screen = tools.uiAutomation.takeScreenshot()
         val reach = (hole.width.value / 2 + 3) * density
+        // A camera that touches the side takes the whole box: a phone has no screen there, so there is nothing to cover.
+        val atTheSide = hole.x - hole.width / 2 < 1.dp || hole.x + hole.width / 2 > place.width - 1.dp
+        val box = RectF((hole.x - hole.width / 2).value, (hole.y - hole.height / 2).value, (hole.x + hole.width / 2).value, (hole.y + hole.height / 2).value)
         for (turn in 0 until 360 step 30) {
             val angle = Math.toRadians(turn.toDouble())
             val x = (hole.x.value * density + reach * cos(angle)).roundToInt()
             val y = (hole.y.value * density + reach * sin(angle)).roundToInt()
             if (x !in 0 until screen.width || y !in 0 until screen.height) continue
+            if (atTheSide && box.contains(x / density, y / density)) continue
             val color = screen.getPixel(x, y)
             assertTrue("$kind: ${Integer.toHexString(color)} at $x, $y, $place", Color.red(color) + Color.green(color) + Color.blue(color) < 30)
         }
