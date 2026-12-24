@@ -113,8 +113,7 @@ For an emulator on a PC, build the engine for it too:
 
 ## Limits to know about
 
-- **The Send button inside a chat app** cannot be seen or stopped by a keyboard. The card appears 0.7 seconds after
-  typing stops, so someone quick can send first. The card then says what to do next, such as calling 159.
+- **The Send button inside a chat app** cannot be seen or stopped by a keyboard. The card appears for strong rule matches while typing, with a fuller check after a short pause, so someone quick can send first. The card then says what to do next, such as calling 159.
 - **The reminder before a reply** follows the app, not the exact chat.
 - **Notifications miss** chats that are open on screen, muted chats, and messages that the app hides.
 - **Android 15 and later** hide one-time codes from notification listeners, so the app never sees them.

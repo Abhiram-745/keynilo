@@ -85,6 +85,9 @@ class MainActivity : ComponentActivity() {
 
     /** Other apps can start this screen too, so take nothing for granted. The worst they can do is open a page. */
     private fun read(intent: Intent): Request? {
+        if (intent.action == Intent.ACTION_PROCESS_TEXT) {
+            return intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.let { Request.CheckText(it.toString().take(2_000)) }
+        }
         if (intent.action == Intent.ACTION_SEND) return intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.let { Request.CheckText(it.toString().take(2_000)) }
         intent.getStringExtra(EXTRA_ALERT)?.let { return Request.OpenAlert(it.take(64)) }
         if (intent.getBooleanExtra(EXTRA_FAMILY, false)) return Request.OpenFamily

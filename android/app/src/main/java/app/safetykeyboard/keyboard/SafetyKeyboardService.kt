@@ -239,16 +239,27 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
 
     // ---------------------------------------------------------------- checking
 
-    /** Wait for a short gap in typing, then check the whole draft. A new key press cancels the old check. */
+    private var nextPreview = 0L
+
+    /** Keep a fixed deadline as typing continues, then refine the result after a pause. */
     private fun checkSoon() {
         pending?.cancel()
         sendWaiting = false
         state.enterLabel = enterLabel(currentInputEditorInfo)
         if (!checkThisField) return
         val typed = draft()
+        if (shownFor == ABOUT) show(null)
         seen = typed
         pending = scope.launch {
-            delay(700)
+            val now = android.os.SystemClock.uptimeMillis()
+            if (nextPreview == 0L) nextPreview = now + 140
+            delay((nextPreview - now).coerceIn(0L, 140L))
+            nextPreview = android.os.SystemClock.uptimeMillis() + 140
+            if (typed.isNotBlank() && draft() == typed && (shownFor == null || shownFor is Label)) {
+                val quick = SafetyPipeline.ready(this@SafetyKeyboardService).draftPreview(typed)
+                if (quick.action != Action.ALLOW && draft() == typed) react(typed, quick)
+            }
+            delay(160)
             val text = draft().ifBlank { typed }   // an empty box may mean that it was sent just now, so still check it
             if (text.isBlank()) {
                 if (shownFor is Label) show(null)
@@ -394,19 +405,40 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         }
     }
 
+    private fun checkNow() {
+        if (!checkThisField || sendWaiting) return
+        val text = draft()
+        if (text.isBlank()) return show(null)
+        pending?.cancel()
+        show(Card(Nudge("Checking…", "Your draft stays on this phone.", SafetyIcons.SparkShield, false, false), emptyList()), ABOUT)
+        pending = scope.launch {
+            val result = SafetyPipeline.ready(this@SafetyKeyboardService).check(text, Direction.OUTGOING)
+            if (draft() != text || shownFor != ABOUT) return@launch
+            count()
+            show(null)
+            if (result.action == Action.ALLOW) {
+                show(Card(Nudge("No warning signs found", "Checks can miss things. Verify unusual requests directly.", SafetyIcons.ShieldCheck, false, false),
+                    listOf(CardAction("Close") { show(null) })), ABOUT)
+            } else {
+                fine.remove(result.label)
+                react(text, result)
+            }
+        }
+    }
+
     /** The green shield key: what is switched on here, and the way out. */
     override fun shield() {
         if (shownFor == ABOUT) return show(null)
         val text = when {
             privateField -> "This box is private, so nothing you type here is checked."
-            checkThisField -> "Checks are on in this app. Everything stays on this phone."
+            checkThisField -> "Checks run on this phone as you type. Swipe across letters to type a word. Tap ?123 for symbols."
             settings.checkOutgoing -> "This app isn’t on your list, so nothing you type here is checked."
             else -> "Keyboard warnings are switched off."
         }
         show(
             Card(
                 Nudge("Safety Keyboard", text, SafetyIcons.ShieldCheck, gentle = false, support = false),
-                listOf(CardAction("Settings") { openApp { putExtra(MainActivity.EXTRA_TAB, "Settings") } }, CardAction("Switch keyboard", ::switchKeyboard)),
+                listOfNotNull(if (checkThisField && !sendWaiting && draft().isNotBlank()) CardAction("Check now", ::checkNow) else null, CardAction("Settings") { openApp { putExtra(MainActivity.EXTRA_TAB, "Settings") } }, CardAction("Switch keyboard", ::switchKeyboard)),
             ),
             ABOUT,
         )

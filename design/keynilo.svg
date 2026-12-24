@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 10 88 88" width="512" height="512">
+<title>Keynilo</title>
+<rect x="10" y="10" width="88" height="88" rx="23" fill="#163300"/>
+<g fill="#9FE870" fill-rule="evenodd"><path d="M43,30 H60 Q60,43 77,44 V53 Q77,69 56,80 Q54,81 52,80 L43,74 L32,77 Q29,78 30,74 L33,64 Q29,59 29,51 V44 Q29,30 43,30 Z         M39,53 Q41,50 44,52 L50,58 L62,46 Q65,43 68,46 Q70,49 67,52 L53,66 Q50,69 47,66 L39,58 Q37,56 39,53 Z"/><path d="M72,24 Q73,33 82,34 Q73,35 72,44 Q71,35 62,34 Q71,33 72,24 Z"/></g>
+</svg>

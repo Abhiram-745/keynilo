@@ -20,6 +20,7 @@ import app.safetykeyboard.ui.theme.rememberEntrance
 
 /** Small, flat illustrations for the leading edge of a row. The neighbouring words carry the meaning. */
 enum class Spot(@get:DrawableRes val image: Int) {
+    Mail(R.drawable.spot_mail),
     Bell(R.drawable.spot_bell),
     Keyboard(R.drawable.spot_keyboard),
     Saved(R.drawable.spot_saved),

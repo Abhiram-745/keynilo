@@ -80,6 +80,17 @@ class ListenerTest {
     private fun alerts() = runBlocking { context.graph.alerts.loaded() }
 
     @Test
+    fun mailPreviewNeedsConsent() {
+        val mail = "com.google.android.gm"
+        post(plain(scam), mail)
+        checked(0)
+        settings.watchedApps = setOf(mail)
+        post(plain(scam), mail)
+        checked(1)
+        assertEquals(mail, alerts().single().app)
+    }
+
+    @Test
     fun aScamBecomesAnAlertAndAHeadsUp() {
         post(plain(scam))
         checked(1)

@@ -280,7 +280,7 @@ class KeyboardWindowTest {
     @Test
     fun holdingTheFullStopGivesTheOtherPunctuation() {
         show()
-        for ((steps, sign) in listOf(0 to ",", 1 to "?", 2 to "!", 3 to "…", 4 to ":", 5 to ";", 6 to "-")) {
+        for ((steps, sign) in listOf(0 to ",", -1 to "?", 1 to "!", -2 to "…", 2 to ":", -3 to ";", -4 to "-")) {
             typed.clear()
             key(".").performTouchInput { down(center) }
             assertEquals(".", typed.toString())
@@ -454,7 +454,7 @@ class KeyboardWindowTest {
     }
 
     @Test
-    fun punctuationIsOneTapAwayUntilACardNeedsTheRoom() {
+    fun bottomPunctuationStaysWhenACardReplacesTheExtraRow() {
         show()
         key(",").performClick()
         key("?").performClick()
@@ -462,7 +462,8 @@ class KeyboardWindowTest {
         val before = key("q").getBoundsInRoot()
         state.card = Card(Explain.alreadySent, emptyList())
         rule.waitForIdle()
-        key(",").assertDoesNotExist()
+        key(",").assertExists()
+        key("?").assertDoesNotExist()
         assertEquals("the letters stay under the fingers", before.top, key("q").getBoundsInRoot().top)
     }
 

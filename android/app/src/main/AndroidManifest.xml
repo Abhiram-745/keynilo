@@ -34,6 +34,9 @@
             <action android:name="android.intent.action.SENDTO" />
             <data android:scheme="smsto" />
         </intent>
+        <package android:name="com.google.android.gm" />
+        <package android:name="com.microsoft.office.outlook" />
+        <package android:name="com.samsung.android.email.provider" />
     </queries>
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
@@ -67,6 +70,7 @@
             <!-- Share a message from any app to check it. -->
             <intent-filter android:label="@string/share_label">
                 <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.PROCESS_TEXT" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>

@@ -61,7 +61,7 @@ fun AboutPrivacyScreen(modelOffered: Boolean, familiesOffered: Boolean, onBack: 
         PrivateMessages(Modifier.size(if (LocalLargerText.current) 82.dp else 114.dp), privacyKey)
     }
     Section("What we look at")
-    InfoRow(SafetyIcons.Bell, "New message notifications", "Only from the chat apps you picked, and only while “Check notifications” is on.")
+    InfoRow(SafetyIcons.Bell, "New message notifications", "Only from the chat and email apps you picked, and only while “Check notifications” is on.")
     Divider(picture = true)
     InfoRow(SafetyIcons.Keyboard, "What you type in those apps", "Checked while you type, then forgotten. Password boxes are never read.")
     Section("What stays on this phone")

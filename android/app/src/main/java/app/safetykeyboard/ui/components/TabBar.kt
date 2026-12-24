@@ -191,7 +191,7 @@ private class Drop(tab: Int, private val scope: CoroutineScope) {
     fun follow(place: Float) {
         val within = place.coerceIn(0f, last)
         val over = place - within
-        scope.launch { if (still) at.snapTo(within.roundToInt().toFloat()) else at.animateTo(within, spring(1f, 1400f)) }
+        scope.launch { if (still) at.snapTo(within.roundToInt().toFloat()) else at.animateTo(within, spring(.83f, 1150f)) }
         if (!still) scope.launch { lean.snapTo(over / (1 + abs(over))) }
     }
 
@@ -276,12 +276,12 @@ private fun Modifier.dropOfGlass(drop: Drop, tabs: Int, rightToLeft: Boolean): M
     drawWithContent {
         words.record { this@drawWithContent.drawContent() }
         val lift = drop.lift.value
-        val speed = if (drop.still) 0f else (abs(drop.at.velocity) * .022f).coerceAtMost(.2f)
+        val speed = if (drop.still) 0f else (abs(drop.at.velocity) * .032f).coerceAtMost(.30f)
         val slot = size.width / tabs
         val spare = 2.dp.toPx()   // between the drop and the rim of the bar
         val big = lerp(1f, HELD, lift)
         val wide = slot * big * (1 + speed)
-        val high = (size.height * big * (1 - speed * .4f)).coerceAtMost(size.height + 2 * spare)
+        val high = (size.height * big * (1 - speed * .55f)).coerceAtMost(size.height + 2 * spare)
         val middle = ((drop.at.value + .5f) * slot).let { if (rightToLeft) size.width - it else it }
         val left = (middle - wide / 2).coerceAtLeast(-spare)
         val right = (middle + wide / 2).coerceAtMost(size.width + spare)

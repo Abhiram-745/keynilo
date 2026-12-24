@@ -1,6 +1,13 @@
 package app.safetykeyboard.ui.screens
 
 import android.content.Intent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import app.safetykeyboard.ui.theme.LocalReducedMotion
+import app.safetykeyboard.ui.components.RowCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,8 +29,6 @@ import app.safetykeyboard.ui.art.Spot
 import app.safetykeyboard.ui.art.SpotIcon
 import app.safetykeyboard.ui.components.CircleButton
 import app.safetykeyboard.ui.components.DisplayText
-import app.safetykeyboard.ui.components.Divider
-import app.safetykeyboard.ui.components.InfoRow
 import app.safetykeyboard.ui.components.LinkRow
 import app.safetykeyboard.ui.components.PageTop
 import app.safetykeyboard.ui.components.Rows
@@ -46,9 +51,15 @@ private val moreLines = listOf(
     Line("Your bank", "Shared money details? Call 159", Spot.Bank) { Advice.dial("159") },
 )
 
+private val tips = listOf(
+    Triple("Someone wants money", Spot.Bank, "Pause before paying. Call the person on a number you already know. If you’ve sent money, contact your bank straight away."),
+    Triple("An email looks suspicious", Spot.Mail, "Leave links and attachments alone. Open the company’s app yourself. To check the wording, select it and choose Check this message or Share."),
+    Triple("Someone is upsetting me", Spot.Support, "You don’t have to reply. Save the message if it’s safe, block the sender and tell someone you trust."),
+)
+
 /** 09 */
 @Composable
-fun HelpScreen(onOpen: (Intent) -> Unit) = ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
+fun HelpScreen(onCheck: () -> Unit = {}, onOpen: (Intent) -> Unit) = ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
     PageTop("You’re not alone", "Unkind or upsetting messages are not your fault.")
     // The sofa stands on the card, with no gap.
     HelpScene(Modifier.fillMaxWidth().height(154.dp))
@@ -60,12 +71,6 @@ fun HelpScreen(onOpen: (Intent) -> Unit) = ScrollPage(top = 12.dp, bottom = Safe
         Spacer(Modifier.height(12.dp))
         SafetyButton("Call Samaritans", Modifier.fillMaxWidth(), icon = SafetyIcons.Phone) { onOpen(Advice.dial("116123")) }
     }
-    Section("If something feels wrong")
-    InfoRow(SafetyIcons.ChatMinus, "You don’t have to reply")
-    Divider(picture = true)
-    InfoRow(SafetyIcons.Bookmark, "Save it, then block the sender")
-    Divider(picture = true)
-    InfoRow(SafetyIcons.People, "Tell someone you trust")
     Spacer(Modifier.height(12.dp))
     Row(
         Modifier.fillMaxWidth().background(SafetyColor.Warn, SafetyShape.Card).padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
@@ -74,6 +79,30 @@ fun HelpScreen(onOpen: (Intent) -> Unit) = ScrollPage(top = 12.dp, bottom = Safe
         TwoLines("In danger right now?", "Call 999.", Modifier.weight(1f), helpColour = SafetyColor.Ink)
         CircleButton(SafetyIcons.Phone, "Call 999", fill = SafetyColor.Green, size = 52.dp) { onOpen(Advice.dial("999")) }
     }
+    Section("What happened?", card = true)
+    var open by rememberSaveable { mutableStateOf(-1) }
+    val still = LocalReducedMotion.current
+    RowCard(rows = buildList {
+        add {
+            LinkRow("Check a message", "Paste a text or email here", leading = { SpotIcon(Spot.Chats, delayMs = 60) }, onClick = onCheck)
+        }
+        tips.forEachIndexed { index, tip ->
+            add {
+                Column {
+                    LinkRow(tip.first, if (open == index) "Hide advice" else "Show advice",
+                        leading = { SpotIcon(tip.second, delayMs = 80 + index * 40) }) {
+                        open = if (open == index) -1 else index
+                    }
+                    val advice = @Composable {
+                        Text(tip.third, Modifier.padding(horizontal = 16.dp, vertical = 12.dp), style = SafetyType.bodyLarge, color = SafetyColor.Ink)
+                    }
+                    if (still) {
+                        if (open == index) advice()
+                    } else AnimatedVisibility(visible = open == index) { advice() }
+                }
+            }
+        }
+    })
     Section("More people who listen")
     Rows(moreLines) { line -> LinkRow(line.name, line.about.keepNumbersWhole(), leading = { SpotIcon(line.icon, size = 44.dp) }) { onOpen(line.intent()) } }
 }

@@ -102,6 +102,18 @@ class KeyboardServiceTest {
     private fun press(label: String) = card!!.actions.first { it.label.startsWith(label) }.run()
 
     @Test
+    fun warnsBeforeTypingStops() {
+        open()
+        keyboard.say("ok my pin is 4821")
+        repeat(4) {
+            pause(50)
+            keyboard.say(" ")
+        }
+        assertEquals("Hold on a sec", card?.nudge?.title)
+        assertTrue(box.sent.isEmpty())
+    }
+
+    @Test
     fun warnsWhileTypingAndLeavesTheWordsAlone() {
         open()
         keyboard.say("ok my pin is 4821")

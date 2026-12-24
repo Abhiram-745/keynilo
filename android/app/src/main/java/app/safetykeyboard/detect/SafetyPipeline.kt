@@ -41,6 +41,13 @@ class SafetyPipeline internal constructor(
     /** Away from the main thread: a long message goes past a hundred patterns. */
     suspend fun check(raw: String, direction: Direction): Verdict = withContext(background) { decide(raw, direction) }
 
+    // Cheap first pass during a gesture or a burst of typing. Never start inference per keystroke.
+    suspend fun draftPreview(raw: String): Verdict = withContext(background) {
+        val hits = preFilter.hits(TextNormaliser.clean(raw), Direction.OUTGOING, raw)
+        val normal = preFilter.fallback(hits)
+        if (normal.isCrisis) normal else preFilter.fallback(hits, RULE_STRICTNESS.getValue(carefulness()))
+    }
+
     private suspend fun decide(raw: String, direction: Direction): Verdict {
         val clean = TextNormaliser.clean(raw)
         if (clean.isEmpty()) return Verdict.SAFE

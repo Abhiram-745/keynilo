@@ -287,7 +287,11 @@ private fun KeyRows(typing: Typing, modifier: Modifier = Modifier) {
         Column(modifier.fillMaxWidth().semantics { isTraversalGroup = true; paneTitle = state.pageName }.padding(horizontal = 8.dp - KeyGap / 2)) {
             // The card needs the room more than the words and the extra row do. Everything below stays where it was.
             state.suggestions?.takeIf { state.card == null }?.let { WordStrip(it, state.notice, typing, (if (low) 34.dp else 40.dp) + RowGap) }
-            if (state.card == null && !low) Row(Modifier.height(40.dp + RowGap)) { for (k in state.extras) LetterKey(k, typing) }
+            if (state.card == null && !low) Row(Modifier.height(40.dp + RowGap)) {
+                for (k in state.extras) {
+                    if (state.layer != Layer.Letters || (k != "," && k != ".")) LetterKey(k, typing)
+                }
+            }
             when (state.layer) {
                 Layer.Numbers -> NumberRows(typing, height)
                 Layer.Emoji -> EmojiRows(typing, height)
@@ -438,12 +442,14 @@ private fun TextRows(typing: Typing, height: Dp, low: Boolean) {
     }
     Row(Modifier.height(height)) {
         HomeKey(state)   // one key that changes, so that a screen reader stays on it
+        val punctuation = state.layer == Layer.Letters && !low
+        if (punctuation) LetterKey(",", typing)
         val third = Modifier.width(48.dp + KeyGap)
-        if (state.layer == Layer.Letters) IconKey(SafetyIcons.ShieldCheck, "Safety Keyboard", third, fill = SafetyColor.Green, quick = false, onPress = typing.keys::shield)
+        if (state.layer == Layer.Letters) IconKey(SafetyIcons.SparkShield, "Safety Keyboard", third, fill = SafetyColor.Green, quick = false, onPress = typing.keys::shield)
         else IconKey(SafetyIcons.Smile, "Emoji", third) { state.openEmoji() }
-        SpaceKey(Modifier.weight(if (low) 5f else 1f), typing)
+        SpaceKey(Modifier.weight(if (low) 5f else if (punctuation) 3f else 1f), typing)
         // On its side there is no room for the punctuation row. Hold this one for the rest.
-        if (low && state.layer == Layer.Letters) LetterKey(".", typing)
+        if (punctuation || (low && state.layer == Layer.Letters)) LetterKey(".", typing)
         EnterKey(typing)
     }
 }
@@ -469,7 +475,7 @@ private fun NumberRows(typing: Typing, height: Dp) {
 @Composable
 private fun HomeKey(state: KeyboardState) {
     val (word, spoken) = when {
-        state.layer == Layer.Letters -> "123" to "Numbers and symbols"
+        state.layer == Layer.Letters -> "?123" to "Numbers and symbols"
         state.home == Layer.Numbers -> "123" to "Numbers"
         else -> "ABC" to "Letters"
     }

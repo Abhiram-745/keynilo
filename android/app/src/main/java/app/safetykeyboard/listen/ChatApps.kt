@@ -11,7 +11,13 @@ data class ChatApp(val id: String, val name: String, val howToBlock: String)
 object ChatApps {
     private const val FROM_MENU = "Open the chat, tap the three dots at the top, then choose "
 
-    val known = listOf(
+    val mail = listOf(
+        ChatApp("com.google.android.gm", "Gmail", "Open the email and use the menu beside the sender’s name to block them."),
+        ChatApp("com.microsoft.office.outlook", "Outlook", "Open the email and use the message menu to report junk or phishing."),
+        ChatApp("com.samsung.android.email.provider", "Samsung Email", "Open the email and use the menu to mark it as spam."),
+    )
+
+    val known = mail + listOf(
         ChatApp("com.google.android.apps.messaging", "Google Messages", FROM_MENU + "Details, then Block & report spam."),
         ChatApp("com.samsung.android.messaging", "Samsung Messages", FROM_MENU + "Block number."),
         ChatApp("com.whatsapp", "WhatsApp", FROM_MENU + "More, then Block."),

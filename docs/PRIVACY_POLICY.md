@@ -13,11 +13,11 @@ Write to us about anything in it at **abhiramkakarla1@gmail.com**.
 
 ## What the app looks at
 
-The checks start only after you agree in the app, and only for the chat apps that you pick:
+The checks start only after you agree in the app, and only for the chat and email apps that you pick:
 
 - **New message notifications**, if you turn on *Check notifications*. The app reads the sender's name and
   the text to look for signs of scams, pressure and bullying. This also happens when the app is closed.
-- **What you type** with the Safety Keyboard in those chat apps, if you turn on *Keyboard warnings*. It is
+- **What you type** with the Safety Keyboard in those chat and email apps, if you turn on *Keyboard warnings*. It is
   looked at while you type and then forgotten. Password, PIN and number boxes are never read.
 - **The last few words before the cursor**, in any app where you use the keyboard, to suggest the next word and
   fix typing slips. They are forgotten straight away. Password, PIN, number, email and web address boxes are left out.

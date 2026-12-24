@@ -359,7 +359,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                                     privacyKey = { PrivacyKey(page) },
                                 )
                                 Tab.People -> PeopleScreen(people, { sheet = Sheet.EditPerson(null, it) }, family, if (familiesOffered) ({ go(FamilyRoutes.HOME) }) else null) { sheet = Sheet.OnePerson(it) }
-                                Tab.Help -> HelpScreen(::open)
+                                Tab.Help -> HelpScreen({ shared = ""; go(Routes.CHECK) }, ::open)
                                 Tab.Settings -> SettingsScreen(
                                     choices, setup, remember(choices.watchedApps) { ChatApps.installed(context).count { it.id in choices.watchedApps } }, model,
                                     SettingsActions(
@@ -459,7 +459,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
             )
             is Sheet.Apps -> {
                 val installed = remember { ChatApps.installed(context) }
-                AppsContent(installed, settings.watchedApps.ifEmpty { installed.map { it.id }.toSet() }, current.button) {
+                AppsContent(installed, settings.watchedApps.ifEmpty { installed.filterNot { it in ChatApps.mail }.map { it.id }.toSet() }, current.button) {
                     settings.watchedApps = it
                     sheet = null
                     current.then()

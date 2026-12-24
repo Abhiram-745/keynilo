@@ -173,7 +173,7 @@ class AppFlowTest {
         settings.onboarded = true
         launch()
         rule.onNodeWithText("Settings").performClick()
-        rule.onNodeWithText("Careful").performClick().assertIsSelected()
+        rule.onNodeWithText("Careful").scrollClear(rule).performClick().assertIsSelected()
         assertEquals(Carefulness.CAREFUL, settings.carefulness)
         sees("Careful flags anything")
         rule.onNodeWithText("Larger text").scrollClear(rule).performClick()

@@ -1,6 +1,8 @@
 package app.safetykeyboard.ui.screens
 
 import androidx.compose.animation.Crossfade
+import app.safetykeyboard.ui.art.Spot
+import app.safetykeyboard.ui.art.SpotIcon
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,49 +61,49 @@ class SettingsActions(
 fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, appCount: Int, model: ModelState, actions: SettingsActions, offline: Boolean = false, learned: Int = 0) =
     ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
         PageTop("Settings")
-        Section("How careful should we be?", top = 0.dp, card = true)
-        SegmentedControl(Carefulness.entries.map { it to it.label }, choices.carefulness, onSelect = actions.carefulness)
-        Spacer(Modifier.height(12.dp))
-        Crossfade(choices.carefulness, animationSpec = tween(200), label = "careful") { Text(it.help, style = SafetyType.bodySmall, color = SafetyColor.Grey) }
-
         Section("Protection", card = true)
         RowCard(rows = buildList {
             // A switch must not say "on" while Android's own switch for it is still off.
             add { SwitchRow("Keyboard warnings", "Show a nudge while you type", choices.checkOutgoing && setup.keyboardChosen, onChange = actions.keyboardWarnings) }
-            add { SwitchRow("Check notifications", "Look at each new message", choices.checkIncoming && setup.notifications, onChange = actions.checkNotifications) }
-            add { LinkRow("See an example warning", "Try it before you need it", onClick = actions.example) }
+            add { SwitchRow("Check notifications", "Check chat and email previews", choices.checkIncoming && setup.notifications, onChange = actions.checkNotifications) }
+            add { LinkRow("See an example warning", "Try it before you need it", leading = { SpotIcon(Spot.Shield, size = 40.dp, delayMs = 70) }, onClick = actions.example) }
         })
-
-        Section("Display", card = true)
-        SegmentedControl(Appearance.entries.map { it to it.label }, choices.appearance, onSelect = actions.appearance)
-        Spacer(Modifier.height(12.dp))
-        RowCard(rows = listOf(
-            { SwitchRow("Larger text", "Easier to read warnings", choices.largerText, onChange = actions.largerText) },
-            { LinkRow("Language", "English (UK)", onClick = actions.language) },
-        ))
 
         Section("Checking", card = true)
         RowCard(rows = buildList {
-            add { LinkRow("Apps to check", if (appCount == 1) "1 app" else "$appCount apps", onClick = actions.apps) }
-            add { LinkRow("Check a message", "Paste one you’re not sure about", onClick = actions.checkMessage) }
-            if (!setup.done) add { LinkRow("Finish setting up", "${listOf(setup.keyboardOn, setup.keyboardChosen, setup.notifications).count { it }} of 3 steps done", onClick = actions.setup) }
-            if (model !is ModelState.Unsupported) add { LinkRow("Smarter checker", describe(model, offline), onClick = actions.model) }
+            add { LinkRow("Apps to check", if (appCount == 1) "1 app" else "$appCount apps", leading = { SpotIcon(Spot.Mail, size = 40.dp, delayMs = 70) }, onClick = actions.apps) }
+            add { LinkRow("Check a message", "Paste one you’re not sure about", leading = { SpotIcon(Spot.Saved, size = 40.dp, delayMs = 70) }, onClick = actions.checkMessage) }
+            if (!setup.done) add { LinkRow("Finish setting up", "${listOf(setup.keyboardOn, setup.keyboardChosen, setup.notifications).count { it }} of 3 steps done", leading = { SpotIcon(Spot.Device, size = 40.dp, delayMs = 70) }, onClick = actions.setup) }
+            if (model !is ModelState.Unsupported) add { LinkRow("Smarter checker", describe(model, offline), leading = { SpotIcon(Spot.Download, size = 40.dp, delayMs = 70) }, onClick = actions.model) }
         })
 
         Section("Typing", card = true)
         RowCard(rows = listOf(
             { SwitchRow("Word suggestions", "Three words above the keys", choices.suggestWords, onChange = actions.suggestWords) },
             { SwitchRow("Fix typing slips", "Press Delete to take one back", choices.fixTypos, onChange = actions.fixTypos) },
-            { SwitchRow("Swipe typing", "Slide from letter to letter", choices.glideTyping, onChange = actions.glideTyping) },
+            { SwitchRow("Swipe typing", "Slide across letters, then lift to insert the word", choices.glideTyping, onChange = actions.glideTyping) },
             { SwitchRow("Learn new words", "They stay on this phone", choices.learnWords, onChange = actions.learnWords) },
-            { LinkRow("Clear learned words", if (learned == 0) "None yet" else if (learned == 1) "1 word" else "$learned words", onClick = actions.clearWords) },
+            { LinkRow("Clear learned words", if (learned == 0) "None yet" else if (learned == 1) "1 word" else "$learned words", leading = { SpotIcon(Spot.Delete, size = 40.dp, delayMs = 70) }, onClick = actions.clearWords) },
+        ))
+
+        Section("How careful should we be?", card = true)
+        SegmentedControl(Carefulness.entries.map { it to it.label }, choices.carefulness, onSelect = actions.carefulness)
+        Spacer(Modifier.height(12.dp))
+        Crossfade(choices.carefulness, animationSpec = tween(200), label = "careful") { Text(it.help, style = SafetyType.bodySmall, color = SafetyColor.Grey) }
+
+        Section("Display", card = true)
+        SegmentedControl(Appearance.entries.map { it to it.label }, choices.appearance, onSelect = actions.appearance)
+        Spacer(Modifier.height(12.dp))
+        RowCard(rows = listOf(
+            { SwitchRow("Larger text", "Easier to read warnings", choices.largerText, onChange = actions.largerText) },
+            { LinkRow("Language", "English (UK)", leading = { SpotIcon(Spot.Words, size = 40.dp, delayMs = 70) }, onClick = actions.language) },
         ))
 
         Section("Privacy", card = true)
         RowCard(rows = listOf(
-            { LinkRow("About your privacy", "What we check and never do", onClick = actions.privacy) },
-            { LinkRow("Delete alert history", "Every saved alert and count", onClick = actions.clearHistory) },
-            { LinkRow("Licences", "The open work inside this app", onClick = actions.licences) },
+            { LinkRow("About your privacy", "What we check and never do", leading = { SpotIcon(Spot.Lock, size = 40.dp, delayMs = 70) }, onClick = actions.privacy) },
+            { LinkRow("Delete alert history", "Every saved alert and count", leading = { SpotIcon(Spot.Delete, size = 40.dp, delayMs = 70) }, onClick = actions.clearHistory) },
+            { LinkRow("Licences", "The open work inside this app", leading = { SpotIcon(Spot.Key, size = 40.dp, delayMs = 70) }, onClick = actions.licences) },
         ))
     }
 
@@ -120,9 +122,9 @@ private fun describe(model: ModelState, offline: Boolean) = when (model) {
 fun AppsContent(apps: List<ChatApp>, chosen: Set<String>, button: String, onSave: (Set<String>) -> Unit) {
     var picked by rememberSaveable { mutableStateOf(chosen.toList()) }
     if (apps.isEmpty()) {
-        Text("We couldn’t find a chat app that we know. Install one, then come back here.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+        Text("We couldn’t find a chat or email app that we know. Install one, then come back here.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
     } else {
-        Text("Only these apps are checked. Everything else is left alone.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+        Text("Choose chats and email apps. Email checks use notification previews. Opening an email doesn’t trigger a check. Select text and tap Check this message to check it yourself.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
         Spacer(Modifier.height(8.dp))
         apps.forEachIndexed { i, app ->
             SwitchRow(app.name, null, app.id in picked) { picked = if (it) picked + app.id else picked - app.id }
@@ -148,13 +150,13 @@ fun ConsentContent(paragraphs: List<String>, onAgree: () -> Unit, onDecline: () 
 
 object Disclosure {
     val keyboard = listOf(
-        "Safety Keyboard reads what you type in the chat apps you pick, to warn you before you send something risky.",
+        "Safety Keyboard reads what you type in the chat and email apps you pick, to warn you before you send something risky.",
         "Your messages are checked on this phone and then forgotten. They are never saved, sent or shared. Password boxes are never read.",
         "To suggest words, the keyboard remembers new words that you use more than once in any app, such as names. Only the words, encrypted, on this phone. You can switch that off or clear them in Settings.",
         "Android shows a warning about every new keyboard, saying that it may collect what you type. This one sends nothing to anyone.",
     )
     val notifications = listOf(
-        "Safety Keyboard reads new message notifications from the chat apps you pick, to look for signs of scams, pressure and bullying. It does this even when the app is closed.",
+        "Safety Keyboard reads new message notifications from the chat and email apps you pick, to look for signs of scams, pressure and bullying. It does this even when the app is closed.",
         "Messages are checked on this phone. Safe ones are forgotten straight away. Flagged ones are kept here for 30 days, encrypted, so that you can look at them again.",
         "Your messages are never sent to us or to anyone else. You can switch this off at any time in Settings.",
     )
