@@ -103,8 +103,15 @@ class DeviceTest {
             if (found == null) Thread.sleep(200)
         }
         if (found == null) picture("missing")
-        assertNotNull("$what is not on the screen", found)
+        assertNotNull("$what is not on the screen, but this is: ${if (found == null) onTheScreen() else ""}", found)
         return found!!
+    }
+
+    /** For the log of a failed run, which is easier to get at than its pictures. */
+    private fun onTheScreen(): String = steady {
+        device.findObjects(By.clazz(java.util.regex.Pattern.compile(".*"))).mapNotNull { thing ->
+            (thing.text ?: thing.contentDescription)?.takeIf { it.isNotBlank() }?.let { "${thing.applicationPackage}: ${it.take(60)}" }
+        }.distinct().joinToString()
     }
 
     /**

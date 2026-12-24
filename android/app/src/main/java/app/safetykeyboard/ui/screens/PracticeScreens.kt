@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -283,6 +284,7 @@ fun CheckScreen(
 
     val focus = LocalFocusManager.current
     val view = remember { BringIntoViewRequester() }
+    var writing by remember { mutableStateOf(false) }
     DetailPage("Check a message", onBack, "Paste it or check a screenshot. It’s checked on this phone and not saved.") {
         SegmentedControl(listOf(Direction.INCOMING to "I got it", Direction.OUTGOING to "I wrote it"), direction) {
             if (it != direction) changed()
@@ -292,7 +294,7 @@ fun CheckScreen(
         SafetyField("The message", text, {
             if (it != text) changed()
             text = it.take(2_000)
-        }, singleLine = false, minHeight = 128.dp, options = KeyboardOptions(KeyboardCapitalization.Sentences))
+        }, Modifier.onFocusChanged { writing = it.hasFocus }, singleLine = false, minHeight = 128.dp, options = KeyboardOptions(KeyboardCapitalization.Sentences))
         Spacer(Modifier.height(16.dp))
         SafetyButton(if (busy) "Checking…" else "Check it", Modifier.fillMaxWidth(), enabled = text.isNotBlank() && !busy) {
             focus.clearFocus()   // the answer is worth more than the keyboard now
@@ -321,7 +323,8 @@ fun CheckScreen(
         result?.let {
             key(it) {
                 val arrive = rememberEntrance(0, SafetyMotion.slide())
-                LaunchedEffect(Unit) { view.bringIntoView() }
+                // Not while someone is in the text box: with the keyboard open, that would push the box off the screen.
+                LaunchedEffect(Unit) { if (!writing) view.bringIntoView() }
                 Column(
                     Modifier.bringIntoViewRequester(view).padding(top = 24.dp).graphicsLayer {
                         alpha = arrive.value.coerceIn(0f, 1f)
