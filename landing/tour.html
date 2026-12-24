@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keynilo: a look around the app</title>
+<meta name="description" content="See Keynilo at work: setting it up, a nudge as you type, a warning when a message looks risky, and dark mode.">
+<meta name="theme-color" content="#9FE870">
+<meta property="og:title" content="A look around Keynilo">
+<meta property="og:description" content="See the keyboard that gives you a gentle nudge when a message looks risky.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/bricolage_grotesque_extrabold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/dm_sans_medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tour.css">
+<script>document.documentElement.classList.add('js')</script>
+<script src="tour.js" defer></script>
+<script src="flight.js" type="module"></script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="28 23 55 59"><path fill-rule="evenodd" d="M43 30H60Q60 43 77 44V53Q77 69 56 80Q54 81 52 80L43 74L32 77Q29 78 30 74L33 64Q29 59 29 51V44Q29 30 43 30ZM39 53Q41 50 44 52L50 58L62 46Q65 43 68 46Q70 49 67 52L53 66Q50 69 47 66L39 58Q37 56 39 53Z"/><path d="M72 24Q73 33 82 34Q73 35 72 44Q71 35 62 34Q71 33 72 24Z"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 4v14M5.5 12 12 18.5 18.5 12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<main class="tour" id="top" data-now="0">
+  <div class="day" aria-hidden="true">
+    <img class="sun" src="img/sun.webp" alt="" width="520" height="520">
+    <img class="cloud a" src="img/cloud-a.webp" alt="" width="700" height="300">
+    <img class="cloud b" src="img/cloud-b.webp" alt="" width="460" height="200">
+    <div class="layer far"><img src="img/day-far.webp" alt="" width="2400" height="620"></div>
+    <div class="layer mid"><img src="img/day-mid.webp" alt="" width="2400" height="740"></div>
+  </div>
+  <div class="evening" aria-hidden="true">
+    <img class="lights" src="img/night-sky.webp" alt="" width="2400" height="1300">
+    <img class="moon" src="img/moon.webp" alt="" width="260" height="260">
+    <div class="layer far"><img src="img/night-far.webp" alt="" width="2400" height="640"></div>
+  </div>
+
+  <nav class="bar" aria-label="Main">
+    <a class="brand" href="./"><svg aria-hidden="true"><use href="#logo"/></svg>Keynilo</a>
+    <a class="quiet" href="./#privacy">Privacy</a>
+    <a class="button small dark" href="./#get">Try it</a>
+  </nav>
+
+  <div class="reel">
+    <button class="play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5.600v12.800a1.200 1.200 0 0 0 1.850 1l9.900-6.400a1.200 1.200 0 0 0 0-2L9.850 4.600A1.200 1.200 0 0 0 8 5.600Z"/><path class="wait" d="M7.500 4.500h3v15h-3zM13.500 4.500h3v15h-3z"/></svg></button>
+    <ol>
+      <li><button type="button">Welcome</button></li>
+      <li><button type="button">Set up</button></li>
+      <li><button type="button">Home</button></li>
+      <li><button type="button">Keyboard</button></li>
+      <li><button type="button">Alerts</button></li>
+      <li><button type="button">Check</button></li>
+      <li><button type="button">Dark mode</button></li>
+    </ol>
+  </div>
+
+  <div class="flight" data-sky="tour" aria-hidden="true">
+    <canvas class="smoke"></canvas>
+    <div class="plane"><canvas></canvas><img src="img/plane-still.webp" alt="" width="800" height="640"></div>
+  </div>
+
+  <div class="show">
+    <div class="tell">
+      <h1 class="unseen">A look around Keynilo</h1>
+      <div class="acts" aria-live="polite">
+        <div><h2>Meet Keynilo.</h2><p>A few short pages, then you choose who should know.</p></div>
+        <div><h2>On in three steps.</h2><p>It asks before it checks anything.</p></div>
+        <div><h2>All in one place.</h2><p>Your alerts, your people and help, over a bar of liquid glass.</p></div>
+        <div><h2>A nudge as you type.</h2><p>Before you send something you’d want back.</p></div>
+        <div><h2>It speaks up.</h2><p>New messages are checked on your phone. You only hear about the risky ones.</p></div>
+        <div><h2>Not sure? Check it.</h2><p>Paste any message. The AI on your phone tells you what it sees.</p></div>
+        <div><h2>Easy on the eyes.</h2><p>Go dark whenever you like.</p></div>
+      </div>
+      <a class="button dark" href="./#get">Try it on Android</a>
+    </div>
+
+    <div class="phone">
+      <div class="screen" id="screen"></div>
+      <img class="frame" src="img/phone.webp" alt="" width="1350" height="2712">
+      <button class="tap" type="button" tabindex="-1" aria-hidden="true"></button>
+    </div>
+
+    <div class="friend" aria-hidden="true">
+      <img src="img/art-teen.webp" alt="" width="854" height="1040">
+      <img src="img/art-choose.webp" alt="" width="944" height="972">
+      <img src="img/art-people.webp" alt="" width="1195" height="597">
+      <img src="img/art-gran.webp" alt="" width="836" height="904">
+      <picture><source media="(prefers-reduced-motion: reduce)" srcset="img/guardian-off-still.webp"><img src="img/guardian-off.webp" alt="" width="660" height="730" loading="lazy"></picture>
+      <img src="img/art-spot.webp" alt="" width="600" height="570">
+      <div class="lit"><picture><source media="(prefers-reduced-motion: reduce)" srcset="img/guardian-night-still.webp"><img src="img/guardian-night.webp" alt="" width="560" height="568" loading="lazy"></picture><img class="tufts" src="img/night-tufts.webp" alt="" width="900" height="220" loading="lazy"></div>
+    </div>
+  </div>
+
+  <div class="ground">
+    <div class="layer front" aria-hidden="true"><img src="img/day-front.webp" alt="" width="2400" height="520"><img class="late" src="img/night-front.webp" alt="" width="2400" height="800"></div>
+    <p class="honest">Real app screens. Names and messages are made up.</p>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="./"><svg aria-hidden="true"><use href="#logo"/></svg>Keynilo</a>
+    <p>A helper, not a guarantee. It can miss risky messages and flag safe ones. In danger right now? Call 999.</p>
+    <a href="https://raw.githack.com/Abhiram-745/safety-keyboard-privacy/main/">Privacy policy</a>
+    <a href="https://github.com/Abhiram-745/keynilo">Source code</a>
+  </div>
+</footer>
+</body>
+</html>

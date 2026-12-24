@@ -50,7 +50,7 @@ class Guardian:
         step = lambda e, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((e - a) / (b - a), 0, 1))
         bump = lambda x, z: .055 * step(at(x, z), 0, .13) - .035 * np.exp(-(at(x, z) / .03) ** 2)
         shell, flat = pillow("shell", outline(), DEEP, rim, cells=230, power=.46, extra=bump, back=.8,
-                             colour=lambda v: step(at(v[:, 0], v[:, 2]), -.012, .012) * (v[:, 1] < 0))
+                             colour=lambda v: np.minimum(at(v[:, 0], v[:, 2]) / .024 + .5, -v[:, 1] * 20))
         gx, gz = np.meshgrid(flat.x, flat.z, indexing="ij")
         self.on = flat.sample(DEEP * flat.rise ** .46 + bump(gx, gz), 0.0)
         child(shell, self.body)
