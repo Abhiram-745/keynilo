@@ -136,7 +136,8 @@ Java_app_safetykeyboard_vision_NativeVision_analyze(
     if (!g.bitmap) { VLOGE("could not build image bitmap"); return nullptr; }
 
     const std::string prompt = jbytes_to_string(env, j_prompt);
-    const mtmd_input_text input = { prompt.c_str(), prompt.size(), true, true };
+    // The SmolVLM chat template already supplies its beginning-of-sequence token.
+    const mtmd_input_text input = { prompt.c_str(), prompt.size(), false, true };
     const mtmd_bitmap * bitmaps[1] = { g.bitmap };
     g.chunks = mtmd_input_chunks_init();
     if (mtmd_tokenize(g.mtmd, g.chunks, &input, bitmaps, 1) != 0) {

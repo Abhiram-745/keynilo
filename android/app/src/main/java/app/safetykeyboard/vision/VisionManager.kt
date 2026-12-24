@@ -12,6 +12,7 @@ import android.net.NetworkRequest
 import android.net.Uri
 import android.os.Build
 import android.os.storage.StorageManager
+import androidx.core.graphics.scale
 import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.detect.Action
@@ -326,7 +327,7 @@ class VisionManager(
         val ratio = maxSide.toFloat() / longest
         val w = (src.width * ratio).toInt().coerceAtLeast(1)
         val h = (src.height * ratio).toInt().coerceAtLeast(1)
-        return Bitmap.createScaledBitmap(src, w, h, true)
+        return src.scale(w, h)
     }
 
     private fun toRgb24(bitmap: Bitmap): ByteArray {
@@ -353,7 +354,7 @@ class VisionManager(
         private const val MAX_VLM_SIDE = 768
         private const val MAX_TOKENS = 220
         private const val PROMPT =
-            "User:<__media__>Transcribe ALL visible text in this screenshot accurately (sender, email address, subject, links, and message text). " +
+            "<|im_start|>User:<__media__>Transcribe ALL visible text in this screenshot accurately (sender, email address, subject, links, and message text). " +
                 "Then on a new line write VISUAL_RISK: followed by any suspicious visual cues (such as fake bank or delivery branding, " +
                 "urgent locked-account popup, payment demand, or QR code), or NONE.<end_of_utterance>\nAssistant:"
 
