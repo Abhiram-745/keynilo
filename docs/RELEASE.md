@@ -58,22 +58,21 @@ For a new model:
 
 ### The screenshot reader
 
-`VisionEngineTest` shows the real reader (SmolVLM-500M) the seven made-up screenshots in `src/test/resources/vision/`, through
-the app's own code. GitHub Actions runs it on every push, in the job "Screenshot reader", and its summary shows what was read.
-The first run, in December 2026, with the rules alone as judge:
+`VisionEngineTest` shows the real reader (SmolVLM-500M) the 35 made-up screenshots in `src/test/resources/vision/`, through
+the app's own code: light and dark, chats, emails, popups, notifications, full screens and wallpapers. GitHub Actions runs it on
+every push, in the job "Screenshot reader", and its summary shows what was read. In December 2026:
 
-| Screenshot | What the app said |
-| --- | --- |
-| "Hi mum" from a new number | Warning |
-| Bank popup that wants a PIN and a code | Warning |
-| Tax refund email that wants a card number | Warning |
-| Poster with a risky QR code | Pause. The QR scanner found the link, not the reader |
-| Parcel text with a payment link | **Nothing. The reader only gave back the sender's name** |
-| Family chat, club email | Nothing, as it should be |
+| Who judges what was read | 21 scams | 14 harmless ones |
+| --- | --- | --- |
+| The rules alone, as before the main model is downloaded | 21 got a warning | 1 did too: a receipt from the bank |
+| Rules and main model | 21 got a warning | None did |
 
-- The reader skips words, so no warning does not mean that a screenshot is safe. It never filled in the visual risk line for a scam.
-- On a computer each screenshot took about 10 seconds. How long it takes on a phone, how warm that gets, and whether
-  Android closes the app for want of memory has to be tried on a real phone. So do real screenshots, dark themes and photos.
+- The first version squeezed a whole tall screen into two squares and often read no more than the sender's name. Now the empty space is
+  cut off, a full screen is read in two halves, and a reader that stops after a line or two is told to go on.
+- These are made-up samples, and the reader was mended with the help of them, so real screenshots will do worse. It can still skip or
+  change words. No warning does not mean that a screenshot is safe.
+- On a computer a screenshot took about 15 seconds, and a full screen 30. How long it takes on a phone, how warm that gets, and whether
+  Android closes the app for want of memory has to be tried on a real phone. So do real screenshots, and photos of a screen.
 
 ### A fresh test build
 
