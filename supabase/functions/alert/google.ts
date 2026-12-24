@@ -60,7 +60,8 @@ export async function ring(google: ServiceAccount, tokens: string[], fetch: type
         })
         if (response.ok) return 'yes'
         const gone = response.status === 404 && (await response.text()).includes('UNREGISTERED')
-        if (!gone) console.warn(`Google did not ring: ${response.status}`)
+        // The project's name is no secret, and must be the one that the app was built with.
+        if (!gone) console.warn(`Google did not ring: ${response.status} (project ${google.project_id})`)
         return gone ? 'gone' : 'no'
       } catch {
         console.warn('Google did not ring: no answer')
