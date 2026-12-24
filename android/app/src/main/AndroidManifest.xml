@@ -126,6 +126,24 @@
             </intent-filter>
         </service>
 
+        <!-- The widget for the home screen. Only Android itself sends it anything. -->
+        <receiver
+            android:name=".connect.HomeWidget"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget" />
+        </receiver>
+
+        <!-- "It's fine" on one of our own heads-ups. -->
+        <receiver
+            android:name=".connect.NoteReceiver"
+            android:exported="false" />
+
         <!-- Reads incoming message notifications, only after the person turns it on in Android settings. -->
         <service
             android:name=".listen.MessageListenerService"

@@ -13,6 +13,7 @@ import android.os.Bundle
 import app.safetykeyboard.MainActivity
 import app.safetykeyboard.R
 import app.safetykeyboard.advice.Advice
+import app.safetykeyboard.connect.NoteReceiver
 import app.safetykeyboard.data.Alert
 
 /** Our own "take a moment" notification. It never repeats the message text or the sender's name. */
@@ -57,6 +58,7 @@ object Warnings {
             .addExtras(Bundle().apply { putString(MainActivity.EXTRA_ALERT, alert.id) })
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(hidden)
+            .apply { NoteReceiver.buttons(context, alert).forEach(::addAction) }
             .build()
         manager.notify(alert.app.hashCode(), notification)   // one per app, so a flood of messages is still one note
     }

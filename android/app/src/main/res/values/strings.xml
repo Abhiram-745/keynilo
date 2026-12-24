@@ -7,6 +7,11 @@
     <string name="listener_label">Safety Keyboard message checks</string>
     <string name="share_label">Check this message</string>
     <string name="tile_label">Check copied text</string>
+    <string name="widget_label">Protection</string>
+    <string name="widget_about">See that protection is on, and check what you copied</string>
+    <string name="widget_sample_title">Protection is on</string>
+    <string name="widget_sample_help">Checked on this phone</string>
+    <string name="widget_check_short">Check copied</string>
     <string name="shortcut_check">Check a message</string>
     <string name="shortcut_ask">Ask someone I trust</string>
     <string name="shortcut_help">Get help</string>

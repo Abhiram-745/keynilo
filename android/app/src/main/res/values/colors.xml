@@ -5,5 +5,12 @@
     <!-- These two match the page and accent colours in Tokens.kt. -->
     <color name="page">#FFFFFF</color>
     <color name="accent">#163300</color>
+    <!-- The widget wears the colours of the big card on Home. -->
+    <color name="widget_sky">#DFF8D1</color>
+    <color name="widget_haze">#A6DFF8D1</color>
+    <color name="widget_clear">#00DFF8D1</color>
+    <color name="widget_title">#163300</color>
+    <color name="widget_help">#103629</color>
+    <drawable name="widget_art">@drawable/art_meadow</drawable>
     <bool name="light_bars">true</bool>
 </resources>
