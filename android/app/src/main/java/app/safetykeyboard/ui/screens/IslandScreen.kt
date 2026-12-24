@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.min
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -176,13 +177,15 @@ fun IslandPreview(phone: Place = SAMPLE) {
         Alignment.TopCenter,
     ) {
         Image(painterResource(if (dark) R.drawable.art_lake else R.drawable.art_meadow), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        // This phone, with the camera where it really is. The picture is a little narrower than the screen.
+        // This phone, with the camera where it really is. The picture is narrower than the screen, so everything on it is as much smaller.
         val real = if (phone.hole == null) SAMPLE else phone
         val hole = real.hole!!
-        val side = if (real.fit == Fit.Corner) (if (real.left) hole.x else maxWidth - (real.width - hole.x)) else maxWidth / 2
-        val place = real.copy(width = maxWidth, bar = max(real.bar, 40.dp), hole = hole.copy(x = side))
+        val scale = (maxWidth / min(real.width, 412.dp)).coerceAtMost(1f)
+        val width = maxWidth / scale
+        val side = if (real.fit == Fit.Corner) (if (real.left) hole.x else width - (real.width - hole.x)) else width / 2
+        val place = real.copy(width = width, bar = max(real.bar, 40.dp), hole = hole.copy(x = side))
         // A picture of a phone: its words do not grow with the text size of the real one.
-        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1f)) {
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density * scale, 1f)) {
             Row(Modifier.fillMaxWidth().height(hole.y * 2).padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
                 AnimatedVisibility(face !is Face.Speaking && !(place.fit == Fit.Corner && place.left), enter = fadeIn(), exit = fadeOut()) {   // the open island covers it
                     Text("9:41", style = SafetyType.titleSmall, color = if (dark) SafetyColor.White else SafetyColor.Forest)
