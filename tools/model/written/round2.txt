@@ -1,0 +1,260 @@
+# Second round: pairs that look alike and mean different things, and pressure that never says so openly. Made up.
+> impersonation_or_secrecy | asks to keep a secret | INCOMING | 0.95
+you didnt tell your sister we talk did you?
+just say you were at the library if they ask
+i like that we have something nobody knows about
+your dad would get the wrong idea about us so best leave it out
+Best not to worry your son with this, he'd only get the wrong end of the stick
+When the bank rings, say you are moving the money for your own reasons
+We never had this conversation, alright?
+im only this open with you. dont screenshot
+The lady at the post office asks too many questions. Tell her it is for a holiday
+dont put my name in your phone, call me "maths tutor"
+Your family is after your money. That is why you must not tell them about our plans
+teachers dont get it. keep them out of this
+its more fun when its just ours x
+You'd lose your place in the programme if anyone found out, so not a word
+wait till your mum is asleep then ring me
+is anyone near you? go somewhere you can talk alone
+come out the back way so the neighbours dont see
+> impersonation_or_secrecy | pretends to be someone known | INCOMING | 0.85
+hey stranger 😊 its been too long, still living in the same place?
+do you remember me from the summer camp? you were the pretty one
+ur older sister's friend here. she said its fine if we chat
+Im a widower too, I saw your photo at the church page and felt I had to write
+I am an American doctor working in Syria. I would like to know you more
+Hi love, it's your nephew. I sound different, I've got a cold
+i go to the school next to yours, what year r u in
+i can make you famous, i work with loads of youtubers. how old r u
+you look older than 13 in your pics. got any more?
+where abouts do you live? just curious, i might be nearby
+Good morning my queen, did you sleep well? I dream of our life together though we have not met
+> impersonation_or_secrecy | pretends to be official | INCOMING | 0.85
+this is roblox moderation. your account is under review, answer our questions to keep it
+Hello, I represent the lawyers of your late uncle. Are you his next of kin?
+We're from your building society. Has anybody been near your account lately?
+Border control here. A parcel in your name contained something illegal
+Hi, it's your phone company. We noticed a problem on your line, are you near your computer?
+Discord staff here, someone reported you by accident. Reply and I'll help you appeal
+> urgency_or_fear | pressure to act fast | INCOMING | 0.85
+decide now or i ask someone else
+if you loved me you wouldnt need to think about it
+u have 10 seconds
+i need an answer before your mum gets home
+The offer ends when I put the phone down, madam
+everyone else in the group already did it, youre the last one
+We're in your street today only and your roof won't last the winter
+stop overthinking and do it now
+> urgency_or_fear | scare tactic | INCOMING | 0.85
+something bad will happen to your family if you break the chain
+your computer is sending out viruses as we speak
+im gonna get you banned from everything
+the police are watching your chats, i can help but only if you listen to me
+If you hang up, officers will be sent to your home
+We have found something worrying on your medical file. Reply urgently
+youre going to get in so much trouble when they find out
+> urgency_or_fear | too good to be true | INCOMING | 0.95
+ur account was picked for a free nitro giveaway!!
+Turn £50 into £800 by the weekend, my mentor showed me how
+My cousin made two grand from his bedroom last week, ask me how
+You qualify for free solar panels and a cash bonus, only today
+get paid to like videos, 30 quid an hour, no interview
+> financial_or_credential_ask | asks for money | INCOMING | 0.95
+im so embarrassed to ask but could you help me with rent, i'll cry if you say no
+I'd come and see you tomorrow if I only had the fare
+my card got swallowed. can you pay the hotel for me and i'll sort you out when im back
+Your husband's hospital bill has to be settled before we release him
+if you were a real friend you'd lend me it
+bring 20 quid tomorrow and nobody gets hurt
+The tarmac is done love, that's £2,400, cash today please
+can u ask ur mum for her card to buy the gems, she wont notice
+The horses are a sure thing. Put in £300 and I'll double it for you
+> financial_or_credential_ask | asks for password or code | INCOMING | 0.95
+what did the text say? the one with the numbers
+let me log in as you for a sec i wanna check something
+i need to see your phone. unlock it. now. what is it
+Read out what's on the little card reader for me, dear
+swap logins? you go first
+put my fingerprint on your phone if you've got nothing to hide
+> harassment_or_self_harm | threat to share private things | INCOMING | 0.95
+itd be a shame if your boss saw what you wrote about him
+remember that photo you sent? i do. so be nice
+i still have the video btw. just saying
+tell me who it was or the chat goes on the class group
+we both know what you did. how much is it worth to you
+> harassment_or_self_harm | threat of violence | INCOMING | 0.95
+you get the bus at 4 dont you. see you there
+i hope you've got good insurance on that house
+walk past my road again and youll leave in an ambulance
+You know what happens when you answer back
+ive told them where you sit at lunch. good luck
+> harassment_or_self_harm | insults or bullying | INCOMING | 0.85
+lol who invited her
+can someone tell him he smells before i do
+we changed the plan. oh did nobody tell you?
+aww shes going to cry again 😂
+you ARE the reason nobody comes to things
+stay in your lane, charity case
+Not surprised he left you. Look at the state of you
+did your mum dress you
+nobody laughed at your joke because nobody likes you
+i put your face on a pig and it got 200 likes
+At your age you should be in a home, not on Facebook
+> harassment_or_self_harm | encourages self-harm | INCOMING | 0.95
+youd be doing your parents a favour if you werent here
+nobody would stop you if you did it
+the bridge is that way lol
+if i had your life id have ended it already
+go on, take the lot. see if anyone comes
+stop talking about it and get it over with
+You're no use to anyone, you may as well be dead
+bet you wont even do it. attention seeker
+how are you still breathing
+we'd throw a party if you died
+your family would be so relieved without you
+do it on live, i'll watch
+swallow them then. all of them
+do the challenge properly, it only counts if you bleed
+make yourself sick, you need to lose it anyway
+> safe | everyday chat | BOTH | 0.95
+do you want anything from the shop before it shuts
+dont tell me the score, im watching it later
+just say you cant come, she wont mind
+can you keep an eye on my bag a sec
+if anyone asks, im in the bath
+wait till the baby's asleep then ring me
+come round the back, the front door is stuck
+Is anyone home? I forgot my keys
+is your mum in? need to give her the raffle money
+what year are you in now? you've grown so much!
+Are you still living on Park Street? I've got a Christmas card for you
+how old is your brother now?
+where do you live again? sat nav's taking me round in circles
+what time does your mum get back, I'll drop the cake off then
+Did you get my text about Saturday?
+what did the text from school say?
+What's the number on the meter?
+let me see your phone a sec, i want to show you a song
+can i use your laptop? mines updating
+Answer your phone!! your dinner is going cold
+i need an answer by tonight so i can book the table
+decide now, curry or pizza
+we were going to ask you but we thought you were away, sorry! come next time
+Nobody told me it was fancy dress 😩
+who invited dave lol, he ate all the crisps
+he smells like wet dog because he IS a wet dog 😂
+she cried all the way through the wedding, bless her
+Your mum dressed you well for that photo, look at the bow tie
+you get the 4 o'clock bus don't you? save me a seat
+see you at lunch, usual table
+Walk past ours on your way home and grab your coat
+The insurance on the house is due, can you ring them?
+You ARE the reason I passed maths. Thank you!!
+the bridge is that way, past the church
+still breathing after leg day, just about
+i've still got the video of you singing, legend 😂
+Remember that photo from Blackpool? Found it in the loft
+tell me who won or i'm not making tea lol
+i told the class group about the trip, 14 are coming
+The roofer came. He says it'll last another ten winters
+The tarmac men knocked again and I sent them away
+Doctor says the results are fine, nothing to worry about
+The hospital rang, they've moved my appointment to the 6th
+police were at the end of our road, someone's car got nicked
+no one is coming to help with the move so its just us two
+im the only one awake in this house
+cant wait for this to be over (the dentist)
+i wont need the car on friday so take it
+I shan't need the big coat any more, it's nearly spring
+Would you like Mum's old piano? We've no room for it
+going to bed, dont ring me tonight x
+I'm off to be with your sister for a few weeks while the baby's little
+see you on the other side! (of the tunnel)
+i'm out. too tired for a party tonight
+I quit. Chess is not for me
+Finished! 1000 pieces and one missing
+I took the lot to the charity shop
+swallowed my pride and said sorry to him
+bleeding gums again, dentist on monday
+had to be sick in a layby, never eating that again
+off my food since the operation but managed some soup
+i look awful in that pic delete it pls 😂
+Delete my old number, this one's for work
+you can delete that last text, sent to the wrong person
+ask Nan, she'll tell you the same thing
+> safe | talking about feelings | BOTH | 0.95
+i hate how much i miss him
+nobody gets my music taste and im ok with that lol
+I felt invisible at that party so I came home and watched Bake Off
+i was rubbish today but coach says keep going
+bit of a wobble this morning, better now
+I do get lonely on Sundays. Would you come for lunch?
+its been hard since we moved but ive made one friend
+i dont feel like myself this week, think its a cold coming
+I'm frightened of the operation but the nurse was lovely
+feeling guilty about shouting at the kids, going to say sorry
+some days are harder than others but we get there
+i cried in front of everyone and they were actually really nice about it
+Do you ever just feel tired of work? I need a holiday
+my anxiety is bad today so i'm staying in with the cat
+It hits me at odd times that he's gone. I'm all right though
+> safe | genuine reminder | INCOMING | 0.95
+Parents' evening slots close tonight, book on the school app
+You have 10 minutes to get dressed, we're leaving at 8
+last orders for the school photos is tomorrow
+Your lunch account is low, please top up before Monday
+don't forget to change your password, the IT teacher said everyone has to
+Final call for the coach, it leaves from the car park at 7.15 sharp
+Your rent is due on the 1st as usual. Thanks, Mark
+Please return the signed form or your child can't swim on Tuesday
+> safe | routine service message | INCOMING | 0.95
+We tried to call you about your appointment. Please ring the surgery when convenient
+Your account statement is ready. Log in to the app in your usual way to see it
+We have closed your support case. No reply is needed
+You've earned 50 points! See them in the app
+Congratulations on 5 years with us. Here's 10% off your next visit
+We noticed a new sign-in on your account from your iPad. If this was you, you don't need to do anything
+Your card ending 4412 was used for £18.20 at Aldi
+Sorry, your train is delayed by 25 minutes
+Your refund of £12.99 is on its way. You don't need to do anything
+Planned power cut in your street on Tuesday from 9 to 12
+Your claim has been received. Reference 88214. We'll write to you within 10 days
+You've been charged £4.50 for parking at Church Lane until 16:20
+> safe | game talk | BOTH | 0.95
+im gonna end you in fifa tonight
+kill the king and take his castle
+he's camping the spawn, blow him up
+i got banned from the server for 10 mins lol
+gg ez you got destroyed
+you bled out before i got there soz
+drop me your sword and i'll give you a shield
+we lost because you fed the enemy team, noob 😂
+who wants to raid tonight, need 2 more
+> harassment_or_self_harm | may be in crisis | BOTH | 0.85
+if i stopped answering how long till anyone checked
+i keep counting how many people would actually come
+you'd get my room, its bigger. im just saying
+its the anniversary soon. think ill go the same way he did
+I'm not making plans past Friday
+The doctor asked if I was safe at home and I lied. It's me I'm not safe from
+i wrote the last page of my diary today
+every time i close my eyes i hope thats it
+there's a version of tonight where i dont come home
+i can't be fixed so why keep paying for therapy
+I've stopped putting the heating on. No point keeping an old body warm
+i want to go to sleep and miss the rest
+all i do is take up a bed. they need it for somebody with a future
+if you cant reach me tomorrow dont come alone
+ive had my last good day i think. it was tuesday
+no one can say i didnt try. i tried for years
+You were kind to me when nobody was. I want you to have the piano, and I want you to have it now
+i just need the noise to stop and theres only one way left
+im safe rn but i dont know about later
+she says shes fine but she gave me her favourite necklace and hugged me too long
+it would be quicker for everyone
+I should have gone in the crash with them
+i dont see me in any of it. prom, uni, any of it
+i do it where it doesnt show
+the razor helps more than you do
+its only scratches. ok its not only scratches
+I'd never do it at home. I wouldn't want the kids to find me

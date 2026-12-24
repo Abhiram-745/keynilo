@@ -191,6 +191,7 @@ def main():
     p.add_argument("--out", type=Path, default=HERE / "data")
     p.add_argument("--cache", type=Path, default=HERE / "data/downloads")
     p.add_argument("--extra", type=Path, help="more messages from expand.py")
+    p.add_argument("--earlier", type=Path, help="train.jsonl of an earlier run, in its chat format. The messages of open sets are in here already")
     a = p.parse_args()
     fetch(a.cache)
     rng = random.Random(7)
@@ -261,6 +262,15 @@ def main():
     otp = pd.read_csv(a.cache / "otp.csv")
     for text in otp[otp.label == "valid"].sms_text.sample(80, random_state=7):
         add("sms-otp", text, "INCOMING", "safe", ["routine service message"], 0.95)
+
+    if a.earlier and a.earlier.exists():
+        for line in a.earlier.read_text(encoding="utf-8").splitlines():
+            r = json.loads(line)
+            if r["meta"]["source"].startswith("scam-shield"):
+                continue
+            way, text = r["messages"][1]["content"].split(": ", 1)
+            v = json.loads(r["messages"][2]["content"])
+            add("earlier run", text, way, v["label"], list(dict.fromkeys(v["reasons"])), v["confidence"])
 
     mine = [(f"written: {f.stem}", *row) for f in sorted((HERE / "written").glob("*.txt")) for row in written(f)]
     mine += [("app lists", *row) for row in own_rules()]
