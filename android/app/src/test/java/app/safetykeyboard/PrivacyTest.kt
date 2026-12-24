@@ -45,6 +45,14 @@ class PrivacyTest {
         assertTrue("with nothing else", "guardianAlerts.about(verdict)" in code.getValue("MessageListenerService.kt"))
     }
 
+    /** Everybody near the phone can see the island, so its words come from a fixed list. Not from the message, and not from its sender. */
+    @Test
+    fun theIslandNeverRepeatsAMessage() {
+        val island = File("src/main/java/app/safetykeyboard/island").listFiles()!!.associate { it.name to it.readText().withoutComments() }
+        assertTrue(island.size >= 4)
+        assertEquals(emptySet<String>(), island.filterValues { Regex("""alert\??\.(text|from)\b|Families|guardian|Web\b""").containsMatchIn(it) }.keys)
+    }
+
     @Test
     fun nothingIsLogged() {
         assertEquals(emptySet<String>(), filesWith("""\bLog\.|println|printStackTrace|Timber"""))
@@ -56,7 +64,7 @@ class PrivacyTest {
     fun theManifestAsksForNothingExtra() {
         val app = ApplicationProvider.getApplicationContext<TestApp>()
         val asked = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!.map { it.removePrefix("android.permission.") }.toSet()
-        val ours = setOf("INTERNET", "ACCESS_NETWORK_STATE", "RUN_USER_INITIATED_JOBS", "POST_NOTIFICATIONS", "VIBRATE")
+        val ours = setOf("INTERNET", "ACCESS_NETWORK_STATE", "RUN_USER_INITIATED_JOBS", "POST_NOTIFICATIONS", "VIBRATE", "SYSTEM_ALERT_WINDOW")
         val inTheBackground = setOf("WAKE_LOCK", "RECEIVE_BOOT_COMPLETED")   // WorkManager, for families: a look every 15 minutes, also after a restart
         assertEquals("libraries included", ours + inTheBackground + "${app.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION", asked)
         assertFalse("AccessibilityService" in manifest || "BIND_ACCESSIBILITY" in manifest)

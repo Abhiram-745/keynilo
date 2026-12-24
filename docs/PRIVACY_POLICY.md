@@ -18,6 +18,7 @@ skip an app or switch to only the apps you pick in Settings. This is what the ap
 
 - **New message notifications**, if you turn on *Check notifications*. The app reads the sender's name and
   the text to look for signs of scams, pressure and bullying. This also happens when the app is closed.
+  If you also turn on *Check every app*, it does the same with alerts from all your other apps.
 - **What you type** with the Safety Keyboard in message, email and other apps, if you turn on *Keyboard warnings*. It is
   looked at while you type and then forgotten. Password, PIN, number, search, email address and web
   address boxes are never checked.
