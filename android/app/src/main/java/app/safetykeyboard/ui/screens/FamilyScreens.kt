@@ -24,6 +24,7 @@ import app.safetykeyboard.family.RiskKind
 import app.safetykeyboard.family.Role
 import app.safetykeyboard.family.Trouble
 import app.safetykeyboard.family.User
+import app.safetykeyboard.ui.art.FamilyScene
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.Avatar
 import app.safetykeyboard.ui.components.ButtonKind
@@ -73,14 +74,8 @@ internal fun Problem(trouble: Trouble?) {
 @Composable
 fun FamilyIntroScreen(user: User?, onBack: () -> Unit, onCreate: () -> Unit, onJoin: () -> Unit, onSignIn: () -> Unit, onSignOut: () -> Unit, onDelete: () -> Unit) =
     DetailPage("Family alerts", onBack, "A guardian gets a short note when a high-risk message reaches somebody in the family.") {
-        AlertExample("Sam")
-        Section("How it works")
-        InfoRow(SafetyIcons.Key, "Everybody joins by choice", "A guardian makes a code. Whoever uses it decides for themselves whether to share alerts.")
-        Divider(picture = true)
-        InfoRow(SafetyIcons.Lock, "Messages stay private", "Guardians never see what a message said, who sent it or which app it was in.")
-        Divider(picture = true)
-        InfoRow(SafetyIcons.Swap, "Change your mind any time", "Switch alerts off or leave the family. You don’t have to ask anyone.")
-        Spacer(Modifier.height(24.dp))
+        FamilyScene(Modifier.fillMaxWidth().height(180.dp))
+        Spacer(Modifier.height(20.dp))
         SafetyButton("Create a family", Modifier.fillMaxWidth(), icon = SafetyIcons.Plus, onClick = onCreate)
         Spacer(Modifier.height(12.dp))
         SafetyButton("I have a code", Modifier.fillMaxWidth(), ButtonKind.Secondary, SafetyIcons.Key, onClick = onJoin)
@@ -89,7 +84,16 @@ fun FamilyIntroScreen(user: User?, onBack: () -> Unit, onCreate: () -> Unit, onJ
             Box(Modifier.fillMaxWidth(), Alignment.Center) { TextLink("I’m in a family already", onClick = onSignIn) }
             Spacer(Modifier.height(16.dp))
             Text("This is the only part that needs an account. The keyboard and all the checks work without one.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
-        } else {
+        }
+        Spacer(Modifier.height(24.dp))
+        AlertExample("Sam")
+        Section("How it works")
+        InfoRow(SafetyIcons.Key, "Everybody joins by choice", "A guardian makes a code. Whoever uses it decides for themselves whether to share alerts.")
+        Divider(picture = true)
+        InfoRow(SafetyIcons.Lock, "Messages stay private", "Guardians never see what a message said, who sent it or which app it was in.")
+        Divider(picture = true)
+        InfoRow(SafetyIcons.Swap, "Change your mind any time", "Switch alerts off or leave the family. You don’t have to ask anyone.")
+        if (user != null) {
             Section("Your account", card = true)
             RowCard(rows = account(user.email, onSignOut, onDelete))
         }

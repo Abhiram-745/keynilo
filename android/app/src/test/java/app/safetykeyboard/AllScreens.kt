@@ -30,7 +30,7 @@ import app.safetykeyboard.ui.theme.SafetyColor
 
 /** Every screen, and every state that has words of its own. LayoutTest measures them, and ContrastTest looks at their colours. */
 object AllScreens {
-    private val home = HomeData("Bartholomew", Protection.Unfinished, Sample.week, Sample.alerts, true, Sample.NOW, ModelState.Failed(Failure.NETWORK, 5))
+    private val home = HomeData("Bartholomew", Protection.Unfinished, Sample.week, Sample.alerts, true, Sample.NOW, ModelState.Failed(Failure.NETWORK, 5), familyWaiting = true)
     val choices = Settings.Snapshot(true, "Sam", true, true, Carefulness.CAREFUL, true, setOf("a"), 0, false, true, true, true, true)
     val setup = SetupStatus(true, false, false)
 
@@ -38,6 +38,9 @@ object AllScreens {
         "welcome" to { WelcomeScreen({}, {}) },
         "how" to { HowScreen({}, {}, 1) },
         "promise" to { PromiseScreen({}, {}) },
+        "promise, family" to { PromiseScreen({}, {}, startWithFamily = true) },
+        "promise, no families" to { PromiseScreen({}, {}, familiesOffered = false) },
+        "all set, family" to { AllSetScreen({}, {}, onFamily = {}) },
         "turn on" to { TurnOnScreen(setup, {}, {}, {}, {}) },
         "all set" to { AllSetScreen({}, {}) },
         "home" to { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } },

@@ -76,7 +76,9 @@ class AppFlowTest {
         rule.onNodeWithText("Skip").assertDoesNotExist()
         tap("Got it")
         rule.onNodeWithContentDescription("Your messages never leave your phone").assertIsDisplayed()
-        tap("Sounds good")
+        rule.onNodeWithText("Just me").assertIsSelected()
+        tap("Carry on")
+        assertFalse(settings.familyWanted)
         // Consent comes before Android's switch, and nothing is on until then.
         assertFalse(settings.checkOutgoing)
         tap("Open keyboard settings")
@@ -92,6 +94,34 @@ class AppFlowTest {
         assertTrue(settings.onboarded)
         sees("Hi there")
         rule.onNodeWithText("Tap to finish setting up").assertIsDisplayed()
+    }
+
+    @Test
+    fun familyModeWaitsOnHomeUntilItIsFinishedOrDropped() {
+        launch()
+        tap("Get started")
+        tap("Skip")
+        tap("Family mode")
+        tap("Carry on")
+        tap("Do this later")
+        assertTrue(settings.familyWanted)
+        assertEquals("choosing it contacts nobody", emptyList<String>(), app.account.calls + app.server.calls)
+        rule.onNodeWithText("Finish family mode").scrollClear(rule).performClick()
+        tap("Connect my family")
+        sees("A guardian gets a short note")
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.onNodeWithText("Finish family mode").scrollClear(rule).performClick()
+        tap("Keep it just for me")
+        assertFalse(settings.familyWanted)
+        rule.onNodeWithText("Nobody is told anything until you connect").assertDoesNotExist()
+    }
+
+    @Test
+    fun aMessageCanBeCheckedFromHome() {
+        settings.onboarded = true
+        launch()
+        tap("Check a text")
+        sees("Check a message")
     }
 
     @Test

@@ -171,6 +171,9 @@ private sealed interface Sheet {
     class Block(val alert: Alert) : Sheet {
         override val title = "Block them in ${ChatApps.nameOf(alert.app)}"
     }
+    object FamilyMode : Sheet {
+        override val title = "Finish family mode"
+    }
     object Name : Sheet {
         override val title = "What should we call you?"
     }
@@ -235,6 +238,8 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     var settingUp by rememberSaveable { mutableStateOf(!settings.onboarded) }
     var triedNotifications by rememberSaveable { mutableStateOf(false) }
     val now = rememberNow()
+    val familyWaiting = familiesOffered && choices.familyWanted && family == null
+    LaunchedEffect(family != null) { if (family != null) settings.familyWanted = false }
 
     fun go(route: String) = nav.navigate(route) { launchSingleTop = true }
     fun back() {
@@ -255,6 +260,11 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     fun ask(person: Person) {
         sheet = null
         open(TrustedContact.request(person.number))
+    }
+    fun checkMessage() {
+        shared = ""
+        sharedImage = null
+        go(Routes.CHECK)
     }
     fun askSomeone() = when (people.size) {
         0 -> {
@@ -328,8 +338,23 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                 ) {
                     composable(Routes.WELCOME) { WelcomeScreen(onStart = { go(Routes.HOW) }, onSkip = ::home) }
                     composable(Routes.HOW) { HowScreen(::back, onDone = { go(Routes.PROMISE) }) }
-                    composable(Routes.PROMISE) { PromiseScreen(::back, onNext = { go(Routes.TURN_ON) }) }
+                    composable(Routes.PROMISE) {
+                        PromiseScreen(::back, onNext = {
+                            settings.familyWanted = it
+                            go(Routes.TURN_ON)
+                        }, familiesOffered, choices.familyWanted)
+                    }
                     composable(Routes.TURN_ON) {
+                        // Back from Android's settings with the keyboard switched on: the list to pick it from is all that comes next.
+                        var wasOn by rememberSaveable { mutableStateOf(setup.keyboardOn) }
+                        LaunchedEffect(setup.keyboardOn) {
+                            val justOn = setup.keyboardOn && !wasOn
+                            wasOn = setup.keyboardOn
+                            if (justOn && !setup.keyboardChosen) {
+                                delay(400)   // Android only shows the list over a page that has settled
+                                SetupIntents.keyboardPicker(context)
+                            }
+                        }
                         TurnOnScreen(setup, ::back, ::step, onLater = ::home, onDone = {
                             settings.onboarded = true
                             go(if (settingUp && model !is ModelState.Unsupported && model !is ModelState.Ready) Routes.MODEL else Routes.ALL_SET)
@@ -359,7 +384,11 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         }, onHome = {
                             tab = Tab.Home
                             home()
-                        })
+                        }, onFamily = if (familyWaiting) ({
+                            tab = Tab.Home
+                            home()
+                            go(FamilyRoutes.HOME)
+                        }) else null)
                     }
                     composable(Routes.MAIN) {
                         val page = this
@@ -369,17 +398,17 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         MainTabs(tab, { tab = it }, arriving) { current ->
                             when (current) {
                                 Tab.Home -> HomeScreen(
-                                    HomeData(choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model, offline),
+                                    HomeData(choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model, offline, familyWaiting),
                                     HomeActions(
                                         name = { sheet = Sheet.Name }, bell = { go(Routes.ALERTS) },
                                         protection = { if (setup.done) tab = Tab.Settings else go(Routes.TURN_ON) },
-                                        people = { tab = Tab.People }, help = { tab = Tab.Help }, privacy = { go(Routes.PRIVACY) },
+                                        check = ::checkMessage, family = { sheet = Sheet.FamilyMode }, help = { tab = Tab.Help }, privacy = { go(Routes.PRIVACY) },
                                         model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") },
                                     ),
                                     privacyKey = { PrivacyKey(page) },
                                 )
                                 Tab.People -> PeopleScreen(people, { sheet = Sheet.EditPerson(null, it) }, family, if (familiesOffered) ({ go(FamilyRoutes.HOME) }) else null) { sheet = Sheet.OnePerson(it) }
-                                Tab.Help -> HelpScreen({ shared = ""; sharedImage = null; go(Routes.CHECK) }, ::open)
+                                Tab.Help -> HelpScreen(::checkMessage, ::open)
                                 Tab.Settings -> SettingsScreen(
                                     choices, setup, remember(choices.watchedApps) { ChatApps.installed(context).count { it.id in choices.watchedApps } }, model,
                                     SettingsActions(
@@ -392,11 +421,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                                         },
                                         apps = { sheet = Sheet.Apps("Save") {} },
                                         example = { go(Routes.PRACTICE) },
-                                        checkMessage = {
-                                            shared = ""
-                                            sharedImage = null
-                                            go(Routes.CHECK)
-                                        },
+                                        checkMessage = ::checkMessage,
                                         setup = { go(Routes.TURN_ON) }, model = { go(Routes.MODEL) }, vision = { go(Routes.VISION) },
                                         appearance = { settings.appearance = it }, largerText = { settings.largerText = it }, language = { sheet = Sheet.Language },
                                         privacy = { go(Routes.PRIVACY) }, clearHistory = { sheet = Sheet.ClearHistory },
@@ -521,7 +546,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     current.then()
                 }
             }
-            is Sheet.Restricted -> RestrictedContent { SetupIntents.notificationAccess(context) }
+            is Sheet.Restricted -> RestrictedContent({ SetupIntents.appInfo(context) }) { SetupIntents.notificationAccess(context) }
             is Sheet.OnePerson -> PersonSheetContent(current.person, { ask(current.person) }, {
                 sheet = null
                 open(Advice.dial(current.person.number))
@@ -546,6 +571,19 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                 RiskStore.clear(current.alert.app)
                 confirmations.show("Marked as blocked", "Undo") { graph.alerts.mark(current.alert.id, AlertState.OPEN) }
             })
+            is Sheet.FamilyMode -> {
+                Text("Connect with a guardian you trust, or keep everything on this phone. You can change your mind any time, on the People page.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+                Spacer(Modifier.height(24.dp))
+                SafetyButton("Connect my family", Modifier.fillMaxWidth()) {
+                    sheet = null
+                    go(FamilyRoutes.HOME)
+                }
+                Spacer(Modifier.height(12.dp))
+                SafetyButton("Keep it just for me", Modifier.fillMaxWidth(), ButtonKind.Secondary) {
+                    settings.familyWanted = false
+                    sheet = null
+                }
+            }
             is Sheet.Name -> NameContent(choices.name) {
                 settings.name = it
                 sheet = null
@@ -584,14 +622,16 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
 }
 
 @Composable
-private fun ColumnScope.RestrictedContent(onOpen: () -> Unit) {
+private fun ColumnScope.RestrictedContent(onAppInfo: () -> Unit, onTry: () -> Unit) {
     Text("Android locks this switch for apps that didn’t come from an app store. To unlock it:", style = SafetyType.bodyLarge, color = SafetyColor.Ink)
     Spacer(Modifier.height(12.dp))
     listOf(
-        "Press and hold the Safety Keyboard icon, then tap App info.", "Tap the three dots at the top.", "Tap “Allow restricted settings”.", "Come back here and try again.",
+        "Tap Open App info below.", "Tap the three dots at the top.", "Tap “Allow restricted settings”.", "Come back here and try again.",
     ).forEachIndexed { i, text -> Text("${i + 1}. $text", Modifier.padding(bottom = 8.dp), style = SafetyType.bodyLarge, color = SafetyColor.Grey) }
     Spacer(Modifier.height(16.dp))
-    SafetyButton("Try the switch again", Modifier.fillMaxWidth(), onClick = onOpen)
+    SafetyButton("Open App info", Modifier.fillMaxWidth(), onClick = onAppInfo)
+    Spacer(Modifier.height(12.dp))
+    SafetyButton("Try the switch again", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onTry)
 }
 
 @Composable

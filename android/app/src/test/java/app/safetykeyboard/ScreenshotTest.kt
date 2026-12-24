@@ -79,6 +79,13 @@ class ScreenshotTest {
     @Test fun s02b_how() = shoot("02b How it works 2") { HowScreen({}, {}, 1) }
     @Test fun s02c_how() = shoot("02c How it works 3") { HowScreen({}, {}, 2) }
     @Test fun s03_promise() = shoot("03 Privacy promise") { PromiseScreen({}, {}) }
+    @Test fun s03b_family() = shoot("03b Family mode") { PromiseScreen({}, {}, startWithFamily = true) }
+    @Test @Config(qualifiers = "+night") fun d_s03b_family() = shoot("dark 03b Family mode") { PromiseScreen({}, {}, startWithFamily = true) }
+    @Test @Config(qualifiers = SMALL) fun h_promise() = shoot("huge 03 Privacy promise", fontScale = 2f) { PromiseScreen({}, {}) }
+    @Test fun s04c_allSetFamily() = shoot("04c All set, family") { AllSetScreen({}, {}, onFamily = {}) }
+    @Test fun e_homeFamily() = shoot("extra Home, family mode") {
+        MainTabs(Tab.Home, {}) { HomeScreen(home.copy(alerts = emptyList(), unseen = false, week = Sample.week.map { it.copy(checked = 0) }, familyWaiting = true), HomeActions()) }
+    }
     @Test fun s04_turnOn() = shoot("04 Turn on") { TurnOnScreen(SetupStatus(true, false, false), {}, {}, {}, {}) }
     @Test fun s04b_allSet() = shoot("04b All set") { AllSetScreen({}, {}) }
     @Test fun s05_home() = shoot("05 Home") { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }

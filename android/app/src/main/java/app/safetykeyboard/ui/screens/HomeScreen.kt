@@ -1,18 +1,14 @@
 package app.safetykeyboard.ui.screens
 
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,12 +20,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,14 +36,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,8 +69,6 @@ import app.safetykeyboard.ui.components.ScrollPage
 import app.safetykeyboard.ui.components.Section
 import app.safetykeyboard.ui.components.SectionTitle
 import app.safetykeyboard.ui.components.pressable
-import app.safetykeyboard.ui.components.roomForTwo
-import app.safetykeyboard.ui.components.tightLines
 import app.safetykeyboard.ui.theme.LocalLargerText
 import app.safetykeyboard.ui.theme.LocalPalette
 import app.safetykeyboard.ui.theme.LocalReducedMotion
@@ -110,6 +98,8 @@ data class HomeData(
     val now: Long,
     val model: ModelState = ModelState.Unsupported,
     val offline: Boolean = false,
+    /** Family mode was chosen while setting up, and there is no family yet. */
+    val familyWaiting: Boolean = false,
 ) {
     val flagged: Int get() = alerts.count { now - it.time < 7 * 86_400_000L }
 }
@@ -118,7 +108,8 @@ class HomeActions(
     val name: () -> Unit = {},
     val bell: () -> Unit = {},
     val protection: () -> Unit = {},
-    val people: () -> Unit = {},
+    val check: () -> Unit = {},
+    val family: () -> Unit = {},
     val help: () -> Unit = {},
     val privacy: () -> Unit = {},
     val model: () -> Unit = {},
@@ -161,7 +152,7 @@ fun HomeScreen(
     ProtectionCard(data.protection, actions.protection)
     Spacer(Modifier.height(12.dp))
     Row(Modifier.fillMaxWidth()) {
-        QuickAction("People", 0, Modifier.weight(1f), actions.people) { SpotImage(Spot.People, Modifier.fillMaxSize()) }
+        QuickAction("Check a text", 0, Modifier.weight(1f), actions.check) { SpotImage(Spot.Chats, Modifier.fillMaxSize()) }
         QuickAction("Get help", 1, Modifier.weight(1f), actions.help) { SpotImage(Spot.Support, Modifier.fillMaxSize()) }
         QuickAction("Privacy", 2, Modifier.weight(1f), actions.privacy, privacyKey)
     }
@@ -170,24 +161,17 @@ fun HomeScreen(
         ModelRow(data.model, data.offline, actions.model)
         Spacer(Modifier.height(12.dp))
     }
-    val today = data.week.last().checked
-    val started = data.flagged > 0 || data.week.any { it.checked > 0 }
-    // Two big zeros say nothing to someone who has only just begun. The week card has words for that.
-    if (!started) Unit
-    else if (roomForTwo()) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Stat(today, Spot.Chats, "message${plural(today)} checked today", Modifier.weight(1f).fillMaxHeight())
-        Stat(data.flagged, Spot.Pause, "flagged this week", Modifier.weight(1f).fillMaxHeight())
-    } else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Stat(today, Spot.Chats, "message${plural(today)} checked today", Modifier.fillMaxWidth())
-        Stat(data.flagged, Spot.Pause, "flagged this week", Modifier.fillMaxWidth())
-    }
-    if (started) Spacer(Modifier.height(12.dp))
-    WeekCard(data.week)
+    if (data.familyWaiting) RowCard(rows = listOf {
+        LinkRow("Finish family mode", "Nobody is told anything until you connect", leading = { SpotIcon(Spot.People) }, onClick = actions.family)
+    })
     Section("Recent alerts", card = data.alerts.isEmpty(), link = if (data.alerts.isEmpty()) null else "See all", onLink = actions.bell)
     if (data.alerts.isEmpty()) NothingYet() else Rows(data.alerts.take(3), Alert::id) { AlertRow(it, data.now) { actions.alert(it) } }
+    // An empty chart says nothing to someone who has only just begun.
+    if (data.week.any { it.checked > 0 }) {
+        Spacer(Modifier.height(24.dp))
+        WeekCard(data.week, data.flagged)
+    }
 }
-
-private fun plural(n: Int) = if (n == 1) "" else "s"
 
 @Composable
 private fun ProtectionCard(protection: Protection, onClick: () -> Unit) {
@@ -246,68 +230,26 @@ private fun QuickAction(label: String, index: Int, modifier: Modifier, onClick: 
 }
 
 @Composable
-private fun Stat(number: Int, icon: Spot, label: String, modifier: Modifier) {
-    Column(
-        modifier.background(SafetyColor.Card, SafetyShape.Card).padding(start = 20.dp, end = 18.dp, top = 10.dp, bottom = 14.dp)
-            .semantics(mergeDescendants = true) {},
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Count(number, SafetyType.displayMedium, Modifier.weight(1f))
-            if (number < 100 && !LocalLargerText.current) SpotImage(icon, Modifier.size(34.dp))
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(label, style = SafetyType.bodySmall, color = SafetyColor.Grey)
-    }
-}
-
-/** Reveal digits through a rolling window. The label is always the actual count, including
- * for TalkBack, and the layout reserves its final width before the first animation frame. */
-@Composable
-private fun Count(value: Int, style: TextStyle, modifier: Modifier = Modifier) {
-    val pop = rememberEntrance(135, tween(560, easing = LinearEasing))
-    val text = value.toString()
-    var layout by remember(value) { mutableStateOf<TextLayoutResult?>(null) }
-    Text(
-        text, style = style, color = SafetyColor.Title, maxLines = 1,
-        autoSize = TextAutoSize.StepBased(maxFontSize = style.fontSize),
-        onTextLayout = { layout = it },
-        modifier = modifier.tightLines(style).drawWithContent {
-            val result = layout
-            if (pop.value >= 1f || result == null) drawContent() else {
-                for (i in text.indices) {
-                    val bounds = result.getBoundingBox(i)
-                    val stage = (1.4f * pop.value - .4f * i / text.lastIndex.coerceAtLeast(1)).coerceIn(0f, 1f)
-                    val rise = 1f - SafetyMotion.Emphasised.transform(stage)
-                    clipRect(bounds.left, 0f, bounds.right, size.height) {
-                        translate(top = rise * size.height) { this@drawWithContent.drawContent() }
-                    }
-                }
-            }
-        },
-    )
-}
-
-@Composable
-private fun WeekCard(week: List<StatsStore.Day>) {
+private fun WeekCard(week: List<StatsStore.Day>, flagged: Int) {
     val total = week.sumOf { it.checked }
     Column(Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(20.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionTitle("This week", Modifier.weight(1f).alignByBaseline())
-            if (total > 0) DisplayText("$total", Modifier.alignByBaseline(), style = SafetyType.headlineMedium, color = SafetyColor.Title)
+            DisplayText("$total", Modifier.alignByBaseline(), style = SafetyType.headlineMedium, color = SafetyColor.Title)
         }
         Text(
-            if (total > 0) "Messages checked per\u00A0day" else "Nothing checked yet. Soon you’ll see how many messages we looked at.",
+            "Messages checked per\u00A0day" + if (flagged > 0) ". $flagged\u00A0looked\u00A0risky" else "",
             style = SafetyType.bodySmall, color = SafetyColor.Grey,
         )
-        Spacer(Modifier.height(if (total > 0) 12.dp else 16.dp))
+        Spacer(Modifier.height(12.dp))
         val most = week.maxOf { it.checked }.coerceAtLeast(1)
         Row(
             Modifier.fillMaxWidth().clearAndSetSemantics {
-                if (total > 0) contentDescription = week.withIndex().joinToString(", ") { (i, d) -> "${dayName(d, i == week.lastIndex, long = true)} ${d.checked}" }
+                contentDescription = week.withIndex().joinToString(", ") { (i, d) -> "${dayName(d, i == week.lastIndex, long = true)} ${d.checked}" }
             },
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom,
         ) {
-            week.forEachIndexed { i, day -> Bar(day, day.checked.toFloat() / most, i, today = i == week.lastIndex, Modifier.weight(1f), number = total > 0) }
+            week.forEachIndexed { i, day -> Bar(day, day.checked.toFloat() / most, i, today = i == week.lastIndex, Modifier.weight(1f)) }
         }
     }
 }
@@ -316,7 +258,7 @@ private fun dayName(day: StatsStore.Day, today: Boolean, long: Boolean = false) 
     if (today) "Today" else day.date.format(DateTimeFormatter.ofPattern(if (long) "EEEE" else "EEE", Locale.UK))
 
 @Composable
-private fun Bar(day: StatsStore.Day, share: Float, index: Int, today: Boolean, modifier: Modifier, number: Boolean) {
+private fun Bar(day: StatsStore.Day, share: Float, index: Int, today: Boolean, modifier: Modifier) {
     val pop = rememberEntrance(200 + 35 * index)
     // The type scale stops the axis labels from growing wider than their bar.
     val style = SafetyType.labelMedium.let { if (LocalLargerText.current) it.copy(fontSize = it.fontSize * .78f, letterSpacing = it.letterSpacing) else it }
@@ -328,10 +270,8 @@ private fun Bar(day: StatsStore.Day, share: Float, index: Int, today: Boolean, m
         fontWeight = if (today) FontWeight.Bold else FontWeight.Medium, maxLines = 1, softWrap = false,
     )
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        if (number) {
-            Label("${day.checked}")
-            Spacer(Modifier.height(4.dp))
-        }
+        Label("${day.checked}")
+        Spacer(Modifier.height(4.dp))
         Box(
             Modifier.fillMaxWidth().height((BAR_MAX * share).coerceAtLeast(6.dp))
                 .graphicsLayer {

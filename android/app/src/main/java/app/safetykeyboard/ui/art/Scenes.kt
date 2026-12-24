@@ -302,6 +302,21 @@ fun PeopleScene(modifier: Modifier = Modifier) = Scene(340.dp, 143.dp, modifier,
     }
 }
 
+/** Family mode: the people who look out for you, with the mascot over them. */
+@Composable
+fun FamilyScene(modifier: Modifier = Modifier) = Scene(340.dp, 222.dp, modifier) { fit ->
+    PeopleScene(Modifier.align(Alignment.BottomCenter).size(340.dp * fit, 143.dp * fit))
+    Box(Modifier.align(Alignment.TopCenter).size(92.dp * fit), Alignment.Center) {
+        StarBurst(Modifier.matchParentSize(), 420)
+        PopIn(260, Modifier.width(56.dp * fit), from = {
+            translationY = size.height * .6f * it
+            rotationZ = -12f * it
+            scaleX = 1f - .6f * it
+            scaleY = scaleX
+        }) { Mascot() }
+    }
+}
+
 @Composable
 fun HelpScene(modifier: Modifier = Modifier) = Scene(340.dp, 165.dp, modifier, Alignment.BottomCenter) {
     Layer(R.drawable.art_help)

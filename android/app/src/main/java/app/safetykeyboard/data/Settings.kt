@@ -41,9 +41,13 @@ class Settings private constructor(context: Context) {
         val appearance: Appearance = Appearance.SYSTEM,
         val checkAllMessages: Boolean = true,
         val skippedApps: Set<String> = emptySet(),
+        val familyWanted: Boolean = false,
     )
 
     var onboarded by Flag("onboarded")
+
+    /** Chose family mode while setting up, and is not in a family yet. By itself this sends nothing and needs no account. */
+    var familyWanted by Flag("family_wanted")
 
     /** What to call the person on the home screen. Optional. */
     var name by Text("name")
@@ -113,7 +117,7 @@ class Settings private constructor(context: Context) {
 
     private fun read() = Snapshot(
         onboarded, name, checkIncoming, checkOutgoing, carefulness, largerText, watchedApps, alertsSeen, mobileDataAllowed,
-        suggestWords, fixTypos, glideTyping, learnWords, appearance, checkAllMessages, skippedApps,
+        suggestWords, fixTypos, glideTyping, learnWords, appearance, checkAllMessages, skippedApps, familyWanted,
     )
 
     private inner class Flag(private val key: String, private val usually: Boolean = false) {
