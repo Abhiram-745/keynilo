@@ -83,6 +83,10 @@ object SetupIntents {
         if (!context.open(ours)) context.open(all)
     }
 
+    /** Where Android keeps "Allow restricted settings". */
+    fun appInfo(context: Context) =
+        context.open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null)))
+
     /** Android 13 and later grey out notification access for apps that did not come from a store. */
     @RequiresApi(33)
     fun fromStore(context: Context): Boolean =
