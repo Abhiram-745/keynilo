@@ -244,43 +244,43 @@ class VisionManager(
     }
 
     private suspend fun scan(uri: Uri, resolver: ContentResolver): ImageCheckResult {
-        val qrBitmap = decodeScaled(resolver, uri, MAX_QR_SIDE)
-            ?: return ImageCheckResult(Verdict.SAFE, "", null, null, false, emptyList())
+        val picture = decode(resolver, uri) ?: return ImageCheckResult(Verdict.SAFE, "", null, null, false, emptyList())
         val willUseVision = state.value is ModelState.Ready && NativeLlama.available
         val qrPayload = try {
-            QrScanner.decode(qrBitmap)
+            val small = scaleToMaxSide(picture, MAX_QR_SIDE)
+            QrScanner.decode(small).also { if (small !== picture) small.recycle() }
         } finally {
-            if (!willUseVision && !qrBitmap.isRecycled) qrBitmap.recycle()
+            if (!willUseVision) picture.recycle()
         }
 
         var parsed = VisionOutput.Parsed("", null)
         var usedVision = false
         if (willUseVision) {
             // Release the keyboard model first so peak RAM stays comfortable on 4–6 GB phones.
-            val vlmBitmap = scaleToMaxSide(qrBitmap, MAX_VLM_SIDE)
-            if (vlmBitmap !== qrBitmap) qrBitmap.recycle()
+            val content = ScreenshotTrim.trim(picture)
+            if (content !== picture) picture.recycle()
+            val pieces = ScreenshotTrim.halves(content).map { half -> scaleToMaxSide(half, MAX_VLM_SIDE).also { if (it !== half) half.recycle() } }
             try {
-                val rgb = toRgb24(vlmBitmap)
                 val threads = (Runtime.getRuntime().availableProcessors() - 2).coerceIn(2, 4)
                 val raw = SafetyPipeline.ready(context).withTextModelUnloaded {
-                    if (Room.now(context, totalBytes) == Room.None) return@withTextModelUnloaded null
-                    NativeVision.analyze(
-                        modelFile.path.encodeToByteArray(),
-                        mmprojFile.path.encodeToByteArray(),
-                        rgb,
-                        vlmBitmap.width,
-                        vlmBitmap.height,
-                        PROMPT.encodeToByteArray(),
-                        threads,
-                        MAX_TOKENS,
-                    )?.decodeToString()
+                    pieces.map { piece ->
+                        if (Room.now(context, totalBytes) == Room.None) return@map null
+                        NativeVision.analyze(
+                            modelFile.path.encodeToByteArray(),
+                            mmprojFile.path.encodeToByteArray(),
+                            toRgb24(piece),
+                            piece.width,
+                            piece.height,
+                            PROMPT.encodeToByteArray(),
+                            threads,
+                            MAX_TOKENS,
+                        )?.decodeToString()?.trim()
+                    }
                 }
-                if (!raw.isNullOrBlank()) {
-                    parsed = VisionOutput.parse(raw)
-                    usedVision = true
-                }
+                parsed = VisionOutput.parse(raw.filterNotNull().joinToString("\n"))
+                usedVision = null !in raw && parsed.text.isNotBlank()   // half a screenshot is not a checked one
             } finally {
-                if (!vlmBitmap.isRecycled) vlmBitmap.recycle()
+                pieces.forEach { it.recycle() }
             }
         }
 
@@ -293,7 +293,7 @@ class VisionManager(
         }.trim()
 
         val pipeline = SafetyPipeline.ready(context)
-        val baseVerdict = if (combined.isBlank()) Verdict.SAFE else pipeline.check(combined, Direction.INCOMING)
+        val baseVerdict = if (combined.isBlank()) Verdict.SAFE else checkText(pipeline, combined)
         val qrVerdict = qrPayload?.let { LinkInspector.inspect(it, Direction.INCOMING).verdict }
         val finalVerdict = VisionOutput.mergeVerdict(baseVerdict, qrPayload, qrVerdict, parsed.visualCue)
         val marks = if (combined.isBlank()) emptyList() else pipeline.highlights(combined, Direction.INCOMING)
@@ -301,21 +301,30 @@ class VisionManager(
         return ImageCheckResult(finalVerdict, combined, qrPayload, parsed.visualCue, usedVision, marks)
     }
 
-    private fun decodeScaled(resolver: ContentResolver, uri: Uri, maxSide: Int): Bitmap? {
+    /**
+     * The whole text first. A screenshot holds many messages, and a harmless one can hide another: "Is the bike still for sale?" makes
+     * a code look like one for a bike lock. So when the whole seems fine, every line has to be fine by itself too.
+     */
+    private suspend fun checkText(pipeline: SafetyPipeline, text: String): Verdict {
+        val whole = pipeline.check(text, Direction.INCOMING)
+        val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (whole.action != Action.ALLOW || lines.size < 2) return whole
+        return lines.map { pipeline.check(it, Direction.INCOMING) }.firstOrNull { it.action != Action.ALLOW } ?: whole
+    }
+
+    /** At nearly full size: the reader gets a part of it, and that part must stay sharp. */
+    private fun decode(resolver: ContentResolver, uri: Uri): Bitmap? {
         return try {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
             var sample = 1
-            while (maxOf(bounds.outWidth, bounds.outHeight) / sample > maxSide * 2) sample *= 2
+            while (maxOf(bounds.outWidth, bounds.outHeight) / sample > MAX_PICTURE_SIDE) sample *= 2
             val opts = BitmapFactory.Options().apply {
                 inSampleSize = sample
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }
-            val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return null
-            val scaled = scaleToMaxSide(decoded, maxSide)
-            if (scaled !== decoded) decoded.recycle()
-            scaled
+            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
         } catch (_: Exception) {
             null
         }
@@ -350,13 +359,12 @@ class VisionManager(
 
     companion object {
         const val JOB_ID = 2
+        private const val MAX_PICTURE_SIDE = 3_200   // the longest screens there are. Photos are bigger, and get halved
         private const val MAX_QR_SIDE = 1024
         private const val MAX_VLM_SIDE = 768
         private const val MAX_TOKENS = 220
         private const val PROMPT =
-            "<|im_start|>User:<__media__>Transcribe ALL visible text in this screenshot accurately (sender, email address, subject, links, and message text). " +
-                "Then on a new line write VISUAL_RISK: followed by any suspicious visual cues (such as fake bank or delivery branding, " +
-                "urgent locked-account popup, payment demand, or QR code), or NONE.<end_of_utterance>\nAssistant:"
+            "<|im_start|>User:<__media__>Transcribe ALL visible text in this screenshot accurately, word for word.<end_of_utterance>\nAssistant:"
 
         fun offered(context: Context): Boolean = NativeLlama.available && Room.possible(context)
     }

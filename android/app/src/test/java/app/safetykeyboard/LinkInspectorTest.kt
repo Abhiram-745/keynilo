@@ -67,4 +67,10 @@ class LinkInspectorTest {
             assertNull("unexpected flag for: $msg", LinkInspector.inspect(msg, Direction.INCOMING).verdict)
         }
     }
+
+    @Test
+    fun aSubjectInFrontOfTheSenderIsNotTheSender() {
+        assertNull(LinkInspector.inspect("Grandma's apple pie. Anna Baker <anna@family.example> to me.", Direction.INCOMING).verdict)
+        assertNotNull(LinkInspector.inspect("Your refund. HMRC Refunds <hmrc.refunds@gmail.com> to me.", Direction.INCOMING).verdict)
+    }
 }
