@@ -46,7 +46,7 @@ object Explain {
 
     /** [text] is only used to say "bank code" when the message is really about a bank. */
     fun reasons(v: Verdict, text: String = ""): List<Reason> = v.reasons.mapNotNull {
-        if (it == "asks for password or code" && "bank" in text.lowercase()) BANK_CODE else REASONS[it] ?: OURS[it]
+        if (it == "asks for password or code" && "bank" in text.lowercase()) BANK_CODE else REASONS[it] ?: OURS[it] ?: LINK_REASONS[it]
     }.ifEmpty { listOf(UNSURE) }
 
     /** One line for a list. */
@@ -145,12 +145,16 @@ object Explain {
         Policy.MAY_BE_IN_CRISIS to Reason(SafetyIcons.Heart, "They may be struggling", "Reply kindly, stay in touch and tell an adult you trust. In danger now? Call 999.", "sounds like someone is struggling"),
     )
 
-    /** What only the app's own rules can say (safety_net.json and LinkInspector). The model does not know these. */
+    /** What only the app's own rules can say (safety_net.json). The model does not know these. */
     internal val OURS: Map<String, Reason> = mapOf(
         "asks for personal details" to Reason(SafetyIcons.Key, "Asks for your passport or ID", "With a photo of it, someone can open accounts in your name. Check who is asking first.", "asks for your ID"),
-        "suspicious link" to Reason(SafetyIcons.Parcel, "Has a suspicious link", "The web address doesn’t look like the real company. Open their app yourself instead of tapping it.", "has a suspicious link"),
+    )
+
+    /** Offline link, sender-spoofing and QR checks (LinkInspector). */
+    internal val LINK_REASONS: Map<String, Reason> = mapOf(
+        "suspicious link" to Reason(SafetyIcons.Parcel, "Has a suspicious link", "This address doesn’t match the real company. Open their app yourself instead.", "has a suspicious link"),
         "spoofed sender" to Reason(SafetyIcons.People, "Sender name doesn’t match", "The email address behind the name isn’t the real company. Don’t trust the name alone.", "looks like a fake sender"),
         "shortened link with pressure" to Reason(SafetyIcons.Parcel, "Hides where a link goes", "Short links can hide fake websites. Go to the company’s site yourself instead.", "hides where a link goes"),
-        "qr code link" to Reason(SafetyIcons.Parcel, "QR code leads to a risky link", "Fake QR codes on posters or messages can open scam pages. Check the address before opening it.", "has a risky QR link"),
+        "qr code link" to Reason(SafetyIcons.Parcel, "QR code leads to a risky link", "Fake QR codes can open scam pages. Check the web address before opening it.", "has a risky QR link"),
     )
 }

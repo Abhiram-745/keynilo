@@ -54,7 +54,7 @@ class WordsTest {
 
     @Test
     fun wordsStayShortAndKind() {
-        for ((id, r) in Explain.REASONS + Explain.OURS) {
+        for ((id, r) in Explain.REASONS + Explain.OURS + Explain.LINK_REASONS) {
             assertTrue("$id: title is too long", r.title.length <= 34)
             assertTrue("$id: body is too long", r.body.length <= 90)
             assertFalse("$id blames someone", Regex("""\b(you should have|careless|stupid|obviously)\b""").containsMatchIn(r.body.lowercase()))
@@ -130,14 +130,15 @@ class WordsTest {
     @Test
     fun theHomeCardNeverClaimsTooMuch() {
         val on = SetupStatus(true, true, true)
-        fun choices(incoming: Boolean = true, outgoing: Boolean = true, apps: Set<String> = setOf("a")) =
-            Settings.Snapshot(true, "", incoming, outgoing, app.safetykeyboard.data.Carefulness.BALANCED, false, apps, 0, false, true, true, true, true)
+        fun choices(incoming: Boolean = true, outgoing: Boolean = true, apps: Set<String> = setOf("a"), all: Boolean = true) =
+            Settings.Snapshot(true, "", incoming, outgoing, app.safetykeyboard.data.Carefulness.BALANCED, false, apps, 0, false, true, true, true, true, checkAllMessages = all)
         assertEquals(Protection.On, protection(choices(), on))
         assertEquals(Protection.Partly, protection(choices(), on.copy(notifications = false)))
         assertEquals(Protection.Partly, protection(choices(), on.copy(keyboardChosen = false)))
         assertEquals(Protection.Partly, protection(choices(incoming = false), on))
         assertEquals(Protection.Off, protection(choices(false, false), on))
-        assertEquals(Protection.Off, protection(choices(apps = emptySet()), on))
+        assertEquals(Protection.On, protection(choices(apps = emptySet(), all = true), on))
+        assertEquals(Protection.Off, protection(choices(apps = emptySet(), all = false), on))
         assertEquals(Protection.Unfinished, protection(choices(), SetupStatus(false, false, false)))
     }
 

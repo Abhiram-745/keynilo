@@ -13,7 +13,7 @@ object NotificationFilter {
     val MESSAGE_CATEGORIES = setOf(Notification.CATEGORY_MESSAGE, Notification.CATEGORY_EMAIL, Notification.CATEGORY_SOCIAL)
     val NOISY_CATEGORIES = setOf(
         Notification.CATEGORY_CALL, Notification.CATEGORY_TRANSPORT, Notification.CATEGORY_PROGRESS,
-        Notification.CATEGORY_SERVICE, Notification.CATEGORY_ALARM, Notification.CATEGORY_STOPWATCH,
+        Notification.CATEGORY_SERVICE, Notification.CATEGORY_ALARM, "stopwatch",
         Notification.CATEGORY_NAVIGATION, Notification.CATEGORY_STATUS, Notification.CATEGORY_EVENT,
         Notification.CATEGORY_REMINDER,
     )
