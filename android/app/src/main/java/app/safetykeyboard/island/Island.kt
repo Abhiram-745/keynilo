@@ -16,6 +16,7 @@ import app.safetykeyboard.listen.ChatApps
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -29,7 +30,24 @@ import kotlinx.coroutines.launch
 class Island(private val context: Context, private val settings: Settings) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val script = IslandScript(scope, ::patience, SystemClock::uptimeMillis)
-    private var window: IslandWindow? = null
+    private val rests = MutableStateFlow(false)
+    private val window by lazy { IslandWindow(context, settings, script.face, rests, scope, IslandActions(::openNote, script::dismiss, script::recall)) }
+
+    /** The top of this phone's screen, with the person's own correction. For the island's page. */
+    val place: Place get() = settings.islandNudge.let { window.place.nudged(it.x, it.y, it.size) }
+
+    init {
+        scope.launch { settings.snapshot.collect { wake() } }
+    }
+
+    /** Lies down around the camera, if the person wants that. Called when the app or the listener starts, and when Android's switch may have changed. */
+    fun wake() {
+        val now = settings.island && settings.islandRests && settings.checkIncoming && allowed
+        scope.launch {
+            if (now) window
+            rests.value = now
+        }
+    }
 
     /** Android's own switch, "Display over other apps". */
     val allowed: Boolean get() = canDrawOverlays(context)
@@ -71,7 +89,7 @@ class Island(private val context: Context, private val settings: Settings) {
 
     private fun onStage(act: IslandScript.() -> Unit) {
         scope.launch {
-            if (window == null) window = IslandWindow(context, settings, script.face, scope, IslandActions(::openNote, script::dismiss, script::recall))
+            window
             script.act()
         }
     }
@@ -89,6 +107,6 @@ class Island(private val context: Context, private val settings: Settings) {
         .getRecommendedTimeoutMillis(ms.toInt(), AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS).toLong()
 
     companion object {
-        val EXAMPLE = Note("Take a moment", "This is only an example", calm = false)
+        val EXAMPLE = Note("Take a moment", "This is only an example", "Keynilo", calm = false)
     }
 }

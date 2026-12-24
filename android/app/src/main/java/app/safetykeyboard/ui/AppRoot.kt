@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -501,9 +502,9 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                                 settings.island = on
                                 if (!on) graph.island.hide() else if (!allowed) allowIsland()
                             },
-                            everyCheck = { settings.islandChecks = it }, everyApp = { settings.checkEverything = it }, allow = ::allowIsland,
+                            rests = { settings.islandRests = it }, nudge = { settings.islandNudge = it }, everyCheck = { settings.islandChecks = it }, everyApp = { settings.checkEverything = it }, allow = ::allowIsland,
                             notifications = { turnOnNotifications { if (!setup.notifications) step(2) } }, example = { graph.island.example() },
-                        ))
+                        ), remember(LocalConfiguration.current, choices.islandNudge) { graph.island.place })
                     }
                     composable(Routes.PRACTICE) { PracticeScreen(people.firstOrNull()?.name?.substringBefore(' ')?.take(10) ?: "Mum", ::back) }
                     composable(Routes.CHECK) {

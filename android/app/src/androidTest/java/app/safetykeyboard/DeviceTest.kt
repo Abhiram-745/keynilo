@@ -27,9 +27,14 @@ import app.safetykeyboard.detect.PreFilter
 import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.detect.Source
+import app.safetykeyboard.island.Fit
+import app.safetykeyboard.island.Place
 import app.safetykeyboard.model.ModelState
 import app.safetykeyboard.ui.screens.SetupIntents
 import java.io.File
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -371,6 +376,62 @@ class DeviceTest {
         } finally {
             graph.settings.island = false
             shell("appops set ${app.packageName} SYSTEM_ALERT_WINDOW default")
+        }
+    }
+
+    /** Android can pretend to have other cameras. The island has to lie around each of them, on the real screen. */
+    @Test
+    fun theIslandFitsEveryCamera() {
+        assumeTrue(Build.VERSION.SDK_INT >= 31)   // earlier ones only know a box around the camera
+        val pretend = "com.android.internal.display.cutout.emulation"
+        val there = shell("cmd overlay list android")
+        val kinds = mapOf("hole" to setOf(Fit.Corner), "corner" to setOf(Fit.Corner), "double" to setOf(Fit.Notch, Fit.WideNotch), "tall" to setOf(Fit.Notch, Fit.WideNotch))
+            .filterKeys { "$pretend.$it" in there }
+        assumeTrue("this phone can pretend", kinds.isNotEmpty())
+        shell("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow")
+        try {
+            for ((kind, fits) in kinds) {
+                shell("cmd overlay enable-exclusive --category $pretend.$kind")
+                Thread.sleep(3_000)   // the whole system draws itself again
+                device.pressHome()
+                graph.settings.island = true
+                tools.runOnMainSync { graph.island.wake() }
+                Thread.sleep(2_000)
+                val place = graph.island.place
+                assertTrue("$kind is ${place.fit}: $place", place.fit in fits)
+                picture("14 island, $kind")
+                if (place.canRest) assertBlackAround(kind, place)
+                graph.island.example()
+                find(By.text("Take a moment"))
+                Thread.sleep(700)
+                picture("14 island, $kind, speaking")
+                val button = find(By.text("Got it")).visibleBounds
+                assertTrue("$kind, $button: below the bar", button.top > place.bar.value * app.resources.displayMetrics.density)
+                tap(By.text("Got it"))
+                graph.settings.island = false
+                Thread.sleep(1_500)
+            }
+        } finally {
+            graph.settings.island = false
+            for (kind in kinds.keys) shell("cmd overlay disable $pretend.$kind")
+            shell("appops set ${app.packageName} SYSTEM_ALERT_WINDOW default")
+            Thread.sleep(2_000)
+        }
+    }
+
+    /** All the way round the camera, a little outside of it, there is nothing but the island. */
+    private fun assertBlackAround(kind: String, place: Place) {
+        val density = app.resources.displayMetrics.density
+        val hole = place.hole!!
+        val screen = tools.uiAutomation.takeScreenshot()
+        val reach = (hole.width.value / 2 + 3) * density
+        for (turn in 0 until 360 step 30) {
+            val angle = Math.toRadians(turn.toDouble())
+            val x = (hole.x.value * density + reach * cos(angle)).roundToInt()
+            val y = (hole.y.value * density + reach * sin(angle)).roundToInt()
+            if (x !in 0 until screen.width || y !in 0 until screen.height) continue
+            val color = screen.getPixel(x, y)
+            assertTrue("$kind: ${Integer.toHexString(color)} at $x, $y, $place", Color.red(color) + Color.green(color) + Color.blue(color) < 30)
         }
     }
 

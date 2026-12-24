@@ -1,6 +1,8 @@
 package app.safetykeyboard.island
 
+import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.hardware.display.DisplayManager
@@ -33,10 +35,10 @@ import app.safetykeyboard.data.Settings
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyTheme
 import app.safetykeyboard.ui.theme.animationsOff
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
@@ -47,23 +49,24 @@ internal class IslandWindow(
     app: Context,
     private val settings: Settings,
     private val face: StateFlow<Face>,
+    private val rests: StateFlow<Boolean>,
     scope: CoroutineScope,
     private val actions: IslandActions,
 ) {
     // A context that knows about the screen. From Android 11 on, a service has to ask for one.
-    private val context: Context = if (Build.VERSION.SDK_INT >= 30) {
-        app.createDisplayContext(app.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY))
-            .createWindowContext(LayoutParams.TYPE_APPLICATION_OVERLAY, null)
-    } else app
+    private val context = app.overScreen()
     private val manager = context.getSystemService(WindowManager::class.java)
     private var shown: Shown? = null
 
     private class Shown(val view: ComposeView, val owner: Owner, val params: LayoutParams)
 
+    /** Without the person's own correction. */
+    val place: Place get() = manager.place(context)
+
     init {
         scope.launch {
-            face.collect {
-                if (it != Face.Hidden) {
+            combine(face, rests) { now, stays -> now to stays }.collect { (it, stays) ->
+                if (it != Face.Hidden || stays) {
                     val view = (shown ?: add())?.view
                     if (it is Face.Noticed) view?.performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY)
                 }
@@ -80,10 +83,13 @@ internal class IslandWindow(
             setContent {
                 val now by face.collectAsState()
                 val phone = LocalConfiguration.current   // turned, folded, or a new text size
-                val place = remember(phone) { manager.place(context) }
-                SafetyTheme(settings.largerText, dark = true) {
+                val stays by rests.collectAsState()
+                val choices by settings.snapshot.collectAsState()
+                val nudge = choices.islandNudge
+                val place = remember(phone, nudge) { manager.place(context).nudged(nudge.x, nudge.y, nudge.size) }
+                SafetyTheme(choices.largerText, dark = true) {
                     CompositionLocalProvider(LocalReducedMotion provides remember { context.animationsOff() }) {
-                        IslandBody(now, place, actions, onRoom = ::resize, onGone = ::remove)
+                        IslandBody(now, place, actions, rests = stays, onRoom = { resize(it, place) }, onGone = ::remove)
                     }
                 }
             }
@@ -110,20 +116,26 @@ internal class IslandWindow(
         }
     }
 
-    private fun resize(room: DpSize) {
+    @SuppressLint("RtlHardcoded")   // the camera is where it is in every language
+    private fun resize(room: DpSize, place: Place) {
         val shown = shown ?: return
         val density = context.resources.displayMetrics.density
-        val wide = (room.width.value * density).roundToInt()
-        val high = (room.height.value * density).roundToInt()
-        if (shown.params.width == wide && shown.params.height == high) return
-        shown.params.width = wide
-        shown.params.height = high
+        with(shown.params) {
+            val before = listOf(width, height, gravity, x)
+            // A window without any size would be as big as the screen.
+            width = (room.width.value * density).roundToInt().coerceAtLeast(1)
+            height = (room.height.value * density).roundToInt().coerceAtLeast(1)
+            // It hangs from the camera and never moves sideways, or the island would shake while it grows.
+            gravity = Gravity.TOP or if (place.fit != Fit.Corner) Gravity.CENTER_HORIZONTAL else if (place.left) Gravity.LEFT else Gravity.RIGHT
+            x = if (place.fit == Fit.Corner) 0 else ((place.axis - place.width / 2).value * density).roundToInt()
+            if (before == listOf(width, height, gravity, x)) return
+        }
         if (shown.view.isAttachedToWindow) manager.updateViewLayout(shown.view, shown.params)
     }
 
     private fun remove() {
         val gone = shown ?: return
-        if (face.value != Face.Hidden) return   // something new came up while it was on its way out
+        if (face.value != Face.Hidden || rests.value) return   // something new came up while it was on its way out
         shown = null
         // Not from inside the drawing that asked for it.
         gone.view.post {
@@ -142,9 +154,12 @@ internal class IslandWindow(
     }
 }
 
-/** How wide the screen is, how high the strip with the clock is, and where the camera sits. */
+private fun Context.overScreen(): Context = if (Build.VERSION.SDK_INT < 30) this else
+    createDisplayContext(getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)).createWindowContext(LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+
+/** What this phone says about the top of its screen. */
 @Suppress("DEPRECATION")   // the old way, for Android 10
-private fun WindowManager.place(context: Context): Place {
+internal fun WindowManager.place(context: Context): Place {
     val density = context.resources.displayMetrics.density
     val wide: Int
     val bar: Int
@@ -159,12 +174,17 @@ private fun WindowManager.place(context: Context): Place {
         cutout = defaultDisplay.cutout
         bar = maxOf(cutout?.safeInsetTop ?: 0, (24 * density).roundToInt())
     }
-    return Place((wide / density).dp, (bar / density).dp, cutout?.camera(wide)?.let { Camera((it.centerY() / density).dp, (minOf(it.width(), it.height()) / density).dp) })
+    val hole = cutout?.hole() ?: RectF()
+    fun dp(px: Float) = (px / density).dp
+    return placeOf(dp(wide.toFloat()), dp(bar.toFloat()), dp(hole.left), dp(hole.top), dp(hole.right), dp(hole.bottom))
 }
 
-/** A camera in the middle of the top edge, which the island grows out of. One in a corner is of no use to it. */
-private fun DisplayCutout.camera(wide: Int): RectF? {
-    val hole = RectF(boundingRectTop)
-    if (Build.VERSION.SDK_INT >= 31) cutoutPath?.computeBounds(hole, true)   // the box above can be larger than the hole
-    return hole.takeIf { !it.isEmpty && abs(it.centerX() - wide / 2f) < wide * .05f && it.width() < wide * .4f }
+/** The hole in the top edge. Android 12 and later know its real outline, and earlier ones only a box around it. */
+private fun DisplayCutout.hole(): RectF {
+    val box = RectF(boundingRectTop)
+    if (Build.VERSION.SDK_INT < 31 || box.isEmpty) return box
+    // The outline has the cutouts of the other edges in it as well.
+    val top = Path().apply { addRect(box, Path.Direction.CW) }
+    val outline = cutoutPath ?: return box
+    return RectF().also { if (top.op(outline, Path.Op.INTERSECT)) top.computeBounds(it, true) }.takeIf { !it.isEmpty } ?: box
 }
