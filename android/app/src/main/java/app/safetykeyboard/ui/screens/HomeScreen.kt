@@ -1,6 +1,8 @@
 package app.safetykeyboard.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -58,6 +60,7 @@ import app.safetykeyboard.ui.art.SkyLight
 import app.safetykeyboard.ui.art.Spot
 import app.safetykeyboard.ui.art.SpotIcon
 import app.safetykeyboard.ui.art.SpotImage
+import app.safetykeyboard.ui.art.drained
 import app.safetykeyboard.ui.components.DisplayText
 import app.safetykeyboard.ui.components.FitLabel
 import app.safetykeyboard.ui.components.IconChip
@@ -81,11 +84,11 @@ import app.safetykeyboard.ui.theme.rememberEntrance
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** What the big card says. It must never claim more than is really switched on. */
-enum class Protection(val lines: List<String>, val help: String) {
+/** What the big card says. It must never claim more than is really switched on. The [colour] drains from its picture too. */
+enum class Protection(val lines: List<String>, val help: String, val colour: Float = 1f) {
     On(listOf("Protection", "is on"), "Checked on this phone"),
-    Partly(listOf("Partly", "on"), "Tap to see what is off"),
-    Off(listOf("Protection", "is off"), "Tap to switch it on"),
+    Partly(listOf("Partly", "on"), "Tap to see what is off", colour = .45f),
+    Off(listOf("Protection", "is off"), "Tap to switch it on", colour = 0f),
     Unfinished(listOf("Nearly", "there"), "Tap to finish setting up"),
 }
 
@@ -152,9 +155,9 @@ fun HomeScreen(
     ProtectionCard(data.protection, actions.protection)
     Spacer(Modifier.height(12.dp))
     Row(Modifier.fillMaxWidth()) {
-        QuickAction("Check a text", 0, Modifier.weight(1f), actions.check) { SpotImage(Spot.Chats, Modifier.fillMaxSize()) }
-        QuickAction("Get help", 1, Modifier.weight(1f), actions.help) { SpotImage(Spot.Support, Modifier.fillMaxSize()) }
-        QuickAction("Privacy", 2, Modifier.weight(1f), actions.privacy, privacyKey)
+        QuickAction(0, Modifier.weight(1f), actions.check) { SpotImage(Spot.Chats, Modifier.fillMaxSize()) }
+        QuickAction(1, Modifier.weight(1f), actions.help) { SpotImage(Spot.Support, Modifier.fillMaxSize()) }
+        QuickAction(2, Modifier.weight(1f), actions.privacy, privacyKey)
     }
     Spacer(Modifier.height(12.dp))
     if (data.model !is ModelState.Unsupported && data.model !is ModelState.Ready) {
@@ -183,12 +186,13 @@ private fun ProtectionCard(protection: Protection, onClick: () -> Unit) {
     val still = LocalReducedMotion.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
+    val colour by animateFloatAsState(protection.colour, if (still) snap() else tween(600), label = "colour")
     val depth by animateFloatAsState(if (pressed && !still) 1f else 0f, SafetyMotion.toggle(), label = "valley depth")
     Box(
         Modifier.pressable(SafetyShape.Hero, source = source, label = if (on) "Review protection settings" else null, onClick = onClick)
             .fillMaxWidth().clip(SafetyShape.Hero).semantics(mergeDescendants = true) {},
     ) {
-        ProtectionLandscape(Modifier.matchParentSize()) { depth }
+        ProtectionLandscape(Modifier.matchParentSize().drained { colour }) { depth }
         Column(Modifier.fillMaxWidth().heightIn(min = 154.dp).padding(start = 22.dp, end = 16.dp, top = 14.dp, bottom = 26.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -196,7 +200,7 @@ private fun ProtectionCard(protection: Protection, onClick: () -> Unit) {
                     if (!wide) Text(protection.help, Modifier.padding(top = 8.dp), style = SafetyType.bodySmall, color = body)
                 }
                 Box(Modifier.size(if (wide) 86.dp else 114.dp), Alignment.Center) {
-                    SkyLight(dark, Modifier.matchParentSize()) { depth }
+                    SkyLight(dark, Modifier.matchParentSize().drained { colour }) { depth }
                 }
             }
             if (wide) Text(protection.help, Modifier.padding(top = 8.dp), style = SafetyType.bodyLarge, color = body)
@@ -204,8 +208,11 @@ private fun ProtectionCard(protection: Protection, onClick: () -> Unit) {
     }
 }
 
+private val quickActions = listOf("Check a text", "Get help", "Privacy")
+
 @Composable
-private fun QuickAction(label: String, index: Int, modifier: Modifier, onClick: () -> Unit, art: @Composable () -> Unit) {
+private fun QuickAction(index: Int, modifier: Modifier, onClick: () -> Unit, art: @Composable () -> Unit) {
+    val label = quickActions[index]
     val still = LocalReducedMotion.current
     val entry = rememberEntrance(100 + index * 55)
     val source = remember { MutableInteractionSource() }
@@ -225,7 +232,7 @@ private fun QuickAction(label: String, index: Int, modifier: Modifier, onClick: 
             alpha = (entry.value * 2f).coerceIn(0f, 1f)
         }) { art() }
         Spacer(Modifier.height(6.dp))
-        FitLabel(label, SafetyType.titleSmall, SafetyColor.Title)
+        FitLabel(label, SafetyType.titleSmall, SafetyColor.Title, among = quickActions)
     }
 }
 
