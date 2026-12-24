@@ -27,12 +27,12 @@ The look we want is **Wise (the consumer money app)**: friendly, calm, confident
 2. **02a How it works 1**: a grandparent with a magnifier over a phone. "We spot the signs". Next, with a page indicator.
 3. **02b How it works 2**: a teen reading a warning on a phone. "You get a calm heads-up". Next.
 4. **02c How it works 3**: a grandparent choosing from three options. "You stay in charge". "Got it".
-5. **03 Privacy promise**: a house with a locked phone. "Your messages never leave your phone", then three checklist rows: Checked on your phone / Nothing is uploaded / Sharing is your choice. "Sounds good".
+5. **03 Privacy promise**: a house with a locked phone. "Your messages never leave your phone", then the question "Who should know when one looks risky?" with two cards: "Just me" (picked to begin with, everything stays on the phone) and "Family mode". The picture changes with the answer. "Carry on".
 6. **04 Turn on**: a hand switching on a toggle. "Turn on in 3 steps", with a numbered list: 1 Turn on the keyboard, 2 Make it your keyboard, 3 Allow notification access. "Open keyboard list" and "Do this later".
-7. **04b All set**: a teen and a grandparent high-fiving under a shield. "You're all set!". "Add someone I trust" and "Go to home".
+7. **04b All set**: a teen and a grandparent high-fiving under a shield. "You're all set!". "Add someone I trust" and "Go to home". After family mode was picked: "Connect my family" and "Do this later".
 
 **Main app** (liquid glass tab bar: Home, People, Help, Settings)
-8. **05 Home**: avatar and "Hi Sam", a notification bell, a dark forest hero card "Protection is on · Checked on this phone" with the shield illustration, three quick actions (People, Get help, Privacy), stat cards ("42 messages checked today", "3 flagged this week"), a "This week" bar chart (286), and "RECENT ALERTS" with "See all" and alert rows.
+8. **05 Home**: avatar and "Hi Sam", a notification bell, a dark forest hero card "Protection is on · Checked on this phone" with the shield illustration, three quick actions (Check a text, Get help, Privacy), "Recent alerts" with "See all" and alert rows, and one "This week" bar chart (286) that also says how many looked risky. Until something was checked there is no chart.
 9. **06 Alert detail**: back button, "Take a moment", a yellow category chip "Money or password ask", "From +44 7700 900482 · not in your contacts", the quoted message, an explanation card ("Asks for your bank code. Real banks never ask you to send a code…"), then the buttons "Block sender", "Ask someone I trust" and "It's fine".
 10. **07 Keyboard warning**: the inline warning shown inside the keyboard while typing or before replying. It should be calm, short and easy to read at keyboard size. It offers advice and choices such as going back to the message, and a support card for crisis cases.
 11. **08 Trusted people**: "Trusted people", "Pick who to ask when something feels off. They only see what you send them.", the trusted-people illustration, a list of people (avatar initial, name, relation, number, chevron), and "Add a person".

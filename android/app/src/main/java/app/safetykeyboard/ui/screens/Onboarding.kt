@@ -12,6 +12,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,19 +34,27 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -55,10 +64,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import app.safetykeyboard.ui.art.AllSetScene
 import app.safetykeyboard.ui.art.ChooseScene
+import app.safetykeyboard.ui.art.FamilyScene
 import app.safetykeyboard.ui.art.NudgeScene
 import app.safetykeyboard.ui.art.PrivacyScene
 import app.safetykeyboard.ui.art.ReadScene
 import app.safetykeyboard.ui.art.SafetyIcons
+import app.safetykeyboard.ui.art.Spot
+import app.safetykeyboard.ui.art.SpotIcon
 import app.safetykeyboard.ui.art.TurnOnScene
 import app.safetykeyboard.ui.art.WelcomeScene
 import app.safetykeyboard.ui.components.BackButton
@@ -68,6 +80,7 @@ import app.safetykeyboard.ui.components.ReadingWidth
 import app.safetykeyboard.ui.components.RevealHeadline
 import app.safetykeyboard.ui.components.SafetyButton
 import app.safetykeyboard.ui.components.TwoLines
+import app.safetykeyboard.ui.components.focusRing
 import app.safetykeyboard.ui.components.pressable
 import app.safetykeyboard.ui.components.roomForPinnedButtons
 import app.safetykeyboard.ui.components.roomForTwo
@@ -225,19 +238,67 @@ private fun PageDots(pager: PagerState) {
 
 // ── 03 ────────────────────────────────────────────────────────────────────────────────────────────
 
+/** The promise, and the one choice that goes with it. Without [familiesOffered], there is nothing to choose. */
 @Composable
-fun PromiseScreen(onBack: () -> Unit, onNext: () -> Unit) = SetupPage(
-    top = { BackButton(onClick = onBack) },
-    art = { PrivacyScene(it) },
-    buttonGap = 24.dp,
-    buttons = { SafetyButton("Sounds good", Modifier.fillMaxWidth(), onClick = onNext) },
-) {
-    RevealHeadline(listOf("Your messages never", "leave your phone"), SafetyType.headlineMedium)
-    Spacer(Modifier.height(24.dp))
-    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        InfoRow(SafetyIcons.DeviceCheck, "Checked on your phone", "Even with no internet.", air = 0.dp)
-        InfoRow(SafetyIcons.CloudOff, "Nothing is uploaded", "We don’t see your messages.", air = 0.dp)
-        InfoRow(SafetyIcons.People, "Sharing is your choice", "Nobody is told unless you choose it.", air = 0.dp)
+fun PromiseScreen(onBack: () -> Unit, onNext: (family: Boolean) -> Unit, familiesOffered: Boolean = true, startWithFamily: Boolean = false) {
+    var family by rememberSaveable { mutableStateOf(startWithFamily && familiesOffered) }
+    val still = LocalReducedMotion.current
+    SetupPage(
+        top = { BackButton(onClick = onBack) },
+        art = { room ->
+            AnimatedContent(
+                family, room, label = "who is it for",
+                transitionSpec = { fadeIn(if (still) snap() else tween(180, 90)) togetherWith fadeOut(if (still) snap() else tween(90)) },
+            ) { if (it) FamilyScene(Modifier.fillMaxSize()) else PrivacyScene(Modifier.fillMaxSize()) }
+        },
+        buttonGap = 24.dp,
+        buttons = { SafetyButton(if (familiesOffered) "Carry on" else "Sounds good", Modifier.fillMaxWidth()) { onNext(family) } },
+    ) {
+        RevealHeadline(listOf("Your messages never", "leave your phone"), SafetyType.headlineMedium)
+        if (familiesOffered) {
+            Spacer(Modifier.height(8.dp))
+            Text("Who should know when one looks risky?", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+            Spacer(Modifier.height(16.dp))
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ChoiceCard("Just me", "Everything stays on this phone. No account.", Spot.Lock, !family) { family = false }
+                ChoiceCard("Family mode", "Someone you trust gets an alert, never the message.", Spot.People, family) { family = true }
+            }
+        } else {
+            Spacer(Modifier.height(24.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                InfoRow(SafetyIcons.DeviceCheck, "Checked on your phone", "Even with no internet.", air = 0.dp)
+                InfoRow(SafetyIcons.CloudOff, "Nothing is uploaded", "We don’t see your messages.", air = 0.dp)
+                InfoRow(SafetyIcons.People, "Sharing is your choice", "Nobody is told unless you choose it.", air = 0.dp)
+            }
+        }
+    }
+}
+
+/** One of a few answers. The outline and the tick both say which one is picked. */
+@Composable
+private fun ChoiceCard(title: String, help: String, picture: Spot, picked: Boolean, onPick: () -> Unit) {
+    val still = LocalReducedMotion.current
+    val source = remember { MutableInteractionSource() }
+    val outline by animateDpAsState(if (picked) 2.dp else 0.dp, if (still) snap() else SafetyMotion.pop(), label = "outline")
+    val fill by animateColorAsState(if (picked) SafetyColor.Page else SafetyColor.Card, label = "card")
+    val tick by animateColorAsState(if (picked) SafetyColor.Accent else SafetyColor.Page, label = "tick")
+    Row(
+        Modifier
+            .focusRing(source, SafetyShape.Card)
+            .clip(SafetyShape.Card)
+            .selectable(picked, source, null, role = Role.RadioButton, onClick = onPick)
+            .fillMaxWidth()
+            .background(fill)
+            .then(if (outline > 0.dp) Modifier.border(outline, SafetyColor.Accent, SafetyShape.Card) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (roomForTwo()) SpotIcon(picture)
+        TwoLines(title, help, Modifier.weight(1f))
+        Box(
+            Modifier.size(28.dp).background(tick, CircleShape).then(if (picked) Modifier else Modifier.border(1.5.dp, SafetyColor.Edge, CircleShape)),
+            Alignment.Center,
+        ) { if (picked) Icon(SafetyIcons.Check, null, Modifier.size(18.dp), SafetyColor.OnAccent) }
     }
 }
 
@@ -308,16 +369,21 @@ private fun TextStyle.inCircle() = with(LocalDensity.current) { copy(fontSize = 
 
 // ── 04b ───────────────────────────────────────────────────────────────────────────────────────────
 
+/** With [onFamily], the person chose family mode, and connecting the family is what is left to do. */
 @Composable
-fun AllSetScreen(onAddPerson: () -> Unit, onHome: () -> Unit) = SetupPage(
+fun AllSetScreen(onAddPerson: () -> Unit, onHome: () -> Unit, onFamily: (() -> Unit)? = null) = SetupPage(
     art = { AllSetScene(it) },
     buttons = {
-        SafetyButton("Add someone I trust", Modifier.fillMaxWidth(), onClick = onAddPerson)
-        SafetyButton("Go to home", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onHome)
+        if (onFamily != null) SafetyButton("Connect my family", Modifier.fillMaxWidth(), onClick = onFamily)
+        else SafetyButton("Add someone I trust", Modifier.fillMaxWidth(), onClick = onAddPerson)
+        SafetyButton(if (onFamily != null) "Do this later" else "Go to home", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onHome)
     },
 ) {
     RevealHeadline(listOf("You’re all set!"), SafetyType.displayMedium)
     Spacer(Modifier.height(12.dp))
-    Text("Safety Keyboard is on. We’ll only pop up when something looks off.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+    Text(
+        if (onFamily != null) "Safety Keyboard is on. Now connect your family. Nothing is shared until you say yes."
+        else "Safety Keyboard is on. We’ll only pop up when something looks off.",
+        style = SafetyType.bodyLarge, color = SafetyColor.Grey,
+    )
 }
-
