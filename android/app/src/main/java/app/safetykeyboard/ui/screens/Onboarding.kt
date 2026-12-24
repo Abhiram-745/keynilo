@@ -307,7 +307,7 @@ private fun ChoiceCard(title: String, help: String, picture: Spot, picked: Boole
 private class Step(val title: String, val help: String, val button: String)
 
 private val steps = listOf(
-    Step("Turn on the keyboard", "In Settings, switch on Safety\u00A0Keyboard.", "Open keyboard settings"),
+    Step("Turn on the keyboard", "In Settings, switch on Keynilo.", "Open keyboard settings"),
     Step("Make it your keyboard", "Choose it from the keyboard list.", "Open keyboard list"),
     Step("Allow notification access", "So new messages can be checked, here on your phone.", "Open notification access"),
 )
