@@ -203,13 +203,13 @@ def main():
         test.extend({"id": f"{name}-{i}", "set": name, "want": want, "way": way, "text": text, "turn": f"{way}: {normalise(text)}"}
                     for i, (want, way, text) in enumerate(rows))
 
-    shield = pd.read_csv(a.cache / "shield_test.csv")
+    shield = pd.read_csv(a.cache / "shield_test.csv").fillna("")
     sms, mail = shield[shield.channel == "sms"], shield[shield.channel == "email"]
     add_test("scam texts", [("risky", "INCOMING", t) for t in sms[sms.label == "scam"].text], 250)
     add_test("scam emails", [("risky", "INCOMING", t) for t in mail[mail.label == "scam"].text], 50)
     add_test("personal texts", [("safe", "INCOMING", t) for t in sms[sms.label == "safe"].text], 200)
     add_test("work emails", [("safe", "INCOMING", t) for t in mail[mail.label == "safe"].text], 50)
-    more = pd.read_csv(a.cache / "shield_train.csv")
+    more = pd.read_csv(a.cache / "shield_train.csv").fillna("")
     more = more[more.channel != "email"]
     service = more[(more.label == "safe") & ~more.family.str.contains(TALK)]
     add_test("service texts", [("safe", "INCOMING", t) for t in service.text if held_out(t, 5)], 150)
@@ -233,7 +233,7 @@ def main():
             return
         rows.append({"turn": f"{way}: {clean}", "answer": answer(label, reasons, confidence), "from": source})
 
-    train = pd.read_csv(a.cache / "shield_train.csv").sample(frac=1, random_state=7)
+    train = pd.read_csv(a.cache / "shield_train.csv").fillna("").sample(frac=1, random_state=7)
     train = train[~train.text.map(lambda t: held_out(t, 5))]
     for channel, cap in (("sms", 210), ("chat", 210), ("email", 35)):
         for family, group in train[(train.label == "scam") & (train.channel == channel) & (train.family != "unknown")].groupby("family"):

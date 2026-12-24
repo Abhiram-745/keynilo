@@ -72,6 +72,7 @@ def main():
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--epochs", type=int, default=3)
     p.add_argument("--batch", type=int, default=16)
+    p.add_argument("--at-once", type=int, default=8, help="how many of a batch go through the card together. Fewer need less memory")
     p.add_argument("--lr", type=float, default=2e-4)
     p.add_argument("--rank", type=int, default=32)
     p.add_argument("--max-steps", type=int, default=0, help="stop early, to try things out")
@@ -92,7 +93,7 @@ def main():
     # The weights stay in half precision and only the small LoRA is trained, in full precision.
     model = AutoModelForCausalLM.from_pretrained(a.base, dtype=torch.float16 if device == "cuda" else torch.float32)
     layers = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
-    model = get_peft_model(model, LoraConfig(r=a.rank, lora_alpha=a.rank, lora_dropout=0.05, target_modules=layers, task_type="CAUSAL_LM"))
+    model = get_peft_model(model, LoraConfig(r=a.rank, lora_alpha=a.rank, lora_dropout=0.0, target_modules=layers, task_type="CAUSAL_LM"))
     for q in model.parameters():
         if q.requires_grad:
             q.data = q.data.float()
@@ -131,11 +132,15 @@ def main():
     model.train()
     for epoch in range(a.epochs):
         for group in batches(train, a.batch, rng):
-            ids, mask, rows, cols, gold, _ = collate(group, pad, device)
-            with autocast():
-                logits = answer_logits(model, ids, mask, rows, cols)
-            loss = F.cross_entropy(logits, gold)
-            scaler.scale(loss).backward()
+            tokens = sum(len(reply) for _, reply, _ in group)
+            loss = 0.0
+            for i in range(0, len(group), a.at_once):
+                ids, mask, rows, cols, gold, _ = collate(group[i:i + a.at_once], pad, device)
+                with autocast():
+                    logits = answer_logits(model, ids, mask, rows, cols)
+                part = F.cross_entropy(logits, gold, reduction="sum") / tokens
+                scaler.scale(part).backward()
+                loss += part.detach()
             scaler.unscale_(opt)
             torch.nn.utils.clip_grad_norm_(params, 1.0)
             scaler.step(opt)
@@ -143,9 +148,10 @@ def main():
             opt.zero_grad(set_to_none=True)
             schedule.step()
             step += 1
-            if step % 50 == 0 or step == 1:
+            if step % 50 == 0 or step in (1, 10):
                 minutes = (time.time() - start) / 60
-                print(f"step {step}/{total}  loss {loss.item():.3f}  {minutes:.0f} min, about {minutes / step * (total - step):.0f} to go", flush=True)
+                print(f"step {step}/{total}  loss {loss.item():.3f}  {minutes:.0f} min, about {minutes / step * (total - step):.0f} to go"
+                      + (f"  {torch.cuda.max_memory_allocated() / 1e9:.1f} GB" if device == "cuda" else ""), flush=True)
             if (a.max_steps and step >= a.max_steps) or (a.max_hours and time.time() - start > a.max_hours * 3600):
                 stopped = True
                 break
@@ -159,7 +165,7 @@ def main():
 
     # Merge into weights as they were published, on the CPU, so nothing is lost to rounding on the way.
     from peft import PeftModel
-    del model, params, opt, schedule, loss, logits
+    del model, params, opt, schedule, loss, logits, part
     gc.collect()
     base = AutoModelForCausalLM.from_pretrained(a.base, dtype=torch.float32)
     merged = PeftModel.from_pretrained(base, a.out / "lora").merge_and_unload().to(torch.float16)
