@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keynilo: chat safely, stay you</title>
+<meta name="description" content="An Android keyboard that gives you a gentle nudge when a message looks risky. Everything is checked on your phone.">
+<meta name="theme-color" content="#9FE870">
+<meta property="og:title" content="Chat safely. Stay you.">
+<meta property="og:description" content="An Android keyboard that gives you a gentle nudge when a message looks risky.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/bricolage_grotesque_extrabold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/dm_sans_medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
+<script src="main.js" defer></script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="28 23 55 59"><path fill-rule="evenodd" d="M43 30H60Q60 43 77 44V53Q77 69 56 80Q54 81 52 80L43 74L32 77Q29 78 30 74L33 64Q29 59 29 51V44Q29 30 43 30ZM39 53Q41 50 44 52L50 58L62 46Q65 43 68 46Q70 49 67 52L53 66Q50 69 47 66L39 58Q37 56 39 53Z"/><path d="M72 24Q73 33 82 34Q73 35 72 44Q71 35 62 34Q71 33 72 24Z"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 4v14M5.5 12 12 18.5 18.5 12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="hero">
+  <nav class="bar" aria-label="Main">
+    <a class="brand" href="#top" id="top"><svg aria-hidden="true"><use href="#logo"/></svg>Keynilo</a>
+    <a class="quiet" href="#privacy">Privacy</a>
+    <a class="button small dark" href="#get">Try it</a>
+  </nav>
+
+  <div class="sky" aria-hidden="true">
+    <img class="sun" src="img/sun.webp" alt="" width="520" height="520">
+    <img class="cloud a" src="img/cloud-a.webp" alt="" width="700" height="300">
+    <img class="cloud b" src="img/cloud-b.webp" alt="" width="460" height="200">
+    <svg class="flight" viewBox="0 0 1440 560">
+      <defs><mask id="trail" maskUnits="userSpaceOnUse" x="-40" y="-40" width="1520" height="640"><path class="reveal" pathLength="1" d="M-30 430C120 330 150 170 290 210S330 390 230 360S250 130 560 90S1020 30 1290 150"/></mask></defs>
+      <path class="dashes" mask="url(#trail)" d="M-30 430C120 330 150 170 290 210S330 390 230 360S250 130 560 90S1020 30 1290 150"/>
+      <g class="plane"><path fill="#FFC52E" d="M-34 -30 44 0-34 30-20 4Z"/><path fill="#F59A1F" d="M-20 4 44 0-34 30Z"/><path fill="#FFE15C" d="M-34 -30 44 0-20 0Z"/></g>
+    </svg>
+  </div>
+
+  <div class="pitch">
+    <h1><span class="line"><span>Chat safely.</span></span> <span class="line"><span>Stay you.</span></span></h1>
+    <p>A keyboard that gives you a gentle nudge when a message looks risky.</p>
+    <a class="button dark" href="#get">Try it on Android</a>
+  </div>
+
+  <div class="stage">
+    <div class="layer far" aria-hidden="true"><img src="img/day-far.webp" alt="" width="2400" height="620"></div>
+    <div class="layer mid" aria-hidden="true"><img src="img/day-mid.webp" alt="" width="2400" height="740"></div>
+
+    <div class="cast">
+      <img class="teen" src="img/art-teen.webp" alt="A teenager smiling at his phone" width="463" height="570">
+      <img class="gran" src="img/art-gran.webp" alt="A grandmother reading a message on her phone" width="530" height="570">
+
+      <svg class="mascot" viewBox="0 0 120 132" aria-hidden="true">
+        <image href="img/art-shield.webp" width="120" height="132" preserveAspectRatio="none"/>
+        <g class="look" fill="#163300"><g class="lids"><ellipse cx="42" cy="40.5" rx="5" ry="6.5"/><ellipse cx="78" cy="40.5" rx="5" ry="6.5"/></g><path d="M48.5 54C51 59.5 55 62.3 60 62.3S69 59.5 71.5 54M48 83.5 56 91.5 72 75.5"/></g>
+      </svg>
+
+      <div class="phone" role="img" aria-label="A stranger asks for a 6-digit bank code. Keynilo opens at the top of the phone and says: Take a moment. Asks for your bank code.">
+        <div class="screen typing" data-chat="scam">
+          <div class="island" data-state="open">
+            <i class="lens"></i>
+            <img class="tiny" src="img/art-shield-night.webp" alt="" width="382" height="420">
+            <i class="spin"></i>
+            <svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#9FE870"/><path d="m7 12.5 3.4 3.4L17 9" fill="none" stroke="#163300" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="say">
+              <svg class="face" viewBox="0 0 120 132"><image href="img/art-shield-night.webp" width="120" height="132" preserveAspectRatio="none"/><g fill="#0D2730"><ellipse cx="42" cy="40.5" rx="5" ry="6.5"/><ellipse cx="78" cy="40.5" rx="5" ry="6.5"/><path d="M48.5 54C51 59.5 55 62.3 60 62.3S69 59.5 71.5 54M48 83.5 56 91.5 72 75.5"/></g></svg>
+              <p><small>Keynilo</small><b>Take a moment</b><span>Asks for your bank code</span></p>
+              <em class="go">See why</em><em>Not now</em>
+            </div>
+          </div>
+          <div class="who scam"><b>+44 7700 900482</b><span>Not in your contacts</span></div>
+          <div class="who safe"><b>Mum</b><span>Online</span></div>
+          <div class="chat scam"><p>Your bank account is locked.</p><p>Send us the 6-digit code now or lose your money.</p></div>
+          <div class="chat safe"><p>Home by 6. Pasta tonight? x</p><p class="mine">Yes please!</p></div>
+          <div class="draft">OK the code is 48</div>
+          <div class="hold"><b>Hold on a sec</b>Don’t send that code. Your bank will never ask for it.</div>
+          <div class="keys"><i></i><i></i><i></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer front" aria-hidden="true"><img src="img/day-front.webp" alt="" width="2400" height="520"></div>
+  </div>
+</header>
+
+<main>
+  <section class="spot" aria-labelledby="spot-title">
+    <div class="wrap">
+      <h2 id="spot-title" data-rise><span class="line"><span>We spot</span></span> <span class="line"><span>the signs.</span></span></h2>
+      <div class="picks" role="group" aria-label="Pick a message to check">
+        <button type="button" data-pick="bank" aria-pressed="true"><img src="img/spot-key.webp" alt="" width="253" height="267">Bank</button>
+        <button type="button" data-pick="parcel" aria-pressed="false"><img src="img/spot-parcel.webp" alt="" width="245" height="245">Parcel</button>
+        <button type="button" data-pick="chat" aria-pressed="false"><img src="img/spot-pause.webp" alt="" width="259" height="229">Group chat</button>
+        <button type="button" data-pick="mum" aria-pressed="false"><img src="img/spot-chats.webp" alt="" width="262" height="209">Mum</button>
+      </div>
+      <div class="check" aria-live="polite">
+        <blockquote id="message">Your <mark>bank account is locked.</mark> <mark>Send us the 6-digit code</mark> now or <mark>lose your money.</mark></blockquote>
+        <ul id="reasons">
+          <li><img src="img/spot-key.webp" alt=""><div><b>Asks for your bank code</b>Real banks never ask you to send a code, by text or on the phone.</div></li>
+          <li><img src="img/spot-clock.webp" alt=""><div><b>Tries to rush you</b>Threats and deadlines are there to stop you thinking.</div></li>
+        </ul>
+      </div>
+      <img class="grandad" src="img/art-spot.webp" alt="A grandfather holding a magnifying glass over a message" width="600" height="570" loading="lazy">
+    </div>
+  </section>
+
+  <section class="pair wrap">
+    <article class="charge">
+      <h2 data-rise><span class="line"><span>You stay</span></span> <span class="line"><span>in charge.</span></span></h2>
+      <p>Block them, ask someone you trust, or say it’s fine. You always decide.</p>
+      <img src="img/art-choose.webp" alt="A grandmother picking from three buttons: stop, ask someone, and it’s fine" width="590" height="595" loading="lazy">
+    </article>
+    <article class="help">
+      <h2 data-rise><span class="line"><span>You’re not</span></span> <span class="line"><span>alone.</span></span></h2>
+      <p>If words hurt, help is one tap away. Samaritans are free, day or night: <a href="tel:116123">116&nbsp;123</a>.</p>
+      <img src="img/art-help.webp" alt="A teenager and his grandmother talking on a sofa" width="880" height="427" loading="lazy">
+    </article>
+  </section>
+
+  <section class="night" id="privacy" aria-labelledby="privacy-title" data-mode="me">
+    <div class="heavens" aria-hidden="true">
+      <img class="lights" src="img/night-sky.webp" alt="" width="2400" height="1300" loading="lazy">
+      <img class="moon" src="img/moon.webp" alt="" width="260" height="260" loading="lazy">
+      <i class="shooting"></i>
+    </div>
+    <div class="pitch">
+      <h2 id="privacy-title" data-rise><span class="line"><span>Your messages</span></span> <span class="line"><span>never leave</span></span> <span class="line"><span>your phone.</span></span></h2>
+      <fieldset class="switch">
+        <legend>Who should know when one looks risky?</legend>
+        <label><input type="radio" name="mode" value="me" checked><span>Just me</span></label>
+        <label><input type="radio" name="mode" value="family"><span>Family mode</span></label>
+        <i aria-hidden="true"></i>
+      </fieldset>
+      <p class="mode" aria-live="polite"><span data-for="me">Everything stays on this phone. No account.</span><span data-for="family" hidden>Someone you trust gets an alert, never the message.</span></p>
+    </div>
+    <div class="stage">
+      <div class="layer far" aria-hidden="true"><img src="img/night-far.webp" alt="" width="2400" height="640" loading="lazy"></div>
+      <div class="cast">
+        <div class="note" aria-hidden="true"><svg><use href="#logo"/></svg><p><b>Possible scam message detected</b>Sam, 14:32</p></div>
+        <img class="people" src="img/art-people.webp" alt="" width="880" height="370" loading="lazy">
+        <svg class="mascot" viewBox="0 0 120 132" aria-hidden="true">
+          <image href="img/art-shield-night.webp" width="120" height="132" preserveAspectRatio="none"/>
+          <g class="look" fill="#0D2730"><g class="lids"><ellipse cx="42" cy="40.5" rx="5" ry="6.5"/><ellipse cx="78" cy="40.5" rx="5" ry="6.5"/></g><path d="M48.5 54C51 59.5 55 62.3 60 62.3S69 59.5 71.5 54M48 83.5 56 91.5 72 75.5"/></g>
+        </svg>
+      </div>
+      <div class="layer front" aria-hidden="true"><img src="img/night-front.webp" alt="" width="2400" height="800" loading="lazy"></div>
+    </div>
+  </section>
+
+  <section class="get" id="get" aria-labelledby="get-title">
+    <div class="wrap">
+      <div>
+        <h2 id="get-title" data-rise><span class="line"><span>Give it</span></span> <span class="line"><span>a go.</span></span></h2>
+        <a class="button dark" href="https://github.com/Abhiram-745/keynilo/releases">Get the test build<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <p>Free, for Android 10 or newer. It’s an early build, and your phone will call it Safety Keyboard.</p>
+      </div>
+      <div class="five">
+        <img class="sun" src="img/sun.webp" alt="" width="520" height="520" loading="lazy">
+        <img class="friends" src="img/art-celebrate.webp" alt="A teenager and his grandfather giving each other a high five" width="620" height="485" loading="lazy">
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><svg aria-hidden="true"><use href="#logo"/></svg>Keynilo</a>
+    <p>A helper, not a guarantee. It can miss risky messages and flag safe ones. In danger right now? Call 999.</p>
+    <a href="https://raw.githack.com/Abhiram-745/safety-keyboard-privacy/main/">Privacy policy</a>
+    <a href="https://github.com/Abhiram-745/keynilo">Source code</a>
+  </div>
+</footer>
+</body>
+</html>
