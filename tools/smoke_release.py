@@ -112,9 +112,21 @@ for mode, tries in times.items():
 alive()
 
 keyboard = f"{APP}/.keyboard.SafetyKeyboardService"
+
+
+def chosen():
+    return f"{APP}/" in adb("shell", "settings", "get", "secure", "default_input_method")
+
+
 adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")   # emulators say that they have a real one
 adb("shell", "ime", "enable", keyboard)
-adb("shell", "ime", "set", keyboard)
+# After all those stops and compiles, Android can go back to its own keyboard just after it was told to use ours.
+for attempt in range(1, 6):
+    adb("shell", "ime", "set", keyboard)
+    time.sleep(3)
+    if chosen():
+        break
+    print(f"Android went back to its own keyboard, attempt {attempt}", flush=True)
 adb("shell", "am", "start", "-W", "-a", "android.intent.action.INSERT", "-t", "vnd.android.cursor.dir/contact")
 x, y = find(lambda n: n.get("class") == "android.widget.EditText")
 adb("shell", "input", "tap", str(x), str(y))
@@ -123,7 +135,7 @@ picture("release 2 keyboard in Contacts")
 alive()
 if "mInputShown=true" not in adb("shell", "dumpsys", "input_method"):
     sys.exit("the keyboard did not open")
-if f"{APP}/" not in adb("shell", "settings", "get", "secure", "default_input_method"):
+if not chosen():
     sys.exit("the keyboard was not chosen")
 
 crashes = adb("logcat", "-d", "-b", "crash")
