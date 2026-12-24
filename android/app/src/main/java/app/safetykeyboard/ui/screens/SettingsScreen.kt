@@ -55,6 +55,7 @@ class SettingsActions(
     val glideTyping: (Boolean) -> Unit = {},
     val learnWords: (Boolean) -> Unit = {},
     val clearWords: () -> Unit = {},
+    val island: () -> Unit = {},
 )
 
 /** 10 */
@@ -76,6 +77,7 @@ fun SettingsScreen(
             // A switch must not say "on" while Android's own switch for it is still off.
             add { SwitchRow("Keyboard warnings", "Show a nudge while you type", choices.checkOutgoing && setup.keyboardChosen, onChange = actions.keyboardWarnings) }
             add { SwitchRow("Check notifications", "Check chat and email previews", choices.checkIncoming && setup.notifications, onChange = actions.checkNotifications) }
+            add { LinkRow("Island", if (choices.island) "On, at the top of your screen" else "See checks at the top of your screen", leading = { SpotIcon(Spot.Bell, size = 40.dp, delayMs = 70) }, onClick = actions.island) }
             add { LinkRow("See an example warning", "Try it before you need it", leading = { SpotIcon(Spot.Shield, size = 40.dp, delayMs = 70) }, onClick = actions.example) }
         })
 

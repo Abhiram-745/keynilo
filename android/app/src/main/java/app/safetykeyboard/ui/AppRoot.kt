@@ -101,6 +101,8 @@ import app.safetykeyboard.ui.screens.HomeActions
 import app.safetykeyboard.ui.screens.HomeData
 import app.safetykeyboard.ui.screens.HomeScreen
 import app.safetykeyboard.ui.screens.HowScreen
+import app.safetykeyboard.ui.screens.IslandPageActions
+import app.safetykeyboard.ui.screens.IslandScreen
 import app.safetykeyboard.ui.screens.LicenceScreen
 import app.safetykeyboard.ui.screens.LicencesScreen
 import app.safetykeyboard.ui.screens.ModelActions
@@ -117,6 +119,8 @@ import app.safetykeyboard.ui.screens.SetupIntents
 import app.safetykeyboard.ui.screens.SetupStatus
 import app.safetykeyboard.ui.screens.TurnOnScreen
 import app.safetykeyboard.ui.screens.WelcomeScreen
+import app.safetykeyboard.ui.screens.askToDrawOverApps
+import app.safetykeyboard.ui.screens.rememberIslandAllowed
 import app.safetykeyboard.ui.screens.rememberSetupStatus
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyColor
@@ -156,7 +160,7 @@ private sealed interface Sheet {
     class Apps(val button: String, val then: () -> Unit) : Sheet {
         override val title = "Which apps?"
     }
-    object Restricted : Sheet {
+    class Restricted(val open: () -> Unit) : Sheet {
         override val title = "Is the switch grey?"
     }
     class OnePerson(val person: Person) : Sheet {
@@ -206,6 +210,7 @@ private object Routes {
     const val LICENCES = "licences"
     const val PRACTICE = "practice"
     const val CHECK = "check"
+    const val ISLAND = "island"
     private val setup = setOf(WELCOME, HOW, PROMISE, TURN_ON, ALL_SET)
 
     fun isSetup(entry: NavBackStackEntry) = entry.destination.route in setup
@@ -236,6 +241,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     var shared by rememberSaveable { mutableStateOf("") }
     var sharedImage by remember { mutableStateOf<android.net.Uri?>(null) }
     var settingUp by rememberSaveable { mutableStateOf(!settings.onboarded) }
+    var triedIsland by rememberSaveable { mutableStateOf(false) }
     var triedNotifications by rememberSaveable { mutableStateOf(false) }
     val now = rememberNow()
     val familyWaiting = familiesOffered && choices.familyWanted && family == null
@@ -282,13 +288,22 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     fun turnOnNotifications(then: () -> Unit) {
         if (settings.checkIncoming && (settings.checkAllMessages || settings.watchedApps.isNotEmpty())) then() else sheet = Sheet.Consent(notifications = true, then)
     }
+    // Android 15 and later grey this switch out as well for apps that did not come from a store.
+    fun allowIsland() {
+        if (triedIsland && Build.VERSION.SDK_INT >= 35 && !SetupIntents.fromStore(context)) {
+            sheet = Sheet.Restricted { context.askToDrawOverApps() }
+        } else {
+            triedIsland = true
+            if (!context.askToDrawOverApps()) confirmations.show("This phone has no switch for that")
+        }
+    }
     fun step(index: Int) = when (index) {
         0 -> turnOnKeyboard { SetupIntents.keyboardList(context) }
         1 -> SetupIntents.keyboardPicker(context)
         else -> turnOnNotifications {
             // Android greys the switch out for apps that were not installed from a store. Say so if the first try did not work.
             if (triedNotifications && Build.VERSION.SDK_INT >= 33 && !SetupIntents.fromStore(context)) {
-                sheet = Sheet.Restricted
+                sheet = Sheet.Restricted { SetupIntents.notificationAccess(context) }
             } else {
                 triedNotifications = true
                 SetupIntents.notificationAccess(context)
@@ -426,7 +441,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                                         appearance = { settings.appearance = it }, largerText = { settings.largerText = it }, language = { sheet = Sheet.Language },
                                         privacy = { go(Routes.PRIVACY) }, clearHistory = { sheet = Sheet.ClearHistory },
                                         suggestWords = { settings.suggestWords = it }, fixTypos = { settings.fixTypos = it }, glideTyping = { settings.glideTyping = it }, learnWords = { settings.learnWords = it },
-                                        clearWords = { sheet = Sheet.ClearWords }, licences = { go(Routes.LICENCES) },
+                                        clearWords = { sheet = Sheet.ClearWords }, island = { go(Routes.ISLAND) }, licences = { go(Routes.LICENCES) },
                                     ),
                                     offline, learned.size, vision,
                                 )
@@ -474,6 +489,18 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     }
                     composable(Routes.LICENCES) { LicencesScreen(::back) { go("${Routes.LICENCES}/$it") } }
                     composable("${Routes.LICENCES}/{index}") { LicenceScreen(it.arguments?.getString("index")?.toIntOrNull() ?: 0, ::back) }
+                    composable(Routes.ISLAND) {
+                        val allowed = rememberIslandAllowed()
+                        IslandScreen(choices, allowed, choices.checkIncoming && setup.notifications, IslandPageActions(
+                            back = ::back,
+                            island = { on ->
+                                settings.island = on
+                                if (!on) graph.island.hide() else if (!allowed) allowIsland()
+                            },
+                            everyCheck = { settings.islandChecks = it }, everyApp = { settings.checkEverything = it }, allow = ::allowIsland,
+                            notifications = { turnOnNotifications { if (!setup.notifications) step(2) } }, example = { graph.island.example() },
+                        ))
+                    }
                     composable(Routes.PRACTICE) { PracticeScreen(people.firstOrNull()?.name?.substringBefore(' ')?.take(10) ?: "Mum", ::back) }
                     composable(Routes.CHECK) {
                         CheckScreen(
@@ -546,7 +573,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     current.then()
                 }
             }
-            is Sheet.Restricted -> RestrictedContent({ SetupIntents.appInfo(context) }) { SetupIntents.notificationAccess(context) }
+            is Sheet.Restricted -> RestrictedContent({ SetupIntents.appInfo(context) }, current.open)
             is Sheet.OnePerson -> PersonSheetContent(current.person, { ask(current.person) }, {
                 sheet = null
                 open(Advice.dial(current.person.number))
