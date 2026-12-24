@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What comes up when somebody holds the app's icon. The names of trusted people stay out of it: launchers can read this list. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:enabled="true" android:icon="@drawable/ic_shortcut_copied" android:shortcutId="copied" android:shortcutShortLabel="@string/tile_label">
+        <intent android:action="android.intent.action.VIEW" android:targetClass="app.safetykeyboard.connect.CheckCopiedActivity" android:targetPackage="app.safetykeyboard" />
+    </shortcut>
+    <shortcut android:enabled="true" android:icon="@drawable/ic_shortcut_check" android:shortcutId="check" android:shortcutShortLabel="@string/shortcut_check">
+        <intent android:action="android.intent.action.VIEW" android:targetClass="app.safetykeyboard.MainActivity" android:targetPackage="app.safetykeyboard">
+            <extra android:name="check" android:value="true" />
+        </intent>
+    </shortcut>
+    <shortcut android:enabled="true" android:icon="@drawable/ic_shortcut_ask" android:shortcutId="ask" android:shortcutShortLabel="@string/shortcut_ask">
+        <intent android:action="android.intent.action.VIEW" android:targetClass="app.safetykeyboard.MainActivity" android:targetPackage="app.safetykeyboard">
+            <extra android:name="ask" android:value="true" />
+        </intent>
+    </shortcut>
+    <shortcut android:enabled="true" android:icon="@drawable/ic_shortcut_help" android:shortcutId="help" android:shortcutShortLabel="@string/shortcut_help">
+        <intent android:action="android.intent.action.VIEW" android:targetClass="app.safetykeyboard.MainActivity" android:targetPackage="app.safetykeyboard">
+            <extra android:name="tab" android:value="Help" />
+        </intent>
+    </shortcut>
+</shortcuts>

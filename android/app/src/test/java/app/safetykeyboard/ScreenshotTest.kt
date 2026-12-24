@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,6 +29,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import app.safetykeyboard.connect.Given
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.detect.Verdict
@@ -45,8 +47,11 @@ import app.safetykeyboard.keyboard.Suggestion
 import app.safetykeyboard.model.Connection
 import app.safetykeyboard.model.ModelState
 import app.safetykeyboard.ui.MainTabs
+import app.safetykeyboard.ui.components.SheetBody
 import app.safetykeyboard.ui.components.Tab
 import app.safetykeyboard.ui.screens.*
+import app.safetykeyboard.ui.theme.SafetyColor
+import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetyTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.unit.dp
@@ -286,6 +291,23 @@ class ScreenshotTest {
     }
     @Test @Config(qualifiers = SMALL) fun h_speaking() = shoot("huge island Speaking", fontScale = 2f, content = island(Face.Speaking(note), Place(320.dp, 24.dp)))
     @Test @Config(qualifiers = "+night") fun d_i_page() = shoot("dark island 1 Its page") { IslandScreen(choices().copy(island = true), allowed = true, listening = true, IslandPageActions()) }
+
+    /** The quick check over somebody's chat, which is still there behind the shade. */
+    private fun quick(given: Given, answer: Verdict?): @Composable () -> Unit = {
+        Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
+            PracticeScreen("Mum", {})
+            Box(Modifier.fillMaxSize().background(SafetyColor.Scrim))
+            Column(Modifier.fillMaxWidth().background(SafetyColor.Page, SafetyShape.Sheet).padding(top = 25.dp)) {
+                SheetBody("Quick check") { QuickCheckContent(given, false, { _, _ -> answer?.let { CheckResult(it, Sample.BANK, emptyList()) } }, {}, {}) {} }
+            }
+        }
+    }
+    @Test fun q_risky() = shoot("connect 1 Quick check", content = quick(Given.Words(Sample.BANK), Sample.bank.verdict))
+    @Test fun q_fine() = shoot("connect 2 Quick check, fine", content = quick(Given.Words("See you at four, bring snacks"), Verdict.SAFE))
+    @Test fun q_busy() = shoot("connect 3 Quick check, busy", content = quick(Given.Words(Sample.BANK), null))
+    @Test fun q_nothing() = shoot("connect 4 Nothing copied", content = quick(Given.Nothing(), null))
+    @Test @Config(qualifiers = "+night") fun d_q_risky() = shoot("dark connect 1 Quick check", content = quick(Given.Words(Sample.BANK), Sample.bank.verdict))
+    @Test @Config(qualifiers = SMALL) fun h_q_risky() = shoot("huge connect 1 Quick check", fontScale = 2f, content = quick(Given.Words(Sample.BANK), Sample.bank.verdict))
 
     private fun marks() = app.safetykeyboard.detect.SafetyPipeline.get(rule.activity).highlights(Sample.BANK)
 }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.safetykeyboard.connect.Given
 import app.safetykeyboard.data.AlertState
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
@@ -66,6 +67,11 @@ object AllScreens {
         "sheet, block" to { Sheet { BlockSheetContent(Sample.bank, {}, {}) } },
         "sheet, consent" to { Sheet { ConsentContent(Disclosure.notifications, {}, {}) } },
         "sheet, apps" to { Sheet { AppsContent(ChatApps.known, setOf("com.whatsapp"), "Save") {} } },
+        // Short on purpose: the sheet shows three lines of a message, which the person has just seen in full.
+        "sheet, quick check" to { Sheet { QuickCheckContent(Given.Words("Send the code"), true, { _, _ -> CheckResult(Sample.bank.verdict, Sample.BANK, emptyList()) }, {}, {}) {} } },
+        "sheet, quick check, busy" to { Sheet { QuickCheckContent(Given.Words("Send the code"), true, { _, _ -> null }, {}, {}) {} } },
+        "sheet, quick check, picture" to { Sheet { QuickCheckContent(Given.Picture(android.net.Uri.EMPTY), true, { _, _ -> CheckResult(app.safetykeyboard.detect.Verdict.SAFE, "", emptyList(), qrPayload = "https://example.org/menu", fromScreenshot = true) }, {}, {}) {} } },
+        "sheet, quick check, nothing" to { Sheet { QuickCheckContent(Given.Nothing(secret = true), true, { _, _ -> null }, {}, {}) {} } },
         "keyboard" to { Board {} },
         "keyboard, signs" to { Board { toggleSymbols() } },
         "keyboard, numbers" to { Board { start(numbers = true, enter = "search", extra = "+") } },

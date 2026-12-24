@@ -59,16 +59,18 @@ import kotlinx.coroutines.delay
 
 /**
  * The app's one bottom sheet. It shows [target], slides away by itself when that becomes null, and swaps its words in
- * place when one sheet leads to the next.
+ * place when one sheet leads to the next. [onGone] runs once it has left the screen.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun <T : Any> SheetHost(target: T?, title: (T) -> String, onClose: () -> Unit, content: @Composable ColumnScope.(T) -> Unit) {
+fun <T : Any> SheetHost(target: T?, title: (T) -> String, onClose: () -> Unit, onGone: () -> Unit = {}, content: @Composable ColumnScope.(T) -> Unit) {
     var shown by remember { mutableStateOf(target) }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     LaunchedEffect(target) {
+        val leaves = target == null && shown != null
         if (target == null) sheet.hide()
         shown = target
+        if (leaves) onGone()
     }
     val now = shown ?: return
     ModalBottomSheet(

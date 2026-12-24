@@ -334,10 +334,10 @@ fun CheckScreen(
 }
 
 @Composable
-private fun Answer(result: CheckResult, rulesOnly: Boolean, onAsk: () -> Unit) {
+internal fun Answer(result: CheckResult, rulesOnly: Boolean, onAsk: () -> Unit, where: String = "above") {
     val safe = result.verdict.action == Action.ALLOW
     if (result.fromScreenshot && safe && result.text.isBlank()) {
-        Text("Nothing could be checked. Try a clearer screenshot or paste the message above.",
+        Text("Nothing could be checked. Try a clearer screenshot or paste the message $where.",
             Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = SafetyType.bodyLarge, color = SafetyColor.Ink)
         return
     }
@@ -354,7 +354,7 @@ private fun Answer(result: CheckResult, rulesOnly: Boolean, onAsk: () -> Unit) {
         if (safe) {
             Text(
                 if (result.fromScreenshot && !result.visionUsed)
-                    "Only the QR code was checked. Paste the message above to check its text too."
+                    "Only the QR code was checked. Paste the message $where to check its text too."
                 else "That doesn’t prove it’s safe. If something feels off, ask someone before you reply.",
                 style = SafetyType.bodyLarge, color = SafetyColor.Ink,
             )

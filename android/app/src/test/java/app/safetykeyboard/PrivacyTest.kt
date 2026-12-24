@@ -2,6 +2,7 @@ package app.safetykeyboard
 
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
+import app.safetykeyboard.connect.CheckCopiedActivity
 import app.safetykeyboard.ui.screens.licences
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -43,6 +44,15 @@ class PrivacyTest {
         assertEquals("a verdict goes in at one place", setOf("RiskKind.kt", "Families.kt"), family.filterValues { "Verdict" in it }.keys)
         assertEquals("and only the listener hands one over", setOf("MessageListenerService.kt"), filesWith("""guardianAlerts\.about\("""))
         assertTrue("with nothing else", "guardianAlerts.about(verdict)" in code.getValue("MessageListenerService.kt"))
+    }
+
+    /** The clipboard can hold anything. One place reads it, after a tap, and no other app can set that off. */
+    @Test
+    fun theClipboardIsOnlyReadWhenAsked() {
+        assertEquals(setOf("Given.kt"), filesWith("""ClipboardManager|LocalClipboard|primaryClip"""))
+        assertEquals(setOf("CheckActivity.kt"), filesWith("""Given\.copied\("""))
+        val app = ApplicationProvider.getApplicationContext<TestApp>()
+        assertFalse(app.packageManager.getActivityInfo(android.content.ComponentName(app, CheckCopiedActivity::class.java), 0).exported)
     }
 
     /** Everybody near the phone can see the island, so its words come from a fixed list. Not from the message, and not from its sender. */

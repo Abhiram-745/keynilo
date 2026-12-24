@@ -1,10 +1,12 @@
 package app.safetykeyboard
 
+import android.app.Notification
 import android.app.UiModeManager
 import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.service.quicksettings.TileService
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -20,6 +22,7 @@ import androidx.core.graphics.drawable.toDrawable
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.safetykeyboard.connect.Given
 import app.safetykeyboard.data.Appearance
 import app.safetykeyboard.ui.AppRoot
 import app.safetykeyboard.ui.Request
@@ -84,26 +87,19 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Other apps can start this screen too, so take nothing for granted. The worst they can do is open a page. */
-    @Suppress("DEPRECATION")
     private fun read(intent: Intent): Request? {
         // Opened again from the list of recent apps. Android hands over the old intent, with an alert or a text from hours ago.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
-        if (intent.action == Intent.ACTION_PROCESS_TEXT) {
-            return intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.let { Request.CheckText(it.toString().take(2_000)) }
-        }
-        if (intent.action == Intent.ACTION_SEND) {
-            if (intent.type?.startsWith("image/") == true) {
-                val uri = if (Build.VERSION.SDK_INT >= 33) {
-                    intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
-                } else {
-                    intent.getParcelableExtra(Intent.EXTRA_STREAM)
-                }
-                if (uri != null && uri.scheme == "content") return Request.CheckImage(uri)
-            }
-            return intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.let { Request.CheckText(it.toString().take(2_000)) }
+        if (intent.action == Intent.ACTION_SEND) return when (val given = Given.from(intent)) {
+            is Given.Words -> Request.CheckText(given.text)
+            is Given.Picture -> Request.CheckImage(given.uri)
+            is Given.Nothing -> Request.OpenCheck
         }
         intent.getStringExtra(EXTRA_ALERT)?.let { return Request.OpenAlert(it.take(64)) }
         if (intent.getBooleanExtra(EXTRA_FAMILY, false)) return Request.OpenFamily
+        if (intent.getBooleanExtra(EXTRA_CHECK, false)) return Request.OpenCheck
+        if (intent.getBooleanExtra(EXTRA_ASK, false)) return Request.AskSomeone
+        if (intent.hasCategory(Notification.INTENT_CATEGORY_NOTIFICATION_PREFERENCES) || intent.action == Intent.ACTION_APPLICATION_PREFERENCES || intent.action == TileService.ACTION_QS_TILE_PREFERENCES) return Request.OpenTab(Tab.Settings)
         return Tab.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_TAB) }?.let { Request.OpenTab(it) }
     }
 
@@ -111,5 +107,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_ALERT = "alert"
         const val EXTRA_TAB = "tab"
         const val EXTRA_FAMILY = "family"
+        const val EXTRA_CHECK = "check"
+        const val EXTRA_ASK = "ask"
     }
 }
