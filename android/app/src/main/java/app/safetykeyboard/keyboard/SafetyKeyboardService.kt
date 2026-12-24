@@ -27,7 +27,6 @@ import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.detect.Verdict
 import app.safetykeyboard.graph
-import app.safetykeyboard.listen.ChatApps
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyColor
@@ -142,7 +141,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         super.onStartInputView(info, restarting)
         app = info.packageName.orEmpty()
         privateField = isPrivateField(info)
-        // Never check private boxes. In "all apps" mode, protect every normal text box except skipped apps, URL/email/search fields.
+        // Never check private boxes. Of the rest, check every normal text box in the apps that the person chose, but no URL, email address or search box.
         checkThisField = settings.checkOutgoing && !privateField && shouldCheckField(info)
         // Some apps restart the keyboard while someone types. Leave an open card and the keys alone. But a restart can
         // also mean another box: Compose screens and web pages have one view for all of theirs.
@@ -427,16 +426,9 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         }
     }
 
-    private fun shouldCheckField(info: EditorInfo): Boolean {
-        if (!settings.watches(app)) return false
-        if (settings.checkAllMessages && app !in ChatApps.knownIds) {
-            val type = info.inputType
-            if (type and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT) return false
-            if (type and InputType.TYPE_MASK_VARIATION in NO_WORDS) return false
-            if (action(info) == EditorInfo.IME_ACTION_SEARCH) return false
-        }
-        return true
-    }
+    /** Search and address boxes hold no message, so they are left alone in every app. The privacy policy promises that. */
+    private fun shouldCheckField(info: EditorInfo): Boolean =
+        settings.watches(app) && info.inputType and InputType.TYPE_MASK_VARIATION !in NO_WORDS && action(info) != EditorInfo.IME_ACTION_SEARCH
 
     /** The green shield key: what is switched on here, and the way out. */
     override fun shield() {
@@ -444,8 +436,8 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         val text = when {
             privateField -> "This box is private, so nothing you type here is checked."
             checkThisField -> "Checks run on this phone as you type. Swipe across letters to type a word. Tap ?123 for symbols."
-            settings.checkOutgoing && settings.checkAllMessages && app in settings.skippedApps -> "Checks are skipped for this app in Settings."
-            settings.checkOutgoing && settings.checkAllMessages -> "Checks pause in search, number and address boxes."
+            settings.checkOutgoing && settings.watches(app) -> "Checks pause in search, number and address boxes."
+            settings.checkOutgoing && settings.checkAllMessages -> "Checks are skipped for this app in Settings."
             settings.checkOutgoing -> "This app isn’t on your list, so nothing you type here is checked."
             else -> "Keyboard warnings are switched off."
         }
