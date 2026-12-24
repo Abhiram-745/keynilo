@@ -18,6 +18,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -37,6 +40,7 @@ import app.safetykeyboard.ui.theme.SafetyTheme
 import app.safetykeyboard.ui.theme.animationsOff
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -86,7 +90,13 @@ internal class IslandWindow(
                 val stays by rests.collectAsState()
                 val choices by settings.snapshot.collectAsState()
                 val nudge = choices.islandNudge
-                val place = remember(phone, nudge) { manager.place(context).nudged(nudge.x, nudge.y, nudge.size) }
+                // Right after a turn or a fold, Android may not know yet where the camera is now. So it looks once more.
+                var camera by remember(phone) { mutableStateOf(manager.place(context)) }
+                LaunchedEffect(phone) {
+                    delay(700)
+                    camera = manager.place(context)
+                }
+                val place = remember(camera, nudge) { camera.nudged(nudge.x, nudge.y, nudge.size) }
                 SafetyTheme(choices.largerText, dark = true) {
                     CompositionLocalProvider(LocalReducedMotion provides remember { context.animationsOff() }) {
                         IslandBody(now, place, actions, rests = stays, onRoom = { resize(it, place) }, onGone = ::remove)

@@ -423,6 +423,8 @@ class DeviceTest {
                 val kind = name.substringAfterLast('.')
                 shell("cmd overlay enable $name")
                 Thread.sleep(3_000)   // the whole system draws itself again
+                val settled = System.currentTimeMillis() + WAIT
+                while (!fits(graph.island.place) && System.currentTimeMillis() < settled) Thread.sleep(500)
                 device.pressHome()
                 graph.settings.island = true
                 tools.runOnMainSync { graph.island.wake() }
