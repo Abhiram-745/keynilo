@@ -39,22 +39,24 @@ class SafetyPipeline internal constructor(
     }
 
     /** Away from the main thread: a long message goes past a hundred patterns. */
-    suspend fun check(raw: String, direction: Direction): Verdict = withContext(background) { decide(raw, direction) }
+    suspend fun check(raw: String, direction: Direction, sender: String = ""): Verdict = withContext(background) { decide(raw, direction, sender) }
 
     // Cheap first pass during a gesture or a burst of typing. Never start inference per keystroke.
-    suspend fun draftPreview(raw: String): Verdict = withContext(background) {
+    suspend fun draftPreview(raw: String, sender: String = ""): Verdict = withContext(background) {
         val hits = preFilter.hits(TextNormaliser.clean(raw), Direction.OUTGOING, raw)
         val normal = preFilter.fallback(hits)
-        if (normal.isCrisis) normal else preFilter.fallback(hits, RULE_STRICTNESS.getValue(carefulness()))
+        val base = if (normal.isCrisis) normal else preFilter.fallback(hits, RULE_STRICTNESS.getValue(carefulness()))
+        combineWithLink(base, LinkInspector.inspect(raw, Direction.OUTGOING, sender).verdict)
     }
 
-    private suspend fun decide(raw: String, direction: Direction): Verdict {
+    private suspend fun decide(raw: String, direction: Direction, sender: String = ""): Verdict {
         val clean = TextNormaliser.clean(raw)
-        if (clean.isEmpty()) return Verdict.SAFE
+        val link = LinkInspector.inspect(raw, direction, sender).verdict
+        if (clean.isEmpty()) return link ?: Verdict.SAFE
         val care = carefulness()
         val hits = preFilter.hits(clean, direction, raw)
         // Careful sends every message to the model, not just the ones the rules pick out.
-        if (hits.isEmpty() && !(care == Carefulness.CAREFUL && modelDecides)) return Verdict.SAFE
+        if (hits.isEmpty() && !(care == Carefulness.CAREFUL && modelDecides)) return link ?: Verdict.SAFE
 
         val normal = preFilter.fallback(hits)
         val key = "$direction $clean"
@@ -77,10 +79,22 @@ class SafetyPipeline internal constructor(
                 Policy.ENCOURAGES_SELF_HARM in rules.reasons -> true
                 else -> answer.action == Action.ALLOW && left.any { it.firm || it.final }
             }
-            return if (stands) rules else answer
+            return combineWithLink(if (stands) rules else answer, link)
         }
         // Someone who may be in crisis always gets the support card, whatever the setting.
-        return if (normal.isCrisis) normal else preFilter.fallback(hits, RULE_STRICTNESS.getValue(care))
+        val fallback = if (normal.isCrisis) normal else preFilter.fallback(hits, RULE_STRICTNESS.getValue(care))
+        return combineWithLink(fallback, link)
+    }
+
+    /** Offline URL/sender phishing findings merge without ever hiding a crisis support card. */
+    private fun combineWithLink(base: Verdict, link: Verdict?): Verdict {
+        if (link == null || base.isCrisis) return base
+        if (base.action == Action.ALLOW) return link
+        return base.copy(
+            action = maxOf(base.action, link.action),
+            confidence = maxOf(base.confidence, link.confidence),
+            reasons = (base.reasons + link.reasons).distinct().take(3),
+        )
     }
 
     /** What the model itself says, for the "Check a message" screen of debug builds. Decides nothing. */
@@ -99,8 +113,18 @@ class SafetyPipeline internal constructor(
 
     val shortOfMemory: Boolean get() = modelDecides && classifier.shortOfMemory
 
-    /** The parts of a message that the rules reacted to, so the alert screen can mark them. */
-    fun highlights(raw: String, direction: Direction = Direction.INCOMING): List<IntRange> = preFilter.highlights(raw, direction)
+    /** The parts of a message that the rules or link inspector reacted to, so the alert screen can mark them. */
+    fun highlights(raw: String, direction: Direction = Direction.INCOMING, sender: String = ""): List<IntRange> {
+        val all = (preFilter.highlights(raw, direction) + LinkInspector.inspect(raw, direction, sender).highlights).sortedBy { it.first }
+        if (all.size <= 1) return all
+        val merged = mutableListOf(all.first())
+        for (range in all.drop(1)) {
+            val prev = merged.last()
+            if (range.first <= prev.last + 1) merged[merged.lastIndex] = prev.first..maxOf(prev.last, range.last)
+            else merged += range
+        }
+        return merged
+    }
 
     fun close() = (classifier as? LlamaCppClassifier)?.close()
 

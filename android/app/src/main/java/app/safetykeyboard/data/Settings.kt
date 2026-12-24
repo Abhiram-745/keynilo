@@ -39,6 +39,8 @@ class Settings private constructor(context: Context) {
         val glideTyping: Boolean,
         val learnWords: Boolean,
         val appearance: Appearance = Appearance.SYSTEM,
+        val checkAllMessages: Boolean = true,
+        val skippedApps: Set<String> = emptySet(),
     )
 
     var onboarded by Flag("onboarded")
@@ -67,10 +69,21 @@ class Settings private constructor(context: Context) {
         get() = Appearance.entries.firstOrNull { it.name == prefs.getString("appearance", null) } ?: Appearance.SYSTEM
         set(v) = prefs.edit { putString("appearance", v.name) }
 
-    /** Package names of the messaging apps to watch. Empty means none. */
+    /** Package names of the messaging apps to watch when [checkAllMessages] is off. Empty means none. */
     var watchedApps: Set<String>
         get() = prefs.getStringSet("watched_apps", emptySet()).orEmpty().toSet()
         set(v) = prefs.edit { putStringSet("watched_apps", v); putLong("listened_until", System.currentTimeMillis()) }
+
+    /** Protect all messaging, email and social apps automatically, except those in [skippedApps]. */
+    var checkAllMessages by Flag("check_all_messages", usually = true)
+
+    /** Package names excluded from automatic checking when [checkAllMessages] is on. */
+    var skippedApps: Set<String>
+        get() = prefs.getStringSet("skipped_apps", emptySet()).orEmpty().toSet()
+        set(v) = prefs.edit { putStringSet("skipped_apps", v); putLong("listened_until", System.currentTimeMillis()) }
+
+    /** True when [app] is eligible for incoming/outgoing checks under the user's current scope choice. */
+    fun watches(app: String): Boolean = if (checkAllMessages) app !in skippedApps else app in watchedApps
 
     /** When the alert list was last opened, for the dot on the bell. */
     var alertsSeen: Long
@@ -100,7 +113,7 @@ class Settings private constructor(context: Context) {
 
     private fun read() = Snapshot(
         onboarded, name, checkIncoming, checkOutgoing, carefulness, largerText, watchedApps, alertsSeen, mobileDataAllowed,
-        suggestWords, fixTypos, glideTyping, learnWords, appearance,
+        suggestWords, fixTypos, glideTyping, learnWords, appearance, checkAllMessages, skippedApps,
     )
 
     private inner class Flag(private val key: String, private val usually: Boolean = false) {

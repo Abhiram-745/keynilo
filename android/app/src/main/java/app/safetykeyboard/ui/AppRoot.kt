@@ -263,10 +263,10 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
 
     // Consent comes first, then the choice of apps, and only then Android's own switch.
     fun turnOnKeyboard(then: () -> Unit) {
-        if (settings.checkOutgoing && settings.watchedApps.isNotEmpty()) then() else sheet = Sheet.Consent(notifications = false, then)
+        if (settings.checkOutgoing && (settings.checkAllMessages || settings.watchedApps.isNotEmpty())) then() else sheet = Sheet.Consent(notifications = false, then)
     }
     fun turnOnNotifications(then: () -> Unit) {
-        if (settings.checkIncoming && settings.watchedApps.isNotEmpty()) then() else sheet = Sheet.Consent(notifications = true, then)
+        if (settings.checkIncoming && (settings.checkAllMessages || settings.watchedApps.isNotEmpty())) then() else sheet = Sheet.Consent(notifications = true, then)
     }
     fun step(index: Int) = when (index) {
         0 -> turnOnKeyboard { SetupIntents.keyboardList(context) }
@@ -403,7 +403,9 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         val alert = alerts.firstOrNull { it.id == id }
                         if (alert != null) {
                             LaunchedEffect(alert.id) { Warnings.dismiss(context, alert) }
-                            val marks by produceState(emptyList(), alert.text) { value = SafetyPipeline.ready(context).highlights(alert.text) }
+                            val marks by produceState(emptyList(), alert.text, alert.from) {
+                                value = SafetyPipeline.ready(context).highlights(alert.text, app.safetykeyboard.detect.Direction.INCOMING, alert.from)
+                            }
                             fun mark(state: AlertState, words: String) {
                                 graph.alerts.mark(alert.id, state)
                                 RiskStore.clear(alert.app)   // the keyboard need not bring it up again
@@ -444,7 +446,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
         }
     }
 
-    SheetHost(sheet, { it.title }, onClose = { sheet = null }) { current ->
+    SheetHost(sheet, { if (it is Sheet.Block) "Block them in ${ChatApps.displayName(it.alert.app, context)}" else it.title }, onClose = { sheet = null }) { current ->
         when (current) {
             is Sheet.Consent -> ConsentContent(
                 if (current.notifications) Disclosure.notifications else Disclosure.keyboard,
@@ -459,8 +461,20 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
             )
             is Sheet.Apps -> {
                 val installed = remember { ChatApps.installed(context) }
-                AppsContent(installed, settings.watchedApps.ifEmpty { installed.filterNot { it in ChatApps.mail }.map { it.id }.toSet() }, current.button) {
-                    settings.watchedApps = it
+                var watchAll by remember(current) { mutableStateOf(settings.checkAllMessages) }
+                var skipped by remember(current) { mutableStateOf(settings.skippedApps) }
+                AppsContent(
+                    installed,
+                    settings.watchedApps.ifEmpty { installed.filterNot { it in ChatApps.mail }.map { it.id }.toSet() },
+                    current.button,
+                    allMessages = watchAll,
+                    skipped = skipped,
+                    onAllMessages = { watchAll = it },
+                    onSkipped = { skipped = it },
+                ) { chosen ->
+                    settings.checkAllMessages = watchAll
+                    settings.skippedApps = skipped
+                    settings.watchedApps = chosen
                     sheet = null
                     current.then()
                 }
@@ -555,9 +569,10 @@ private fun NameContent(name: String, onSave: (String) -> Unit) {
 internal fun protection(choices: Settings.Snapshot, setup: SetupStatus): Protection {
     val keyboard = choices.checkOutgoing && setup.keyboardChosen
     val messages = choices.checkIncoming && setup.notifications
+    val covered = choices.checkAllMessages || choices.watchedApps.isNotEmpty()
     return when {
-        choices.watchedApps.isNotEmpty() && keyboard && messages -> Protection.On
-        choices.watchedApps.isNotEmpty() && (keyboard || messages) -> Protection.Partly
+        covered && keyboard && messages -> Protection.On
+        covered && (keyboard || messages) -> Protection.Partly
         setup.done -> Protection.Off
         else -> Protection.Unfinished
     }

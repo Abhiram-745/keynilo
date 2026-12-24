@@ -1,6 +1,6 @@
 # Safety Keyboard privacy policy
 
-Last updated: 23 December 2026
+Last updated: 24 December 2026
 
 **In short: your messages never leave your phone. You need no account, and there are no ads and no analytics. If you
 choose to join a family, guardians can get alerts with the kind of risk, your first name and the time. Nothing else.**
@@ -13,12 +13,12 @@ Write to us about anything in it at **abhiramkakarla1@gmail.com**.
 
 ## What the app looks at
 
-The checks start only after you agree in the app, and only for the chat and email apps that you pick:
+The checks start only after you agree in the app. By default they cover message, email and DM apps automatically, and you can skip any app or switch to only the apps you pick in Settings:
 
 - **New message notifications**, if you turn on *Check notifications*. The app reads the sender's name and
   the text to look for signs of scams, pressure and bullying. This also happens when the app is closed.
-- **What you type** with the Safety Keyboard in those chat and email apps, if you turn on *Keyboard warnings*. It is
-  looked at while you type and then forgotten. Password, PIN and number boxes are never read.
+- **What you type** with the Safety Keyboard in message, email and other text apps, if you turn on *Keyboard warnings*. It is
+  looked at while you type and then forgotten. Password, PIN, number, search and web-address boxes are never read.
 - **The last few words before the cursor**, in any app where you use the keyboard, to suggest the next word and
   fix typing slips. They are forgotten straight away. Password, PIN, number, email and web address boxes are left out.
 - **A message that you paste or share** into *Check a message*. It is not saved.

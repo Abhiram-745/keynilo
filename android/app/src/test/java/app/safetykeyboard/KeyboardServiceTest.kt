@@ -273,12 +273,13 @@ class KeyboardServiceTest {
     }
 
     @Test
-    fun privateBoxesAndOtherAppsAreNeverChecked() {
+    fun privateBoxesSkippedAppsAndAllowlistModeAreRespected() {
         val boxes = listOf(
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD to CHAT,
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD to CHAT,
             InputType.TYPE_CLASS_NUMBER to CHAT,
-            InputType.TYPE_CLASS_TEXT to "com.my.bank",
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI to "com.android.chrome",
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS to "com.example.mail",
         )
         for ((type, app) in boxes) {
             open(type, app)
@@ -286,12 +287,40 @@ class KeyboardServiceTest {
             pause()
             assertNull("$type $app", card)
         }
+        open(InputType.TYPE_CLASS_TEXT, "com.android.chrome", EditorInfo.IME_ACTION_SEARCH)
+        keyboard.say("my pin is 4821")
+        pause()
+        assertNull("search box", card)
+
+        app.graph.settings.skippedApps = setOf("com.my.skipped")
+        open(InputType.TYPE_CLASS_TEXT, "com.my.skipped")
+        keyboard.say("my pin is 4821")
+        pause()
+        assertNull("skipped app", card)
+
+        app.graph.settings.checkAllMessages = false
+        open(InputType.TYPE_CLASS_TEXT, "com.my.bank")
+        keyboard.say("my pin is 4821")
+        pause()
+        assertNull("allowlist mode skips unchosen app", card)
+
+        app.graph.settings.checkAllMessages = true
         app.graph.settings.checkOutgoing = false
         open()
         keyboard.say("my pin is 4821")
         pause()
         assertNull(card)
         assertEquals(0, app.graph.stats.week.value.last().checked)
+    }
+
+    @Test
+    fun allAppsModeProtectsUnknownEmailAndChatApps() {
+        for (pkg in listOf("ch.protonmail.android", "com.slack")) {
+            open(InputType.TYPE_CLASS_TEXT, pkg)
+            keyboard.say("my pin is 4821")
+            pause()
+            assertEquals("Hold on a sec", card?.nudge?.title)
+        }
     }
 
     @Test

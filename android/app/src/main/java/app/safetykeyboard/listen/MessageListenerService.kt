@@ -46,11 +46,22 @@ class MessageListenerService : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        if (!settings.checkIncoming || sbn.packageName !in settings.watchedApps || sbn.packageName == packageName) return
+        if (!settings.checkIncoming) return
         val n = sbn.notification
-        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+        val chat = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
+        val allowed = NotificationFilter.shouldCheck(
+            pkg = sbn.packageName,
+            ownPkg = packageName,
+            flags = n.flags,
+            category = n.category,
+            hasMessagingStyle = chat != null,
+            knownApp = sbn.packageName in ChatApps.knownIds,
+            watched = settings.watches(sbn.packageName),
+            checkAll = settings.checkAllMessages,
+        )
+        if (!allowed) return
         settings.listenedUntil = maxOf(settings.listenedUntil, sbn.postTime)
-        val fresh = messages(n, sbn.postTime).filter { isNew(sbn.packageName, it) }
+        val fresh = messages(n, chat, sbn.postTime).filter { isNew(sbn.packageName, it) }
         if (fresh.isEmpty()) return
         scope.launch { fresh.forEach { check(sbn.packageName, it) } }
     }
@@ -65,7 +76,7 @@ class MessageListenerService : NotificationListenerService() {
 
     private suspend fun check(app: String, message: Message) {
         if (graph.alerts.has(app, message.from, message.text, message.sent)) return
-        val verdict = SafetyPipeline.ready(this).check(message.text, Direction.INCOMING)
+        val verdict = SafetyPipeline.ready(this).check(message.text, Direction.INCOMING, message.from)
         graph.stats.addChecked()
         if (verdict.action == Action.ALLOW) return   // a safe message is forgotten here
         val now = System.currentTimeMillis()
@@ -80,12 +91,13 @@ class MessageListenerService : NotificationListenerService() {
     private class Message(val text: String, val from: String, val time: Long, val sent: Long)
 
     /**
-     * The newest messages from other people. Chat apps use MessagingStyle; others only give plain text.
+     * The newest messages from other people. Chat apps use MessagingStyle; email apps often use BigText or InboxStyle.
      * More than one, because two quick messages can arrive in a single update, and scams are often split up.
      */
-    private fun messages(n: Notification, postTime: Long): List<Message> {
-        val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-        val chat = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
+    private fun messages(n: Notification, chat: NotificationCompat.MessagingStyle?, postTime: Long): List<Message> {
+        val extras = n.extras
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+        val sent = if (n.`when` > 0) n.`when` else postTime
         if (chat != null) {
             // The person is missing from messages that the user sent themselves.
             return chat.messages
@@ -93,8 +105,21 @@ class MessageListenerService : NotificationListenerService() {
                 .takeLast(3)
                 .map { Message(it.text.toString(), it.person?.name?.toString() ?: title, it.timestamp, it.timestamp) }
         }
-        val text = n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: n.extras.getCharSequence(Notification.EXTRA_TEXT)
-        return if (text.isNullOrBlank()) emptyList() else listOf(Message(text.toString(), title, 0, if (n.`when` > 0) n.`when` else postTime))
+        val lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            ?.mapNotNull { it?.toString()?.trim()?.takeIf(String::isNotEmpty) }
+            .orEmpty()
+        if (lines.isNotEmpty()) {
+            return lines.takeLast(3).map { Message(it, title, 0, sent) }
+        }
+        val body = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString()?.trim().orEmpty()
+        val sub = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.trim().orEmpty()
+        // For email previews where the subject sits in sub-text, include it only when it adds new wording.
+        val combined = when {
+            body.isEmpty() -> ""
+            n.category == Notification.CATEGORY_EMAIL && sub.isNotEmpty() && !sub.equals(title, ignoreCase = true) && sub !in body && '@' !in sub -> "$sub\n$body"
+            else -> body
+        }
+        return if (combined.isBlank()) emptyList() else listOf(Message(combined, title, 0, sent))
     }
 
     override fun onListenerDisconnected() {

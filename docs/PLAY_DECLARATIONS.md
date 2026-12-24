@@ -11,7 +11,7 @@ The answers, with the reasons, are in [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.m
 The app shows this before it opens Android's setting, with *I agree* and *Not now*. *Not now* leaves
 everything off. The code is `Disclosure.notifications` in `SettingsScreen.kt`.
 
-> Safety Keyboard reads new message notifications from the chat and email apps you pick, to look for signs of scams,
+> Safety Keyboard reads new message, email and DM notifications (unless you skip an app or choose specific apps in Settings), to look for signs of scams,
 > pressure and bullying. It does this even when the app is closed.
 >
 > Messages are checked on this phone. Safe ones are forgotten straight away. Flagged ones are kept here for
@@ -21,19 +21,19 @@ everything off. The code is `Disclosure.notifications` in `SettingsScreen.kt`.
 
 **If Play asks why the app needs it:**
 
-> Safety Keyboard warns people about scams, pressure and bullying in messages they receive. Reading the
-> notifications of the chat and email apps that the user picks is the only way to do this without an accessibility
-> service or access to SMS. It is off by default, needs the user's consent inside the app first, and all
-> processing happens on the device.
+> Safety Keyboard warns people about scams, pressure and bullying in messages they receive. Reading message,
+> email and DM notifications (only after the user's consent, with per-app opt-out or an allowlist) is the only way
+> to do this without an accessibility service or access to SMS. It is off by default, needs the user's consent
+> inside the app first, and all processing happens on the device.
 
 A short screen recording is usually asked for. Show: Welcome, Turn on in 3 steps, the disclosure, *I agree*,
 picking apps, Android's setting, a test message and the warning.
 
 ## Keyboard: prominent disclosure
 
-> Safety Keyboard reads what you type in the chat and email apps you pick, to warn you before you send something risky.
+> Safety Keyboard reads what you type in message, email and other text apps (unless you skip an app in Settings), to warn you before you send something risky.
 >
-> Your messages are checked on this phone and then forgotten. They are never saved, sent or shared. Password boxes are
+> Your messages are checked on this phone and then forgotten. They are never saved, sent or shared. Password, PIN, search and web-address boxes are
 > never read.
 >
 > To suggest words, the keyboard remembers new words that you use more than once in any app, such as names. Only the

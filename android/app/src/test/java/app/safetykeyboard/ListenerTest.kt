@@ -80,8 +80,57 @@ class ListenerTest {
     private fun alerts() = runBlocking { context.graph.alerts.loaded() }
 
     @Test
+    fun allMessagesProtectsUnknownEmailAndChatApps() {
+        val proton = "ch.protonmail.android"
+        val slack = "com.slack"
+        val email = Notification.Builder(context, "mail")
+            .setCategory(Notification.CATEGORY_EMAIL)
+            .setContentTitle("HMRC <help84@gmail.com>")
+            .setSubText("Urgent tax refund")
+            .setContentText("Tap here to confirm your details today")
+            .build()
+        post(email, proton)
+        checked(1)
+        assertEquals(proton, alerts().single().app)
+        assertTrue("spoofed sender" in alerts().single().verdict.reasons)
+
+        post(chat("Sam" to scam).apply { }, slack)
+        checked(2)
+        assertEquals(setOf(proton, slack), alerts().map { it.app }.toSet())
+    }
+
+    @Test
+    fun noisyCategoriesAndSkippedAppsAreIgnored() {
+        val music = Notification.Builder(context, "m").setCategory(Notification.CATEGORY_TRANSPORT).setContentText(scam).build()
+        val progress = Notification.Builder(context, "p").setCategory(Notification.CATEGORY_PROGRESS).setContentText(scam).build()
+        val ongoing = Notification.Builder(context, "o").setCategory(Notification.CATEGORY_MESSAGE).setOngoing(true).setContentText(scam).build()
+        post(music, "com.spotify.music")
+        post(progress, "com.example.downloader")
+        post(ongoing, "org.example.chat")
+        settings.skippedApps = setOf("ch.protonmail.android")
+        post(Notification.Builder(context, "e").setCategory(Notification.CATEGORY_EMAIL).setContentText(scam).build(), "ch.protonmail.android")
+        Thread.sleep(300)
+        assertEquals(0, context.graph.stats.week.value.last().checked)
+        assertTrue(alerts().isEmpty())
+    }
+
+    @Test
+    fun inboxStyleEmailLinesAreChecked() {
+        val inbox = Notification.Builder(context, "mail")
+            .setCategory(Notification.CATEGORY_EMAIL)
+            .setContentTitle("Inbox")
+            .setStyle(Notification.InboxStyle().addLine("Normal note from Sam").addLine(scam))
+            .build()
+        post(inbox, "org.thunderbird.android")
+        checked(2)
+        assertEquals("org.thunderbird.android", alerts().single().app)
+        assertEquals(scam, alerts().single().text)
+    }
+
+    @Test
     fun mailPreviewNeedsConsent() {
         val mail = "com.google.android.gm"
+        settings.checkAllMessages = false
         post(plain(scam), mail)
         checked(0)
         settings.watchedApps = setOf(mail)
@@ -119,6 +168,7 @@ class ListenerTest {
         settings.checkIncoming = false
         post(plain(scam))
         settings.checkIncoming = true
+        settings.checkAllMessages = false
         post(plain(scam), app = "com.other.app")
         Thread.sleep(300)
         assertEquals(0, context.graph.stats.week.value.last().checked)

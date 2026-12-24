@@ -1,12 +1,39 @@
 package app.safetykeyboard.listen
 
+import android.app.Notification
 import android.content.Context
 import android.content.pm.PackageManager
 import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.detect.RiskStore
 
-/** The messaging apps we know how to watch. The manifest lists the same packages under <queries>. */
+/** The messaging apps we know best (block instructions, icons). Unknown message/email apps are also protected when "All messages & emails" is on. */
 data class ChatApp(val id: String, val name: String, val howToBlock: String)
+
+object NotificationFilter {
+    val MESSAGE_CATEGORIES = setOf(Notification.CATEGORY_MESSAGE, Notification.CATEGORY_EMAIL, Notification.CATEGORY_SOCIAL)
+    val NOISY_CATEGORIES = setOf(
+        Notification.CATEGORY_CALL, Notification.CATEGORY_TRANSPORT, Notification.CATEGORY_PROGRESS,
+        Notification.CATEGORY_SERVICE, Notification.CATEGORY_ALARM, Notification.CATEGORY_STOPWATCH,
+        Notification.CATEGORY_NAVIGATION, Notification.CATEGORY_STATUS, Notification.CATEGORY_EVENT,
+        Notification.CATEGORY_REMINDER,
+    )
+
+    fun shouldCheck(
+        pkg: String,
+        ownPkg: String,
+        flags: Int,
+        category: String?,
+        hasMessagingStyle: Boolean,
+        knownApp: Boolean,
+        watched: Boolean,
+        checkAll: Boolean,
+    ): Boolean {
+        if (pkg == ownPkg || !watched) return false
+        if ((flags and Notification.FLAG_GROUP_SUMMARY) != 0 || (flags and Notification.FLAG_ONGOING_EVENT) != 0) return false
+        if (category in NOISY_CATEGORIES) return false
+        return knownApp || !checkAll || hasMessagingStyle || category in MESSAGE_CATEGORIES
+    }
+}
 
 object ChatApps {
     private const val FROM_MENU = "Open the chat, tap the three dots at the top, then choose "
@@ -30,6 +57,8 @@ object ChatApps {
         ChatApp("org.thoughtcrime.securesms", "Signal", "Open the chat, tap the person’s name at the top, then choose Block."),
     )
 
+    val knownIds: Set<String> = (known.map { it.id } + RiskStore.TEST_APP).toSet()
+
     private val test = ChatApp(RiskStore.TEST_APP, "Test messages from adb", "Test messages come from your computer, so there is nobody to block.")
 
     fun installed(context: Context): List<ChatApp> =
@@ -37,7 +66,17 @@ object ChatApps {
 
     fun of(id: String): ChatApp? = (known + test).firstOrNull { it.id == id }
 
-    fun nameOf(id: String): String = of(id)?.name ?: "your chat app"
+    fun nameOf(id: String): String = of(id)?.name ?: "your messaging app"
+
+    fun displayName(id: String, context: Context): String {
+        of(id)?.let { return it.name }
+        return try {
+            val info = context.packageManager.getApplicationInfo(id, 0)
+            context.packageManager.getApplicationLabel(info).toString().takeIf { it.isNotBlank() } ?: "the app"
+        } catch (_: PackageManager.NameNotFoundException) {
+            "the app"
+        }
+    }
 
     private fun PackageManager.has(id: String): Boolean = try {
         getApplicationInfo(id, 0).enabled

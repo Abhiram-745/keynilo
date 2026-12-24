@@ -71,7 +71,13 @@ fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, appCount: Int
 
         Section("Checking", card = true)
         RowCard(rows = buildList {
-            add { LinkRow("Apps to check", if (appCount == 1) "1 app" else "$appCount apps", leading = { SpotIcon(Spot.Mail, size = 40.dp, delayMs = 70) }, onClick = actions.apps) }
+            val scopeText = when {
+                choices.checkAllMessages && choices.skippedApps.isEmpty() -> "All messages & emails"
+                choices.checkAllMessages -> "All except ${choices.skippedApps.size} skipped"
+                appCount == 1 -> "1 app"
+                else -> "$appCount apps"
+            }
+            add { LinkRow("Apps to check", scopeText, leading = { SpotIcon(Spot.Mail, size = 40.dp, delayMs = 70) }, onClick = actions.apps) }
             add { LinkRow("Check a message", "Paste one you’re not sure about", leading = { SpotIcon(Spot.Saved, size = 40.dp, delayMs = 70) }, onClick = actions.checkMessage) }
             if (!setup.done) add { LinkRow("Finish setting up", "${listOf(setup.keyboardOn, setup.keyboardChosen, setup.notifications).count { it }} of 3 steps done", leading = { SpotIcon(Spot.Device, size = 40.dp, delayMs = 70) }, onClick = actions.setup) }
             if (model !is ModelState.Unsupported) add { LinkRow("Smarter checker", describe(model, offline), leading = { SpotIcon(Spot.Download, size = 40.dp, delayMs = 70) }, onClick = actions.model) }
@@ -117,12 +123,44 @@ private fun describe(model: ModelState, offline: Boolean) = when (model) {
     else -> "Not downloaded. Built-in rules are checking"
 }
 
-/** Which chat apps to check. Nothing outside this list is ever read. */
+/** Which apps to check: all message/email/social apps automatically (with optional skips), or only chosen apps. */
 @Composable
-fun AppsContent(apps: List<ChatApp>, chosen: Set<String>, button: String, onSave: (Set<String>) -> Unit) {
+fun AppsContent(
+    apps: List<ChatApp>,
+    chosen: Set<String>,
+    button: String,
+    allMessages: Boolean = false,
+    skipped: Set<String> = emptySet(),
+    onAllMessages: (Boolean) -> Unit = {},
+    onSkipped: (Set<String>) -> Unit = {},
+    onSave: (Set<String>) -> Unit,
+) {
+    var watchAll by rememberSaveable { mutableStateOf(allMessages) }
     var picked by rememberSaveable { mutableStateOf(chosen.toList()) }
-    if (apps.isEmpty()) {
-        Text("We couldn’t find a chat or email app that we know. Install one, then come back here.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+    var skip by rememberSaveable { mutableStateOf(skipped.toList()) }
+    SwitchRow("All messages & emails", "Any chat, email or DM app, automatically", watchAll) {
+        watchAll = it
+        onAllMessages(it)
+    }
+    Spacer(Modifier.height(12.dp))
+    if (watchAll) {
+        Text(
+            "Checks new message, email and DM previews plus drafts you type on this phone. Turn an app off below to skip it.",
+            style = SafetyType.bodyLarge, color = SafetyColor.Grey,
+        )
+        if (apps.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            apps.forEachIndexed { i, app ->
+                SwitchRow(app.name, null, app.id !in skip) { on ->
+                    val next = if (on) skip - app.id else skip + app.id
+                    skip = next
+                    onSkipped(next.toSet())
+                }
+                if (i < apps.lastIndex) Divider()
+            }
+        }
+    } else if (apps.isEmpty()) {
+        Text("We couldn’t find a chat or email app that we know. Install one, then turn on All messages & emails above.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
     } else {
         Text("Choose chats and email apps. Email checks use notification previews. Opening an email doesn’t trigger a check. Select text and tap Check this message to check it yourself.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
         Spacer(Modifier.height(8.dp))
@@ -132,7 +170,11 @@ fun AppsContent(apps: List<ChatApp>, chosen: Set<String>, button: String, onSave
         }
     }
     Spacer(Modifier.height(20.dp))
-    SafetyButton(button, Modifier.fillMaxWidth()) { onSave(picked.toSet()) }
+    SafetyButton(button, Modifier.fillMaxWidth()) {
+        onAllMessages(watchAll)
+        onSkipped(skip.toSet())
+        onSave(picked.toSet())
+    }
 }
 
 /** Asked before anything is read. Google Play calls this a prominent disclosure. The words are in docs/PLAY_DECLARATIONS.md too. */
@@ -150,13 +192,13 @@ fun ConsentContent(paragraphs: List<String>, onAgree: () -> Unit, onDecline: () 
 
 object Disclosure {
     val keyboard = listOf(
-        "Safety Keyboard reads what you type in the chat and email apps you pick, to warn you before you send something risky.",
-        "Your messages are checked on this phone and then forgotten. They are never saved, sent or shared. Password boxes are never read.",
+        "Safety Keyboard reads what you type in message, email and other text apps (unless you skip an app in Settings), to warn you before you send something risky.",
+        "Your messages are checked on this phone and then forgotten. They are never saved, sent or shared. Password, PIN, search and web-address boxes are never read.",
         "To suggest words, the keyboard remembers new words that you use more than once in any app, such as names. Only the words, encrypted, on this phone. You can switch that off or clear them in Settings.",
         "Android shows a warning about every new keyboard, saying that it may collect what you type. This one sends nothing to anyone.",
     )
     val notifications = listOf(
-        "Safety Keyboard reads new message notifications from the chat and email apps you pick, to look for signs of scams, pressure and bullying. It does this even when the app is closed.",
+        "Safety Keyboard reads new message, email and DM notifications (unless you skip an app or choose specific apps in Settings), to look for signs of scams, pressure and bullying. It does this even when the app is closed.",
         "Messages are checked on this phone. Safe ones are forgotten straight away. Flagged ones are kept here for 30 days, encrypted, so that you can look at them again.",
         "Your messages are never sent to us or to anyone else. You can switch this off at any time in Settings.",
     )

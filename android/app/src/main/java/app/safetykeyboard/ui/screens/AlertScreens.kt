@@ -205,11 +205,12 @@ private fun ReasonCard(reasons: List<Reason>) = OutlineCard {
 @Composable
 fun BlockSheetContent(alert: Alert, onOpenApp: () -> Unit, onDone: () -> Unit) {
     val app = ChatApps.of(alert.app)
-    Text(app?.howToBlock ?: "Open the chat, look in its menu, then choose Block.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+    val label = app?.name ?: ChatApps.displayName(alert.app, androidx.compose.ui.platform.LocalContext.current)
+    Text(app?.howToBlock ?: "Open the app and use its menu to block or report the sender.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
     Spacer(Modifier.height(12.dp))
     Text("Take a screenshot first if you may want to report it.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
     Spacer(Modifier.height(24.dp))
-    SafetyButton("Open ${app?.name ?: "the app"}", Modifier.fillMaxWidth(), onClick = onOpenApp)
+    SafetyButton("Open $label", Modifier.fillMaxWidth(), onClick = onOpenApp)
     Spacer(Modifier.height(12.dp))
     SafetyButton("I’ve blocked them", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onDone)
 }
