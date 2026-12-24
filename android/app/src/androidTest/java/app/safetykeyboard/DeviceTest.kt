@@ -5,11 +5,14 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.RectF
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.view.Display
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.WindowManager
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -430,7 +433,7 @@ class DeviceTest {
                 tools.runOnMainSync { graph.island.wake() }
                 Thread.sleep(2_000)
                 val place = graph.island.place
-                assertTrue("$kind is ${place.fit}: $place, ${overlays().filter { it.startsWith("[x]") }}", fits(place))
+                assertTrue("$kind is ${place.fit}: $place, ${overlays().filter { it.startsWith("[x]") }}\n${whereAndroidThinksTheCameraIs()}", fits(place))
                 picture("14 island, $kind")
                 if (place.canRest) assertBlackAround(kind, place)
                 graph.island.example()
@@ -451,7 +454,17 @@ class DeviceTest {
             shell("appops set ${app.packageName} SYSTEM_ALERT_WINDOW default")
             Thread.sleep(2_000)
         }
-        assertTrue("a camera in the middle was among them: $names", kinds.keys.any { it.startsWith(phones) })
+        // The emulator of Android 12 only knows older Pixels, which have theirs on the left.
+        if (Build.VERSION.SDK_INT >= 34) assertTrue("a camera in the middle was among them: $names", kinds.keys.any { it.startsWith(phones) })
+    }
+
+    /** For a failure: the display, a window context and the system each keep a copy. */
+    private fun whereAndroidThinksTheCameraIs(): String {
+        val display = app.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
+        val fresh = app.createDisplayContext(display).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+        val system = listOf("display", "window displays").flatMap { shell("dumpsys $it").lines() }.filter { "utout" in it }
+        return "display: ${display.cutout}\nfresh window: ${fresh.getSystemService(WindowManager::class.java).maximumWindowMetrics.windowInsets.displayCutout}\n" +
+            system.joinToString("\n") { it.trim().take(400) }
     }
 
     /** All the way round the camera, a little outside of it, there is nothing but the island. */
