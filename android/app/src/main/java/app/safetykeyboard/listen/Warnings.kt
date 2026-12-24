@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import app.safetykeyboard.MainActivity
 import app.safetykeyboard.R
 import app.safetykeyboard.advice.Advice
@@ -53,14 +54,19 @@ object Warnings {
             .setStyle(Notification.BigTextStyle().bigText(advice.summary))
             .setContentIntent(open)
             .setAutoCancel(true)
+            .addExtras(Bundle().apply { putString(MainActivity.EXTRA_ALERT, alert.id) })
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(hidden)
             .build()
         manager.notify(alert.app.hashCode(), notification)   // one per app, so a flood of messages is still one note
     }
 
-    fun dismiss(context: Context, alert: Alert) =
-        context.getSystemService(NotificationManager::class.java).cancel(alert.app.hashCode())
+    /** Only when the note is about this alert. By now it may be about a newer one from the same app. */
+    fun dismiss(context: Context, alert: Alert) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val shown = manager.activeNotifications.firstOrNull { it.tag == null && it.id == alert.app.hashCode() } ?: return
+        if (shown.notification.extras.getString(MainActivity.EXTRA_ALERT) == alert.id) manager.cancel(shown.id)
+    }
 
     internal fun base(context: Context, channel: String = CHANNEL): Notification.Builder = Notification.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_shield_check)

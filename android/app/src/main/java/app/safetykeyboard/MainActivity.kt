@@ -86,6 +86,8 @@ class MainActivity : ComponentActivity() {
     /** Other apps can start this screen too, so take nothing for granted. The worst they can do is open a page. */
     @Suppress("DEPRECATION")
     private fun read(intent: Intent): Request? {
+        // Opened again from the list of recent apps. Android hands over the old intent, with an alert or a text from hours ago.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
         if (intent.action == Intent.ACTION_PROCESS_TEXT) {
             return intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.let { Request.CheckText(it.toString().take(2_000)) }
         }
