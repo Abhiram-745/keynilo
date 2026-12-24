@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,13 +66,13 @@ private fun SelectedText() {
     val dark = LocalPalette.current.dark
     val pop = rememberEntrance(260)
     Box(
-        Modifier.fillMaxWidth().height(196.dp).clip(SafetyShape.Hero)
+        Modifier.fillMaxWidth().heightIn(min = 196.dp).clip(SafetyShape.Hero)
             .clearAndSetSemantics { contentDescription = "Some words in a chat are selected. The menu over them says: Check this message" },
     ) {
         Image(painterResource(if (dark) R.drawable.art_lake else R.drawable.art_meadow), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
         // A picture of a phone: its words do not grow with the text size of the real one.
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1f)) {
-            Column(Modifier.align(Alignment.Center).padding(horizontal = 20.dp)) {
+            Column(Modifier.align(Alignment.Center).padding(20.dp)) {
                 Row(
                     Modifier.graphicsLayer {
                         alpha = (pop.value * 2f).coerceIn(0f, 1f)
