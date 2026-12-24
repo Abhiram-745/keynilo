@@ -427,6 +427,27 @@ class FamilyTest {
         assertNull(kept())
     }
 
+    @Test
+    fun aGuardiansPhoneCanBeRungUntilTheySignOut() = runBlocking {
+        app.bell.number = "phone:1"
+        app.server.family = Shahs.seenBy(Shahs.sam)
+        families.refresh()
+        assertFalse("nobody rings at a member", app.server.calls.any { it.startsWith("ring") })
+        app.server.family = Shahs.seenBy(Shahs.priya)
+        families.refresh()
+        families.refresh()
+        assertEquals("told once", listOf("ring at phone:1"), app.server.calls.filter { it.startsWith("ring") })
+        assertTrue(app.graph.guardianFeed.rings.value)
+        app.bell.number = "phone:2"
+        families.refresh()
+        assertEquals("a new number", "ring at phone:2", app.server.calls.last { it.startsWith("ring") })
+        val before = app.bell.forgotten
+        families.signOut()
+        assertEquals("ring at null", app.server.calls.last())
+        assertFalse(app.graph.guardianFeed.rings.value)
+        assertEquals("and Google forgets the number", before + 1, app.bell.forgotten)
+    }
+
     /** A look at the server can still be under way when somebody taps something. Its answer is about how things were before. */
     @Test
     fun anOldAnswerDoesNotUndoWhatSomebodyJustDid() = runBlocking {

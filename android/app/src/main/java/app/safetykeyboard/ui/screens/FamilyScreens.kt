@@ -143,7 +143,7 @@ fun FamilyConsentScreen(
         Divider(picture = true)
         InfoRow(SafetyIcons.Keyboard, "Anything you type", "Only messages that reach you count. What you write is never passed on.")
         Section("How it gets there")
-        InfoRow(SafetyIcons.Send, "Through two services", "Supabase keeps your name, and each alert for 30 days. ${BuildConfig.NTFY_URL.substringAfter("//")} carries the note to your guardians, and forgets it after 12 hours.")
+        InfoRow(SafetyIcons.Send, "Through our server", "Supabase keeps your name, and each alert for 30 days. ${BuildConfig.NTFY_URL.substringAfter("//")} can carry the note too, and forgets it after 12 hours. Google may wake your guardians’ phones, but isn’t told why.")
         Section("You stay in charge")
         InfoRow(SafetyIcons.Swap, "Stop at any time", "Switch alerts off or leave, without asking. Guardians can see whether alerts are on.")
         Spacer(Modifier.height(24.dp))
@@ -182,7 +182,7 @@ class FamilyActions(
  */
 @Composable
 fun FamilyScreen(
-    family: Family, alerts: List<FamilyAlert>, email: String?, now: Long, instant: Boolean, mayNotify: Boolean, trouble: Trouble?, actions: FamilyActions, smart: Boolean = true, invites: List<Invite> = emptyList(),
+    family: Family, alerts: List<FamilyAlert>, email: String?, now: Long, instant: Boolean, mayNotify: Boolean, trouble: Trouble?, actions: FamilyActions, smart: Boolean = true, invites: List<Invite> = emptyList(), rings: Boolean = false,
 ) =
     DetailPage(family.name, actions.back, if (family.guarding) "You’re a guardian here." else "${family.guardians.map { it.name }.together()} ${if (family.guardians.size == 1) "is your guardian" else "are your guardians"}.") {
         Problem(trouble)
@@ -191,7 +191,8 @@ fun FamilyScreen(
                 RowCard(rows = listOf { LinkRow("Notifications are off", "Android keeps alerts from you. Tap to allow them.", onClick = actions.notifications) })
                 Spacer(Modifier.height(12.dp))
             }
-            RowCard(rows = listOf {
+            if (rings) InfoRow(SafetyIcons.Bell, "Instant alerts are on", "Google wakes this phone, and never learns what for.")
+            else RowCard(rows = listOf {
                 LinkRow("Instant alerts", if (instant) "On, through the ntfy app" else "Off. We look every 15 minutes", onClick = actions.instant)
             })
             Section("Recent alerts", card = alerts.isEmpty())

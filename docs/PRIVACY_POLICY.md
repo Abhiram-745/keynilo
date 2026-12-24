@@ -96,12 +96,15 @@ A family needs an account and a few services. This is what they keep:
 | Alerts: the kind of risk, the time, and which member it was about | Supabase | 30 days, or until that member is no longer in the family |
 | Codes to join with | Supabase | Until they are used or a guardian cancels them, or 7 days |
 | The alert on its way to the guardians | ntfy.sh, a service that carries short notes to phones | 12 hours |
+| For guardians, on phones with Google Play: a number by which Google can wake the phone | Supabase, and Firebase Cloud Messaging, Google's push service | Until they sign out, leave the family or delete the app |
 | For guardians who use the ntfy app: the address where it takes in their alerts | Supabase | Until they remove the connection in that app, sign out or leave the family |
 
 A family ends when its last guardian leaves. Then its name, its members and its alerts are deleted from our database.
 
 Like every website, these services see the internet address of the phone that talks to them. A guardian's phone asks Supabase for
-new alerts about every 15 minutes, also when the app is closed, and asks ntfy.sh if Supabase does not answer. Clerk and ntfy.sh may
+new alerts about every 15 minutes, also when the app is closed, and asks ntfy.sh if Supabase does not answer. So that
+it doesn't have to wait, Google can wake that phone when there is an alert. Google sees that a phone is woken, and when, but
+not why: no name, no kind of risk and no message goes to Google. For members, and for everybody without a family, the app does not use it. Clerk, Google and ntfy.sh may
 handle this data outside the United Kingdom. The others in your family can see your first name, whether you are a member
 or a guardian, and whether you share alerts. Your email address is not shown to them.
 

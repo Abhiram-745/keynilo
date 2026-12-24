@@ -47,6 +47,10 @@ android {
         buildConfigField("String", "SUPABASE_URL", "\"${prop("supabase.url")}\"")
         buildConfigField("String", "SUPABASE_KEY", "\"${prop("supabase.anon.key")}\"")
         buildConfigField("String", "NTFY_URL", "\"${prop("ntfy.server.url")}\"")
+        buildConfigField("String", "FIREBASE_PROJECT", "\"${prop("firebase.project")}\"")
+        buildConfigField("String", "FIREBASE_APP", "\"${prop("firebase.app")}\"")
+        buildConfigField("String", "FIREBASE_KEY", "\"${prop("firebase.key")}\"")
+        buildConfigField("String", "FIREBASE_SENDER", "\"${prop("firebase.sender")}\"")
         buildConfigField("boolean", "MODEL_TUNED", prop("safety.model.tuned"))
 
         if (hasLlama) {
@@ -158,12 +162,14 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
     // Families, which are optional: signing in, and alerts for guardians.
-    // 1.5.1 is the newest one for Kotlin 2.3. It may not choose our version of Compose, and we use none of Google Play's services.
+    // 1.5.1 is the newest one for Kotlin 2.3. It may not choose our version of Compose, and we do not sign in through Google Play's services.
     implementation("com.clerk:clerk-android-api:1.5.1") {
         exclude(group = "androidx.compose", module = "compose-bom")
         exclude(group = "androidx.credentials", module = "credentials-play-services-auth")
     }
     implementation("org.unifiedpush.android:connector:3.3.6")
+    // Rings at a guardian's phone (family/GooglePush.kt). It measures nothing, and starts for guardians only.
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
     implementation("androidx.work:work-runtime-ktx:2.11.2")
     // Pure-Java offline QR code decoder (Apache 2.0, zero Play Services, zero network).
     implementation("com.google.zxing:core:3.5.3")

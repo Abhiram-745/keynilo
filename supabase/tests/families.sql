@@ -37,7 +37,7 @@ grant execute on all functions in schema test to anon, authenticated, service_ro
 
 -- ── Somebody who is not signed in gets nothing ──
 select test.as_person('');
-select test.refused('no table without signing in: ' || t, 'select * from public.' || t, '42501') from unnest(array['families', 'members', 'invites', 'alerts', 'push_addresses']) t;
+select test.refused('no table without signing in: ' || t, 'select * from public.' || t, '42501') from unnest(array['families', 'members', 'invites', 'alerts', 'push_addresses', 'push_tokens']) t;
 select test.refused('no function without signing in', $$select public.create_family('A', 'B')$$, '42501');
 select test.refused('not even a look', 'select public.my_family()', '42501');
 
@@ -118,6 +118,12 @@ select test.is('with the name', (select string_agg(distinct m.name, ',') from pu
 select public.set_push_address('https://ntfy.sh/upAAAAAAAAAAAA?up=1');
 select test.refused('only a web address', $$select public.set_push_address('file:///etc/passwd')$$, '23514');
 
+select public.set_push_token('phone-of-priya:AAAAAAAAAAAAAAAA');
+select test.refused('nobody reads the numbers of phones, not even their own', 'select * from public.push_tokens', '42501');
+select test.refused('only something like a number', $$select public.set_push_token('https://bad.example/?x=1 2')$$, '23514');
+select test.as_person('user_sam');
+select test.refused('members get no ringing', $$select public.set_push_token('phone-of-sam:AAAAAAAAAAAAAAAAAA')$$, 'only_for_guardians');
+
 select test.as_person('user_mallory');
 select test.is('strangers do not see them', (select count(*) from public.alerts), 0::bigint);
 select test.is('nor where to push', (select count(*) from public.push_addresses), 0::bigint);
@@ -128,13 +134,25 @@ select test.is('nor can they remove anybody', public.my_family() ->> 'name', 'Th
 reset role;
 set role service_role;
 select test.is('what the server sends', public.alert_to_send(test.noted('alert')::uuid),
-  jsonb_build_object('kind', 'scam', 'name', 'Sam', 'topic', test.noted('topic'), 'addresses', jsonb_build_array('https://ntfy.sh/upAAAAAAAAAAAA?up=1')));
+  jsonb_build_object('kind', 'scam', 'name', 'Sam', 'topic', test.noted('topic'), 'addresses', jsonb_build_array('https://ntfy.sh/upAAAAAAAAAAAA?up=1'),
+    'tokens', jsonb_build_array('phone-of-priya:AAAAAAAAAAAAAAAA')));
 reset role;
 update public.alerts set sent_at = now() - interval '11 minutes' where kind = 'scam';
 select test.as_person('user_sam');
 select test.is('after ten minutes there is another', public.raise_alert('scam', now()) is not null, true);
 select public.share_alerts(false);
 select test.is('a no counts at once', public.raise_alert('distress', now()), null::uuid);
+
+-- ── A phone that somebody else signs in on ──
+select test.as_person('user_mallory');
+select public.set_push_token('phone-of-priya:AAAAAAAAAAAAAAAA');
+reset role;
+select test.is('a phone rings for one person', (select string_agg(m.name, ',') from public.push_tokens t join public.members m on m.id = t.member_id), 'Mallory');
+select test.as_person('user_mallory');
+select public.set_push_token('phone-of-priya:BBBBBBBBBBBBBBBB');
+select public.set_push_token(null);
+reset role;
+select test.is('and can be forgotten', (select count(*) from public.push_tokens), 0::bigint);
 
 -- ── Leaving ──
 select test.as_person('user_priya');

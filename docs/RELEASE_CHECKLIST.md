@@ -93,7 +93,7 @@ whether families are in the build.
 | Personal info: Email address | For signing in, at Clerk |
 | Personal info: User IDs | The account's number at Clerk |
 | Personal info: Other info | Alerts: the kind of risk of a message that came in, and when. Only of members who said yes |
-| Device or other IDs | Where the ntfy app on a guardian's phone takes in alerts. Only of guardians who connect it |
+| Device or other IDs | The number by which Google wakes a guardian's phone, and where the ntfy app takes in alerts for guardians who connect it |
 
 **Shared: No.** Clerk, Supabase and ntfy work for the app, which Google calls *service providers*. What guardians and the rest of the
 family see was agreed to on a page that says so, which Google does not count as sharing either.
