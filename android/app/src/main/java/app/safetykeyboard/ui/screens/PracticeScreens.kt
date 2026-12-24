@@ -300,6 +300,20 @@ fun CheckScreen(
             focus.clearFocus()   // the answer is worth more than the keyboard now
             start(null)
         }
+        // Above the screenshot buttons. The page moves up to show the answer, and a finger on its way to the text box would hit them.
+        result?.let {
+            key(it) {
+                val arrive = rememberEntrance(0, SafetyMotion.slide())
+                // Not while someone is in the text box: with the keyboard open, that would push the box off the screen.
+                LaunchedEffect(Unit) { if (!writing) view.bringIntoView() }
+                Column(
+                    Modifier.bringIntoViewRequester(view).padding(top = 24.dp).graphicsLayer {
+                        alpha = arrive.value.coerceIn(0f, 1f)
+                        translationY = (1f - arrive.value) * 16.dp.toPx()
+                    },
+                ) { Answer(it, rulesOnly, onAsk) }
+            }
+        }
         if (checkImage != null) {
             Spacer(Modifier.height(12.dp))
             SafetyButton(
@@ -318,19 +332,6 @@ fun CheckScreen(
             if (visionOffered && !visionReady) {
                 Spacer(Modifier.height(8.dp))
                 SafetyButton("Add screenshot reader (546 MB)", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onVisionModel)
-            }
-        }
-        result?.let {
-            key(it) {
-                val arrive = rememberEntrance(0, SafetyMotion.slide())
-                // Not while someone is in the text box: with the keyboard open, that would push the box off the screen.
-                LaunchedEffect(Unit) { if (!writing) view.bringIntoView() }
-                Column(
-                    Modifier.bringIntoViewRequester(view).padding(top = 24.dp).graphicsLayer {
-                        alpha = arrive.value.coerceIn(0f, 1f)
-                        translationY = (1f - arrive.value) * 16.dp.toPx()
-                    },
-                ) { Answer(it, rulesOnly, onAsk) }
             }
         }
     }
