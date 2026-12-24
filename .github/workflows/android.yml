@@ -24,6 +24,13 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+      # Robolectric fetches Android itself while the tests run, and Maven Central sometimes turns GitHub away.
+      - name: Keep Robolectric's files between runs
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ github.job }}-${{ hashFiles('android/app/build.gradle.kts') }}
+          restore-keys: robolectric-
       # The family database on an empty Postgres, which the runner has already, and the function that sends the alerts.
       - uses: actions/setup-node@v4
         with:
@@ -58,6 +65,13 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+      # Robolectric fetches Android itself while the tests run, and Maven Central sometimes turns GitHub away.
+      - name: Keep Robolectric's files between runs
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ github.job }}-${{ hashFiles('android/app/build.gradle.kts') }}
+          restore-keys: robolectric-
       - name: Keep the reader's files between runs
         uses: actions/cache@v4
         with:
