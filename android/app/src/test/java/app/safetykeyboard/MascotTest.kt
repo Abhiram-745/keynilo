@@ -53,12 +53,17 @@ class MascotTest {
 
     @Test
     fun theIconsUseTheSameDrawing() {
-        for (name in listOf("ic_splash", "ic_launcher_foreground")) {
-            val icon = File("src/main/res/drawable/$name.xml").readText()
-            for (part in listOf(MascotShape.SHIELD, MascotShape.SMILE, MascotShape.TICK)) assertTrue("$name $part", part in icon)
-            assertEquals(2, Regex("""${MascotShape.EYES}A5 6\.5 0 1 1 \d+ ${MascotShape.EYES}A5""").findAll(icon).count())
+        val splash = File("src/main/res/drawable/ic_splash.xml").readText()
+        for (part in listOf(MascotShape.SHIELD, MascotShape.SMILE, MascotShape.TICK)) assertTrue("ic_splash $part", part in splash)
+        assertEquals(2, Regex("""${MascotShape.EYES}A5 6\.5 0 1 1 \d+ ${MascotShape.EYES}A5""").findAll(splash).count())
+
+        fun normalize(s: String) = s.replace(Regex("""\s+"""), " ").trim()
+        val mark = Regex("""d="([^"]+)"""").findAll(File("../../design/keynilo.svg").readText()).map { normalize(it.groupValues[1]) }.toList()
+        assertEquals("expected Keynilo shield and sparkle paths", 2, mark.size)
+        for (name in listOf("ic_launcher_foreground", "ic_launcher_monochrome")) {
+            val icon = normalize(File("src/main/res/drawable/$name.xml").readText())
+            for (part in mark) assertTrue("$name missing $part", part in icon)
         }
-        assertTrue(MascotShape.SHIELD in File("src/main/res/drawable/ic_launcher_monochrome.xml").readText())
     }
 
     @Test

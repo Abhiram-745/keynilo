@@ -415,11 +415,11 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
             val result = SafetyPipeline.ready(this@SafetyKeyboardService).check(text, Direction.OUTGOING)
             if (draft() != text || shownFor != ABOUT) return@launch
             count()
-            show(null)
             if (result.action == Action.ALLOW) {
                 show(Card(Nudge("No warning signs found", "Checks can miss things. Verify unusual requests directly.", SafetyIcons.ShieldCheck, false, false),
                     listOf(CardAction("Close") { show(null) })), ABOUT)
             } else {
+                show(null)
                 fine.remove(result.label)
                 react(text, result)
             }
