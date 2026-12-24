@@ -331,6 +331,14 @@ private fun Modifier.dropOfGlass(drop: Drop, tabs: Int, rightToLeft: Boolean): M
             it.nativeCanvas.drawPath(shape.asAndroidPath(), paint)
         }
 
+        // At night a glint sloshes about inside, under the words and behind the way it goes.
+        if (dark && lifted > 0f && !drop.still) {
+            val glint = Offset(area.center.x - water.drift * area.width * .28f + water.breath * area.width, area.top + area.height * .2f)
+            clipPath(shape) {
+                drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = .16f * lifted), Color.Transparent), glint, area.height * .7f), area.height * .7f, glint)
+            }
+        }
+
         clipPath(shape, ClipOp.Difference) { drawLayer(words) }
         inside.colorFilter = tint
         inside.renderEffect = if (lens != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && lifted > .01f) {
@@ -339,20 +347,15 @@ private fun Modifier.dropOfGlass(drop: Drop, tabs: Int, rightToLeft: Boolean): M
         // A little wider than the drop on every side, where the ripples go.
         val edge = (WAVE * 2).toPx()
         inside.record(IntSize((area.width + 2 * edge).roundToInt(), (area.height + 2 * edge).roundToInt())) {
-            translate(edge, edge) { scale(big) { translate(-area.left, -area.top) { drawLayer(words) } } }
+            translate(edge, edge) { scale(big, pivot = Offset(area.width / 2, area.height / 2)) { translate(-area.left, -area.top) { drawLayer(words) } } }
         }
         clipPath(shape) { translate(area.left - edge, area.top - edge) { drawLayer(inside) } }
 
         // Light falls on it from above.
         val light = if (dark) Brush.verticalGradient(0f to Color.White.copy(alpha = lerp(.22f, .45f, lifted)), 1f to Color.White.copy(alpha = lerp(.06f, .18f, lifted)), startY = area.top, endY = area.bottom)
         else Brush.verticalGradient(0f to Color.White.copy(alpha = .9f), .5f to Color.White.copy(alpha = .25f), 1f to Color.White.copy(alpha = .7f), startY = area.top, endY = area.bottom)
-        // A glint that sloshes about inside, behind the way it goes.
-        if (lifted > 0f && !drop.still) {
-            val glint = Offset(area.center.x - water.drift * area.width * .28f + water.breath * area.width, area.top + area.height * .2f)
-            clipPath(shape) {
-                drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = (if (dark) .16f else .5f) * lifted), Color.Transparent), glint, area.height * .7f), area.height * .7f, glint)
-            }
-        }
+        // By day white light does not show on a white bar, so a held drop also gets a faint outline.
+        if (!dark && lifted > 0f) drawPath(shape, Color.Black.copy(alpha = .09f * lifted), style = Stroke(1.5.dp.toPx()))
         drawPath(shape, light, style = Stroke(1.dp.toPx()))
     }
 }
