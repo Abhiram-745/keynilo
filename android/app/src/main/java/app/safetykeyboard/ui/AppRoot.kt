@@ -528,9 +528,9 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         ) { text, direction ->
                             val pipeline = SafetyPipeline.ready(context)
                             val verdict = pipeline.check(text, direction)
-                            val raw = if (BuildConfig.DEBUG && model is ModelState.Ready) {
+                            val raw: (suspend () -> String)? = if (BuildConfig.DEBUG && model is ModelState.Ready) ({
                                 pipeline.askModel(text, direction)?.let { "${it.label.id}, ${it.confidence}, ${it.reasons.joinToString()}" } ?: "no answer"
-                            } else null
+                            }) else null
                             CheckResult(verdict, text, pipeline.highlights(text, direction), raw, model is ModelState.Ready && pipeline.shortOfMemory)
                         }
                     }
