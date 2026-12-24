@@ -5,7 +5,7 @@ import sys
 from PIL import Image
 
 frames, out = sys.argv[1:3]
-SIZES = {"watch": [("guardian-watch", 660), ("guardian-small", 380)], "check": [("guardian-check", 660)], "off": [("guardian-off", 660)], "plane": [("plane", 800)], "face": [("guardian-face", 160)]}
+SIZES = {"watch": [("guardian-watch", 660)], "check": [("guardian-check", 660)], "off": [("guardian-off", 660)], "night": [("guardian-night", 560)], "plane": [("plane", 800)], "face": [("guardian-face", 160)]}
 for name, files in SIZES.items():
     shots = [Image.open(f) for f in sorted(glob.glob(f"{frames}/{name}[0-9][0-9].png"))]
     for file, width in files if shots else []:
