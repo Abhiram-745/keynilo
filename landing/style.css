@@ -87,7 +87,7 @@ h1 { font-size: clamp(3.5rem, min(11.4vw, 17.5vh), 11rem) }
 @keyframes rise { from { transform: translateY(112%) } }
 @keyframes arrive { from { opacity: 0; transform: translateY(20px) } }
 
-.hero .stage { height: clamp(560px, 43vw, 700px); margin-top: clamp(20px, 3vh, 40px) }
+.hero .stage { height: clamp(616px, 43vw, 700px); margin-top: clamp(20px, 3vh, 40px) }
 .hero .far { bottom: 150px; z-index: 0 }
 .hero .mid { bottom: calc(290px - .188 * max(100vw, 1240px)); z-index: 1 }
 .hero .front { bottom: calc(178px - .1667 * max(100vw, 1240px)); z-index: 4 }
