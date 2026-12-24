@@ -217,6 +217,19 @@ class IslandPlaceTest {
         assertEquals(Hole(206.dp, 27.dp, 24.dp, 24.dp), placeOf(412.dp, 52.dp, 194.dp, 0.dp, 218.dp, 39.dp).hole)
 
     @Test
+    fun aCameraAtTheVerySideIsCoveredToTheEdge() {
+        for (right in listOf(true, false)) {
+            val place = placeOf(392.dp, 49.dp, if (right) 344.dp else 0.dp, 0.dp, if (right) 392.dp else 48.dp, 48.dp)
+            assertEquals(Fit.Corner, place.fit)
+            for (face in listOf(Face.Hidden, Face.Checking(Kind.Mail), Face.Waiting(NOTE))) {
+                val form = place.form(face, rests = true, words = 0.dp)
+                assertEquals("$face, $form", if (right) 392f else 0f, (if (right) form.x + form.width / 2 else form.x - form.width / 2).value, .01f)
+                assertTrue("$face, $form", form.bottom > 48.dp && form.width > 48.dp && form.corner <= 24.dp)
+            }
+        }
+    }
+
+    @Test
     fun aPersonCanLineItUp() {
         val place = PHONES.getValue("Hole in the middle").nudged(2, -1, 4)
         assertEquals(Hole(208.dp, 25.dp, 30.dp, 30.dp), place.hole)
