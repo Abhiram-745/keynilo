@@ -114,9 +114,9 @@ class IslandScript(private val scope: CoroutineScope, private val patience: (Lon
     }
 
     companion object {
-        const val LOOK = 900L
-        const val NOD = 1_300L
-        const val GLANCE = 700L
+        const val LOOK = 700L
+        const val NOD = 1_000L
+        const val GLANCE = 450L
         const val READ = 12_000L
         const val WAIT = 3 * 60_000L
     }

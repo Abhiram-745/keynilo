@@ -162,8 +162,8 @@ fun IslandPreview(phone: Place = SAMPLE) {
     if (!still) LaunchedEffect(Unit) {
         while (true) {
             for ((next, ms) in listOf(
-                Face.Hidden to 900L, Face.Checking(Kind.Chat) to 1_500L, Face.Fine(Kind.Chat) to 1_400L, Face.Hidden to 1_200L,
-                Face.Checking(Kind.Mail) to 1_400L, Face.Noticed(Island.EXAMPLE) to 900L, Face.Speaking(Island.EXAMPLE) to 4_200L, Face.Waiting(Island.EXAMPLE) to 1_800L,
+                Face.Hidden to 500L, Face.Checking(Kind.Mail) to 1_300L, Face.Noticed(Island.EXAMPLE) to 700L, Face.Speaking(Island.EXAMPLE) to 4_200L,
+                Face.Waiting(Island.EXAMPLE) to 1_600L, Face.Hidden to 700L, Face.Checking(Kind.Chat) to 1_300L, Face.Fine(Kind.Chat) to 1_200L,
             )) {
                 face = next
                 delay(ms)
