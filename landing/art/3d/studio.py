@@ -9,8 +9,8 @@ def linear(hex_colour):
     return tuple(v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in c) + (1,)
 
 
-def vinyl(name, colour, rough=.34, coat=.35, soft=.12, other=None, glow=0):
-    """A smooth toy plastic. With [other], the mesh's own tint mixes the two colours."""
+def vinyl(name, colour, rough=.34, coat=.35, soft=.12, other=None, glow=0, painted=False):
+    """A smooth toy plastic. With [other], the mesh's own tint mixes the two colours. When [painted], the mesh brings its colour."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nodes, links = m.node_tree.nodes, m.node_tree.links
@@ -25,6 +25,10 @@ def vinyl(name, colour, rough=.34, coat=.35, soft=.12, other=None, glow=0):
     if glow:
         b.inputs["Emission Color"].default_value = linear(colour)
         b.inputs["Emission Strength"].default_value = glow
+    if painted:
+        own = nodes.new("ShaderNodeAttribute")
+        own.attribute_name = "paint"
+        links.new(own.outputs["Color"], b.inputs["Base Color"])
     if other:
         tint = nodes.new("ShaderNodeAttribute")
         tint.attribute_name = "tint"

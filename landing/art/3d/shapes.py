@@ -96,8 +96,8 @@ class Flat:
         return RegularGridInterpolator((self.x, self.z), values, bounds_error=False, fill_value=fill)
 
 
-def mesh(name, volume, origin, step, material, warp=None, colour=None, smooth=5):
-    """A mesh around the part of [volume] that is above zero."""
+def mesh(name, volume, origin, step, material, warp=None, colour=None, smooth=5, paint=None):
+    """A mesh around the part of [volume] that is above zero. [paint] gives each point its own colour, for soft changes."""
     v, f, _, _ = measure.marching_cubes(np.pad(volume, 1, constant_values=min(volume.min(), -1e-3)), 0)
     v = (v - 1) * np.array(step) + np.array(origin)
     if warp:
@@ -110,6 +110,9 @@ def mesh(name, volume, origin, step, material, warp=None, colour=None, smooth=5)
         value = colour(v).astype("f")
         a.data.foreach_set("value", np.clip(value, 0, 1))
         m.attributes.new("edge", "FLOAT", "POINT").data.foreach_set("value", value) # not cut off, so that model.py can draw a sharp line
+    if paint is not None:
+        rgba = np.concatenate([paint(v), np.ones((len(v), 1))], 1)
+        m.attributes.new("paint", "FLOAT_COLOR", "POINT").data.foreach_set("color", rgba.astype("f").reshape(-1))
     m.materials.append(material)
     o = bpy.data.objects.new(name, m)
     bpy.context.collection.objects.link(o)
@@ -119,7 +122,7 @@ def mesh(name, volume, origin, step, material, warp=None, colour=None, smooth=5)
     return o
 
 
-def pillow(name, outlines, thick, material, on=None, lift=0.0, cells=150, power=.5, extra=None, colour=None, back=1.0):
+def pillow(name, outlines, thick, material, on=None, lift=0.0, cells=150, power=.5, extra=None, colour=None, back=1.0, paint=None):
     """A soft shape cut from [outlines], as deep as [thick]. It can lie on a surface: [on](x, z) gives its height."""
     flat = Flat(outlines, cells)
     top = thick * flat.rise ** power
@@ -137,7 +140,7 @@ def pillow(name, outlines, thick, material, on=None, lift=0.0, cells=150, power=
         else:
             v[:, 1] -= lift
         return v
-    return mesh(name, vol, (flat.x[0], ys[0], flat.z[0]), (flat.step, ys[1] - ys[0], flat.step), material, warp, colour), flat
+    return mesh(name, vol, (flat.x[0], ys[0], flat.z[0]), (flat.step, ys[1] - ys[0], flat.step), material, warp, colour, paint=paint), flat
 
 
 def blend(a, b, k):
