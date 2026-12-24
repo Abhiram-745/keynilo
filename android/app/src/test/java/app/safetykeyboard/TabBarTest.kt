@@ -86,9 +86,11 @@ class TabBarTest {
     @Test
     fun aSlideOpensTheTabItEndsOn_andNoneOnTheWay() {
         show()
+        rule.mainClock.autoAdvance = false   // held water never lies still, so the screen is never idle
         slide(Tab.Home, place(Tab.Help).center, lift = false)
         assertEquals("still held", emptyList<Tab>(), chosen)
         rule.onRoot().performTouchInput { up() }
+        rule.mainClock.autoAdvance = true
         rule.waitForIdle()
         assertEquals(listOf(Tab.Help), chosen)
     }
@@ -138,10 +140,13 @@ class TabBarTest {
     @Test
     fun aFingerThatRestsOnAnotherTabPicksTheDropUp() {
         show()
-        rule.onRoot().performTouchInput { down(place(Tab.People).center) }
+        val people = place(Tab.People).center
+        rule.mainClock.autoAdvance = false
+        rule.onRoot().performTouchInput { down(people) }
         rule.mainClock.advanceTimeBy(400)
         assertEquals("not before it is let go", emptyList<Tab>(), chosen)
         rule.onRoot().performTouchInput { up() }
+        rule.mainClock.autoAdvance = true
         rule.waitForIdle()
         assertEquals("once, and not again as a tap", listOf(Tab.People), chosen)
     }
