@@ -9,7 +9,7 @@
 | 5. Privacy | Done | Encrypted history, 30-day limit, delete, no backup, no message text in logs. The policy is public, and **its page needs the new text** |
 | 6. Quality | Partly | Tests, large text, dark theme, lint and emulator runs (Android 10 to 16) are in place. **TalkBack, speed and battery need a real phone** |
 | 7. Release | Ready to finish | CI signs the AAB with the upload key. Forms and checklist are here. **Needs a Play Console account** |
-| 8. Families | Built, not switched on | Optional sign-in, families with codes and roles, alerts for guardians. **The database and the function have to go online first** (`docs/BACKEND_SETUP.md`) |
+| 8. Families | Online, not tried out | Optional sign-in, families with codes and roles, alerts for guardians. The database and the function are online. **Signing in and a real alert between two accounts still have to be tried** (`docs/BACKEND_SETUP.md`) |
 
 What is left, in order, is in `docs/RELEASE_CHECKLIST.md`.
 
