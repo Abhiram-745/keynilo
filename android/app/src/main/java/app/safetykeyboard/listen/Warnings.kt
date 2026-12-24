@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import app.safetykeyboard.MainActivity
@@ -72,6 +73,7 @@ object Warnings {
 
     internal fun base(context: Context, channel: String = CHANNEL): Notification.Builder = Notification.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_shield_check)
+        .setLargeIcon(Icon.createWithResource(context, R.drawable.art_guardian_body))
         .setColor(context.getColor(R.color.forest))
         .setCategory(Notification.CATEGORY_RECOMMENDATION)
 }
