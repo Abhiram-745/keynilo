@@ -55,7 +55,7 @@ fun ConnectScreen(onBack: () -> Unit, onWidget: () -> Unit, onTile: () -> Unit) 
         ))
         Section("Ready to use")
         InfoRow(SafetyIcons.Chat, "Select some text", "Then tap “Check this message” in the menu. It may be behind the three dots.")
-        InfoRow(SafetyIcons.Swap, "Share it", "A message, a screenshot or a photo. Choose Safety Keyboard in the list.")
+        InfoRow(SafetyIcons.Swap, "Share it", "A message, a screenshot or a photo. Choose Keynilo in the list.")
         InfoRow(SafetyIcons.DeviceCheck, "Hold our app icon", "For copied text, someone you trust, or help.")
         InfoRow(SafetyIcons.Lock, "All of it stays here", "We only look at what you copied when you ask us to, and it isn’t saved.")
     }

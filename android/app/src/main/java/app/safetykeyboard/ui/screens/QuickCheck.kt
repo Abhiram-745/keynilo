@@ -94,7 +94,7 @@ fun ColumnScope.QuickCheckContent(
         }) { Answer(result, rulesOnly, onAsk, where = "in the app") }
         Spacer(Modifier.height(12.dp))
     }
-    SafetyButton("Open in Safety Keyboard", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onApp)
+    SafetyButton("Open in Keynilo", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onApp)
     Spacer(Modifier.height(12.dp))
     SafetyButton("Done", Modifier.fillMaxWidth(), onClick = onDone)
 }

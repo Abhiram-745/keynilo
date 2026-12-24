@@ -17,14 +17,14 @@ object FamilyNotes {
     private const val STOPPED = "stopped"
 
     fun show(context: Context, notice: Notice) =
-        post(context, notice.key, notice.kind.title, notice.line, "Safety Keyboard has a family alert")
+        post(context, notice.key, notice.kind.title, notice.line, "Keynilo has a family alert")
 
     /** This phone was signed out without anybody asking for it. Said once: silence would look like good news. */
     fun stopped(context: Context) {
         val prefs = prefs(context)
         if (prefs.getBoolean(STOPPED, false) || !Warnings.allowed(context)) return
         prefs.edit { putBoolean(STOPPED, true) }
-        post(context, STOPPED.hashCode(), "Family alerts have stopped", "Tap to sign in again.", "Safety Keyboard has a note for you")
+        post(context, STOPPED.hashCode(), "Family alerts have stopped", "Tap to sign in again.", "Keynilo has a note for you")
     }
 
     /** The server knows us, so the next time is worth a word again. */

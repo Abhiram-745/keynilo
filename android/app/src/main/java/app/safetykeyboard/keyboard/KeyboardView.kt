@@ -445,7 +445,7 @@ private fun TextRows(typing: Typing, height: Dp, low: Boolean) {
         val punctuation = state.layer == Layer.Letters && !low
         if (punctuation) LetterKey(",", typing)
         val third = Modifier.width(48.dp + KeyGap)
-        if (state.layer == Layer.Letters) IconKey(SafetyIcons.SparkShield, "Safety Keyboard", third, fill = SafetyColor.Green, quick = false, onPress = typing.keys::shield)
+        if (state.layer == Layer.Letters) IconKey(SafetyIcons.SparkShield, "Keynilo", third, fill = SafetyColor.Green, quick = false, onPress = typing.keys::shield)
         else IconKey(SafetyIcons.Smile, "Emoji", third) { state.openEmoji() }
         SpaceKey(Modifier.weight(if (low) 5f else if (punctuation) 3f else 1f), typing)
         // On its side there is no room for the punctuation row. Hold this one for the rest.

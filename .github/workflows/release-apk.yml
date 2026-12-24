@@ -207,7 +207,7 @@ jobs:
           **Install**
           1. Download \`${APK_NAME}\` below and open it. If Android asks, allow installs from this source (unknown sources).
           2. Open the app on Wi-Fi so it can download the AI model (about 808 MB) on first run.
-          3. Enable the keyboard: Settings > System > Keyboard > On-screen keyboards > turn on Safety Keyboard, then switch to it from any text box.
+          3. Enable the keyboard: Settings > System > Keyboard > On-screen keyboards > turn on Keynilo, then switch to it from any text box.
           4. Grant notification access when the app asks, so it can check incoming messages.
 
           APK SHA-256: \`${APK_SHA256}\`

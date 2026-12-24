@@ -382,8 +382,8 @@ fun AllSetScreen(onAddPerson: () -> Unit, onHome: () -> Unit, onFamily: (() -> U
     RevealHeadline(listOf("You’re all set!"), SafetyType.displayMedium)
     Spacer(Modifier.height(12.dp))
     Text(
-        if (onFamily != null) "Safety Keyboard is on. Now connect your family. Nothing is shared until you say yes."
-        else "Safety Keyboard is on. We’ll only pop up when something looks off.",
+        if (onFamily != null) "Keynilo is on. Now connect your family. Nothing is shared until you say yes."
+        else "Keynilo is on. We’ll only pop up when something looks off.",
         style = SafetyType.bodyLarge, color = SafetyColor.Grey,
     )
 }

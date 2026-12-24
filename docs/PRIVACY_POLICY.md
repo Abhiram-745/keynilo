@@ -1,4 +1,4 @@
-# Safety Keyboard privacy policy
+# Keynilo privacy policy
 
 Last updated: 24 December 2026
 
@@ -7,7 +7,8 @@ choose to join a family and agree to alerts, guardians get the kind of risk, you
 
 ## Who we are
 
-This policy is for the Android app Safety Keyboard, and "we" means the people who make it.
+This policy is for the Android app Keynilo, which was called Safety Keyboard before version 1.1.0. "We" means the
+people who make it.
 
 Write to us about anything in it at **abhiramkakarla1@gmail.com**.
 
@@ -20,7 +21,7 @@ skip an app or switch to only the apps you pick in Settings. This is what the ap
   the text to look for signs of scams, pressure and bullying. This also happens when the app is closed.
   If you also turn on *Check every app*, which is off at first, it does the same with most alerts from your other apps, such as a
   bank or a delivery app. Everything that this policy says about messages then goes for those alerts too.
-- **What you type** with the Safety Keyboard in message, email and other apps, if you turn on *Keyboard warnings*. It is
+- **What you type** with the Keynilo keyboard in message, email and other apps, if you turn on *Keyboard warnings*. It is
   looked at while you type and then forgotten. Password, PIN, number, search, email address and web
   address boxes are never checked.
 - **The last few words before the cursor**, in any app where you use the keyboard, to suggest the next word, fix typing slips,
@@ -128,7 +129,7 @@ This is only for people who made an account for a family.
   family, deletes your name and your alerts from our database, and deletes the account and its email address at Clerk.
   It happens at once.
 - **Without the app:** write to **abhiramkakarla1@gmail.com** from the email address of the account, and say that you want
-  your Safety Keyboard account deleted. We will do the same for you within 30 days.
+  your Keynilo account deleted. We will do the same for you within 30 days.
 
 If you only want to stop alerts, switch them off or leave the family. Leaving deletes your name and your alerts, and
 keeps the account. Signing out stops alerts from and to that phone, but keeps your place in the family, your name and your
@@ -153,7 +154,7 @@ Commissioner's Office at [ico.org.uk](https://ico.org.uk).
 
 ## What it cannot do
 
-Safety Keyboard is a helper, not a guarantee. It can miss risky messages and can flag safe ones. In an
+Keynilo is a helper, not a guarantee. It can miss risky messages and can flag safe ones. In an
 emergency call 999. To talk to someone at any time, call Samaritans free on 116 123.
 
 ## Changes
