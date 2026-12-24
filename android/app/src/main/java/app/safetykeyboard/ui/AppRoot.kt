@@ -464,13 +464,17 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         }
                         val alert = alerts.firstOrNull { it.id == id }
                         if (alert != null) {
-                            LaunchedEffect(alert.id) { Warnings.dismiss(context, alert) }
+                            LaunchedEffect(alert.id) {
+                                Warnings.dismiss(context, alert)
+                                // The dot on the bell is about the newest alert, and this may be the one.
+                                if (alerts.none { it.time > alert.time } && alert.time > settings.alertsSeen) settings.alertsSeen = alert.time
+                            }
                             val marks by produceState(emptyList(), alert.text, alert.from) {
                                 value = SafetyPipeline.ready(context).highlights(alert.text, app.safetykeyboard.detect.Direction.INCOMING, alert.from)
                             }
                             fun mark(state: AlertState, words: String) {
                                 graph.alerts.mark(alert.id, state)
-                                RiskStore.clear(alert.app)   // the keyboard need not bring it up again
+                                RiskStore.settle(alert.id)   // the keyboard need not bring it up again
                                 confirmations.show(words, "Undo") { graph.alerts.mark(alert.id, AlertState.OPEN) }
                             }
                             AlertDetailScreen(alert, marks, AlertActions(
@@ -528,9 +532,9 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         ) { text, direction ->
                             val pipeline = SafetyPipeline.ready(context)
                             val verdict = pipeline.check(text, direction)
-                            val raw = if (BuildConfig.DEBUG && model is ModelState.Ready) {
+                            val raw: (suspend () -> String)? = if (BuildConfig.DEBUG && model is ModelState.Ready) ({
                                 pipeline.askModel(text, direction)?.let { "${it.label.id}, ${it.confidence}, ${it.reasons.joinToString()}" } ?: "no answer"
-                            } else null
+                            }) else null
                             CheckResult(verdict, text, pipeline.highlights(text, direction), raw, model is ModelState.Ready && pipeline.shortOfMemory)
                         }
                     }
@@ -574,7 +578,10 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     current.then()
                 }
             }
-            is Sheet.Restricted -> RestrictedContent({ SetupIntents.appInfo(context) }, current.open)
+            is Sheet.Restricted -> RestrictedContent({ SetupIntents.appInfo(context) }) {
+                sheet = null   // or the question would still be there after the switch went on
+                current.open()
+            }
             is Sheet.OnePerson -> PersonSheetContent(current.person, { ask(current.person) }, {
                 sheet = null
                 open(Advice.dial(current.person.number))
@@ -596,7 +603,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
             }, onDone = {
                 sheet = null
                 graph.alerts.mark(current.alert.id, AlertState.BLOCKED)
-                RiskStore.clear(current.alert.app)
+                RiskStore.settle(current.alert.id)
                 confirmations.show("Marked as blocked", "Undo") { graph.alerts.mark(current.alert.id, AlertState.OPEN) }
             })
             is Sheet.FamilyMode -> {

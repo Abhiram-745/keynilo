@@ -29,9 +29,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -215,13 +215,17 @@ class CheckResult(
     val verdict: Verdict,
     val text: String,
     val marks: List<IntRange>,
-    val raw: String? = null,
+    /** What the model itself says, in debug builds. It can take many seconds, so it is asked for once the answer is there. */
+    val raw: (suspend () -> String)? = null,
     val shortOfMemory: Boolean = false,
     val qrPayload: String? = null,
     val visualCue: String? = null,
     val fromScreenshot: Boolean = false,
     val visionUsed: Boolean = false,
 )
+
+/** One tap on a check button. Two of them are never equal, so the same words can be checked again. */
+private class Ask(val image: android.net.Uri?)
 
 /** For a letter, an email, a screenshot, or a message from an app that we do not watch. Also opened by Share in other apps. */
 @Composable
@@ -239,61 +243,65 @@ fun CheckScreen(
 ) {
     var text by rememberSaveable { mutableStateOf(shared.take(2_000)) }
     var direction by rememberSaveable { mutableStateOf(Direction.INCOMING) }
-    var asked by remember { mutableIntStateOf(if (shared.isBlank()) 0 else 1) }
-    var imageUri by remember { mutableStateOf(sharedImage) }
-    var imageAsked by remember { mutableIntStateOf(if (sharedImage == null) 0 else 1) }
+    var image by rememberSaveable { mutableStateOf(sharedImage) }
+
+    // An answer belongs to exactly these words. It is worked out again when this page comes back, and gone once the words change.
+    var wanted by rememberSaveable { mutableStateOf(shared.isNotBlank() || sharedImage != null) }
+    var ask by remember { mutableStateOf(if (wanted) Ask(image) else null) }
     var result by remember { mutableStateOf<CheckResult?>(null) }
-    var busy by remember { mutableStateOf(false) }
+    val busy = ask != null && result == null
+
+    fun start(picture: android.net.Uri?) {
+        image = picture
+        wanted = true
+        result = null
+        ask = Ask(picture)
+    }
+
+    /** Also stops a check that is still running, or its answer would appear next to words that nobody has checked. */
+    fun changed() {
+        image = null
+        wanted = false
+        result = null
+        ask = null
+    }
 
     val pickImage = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
-    ) { uri ->
-        if (uri != null) {
-            result = null
-            imageUri = uri
-            imageAsked++
-        }
-    }
+    ) { uri -> if (uri != null) start(uri) }
 
-    LaunchedEffect(asked) {
-        if (asked == 0 || text.isBlank()) return@LaunchedEffect
-        busy = true
-        result = check(text, direction)
-        busy = false
-    }
-    LaunchedEffect(imageAsked) {
-        val uri = imageUri ?: return@LaunchedEffect
-        val runner = checkImage ?: return@LaunchedEffect
-        if (imageAsked == 0) return@LaunchedEffect
-        busy = true
-        result = runner(uri)
-        text = result?.text.orEmpty().take(2_000)
-        direction = Direction.INCOMING
-        imageUri = null
-        busy = false
+    LaunchedEffect(ask) {
+        val mine = ask ?: return@LaunchedEffect
+        val found = if (mine.image != null && checkImage != null) checkImage(mine.image) else if (text.isNotBlank()) check(text, direction) else null
+        if (ask !== mine) return@LaunchedEffect
+        if (found == null) ask = null else if (mine.image != null) {
+            text = found.text.take(2_000)
+            direction = Direction.INCOMING
+        }
+        result = found
     }
 
     val focus = LocalFocusManager.current
     val view = remember { BringIntoViewRequester() }
     DetailPage("Check a message", onBack, "Paste it or check a screenshot. It’s checked on this phone and not saved.") {
         SegmentedControl(listOf(Direction.INCOMING to "I got it", Direction.OUTGOING to "I wrote it"), direction) {
+            if (it != direction) changed()
             direction = it
-            result = null
         }
         Spacer(Modifier.height(20.dp))
         SafetyField("The message", text, {
+            if (it != text) changed()
             text = it.take(2_000)
-            result = null
         }, singleLine = false, minHeight = 128.dp, options = KeyboardOptions(KeyboardCapitalization.Sentences))
         Spacer(Modifier.height(16.dp))
         SafetyButton(if (busy) "Checking…" else "Check it", Modifier.fillMaxWidth(), enabled = text.isNotBlank() && !busy) {
             focus.clearFocus()   // the answer is worth more than the keyboard now
-            asked++
+            start(null)
         }
         if (checkImage != null) {
             Spacer(Modifier.height(12.dp))
             SafetyButton(
-                if (busy && imageUri != null) "Reading screenshot…" else "Check a screenshot",
+                if (busy && image != null) "Reading screenshot…" else "Check a screenshot",
                 Modifier.fillMaxWidth(),
                 ButtonKind.Secondary,
                 enabled = !busy,
@@ -366,7 +374,7 @@ private fun Answer(result: CheckResult, rulesOnly: Boolean, onAsk: () -> Unit) {
             else "Checked by the built-in rules, because this phone is short of memory. Close a few apps to use the smarter checker.",
             Modifier.padding(top = 16.dp), style = SafetyType.bodySmall, color = if (safe) SafetyColor.Grey else SafetyColor.Ink,
         )
-        if (BuildConfig.DEBUG && result.raw != null) Text("Test build, model says: ${result.raw}", Modifier.padding(top = 8.dp), style = SafetyType.bodySmall, color = SafetyColor.Grey)
+        if (BuildConfig.DEBUG && result.raw != null) Text("Test build, model says: ${produceState("…") { value = result.raw() }.value}", Modifier.padding(top = 8.dp), style = SafetyType.bodySmall, color = SafetyColor.Grey)
     }
     Spacer(Modifier.height(12.dp))
     SafetyButton("Ask someone I trust", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onAsk)
