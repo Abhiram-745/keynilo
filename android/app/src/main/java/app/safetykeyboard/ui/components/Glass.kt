@@ -128,9 +128,13 @@ internal fun DrawScope.drawRim(light: Brush, width: Float, size: Size = this.siz
 internal class Lens {
     private val shader = RuntimeShader(AGSL)
 
-    /** Light within [rim] of the round ends of a pill of this [size] comes from up to [bend] further inside. */
-    fun effect(size: Size, rim: Float, bend: Float) = shader.run {
+    /**
+     * Light within [rim] of the round ends of a pill of this [size] comes from up to [bend] further inside. The pill
+     * starts [edge] pixels in from the left and top of what is drawn.
+     */
+    fun effect(size: Size, rim: Float, bend: Float, edge: Float = 0f) = shader.run {
         setFloatUniform("size", size.width, size.height)
+        setFloatUniform("edge", edge)
         setFloatUniform("rim", rim)
         setFloatUniform("bend", bend)
         RenderEffect.createRuntimeShaderEffect(this, "content").asComposeRenderEffect()
@@ -144,11 +148,12 @@ internal class Lens {
             uniform float2 size;
             uniform float rim;
             uniform float bend;
+            uniform float edge;
 
             half4 main(float2 p) {
                 float2 middle = size * 0.5;
                 float radius = middle.y;
-                float2 fromMiddle = p - middle;
+                float2 fromMiddle = p - edge - middle;
                 float spine = clamp(fromMiddle.x, min(radius - middle.x, 0.0), max(middle.x - radius, 0.0));
                 float2 away = fromMiddle - float2(spine, 0.0);
                 float distance = length(away);

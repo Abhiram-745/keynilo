@@ -30,28 +30,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -85,6 +88,7 @@ import app.safetykeyboard.ui.theme.SafetyType
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: ImageVector) {
@@ -107,7 +111,7 @@ fun Modifier.aboveSystemGestures(): Modifier = composed {
 /**
  * A pill of glass, as in the iOS 26 UI kit: 375 x 56, white or #1C1C1E at 82%, and a drop of glass under the open tab.
  *
- * Tap a tab, or put a finger on the bar and slide: the drop follows the finger, grows a little while it is held, and
+ * Tap a tab, or put a finger on the bar and slide: the drop follows the finger, flows like water while it is held, and
  * springs to the nearest tab when it is let go. Only then does the page change. Slide far away from the bar to change
  * your mind.
  */
@@ -182,9 +186,35 @@ private class Drop(tab: Int, private val scope: CoroutineScope) {
     var still = false
     private val last = Tab.entries.lastIndex.toFloat()
 
+    val water = Water()
+
+    /** Counts the frames of moving water, so that the drop is drawn again for each. */
+    var frame by mutableIntStateOf(0)
+        private set
+    private var flowing: Job? = null
+
+    /** Keeps the water moving until it lies flat again. */
+    private fun flow() {
+        if (still || flowing?.isActive == true) return
+        flowing = scope.launch {
+            var before = withFrameNanos { it }
+            do {
+                val now = withFrameNanos { it }
+                water.step((now - before) / 1e9f, at.velocity, held)
+                before = now
+                frame++
+            } while (held || at.isRunning || lift.isRunning || !water.calm)
+            water.still()
+            frame++
+        }
+    }
+
     fun take() {
         held = true
-        if (!still) scope.launch { lift.animateTo(1f, spring(.62f, 420f)) }
+        if (still) return
+        scope.launch { lift.animateTo(1f, spring(.62f, 420f)) }
+        water.splash()
+        flow()
     }
 
     /** Stays under the finger. The spring is stiff, and there to smooth the steps between two touches. */
@@ -197,6 +227,7 @@ private class Drop(tab: Int, private val scope: CoroutineScope) {
 
     fun letGo(tab: Int) {
         held = false
+        if (!still) water.splash()
         goTo(tab)
         scope.launch { lean.animateTo(0f, SafetyMotion.pop()) }
     }
@@ -211,6 +242,7 @@ private class Drop(tab: Int, private val scope: CoroutineScope) {
             if (hop && !still) lift.animateTo(.8f, spring(1f, 900f))
             if (still) lift.snapTo(0f) else lift.animateTo(0f, SafetyMotion.pop())
         }
+        if (hop) flow()
     }
 }
 
@@ -261,7 +293,8 @@ private val FAR = 96.dp
 
 /**
  * Draws the tabs with the drop over them: accented inside it and grey outside, so a word changes colour letter by letter
- * as the drop slides over it. While it moves it gets longer and thinner, and never leaves the bar.
+ * as the drop slides over it. While it moves it gets longer and thinner, and ripples like water: see [Water]. It stays
+ * between the two ends of the bar, and swells a little over its top and bottom while held.
  */
 private fun Modifier.dropOfGlass(drop: Drop, tabs: Int, rightToLeft: Boolean): Modifier = composed {
     val words = rememberGraphicsLayer()
@@ -276,46 +309,61 @@ private fun Modifier.dropOfGlass(drop: Drop, tabs: Int, rightToLeft: Boolean): M
     drawWithContent {
         words.record { this@drawWithContent.drawContent() }
         val lift = drop.lift.value
-        val speed = if (drop.still) 0f else (abs(drop.at.velocity) * .032f).coerceAtMost(.30f)
+        drop.frame   // read it, so that moving water is drawn again
+        val water = drop.water
+        val lifted = lift.coerceIn(0f, 1f)
         val slot = size.width / tabs
         val spare = 2.dp.toPx()   // between the drop and the rim of the bar
         val big = lerp(1f, HELD, lift)
-        val wide = slot * big * (1 + speed)
-        val high = (size.height * big * (1 - speed * .55f)).coerceAtMost(size.height + 2 * spare)
+        val breath = water.breath
+        val wide = slot * big * (1 + water.stretch + breath)
+        val high = (size.height * big * (1 - water.stretch * .55f - breath * .8f)).coerceAtMost(size.height + 2 * spare + SWELL.toPx() * lifted)
         val middle = ((drop.at.value + .5f) * slot).let { if (rightToLeft) size.width - it else it }
         val left = (middle - wide / 2).coerceAtLeast(-spare)
         val right = (middle + wide / 2).coerceAtMost(size.width + spare)
         val area = Rect(left, (size.height - high) / 2, right, (size.height + high) / 2)
-        val round = CornerRadius(high / 2)
-        shape.reset()
-        shape.addRoundRect(RoundRect(area, round))
-
-        val lifted = lift.coerceIn(0f, 1f)
+        water.outline(shape, area, WAVE.toPx())
         drawIntoCanvas {
             val fill = if (dark) Color.White.copy(alpha = lerp(.06f, .10f, lifted)) else lerp(DayDrop, Color.White, lifted)
             paint.color = fill.toArgb()
             // Its shadow, for as long as it is in the air.
             if (lifted > 0f && !dark) paint.setShadowLayer(7.dp.toPx(), 0f, 2.dp.toPx(), Color.Black.copy(alpha = .18f * lifted).toArgb()) else paint.clearShadowLayer()
-            it.nativeCanvas.drawRoundRect(area.left, area.top, area.right, area.bottom, high / 2, high / 2, paint)
+            it.nativeCanvas.drawPath(shape.asAndroidPath(), paint)
+        }
+
+        // At night a glint sloshes about inside, under the words and behind the way it goes.
+        if (dark && lifted > 0f && !drop.still) {
+            val glint = Offset(area.center.x - water.drift * area.width * .28f + water.breath * area.width, area.top + area.height * .2f)
+            clipPath(shape) {
+                drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = .16f * lifted), Color.Transparent), glint, area.height * .7f), area.height * .7f, glint)
+            }
         }
 
         clipPath(shape, ClipOp.Difference) { drawLayer(words) }
         inside.colorFilter = tint
         inside.renderEffect = if (lens != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && lifted > .01f) {
-            lens.effect(area.size, rim = 16.dp.toPx(), bend = 14.dp.toPx() * lifted)
+            lens.effect(area.size, edge = (WAVE * 2).toPx(), rim = 16.dp.toPx(), bend = 14.dp.toPx() * lifted)
         } else null
-        inside.record(IntSize(area.width.roundToInt(), area.height.roundToInt())) {
-            scale(big) { translate(-area.left, -area.top) { drawLayer(words) } }
+        // A little wider than the drop on every side, where the ripples go.
+        val edge = (WAVE * 2).toPx()
+        inside.record(IntSize((area.width + 2 * edge).roundToInt(), (area.height + 2 * edge).roundToInt())) {
+            translate(edge, edge) { scale(big, pivot = Offset(area.width / 2, area.height / 2)) { translate(-area.left, -area.top) { drawLayer(words) } } }
         }
-        clipPath(shape) { translate(area.left, area.top) { drawLayer(inside) } }
+        clipPath(shape) { translate(area.left - edge, area.top - edge) { drawLayer(inside) } }
 
         // Light falls on it from above.
         val light = if (dark) Brush.verticalGradient(0f to Color.White.copy(alpha = lerp(.22f, .45f, lifted)), 1f to Color.White.copy(alpha = lerp(.06f, .18f, lifted)), startY = area.top, endY = area.bottom)
         else Brush.verticalGradient(0f to Color.White.copy(alpha = .9f), .5f to Color.White.copy(alpha = .25f), 1f to Color.White.copy(alpha = .7f), startY = area.top, endY = area.bottom)
-        translate(area.left, area.top) { drawRim(light, 1.dp.toPx(), area.size) }
+        // By day white light does not show on a white bar, so a held drop also gets a faint outline.
+        if (!dark && lifted > 0f) drawPath(shape, Color.Black.copy(alpha = .09f * lifted), style = Stroke(1.5.dp.toPx()))
+        drawPath(shape, light, style = Stroke(1.dp.toPx()))
     }
 }
 
 /** How much bigger the drop is while it is held. */
 private const val HELD = 1.07f
+/** How far the held drop may swell beyond that, out over the bar. */
+private val SWELL = 8.dp
+/** The height of its ripples. */
+private val WAVE = 2.2.dp
 private val DayDrop = Color(0xFFEDEEF0)
