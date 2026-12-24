@@ -1,6 +1,7 @@
 package app.safetykeyboard.listen
 
 import android.app.Notification
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -11,6 +12,7 @@ import app.safetykeyboard.detect.Direction
 import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.graph
+import app.safetykeyboard.island.Kind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,6 +37,7 @@ class MessageListenerService : NotificationListenerService() {
 
     /** After a restart, look at what arrived while nobody was listening. Never at anything from before the switch was turned on. */
     override fun onListenerConnected() {
+        graph.island.wake()
         val since = settings.listenedUntil
         if (!settings.checkIncoming || since == 0L) return
         val missed = try {
@@ -58,12 +61,34 @@ class MessageListenerService : NotificationListenerService() {
             knownApp = sbn.packageName in ChatApps.knownIds,
             watched = settings.watches(sbn.packageName),
             checkAll = settings.checkAllMessages,
+            everything = settings.checkEverything,
         )
         if (!allowed) return
         settings.listenedUntil = maxOf(settings.listenedUntil, sbn.postTime)
         val fresh = messages(n, chat, sbn.postTime).filter { isNew(sbn.packageName, it) }
         if (fresh.isEmpty()) return
-        scope.launch { fresh.forEach { check(sbn.packageName, it) } }
+        val kind = when {
+            n.category == Notification.CATEGORY_EMAIL || ChatApps.mail.any { it.id == sbn.packageName } -> Kind.Mail
+            chat != null || n.category == Notification.CATEGORY_MESSAGE || sbn.packageName in ChatApps.knownIds -> Kind.Chat
+            else -> Kind.Other
+        }
+        val bannerUntil = if (hasBanner(sbn)) sbn.postTime + BANNER_MS else 0
+        scope.launch { fresh.forEach { check(sbn.packageName, it, kind, bannerUntil) } }
+    }
+
+    /** Android drops a banner over the top of the screen for this one, and the island would open behind it. */
+    private fun hasBanner(sbn: StatusBarNotification): Boolean = try {
+        val ranking = Ranking()
+        currentRanking.getRanking(sbn.key, ranking) && ranking.importance >= NotificationManager.IMPORTANCE_HIGH
+    } catch (_: RuntimeException) {   // not connected any more
+        false
+    }
+
+    /** The person has not asked Android for quiet. */
+    private fun mayInterrupt(): Boolean = try {
+        currentInterruptionFilter.let { it == INTERRUPTION_FILTER_ALL || it == INTERRUPTION_FILTER_UNKNOWN }
+    } catch (_: RuntimeException) {
+        false
     }
 
     private fun isNew(app: String, message: Message): Boolean = synchronized(seen) {
@@ -74,16 +99,24 @@ class MessageListenerService : NotificationListenerService() {
         true
     }
 
-    private suspend fun check(app: String, message: Message) {
+    private suspend fun check(app: String, message: Message, kind: Kind, bannerUntil: Long) {
         if (graph.alerts.has(app, message.from, message.text, message.sent)) return
-        val verdict = SafetyPipeline.ready(this).check(message.text, Direction.INCOMING, message.from)
+        val free = mayInterrupt()
+        val watching = free && graph.island.checking(kind)
+        var flagged = false
+        val verdict = try {
+            SafetyPipeline.ready(this).check(message.text, Direction.INCOMING, message.from).also { flagged = it.action != Action.ALLOW }
+        } finally {
+            if (watching && !flagged) graph.island.fine()
+        }
         graph.stats.addChecked()
-        if (verdict.action == Action.ALLOW) return   // a safe message is forgotten here
+        if (!flagged) return   // a safe message is forgotten here
         val now = System.currentTimeMillis()
         val alert = Alert(app, message.from, message.text, verdict, now)
         graph.alerts.add(alert)
         RiskStore.put(app, RiskStore.Risk(verdict, message.from, alert.id, now))
-        Warnings.show(this, alert)
+        val onIsland = free && graph.island.warn(alert, hold = bannerUntil - now)
+        Warnings.show(this, alert, quiet = onIsland)
         graph.guardianAlerts.about(verdict)   // nothing, unless this person is in a family and said yes. Look at what goes in: not the message
     }
 
@@ -130,6 +163,11 @@ class MessageListenerService : NotificationListenerService() {
     override fun onDestroy() {
         scope.cancel()
         super.onDestroy()
+    }
+
+    private companion object {
+        /** Android's banners stay for five seconds, and need a moment to leave. */
+        const val BANNER_MS = 5_600L
     }
 }
 

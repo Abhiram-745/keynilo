@@ -1,17 +1,27 @@
 package app.safetykeyboard
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -22,6 +32,13 @@ import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.detect.Verdict
 import app.safetykeyboard.family.Role
+import app.safetykeyboard.island.Face
+import app.safetykeyboard.island.Hole
+import app.safetykeyboard.island.IslandActions
+import app.safetykeyboard.island.IslandBody
+import app.safetykeyboard.island.Kind
+import app.safetykeyboard.island.Note
+import app.safetykeyboard.island.Place
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
 import app.safetykeyboard.keyboard.Suggestion
@@ -30,7 +47,9 @@ import app.safetykeyboard.model.ModelState
 import app.safetykeyboard.ui.MainTabs
 import app.safetykeyboard.ui.components.Tab
 import app.safetykeyboard.ui.screens.*
+import app.safetykeyboard.ui.theme.SafetyTheme
 import com.github.takahirom.roborazzi.captureRoboImage
+import androidx.compose.ui.unit.dp
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -112,6 +131,8 @@ class ScreenshotTest {
         CheckScreen(Sample.BANK, {}, {}) { text, _ -> CheckResult(Sample.bank.verdict, text, marks()) }
     }
     @Test @Config(qualifiers = "+night") fun d_e_icons() = shoot("dark extra Icons") { IconSheet() }
+    @Test fun e_homeOff() = shoot("extra Home, off") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(protection = Protection.Off), HomeActions()) } }
+    @Test fun e_homePartly() = shoot("extra Home, partly on") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(protection = Protection.Partly), HomeActions()) } }
     @Test @Config(qualifiers = "+night") fun d_e_homeOff() = shoot("dark extra Home, off") {
         MainTabs(Tab.Home, {}) { HomeScreen(home.copy(protection = Protection.Off), HomeActions()) }
     }
@@ -233,6 +254,38 @@ class ScreenshotTest {
     }
     @Test @Config(qualifiers = "+night") fun d_e_people() = shoot("dark empty People") { MainTabs(Tab.People, {}) { PeopleScreen(emptyList(), {}, null, {}) {} } }
     @Test @Config(qualifiers = "+night") fun d_e_noAlerts() = shoot("dark empty Alerts") { AlertListScreen(emptyList(), Sample.NOW, {}, {}) }
+
+    private val note = Note.of(Sample.bank, "WhatsApp")
+    private fun island(face: Face, place: Place = Place(390.dp, 48.dp, Hole(195.dp, 25.dp, 20.dp, 20.dp)), rests: Boolean = false): @Composable () -> Unit = {
+        Box(Modifier.fillMaxSize().background(Color(0xFFCFD7C7))) { SafetyTheme(androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.5f, dark = true) { IslandBody(face, place, IslandActions(), rests = rests, onScreen = true) }; Lens(place) }
+    }
+    @Test fun i_page() = shoot("island 1 Its page") { IslandScreen(choices().copy(island = true), allowed = true, listening = true, IslandPageActions()) }
+    @Test fun i_ask() = shoot("island 2 Before Android allows it") { IslandScreen(choices().copy(island = true), allowed = false, listening = true, IslandPageActions()) }
+    @Test fun i_checking() = shoot("island 3 Checking", content = island(Face.Checking(Kind.Mail)))
+    @Test fun i_fine() = shoot("island 4 Fine", content = island(Face.Fine(Kind.Mail)))
+    @Test fun i_noticed() = shoot("island 5 Noticed", content = island(Face.Noticed(note)))
+    @Test fun i_speaking() = shoot("island 6 Speaking", content = island(Face.Speaking(note)))
+    @Test fun i_waiting() = shoot("island 7 Waiting", content = island(Face.Waiting(note)))
+    @Test fun i_resting() = shoot("island 8 Resting", content = island(Face.Hidden, rests = true))
+
+    @Test @Config(qualifiers = "w390dp-h1900dp-xhdpi") fun i_lineUp() = shoot("island 10 Line it up") {
+        IslandScreen(choices().copy(island = true, islandNudge = Settings.Nudge(y = 1)), allowed = true, listening = true, IslandPageActions())
+    }
+
+    /** The island on every kind of camera: at rest, busy, waiting and open. */
+    @Test @Config(qualifiers = "w1720dp-h2780dp-mdpi") fun i_cameras() = shoot("island 9 Every camera") {
+        Column(Modifier.fillMaxSize().background(Color.White).padding(10.dp), Arrangement.spacedBy(8.dp)) {
+            for (place in PHONES.values) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (face in listOf(Face.Hidden, Face.Checking(Kind.Mail), Face.Waiting(note), Face.Speaking(note))) Box(Modifier.size(place.width, 268.dp).clipToBounds()) {
+                    island(face, place, rests = true)()
+                    val notch = place.hole.takeIf { place.notch }
+                    if (notch != null) Box(Modifier.offset(notch.x - notch.width / 2).size(notch.width, notch.height).background(Color.Black, RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp)))
+                }
+            }
+        }
+    }
+    @Test @Config(qualifiers = SMALL) fun h_speaking() = shoot("huge island Speaking", fontScale = 2f, content = island(Face.Speaking(note), Place(320.dp, 24.dp)))
+    @Test @Config(qualifiers = "+night") fun d_i_page() = shoot("dark island 1 Its page") { IslandScreen(choices().copy(island = true), allowed = true, listening = true, IslandPageActions()) }
 
     private fun marks() = app.safetykeyboard.detect.SafetyPipeline.get(rule.activity).highlights(Sample.BANK)
 }

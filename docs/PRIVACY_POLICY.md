@@ -18,6 +18,8 @@ skip an app or switch to only the apps you pick in Settings. This is what the ap
 
 - **New message notifications**, if you turn on *Check notifications*. The app reads the sender's name and
   the text to look for signs of scams, pressure and bullying. This also happens when the app is closed.
+  If you also turn on *Check every app*, which is off at first, it does the same with most alerts from your other apps, such as a
+  bank or a delivery app. Everything that this policy says about messages then goes for those alerts too.
 - **What you type** with the Safety Keyboard in message, email and other apps, if you turn on *Keyboard warnings*. It is
   looked at while you type and then forgotten. Password, PIN, number, search, email address and web
   address boxes are never checked.
@@ -32,6 +34,10 @@ skip an app or switch to only the apps you pick in Settings. This is what the ap
   cannot see the rest of your contacts.
 
 All of this checking happens on your phone. It works in flight mode.
+
+If you turn on the *Island*, the app shows its checks and warnings at the top of your screen, over other apps. People near you
+could see it. A warning there says what kind of risk it is and which app it came in, but never the message or who sent it. The
+island cannot see what is on your screen.
 
 ## What is kept on your phone
 

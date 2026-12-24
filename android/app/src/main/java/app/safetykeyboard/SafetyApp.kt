@@ -23,6 +23,7 @@ import app.safetykeyboard.family.GuardianAlerts
 import app.safetykeyboard.family.GuardianFeed
 import app.safetykeyboard.family.Ntfy
 import app.safetykeyboard.family.SupabaseBackend
+import app.safetykeyboard.island.Island
 import app.safetykeyboard.model.ModelManager
 import app.safetykeyboard.vision.VisionManager
 import java.io.File
@@ -42,6 +43,7 @@ class Graph(context: Context, sealer: Sealer, account: () -> Account, families: 
     val alerts = AlertStore(vault, io)
     val words = OwnWords(vault, io)
     val stats = StatsStore(context)
+    val island by lazy { Island(context, settings) }
     val model by lazy { ModelManager(context, settings, io) }
     val vision by lazy { VisionManager(context, settings, io) }
 

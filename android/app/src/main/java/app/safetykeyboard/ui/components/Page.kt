@@ -78,7 +78,7 @@ fun ScrollPage(
             }
         }
         // Rows slide under this instead of running through the clock and the battery.
-        Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(SafetyColor.Page.copy(alpha = .94f)))
+        Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(SafetyColor.Page))
     }
 }
 

@@ -27,11 +27,12 @@ object NotificationFilter {
         knownApp: Boolean,
         watched: Boolean,
         checkAll: Boolean,
+        everything: Boolean = false,
     ): Boolean {
         if (pkg == ownPkg || !watched) return false
         if ((flags and Notification.FLAG_GROUP_SUMMARY) != 0 || (flags and Notification.FLAG_ONGOING_EVENT) != 0) return false
         if (category in NOISY_CATEGORIES) return false
-        return knownApp || !checkAll || hasMessagingStyle || category in MESSAGE_CATEGORIES
+        return knownApp || !checkAll || everything || hasMessagingStyle || category in MESSAGE_CATEGORIES
     }
 }
 

@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import app.safetykeyboard.MainActivity
 import app.safetykeyboard.R
 import app.safetykeyboard.advice.Advice
@@ -17,17 +18,22 @@ import app.safetykeyboard.data.Alert
 /** Our own "take a moment" notification. It never repeats the message text or the sender's name. */
 object Warnings {
     private const val CHANNEL = "warnings"
+    private const val QUIET = "warnings_quiet"
 
     /** Android 13 and later ask the person first. */
     fun allowed(context: Context): Boolean =
         Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    fun show(context: Context, alert: Alert) {
+    /** [quiet] when the island is already saying it: then this only waits in the list, without a banner or a sound. */
+    fun show(context: Context, alert: Alert, quiet: Boolean = false) {
         if (!allowed(context)) return   // the alert is still on the home screen, and the keyboard still speaks up
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Heads-ups", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "A gentle note when a message looks risky"
+            NotificationChannel(
+                if (quiet) QUIET else CHANNEL, if (quiet) "Heads-ups shown on the island" else "Heads-ups",
+                if (quiet) NotificationManager.IMPORTANCE_LOW else NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = if (quiet) "The same note, waiting quietly in the list" else "A gentle note when a message looks risky"
                 lockscreenVisibility = Notification.VISIBILITY_PRIVATE
             },
         )
@@ -40,21 +46,27 @@ object Warnings {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val advice = Advice.forIncoming(alert.verdict)
-        val hidden = base(context).setContentTitle("Safety Keyboard has a note for you").build()   // all that the lock screen says
-        val notification = base(context)
+        val channel = if (quiet) QUIET else CHANNEL
+        val hidden = base(context, channel).setContentTitle("Safety Keyboard has a note for you").build()   // all that the lock screen says
+        val notification = base(context, channel)
             .setContentTitle(advice.title)
             .setContentText(advice.summary)
             .setStyle(Notification.BigTextStyle().bigText(advice.summary))
             .setContentIntent(open)
             .setAutoCancel(true)
+            .addExtras(Bundle().apply { putString(MainActivity.EXTRA_ALERT, alert.id) })
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(hidden)
             .build()
         manager.notify(alert.app.hashCode(), notification)   // one per app, so a flood of messages is still one note
     }
 
-    fun dismiss(context: Context, alert: Alert) =
-        context.getSystemService(NotificationManager::class.java).cancel(alert.app.hashCode())
+    /** Only when the note is about this alert. By now it may be about a newer one from the same app. */
+    fun dismiss(context: Context, alert: Alert) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val shown = manager.activeNotifications.firstOrNull { it.tag == null && it.id == alert.app.hashCode() } ?: return
+        if (shown.notification.extras.getString(MainActivity.EXTRA_ALERT) == alert.id) manager.cancel(shown.id)
+    }
 
     internal fun base(context: Context, channel: String = CHANNEL): Notification.Builder = Notification.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_shield_check)

@@ -42,6 +42,11 @@ class Settings private constructor(context: Context) {
         val checkAllMessages: Boolean = true,
         val skippedApps: Set<String> = emptySet(),
         val familyWanted: Boolean = false,
+        val island: Boolean = false,
+        val islandChecks: Boolean = true,
+        val islandRests: Boolean = true,
+        val islandNudge: Nudge = Nudge(),
+        val checkEverything: Boolean = false,
     )
 
     var onboarded by Flag("onboarded")
@@ -89,6 +94,29 @@ class Settings private constructor(context: Context) {
     /** True when [app] is eligible for incoming/outgoing checks under the user's current scope choice. */
     fun watches(app: String): Boolean = if (checkAllMessages) app !in skippedApps else app in watchedApps
 
+    /** With [checkAllMessages], also look at alerts from apps that are neither for messages nor for email. */
+    var checkEverything: Boolean
+        get() = prefs.getBoolean("check_everything", false)
+        set(v) = prefs.edit { putBoolean("check_everything", v); putLong("listened_until", System.currentTimeMillis()) }
+
+    /** The island at the top of the screen. Android has a switch of its own for it, so this alone does not show it. */
+    var island by Flag("island")
+
+    /** Also a tick for messages that look fine, and not just the warnings. */
+    var islandChecks by Flag("island_checks", usually = true)
+
+    /** The island stays around the camera when there is nothing to say. */
+    var islandRests by Flag("island_rests", usually = true)
+
+    /** How far the person has moved the island from where the phone says its camera is, in dp. */
+    data class Nudge(val x: Int = 0, val y: Int = 0, val size: Int = 0) {
+        fun within() = Nudge(x.coerceIn(-40, 40), y.coerceIn(-30, 30), size.coerceIn(-20, 30))
+    }
+
+    var islandNudge: Nudge
+        get() = Nudge(prefs.getInt("island_x", 0), prefs.getInt("island_y", 0), prefs.getInt("island_size", 0))
+        set(v) = v.within().let { prefs.edit { putInt("island_x", it.x); putInt("island_y", it.y); putInt("island_size", it.size) } }
+
     /** When the alert list was last opened, for the dot on the bell. */
     var alertsSeen: Long
         get() = prefs.getLong("alerts_seen", 0)
@@ -118,6 +146,7 @@ class Settings private constructor(context: Context) {
     private fun read() = Snapshot(
         onboarded, name, checkIncoming, checkOutgoing, carefulness, largerText, watchedApps, alertsSeen, mobileDataAllowed,
         suggestWords, fixTypos, glideTyping, learnWords, appearance, checkAllMessages, skippedApps, familyWanted,
+        island, islandChecks, islandRests, islandNudge, checkEverything,
     )
 
     private inner class Flag(private val key: String, private val usually: Boolean = false) {

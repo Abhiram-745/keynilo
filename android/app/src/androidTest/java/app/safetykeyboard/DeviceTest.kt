@@ -27,9 +27,14 @@ import app.safetykeyboard.detect.PreFilter
 import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.detect.Source
+import app.safetykeyboard.island.Fit
+import app.safetykeyboard.island.Place
 import app.safetykeyboard.model.ModelState
 import app.safetykeyboard.ui.screens.SetupIntents
 import java.io.File
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -347,6 +352,103 @@ class DeviceTest {
         val saved = File(app.filesDir, "vault").walk().filter { it.isFile }.joinToString { it.readText(Charsets.ISO_8859_1) }
         assertTrue("the history is on disk", saved.isNotEmpty())
         assertTrue("and cannot be read there", "phone broke" !in saved)
+    }
+
+    /** Over another app, in a window of its own. The pictures show where it sits next to the real clock and camera. */
+    @Test
+    fun theIslandOpensOverAnotherApp() {
+        shell("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow")
+        graph.settings.island = true
+        try {
+            device.pressHome()
+            Thread.sleep(1_500)
+            assertTrue("Android allows it", graph.island.allowed)
+            graph.island.example()
+            Thread.sleep(500)
+            picture("12 island, checking")
+            find(By.text("Take a moment"))
+            Thread.sleep(700)
+            picture("13 island, speaking")
+            tap(By.text("Got it"))
+            val end = System.currentTimeMillis() + WAIT
+            while (device.hasObject(By.text("Take a moment")) && System.currentTimeMillis() < end) Thread.sleep(100)
+            assertTrue("it went away", !device.hasObject(By.text("Take a moment")))
+            graph.settings.island = false
+            val closed = System.currentTimeMillis() + WAIT
+            while ("Keynilo island" in shell("dumpsys window windows") && System.currentTimeMillis() < closed) Thread.sleep(200)
+            assertTrue("its window is closed as well", "Keynilo island" !in shell("dumpsys window windows"))
+        } finally {
+            graph.settings.island = false
+            shell("appops set ${app.packageName} SYSTEM_ALERT_WINDOW default")
+        }
+    }
+
+    /** Android can pretend to have other cameras, those of real phones as well. The island has to lie around each of them, on the real screen. */
+    @Test
+    fun theIslandFitsEveryCamera() {
+        assumeTrue(Build.VERSION.SDK_INT >= 31)   // earlier ones only know a box around the camera
+        val shapes = "com.android.internal.display.cutout.emulation"
+        val phones = "com.android.internal.emulation"
+        fun overlays() = shell("cmd overlay list android").lines().map { it.trim() }.filter { shapes in it || phones in it }
+        val all = overlays()
+        val names = all.map { it.substringAfter("] ") }
+        val own = all.filter { it.startsWith("[x]") }.map { it.substringAfter("] ") }   // the camera of the emulator itself
+        fun corner(left: Boolean) = { place: Place -> place.fit == Fit.Corner && place.left == left }
+        val notch = { place: Place -> place.fit == Fit.Notch || place.fit == Fit.WideNotch }
+        val middle = { place: Place -> place.fit == Fit.Around }
+        val kinds = (mapOf("$shapes.hole" to corner(left = true), "$shapes.corner" to corner(left = false), "$shapes.double" to notch, "$shapes.tall" to notch) +
+            listOf("pixel_6", "pixel_7", "pixel_8").associate { "$phones.$it" to middle }).filterKeys { it in names }
+        assumeTrue("this phone can pretend", kinds.isNotEmpty())
+        shell("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow")
+        try {
+            for (name in own) shell("cmd overlay disable $name")
+            for ((name, fits) in kinds) {
+                val kind = name.substringAfterLast('.')
+                shell("cmd overlay enable $name")
+                Thread.sleep(3_000)   // the whole system draws itself again
+                device.pressHome()
+                graph.settings.island = true
+                tools.runOnMainSync { graph.island.wake() }
+                Thread.sleep(2_000)
+                val place = graph.island.place
+                assertTrue("$kind is ${place.fit}: $place, ${overlays().filter { it.startsWith("[x]") }}", fits(place))
+                picture("14 island, $kind")
+                if (place.canRest) assertBlackAround(kind, place)
+                graph.island.example()
+                find(By.text("Take a moment"))
+                Thread.sleep(700)
+                picture("14 island, $kind, speaking")
+                val button = find(By.text("Got it")).visibleBounds
+                assertTrue("$kind, $button: below the bar", button.top > place.bar.value * app.resources.displayMetrics.density)
+                tap(By.text("Got it"))
+                graph.settings.island = false
+                Thread.sleep(1_500)
+                shell("cmd overlay disable $name")
+            }
+        } finally {
+            graph.settings.island = false
+            for (name in kinds.keys) shell("cmd overlay disable $name")
+            for (name in own) shell("cmd overlay enable $name")
+            shell("appops set ${app.packageName} SYSTEM_ALERT_WINDOW default")
+            Thread.sleep(2_000)
+        }
+        assertTrue("a camera in the middle was among them: $names", kinds.keys.any { it.startsWith(phones) })
+    }
+
+    /** All the way round the camera, a little outside of it, there is nothing but the island. */
+    private fun assertBlackAround(kind: String, place: Place) {
+        val density = app.resources.displayMetrics.density
+        val hole = place.hole!!
+        val screen = tools.uiAutomation.takeScreenshot()
+        val reach = (hole.width.value / 2 + 3) * density
+        for (turn in 0 until 360 step 30) {
+            val angle = Math.toRadians(turn.toDouble())
+            val x = (hole.x.value * density + reach * cos(angle)).roundToInt()
+            val y = (hole.y.value * density + reach * sin(angle)).roundToInt()
+            if (x !in 0 until screen.width || y !in 0 until screen.height) continue
+            val color = screen.getPixel(x, y)
+            assertTrue("$kind: ${Integer.toHexString(color)} at $x, $y, $place", Color.red(color) + Color.green(color) + Color.blue(color) < 30)
+        }
     }
 
     @Test
