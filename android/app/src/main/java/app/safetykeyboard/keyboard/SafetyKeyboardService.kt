@@ -410,7 +410,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         val text = draft()
         if (text.isBlank()) return show(null)
         pending?.cancel()
-        show(Card(Nudge("Checking…", "Your draft stays on this phone.", SafetyIcons.SparkShield, false, false), emptyList()), ABOUT)
+        show(Card(Nudge("Checking…", "Your draft stays on this phone.", SafetyIcons.ShieldCheck, false, false), emptyList()), ABOUT)
         pending = scope.launch {
             val result = SafetyPipeline.ready(this@SafetyKeyboardService).check(text, Direction.OUTGOING)
             if (draft() != text || shownFor != ABOUT) return@launch

@@ -345,7 +345,7 @@ private fun Beside(face: Face, place: Place) {
         Modifier.fillMaxSize().says(face).padding(horizontal = if (place.fit == Fit.Notch) 8.dp else 7.dp),
         Arrangement.SpaceBetween, Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(glyph), Alignment.Center) { Mascot(Modifier.height(glyph), alive = false) }
+        Box(Modifier.size(glyph), Alignment.Center) { Mascot(Modifier.height(glyph), alive = false, whole = false) }
         Status(face, glyph)
     }
 }
@@ -356,7 +356,7 @@ private fun Below(face: Face, place: Place, actions: IslandActions) {
     val waits = face is Face.Waiting
     Box(Modifier.fillMaxSize().then(if (waits) Modifier.pressable(RectangleShape, label = "Open", onClick = actions.recall).semantics { contentDescription = "A message looked off" } else Modifier.says(face)), Alignment.BottomCenter) {
         Row(Modifier.height(44.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-            if (place.fit == Fit.WideNotch) Mascot(Modifier.height(26.dp), alive = false)
+            if (place.fit == Fit.WideNotch) Mascot(Modifier.height(26.dp), alive = false, whole = false)
             Status(face, 26.dp)
         }
     }
@@ -449,7 +449,7 @@ private fun Modifier.rising(page: AnimatedVisibilityScope, order: Int): Modifier
 private fun Open(note: Note, place: Place, form: Form, actions: IslandActions, page: AnimatedVisibilityScope, modifier: Modifier) {
     val scale = LocalDensity.current.fontScale
     val sideBySide = !LocalLargerText.current && form.width / scale >= 300.dp
-    val icon = note.alert?.let { Explain.category(it.verdict).icon } ?: SafetyIcons.ShieldCheck
+    val icon = note.alert?.let { Explain.category(it.verdict).icon } ?: SafetyIcons.Bell
     Column(
         // As high as it needs, whatever the shape around it is doing at the moment. Nothing sits under the clock and the camera.
         Modifier.wrapContentHeight(Alignment.Top, unbounded = true).requiredWidth(place.form(Face.Speaking(note), false, 0.dp).width).then(modifier)
@@ -458,7 +458,7 @@ private fun Open(note: Note, place: Place, form: Form, actions: IslandActions, p
     ) {
         Row(Modifier.rising(page, 0).fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(62.dp, 68.dp)) {
-                Mascot(Modifier.height(64.dp))
+                Mascot(Modifier.height(64.dp), whole = false)
                 Box(Modifier.align(Alignment.BottomEnd).size(30.dp).background(Color.Black, CircleShape).padding(3.dp).background(if (note.calm) SafetyColor.Green else SafetyColor.Yellow, CircleShape), Alignment.Center) {
                     Icon(if (note.calm) SafetyIcons.HeartFilled else icon, null, Modifier.size(15.dp), SafetyColor.Forest)
                 }
@@ -489,7 +489,7 @@ private fun Resting(actions: IslandActions) = Box(
     Alignment.Center,
 ) {
     Box {
-        Mascot(Modifier.height(29.dp), alive = false)
+        Mascot(Modifier.height(29.dp), alive = false, whole = false)
         Box(Modifier.align(Alignment.TopEnd).offset(5.dp, (-3).dp).size(13.dp).background(SafetyColor.Yellow, CircleShape).border(2.dp, Color.Black, CircleShape))
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.safetykeyboard.ui.art.Mascot
 import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.family.Family
 import app.safetykeyboard.family.FamilyAlert
@@ -57,7 +58,7 @@ fun AlertExample(name: String) = Box(
         Modifier.fillMaxWidth().background(SafetyColor.Page, SafetyShape.Avatar).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        IconChip(SafetyIcons.ShieldCheck, fill = SafetyColor.Green)
+        Mascot(Modifier.height(44.dp), alive = false, whole = false)
         TwoLines(RiskKind.SCAM.title, "$name · 14:32", Modifier.weight(1f))
     }
 }

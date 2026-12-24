@@ -118,6 +118,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import app.safetykeyboard.ui.art.Mascot
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.DisplayText
@@ -215,7 +216,8 @@ fun WarningCard(card: Card, modifier: Modifier = Modifier) {
                 Text(nudge.text, style = SafetyType.bodyLarge, color = SafetyColor.White)
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(
+                    if (nudge.icon == SafetyIcons.ShieldCheck) Mascot(Modifier.height(44.dp), whole = false)
+                    else Box(
                         Modifier.size(40.dp).background(if (nudge.gentle) SafetyColor.Warn else SafetyColor.Green, SafetyShape.Pill),
                         Alignment.Center,
                     ) { Icon(nudge.icon, null, Modifier.size(24.dp), if (nudge.gentle) SafetyColor.Title else SafetyColor.Forest) }
@@ -445,7 +447,9 @@ private fun TextRows(typing: Typing, height: Dp, low: Boolean) {
         val punctuation = state.layer == Layer.Letters && !low
         if (punctuation) LetterKey(",", typing)
         val third = Modifier.width(48.dp + KeyGap)
-        if (state.layer == Layer.Letters) IconKey(SafetyIcons.SparkShield, "Keynilo", third, fill = SafetyColor.Green, quick = false, onPress = typing.keys::shield)
+        if (state.layer == Layer.Letters) KeyBox("Keynilo", third, SafetyColor.KeyFunction, quick = false, onPress = typing.keys::shield) {
+            Mascot(Modifier.height(30.dp), alive = false, whole = false)
+        }
         else IconKey(SafetyIcons.Smile, "Emoji", third) { state.openEmoji() }
         SpaceKey(Modifier.weight(if (low) 5f else if (punctuation) 3f else 1f), typing)
         // On its side there is no room for the punctuation row. Hold this one for the rest.
