@@ -238,6 +238,26 @@ class FamilyFlowTest {
     }
 
     @Test
+    fun aMemberTriesOutWhetherAlertsArrive() {
+        inFamily(Shahs.sam)
+        launchInFamily("Priya and Dev are your guardians.")
+        tap("Send a test alert")
+        rule.waitUntil(PATIENCE) { server.calls.any { it.startsWith("raise test ") } }
+    }
+
+    @Test
+    fun aCodeCanBeTakenBack() {
+        inFamily(Shahs.priya)
+        server.open = listOf(Shahs.invite)
+        launchInFamily("You’re a guardian here.")
+        sees("K7M4-XQ2P")
+        tap("K7M4-XQ2P")
+        sees("Nobody can join with this code any more")
+        rule.onNodeWithText("Cancel the code").performClick()
+        rule.waitUntil(PATIENCE) { "cancel K7M4XQ2P" in server.calls && !there("K7M4-XQ2P") }
+    }
+
+    @Test
     fun withoutAConnectionThePageSaysSoAndKeepsWhatItKnows() {
         inFamily(Shahs.sam)
         runBlocking { app.graph.families.refresh() }

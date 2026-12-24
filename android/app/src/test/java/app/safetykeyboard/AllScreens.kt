@@ -101,7 +101,7 @@ object AllScreens {
 
     @Composable private fun Intro(user: User?) = FamilyIntroScreen(user, {}, {}, {}, {}, {}) {}
     @Composable private fun Consent(role: Role, joining: Boolean) = FamilyConsentScreen("The Shahs", listOf("Priya", "Dev"), "Sam", role, joining, false, null, {}) {}
-    @Composable private fun Family(me: Member) = FamilyScreen(Shahs.seenBy(me), Shahs.alerts, "sam@example.com", Sample.NOW, instant = false, mayNotify = false, Trouble.OFFLINE, FamilyActions())
+    @Composable private fun Family(me: Member) = FamilyScreen(Shahs.seenBy(me), Shahs.alerts, "sam@example.com", Sample.NOW, instant = false, mayNotify = false, Trouble.OFFLINE, FamilyActions(), invites = listOf(Shahs.invite))
 
     @Composable private fun Model(state: ModelState, connection: Connection) = ModelScreen(state, 807_690_944, connection, false, ModelActions())
     @Composable private fun Sheet(content: @Composable ColumnScope.() -> Unit) = Column(Modifier.background(SafetyColor.Page).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), content = content)

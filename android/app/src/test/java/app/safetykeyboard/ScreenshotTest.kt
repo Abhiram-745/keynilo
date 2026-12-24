@@ -162,9 +162,9 @@ class ScreenshotTest {
     @Test fun f_signIn() = shoot("family 2 Sign in") { SignInScreen(false, null, {}, {}) {} }
     @Test fun f_consent() = shoot("family 3 May guardians be told") { FamilyConsentScreen("The Shahs", listOf("Priya", "Dev"), "Sam", Role.MEMBER, joining = true, false, null, {}) {} }
     @Test fun f_member() = shoot("family 4 A member") { FamilyScreen(Shahs.seenBy(Shahs.sam), emptyList(), "sam@example.com", Sample.NOW, instant = false, mayNotify = true, null, FamilyActions()) }
-    @Test fun f_guardian() = shoot("family 5 A guardian") { FamilyScreen(Shahs.seenBy(Shahs.priya), Shahs.alerts, "priya@example.com", Sample.NOW, instant = true, mayNotify = true, null, FamilyActions()) }
+    @Test fun f_guardian() = shoot("family 5 A guardian") { FamilyScreen(Shahs.seenBy(Shahs.priya), Shahs.alerts, "priya@example.com", Sample.NOW, instant = true, mayNotify = true, null, FamilyActions(), invites = listOf(Shahs.invite)) }
     @Test fun f_instant() = shoot("family 6 Instant alerts") { InstantScreen(installed = false, connected = false, DEFAULT_NTFY, {}, {}) {} }
-    @Test @Config(qualifiers = "+night") fun d_guardian() = shoot("dark family 5 A guardian") { FamilyScreen(Shahs.seenBy(Shahs.priya), Shahs.alerts, "priya@example.com", Sample.NOW, instant = true, mayNotify = true, null, FamilyActions()) }
+    @Test @Config(qualifiers = "+night") fun d_guardian() = shoot("dark family 5 A guardian") { FamilyScreen(Shahs.seenBy(Shahs.priya), Shahs.alerts, "priya@example.com", Sample.NOW, instant = true, mayNotify = true, null, FamilyActions(), invites = listOf(Shahs.invite)) }
     @Test @Config(qualifiers = SMALL) fun h_consent() = shoot("huge family 3 May guardians be told", fontScale = 2f) { FamilyConsentScreen("The Shahs", listOf("Priya", "Dev"), "Sam", Role.MEMBER, joining = true, false, null, {}) {} }
 
     @Test fun e_tabHeld() = holdTheDrop("extra Tab bar, held")

@@ -21,10 +21,17 @@ export const titles: Record<string, string> = {
   secrecy: 'Possible “keep this secret” message detected',
   threat: 'Possible threat or bullying in a message',
   distress: 'Possible cry for help in a message',
+  test: 'Test alert. Family alerts are working',
 }
 
 /** The time as it was on the member's phone, with that phone's distance from Greenwich. */
 const time = /^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2}):\d{2}(?:Z|[+-]\d{2}:\d{2})$/
+
+/** For the log of the function: why ntfy did not take it. Never whose alert it was, or where it was going. */
+function refused(status: number): false {
+  console.warn(`ntfy did not take an alert: ${status || 'no answer'}`)
+  return false
+}
 
 const answer = (status: number, body: unknown = {}) => Response.json(body, { status })
 
@@ -54,26 +61,25 @@ export async function handle(request: Request, settings: Settings, fetch: typeof
   const server = { apikey: settings.secretKey, ...(settings.secretKey.startsWith('eyJ') && { authorization: `Bearer ${settings.secretKey}` }) }
 
   // The database looks at the token, at whether this person said yes, and at when the last alert of this kind was.
-  const raised = await database('raise_alert', { apikey: settings.publishableKey, authorization: member }, { risk: alert.kind, happened: alert.at })
+  const raised = await database('raise_alert', { apikey: settings.publishableKey, authorization: member }, { risk: alert.kind, happened: alert.at, shown: alert.clock })
   if (!raised.ok) return answer(raised.status === 401 || raised.status === 403 ? 401 : 503)
   const id = await raised.json()
   if (id === null) return answer(200, { sent: false })
 
-  const about = await database('alert_to_send', server, { alert: id })
-  const { name, topic, addresses } = about.ok ? await about.json() : { name: '', topic: '', addresses: [] }
+  // From here on the alert is kept, and nothing that goes wrong may ask the phone to send it again.
+  const about = await database('alert_to_send', server, { alert: id }).then((r) => (r.ok ? r.json() : null), () => null)
+  if (!about) return answer(200, { sent: true, fast: false })
+  const { name, topic, addresses } = about
   const title = titles[alert.kind]
   const line = `${name} · ${alert.clock}`
   const pass = settings.ntfyToken ? { authorization: `Bearer ${settings.ntfyToken}` } : {}
 
   // "firebase=no": ntfy does not hand it on to Google.
-  const sent = topic !== '' && await post(`${settings.ntfy}/${topic}?title=${encodeURIComponent(title)}&priority=high&firebase=no`, pass, line).then((r) => r.ok, () => false)
-  if (!sent) {
-    // The phone tries again later. That must not count as the second one in ten minutes.
-    await fetch(`${settings.supabase}/rest/v1/alerts?id=eq.${id}`, { method: 'DELETE', headers: server }).catch(() => {})
-    return answer(503)
-  }
+  const onTopic = topic === '' ? Promise.resolve(false)
+    : post(`${settings.ntfy}/${topic}?title=${encodeURIComponent(title)}&priority=high&firebase=no`, pass, line).then((r) => r.ok || refused(r.status), () => refused(0))
   // The same words, straight to phones that have the ntfy app. Never to another server. If one does not get it, that phone finds it on the topic.
   const near = (addresses as string[]).filter((address) => address.startsWith(`${settings.ntfy}/up`))
-  await Promise.allSettled(near.map((address) => post(address, pass, `${title}\n${line}`)))
-  return answer(200, { sent: true })
+  const [fast] = await Promise.all([onTopic, Promise.allSettled(near.map((address) => post(address, pass, `${title}\n${line}`)))])
+  // Without ntfy it is still sent: the alert is in the database, and the guardians' phones look there every 15 minutes.
+  return answer(200, { sent: true, fast })
 }

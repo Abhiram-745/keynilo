@@ -110,7 +110,7 @@ class FakeBackend : FamilyBackend {
         this.family = Family(family, Shahs.topic, "me", listOf(Member("me", me, Role.GUARDIAN)))
     }
 
-    override suspend fun invite(role: Role): Invite = asked("invite ${role.id}").let { Shahs.invite.copy(role = role) }
+    override suspend fun invite(role: Role): Invite = asked("invite ${role.id}").let { Shahs.invite.copy(role = role) }.also { open = listOf(it) + open }
     override suspend fun look(code: String): Invitation = asked("look $code").let { invited ?: throw FamilyException(Trouble.INVITE) }
 
     override suspend fun join(code: String, me: String) {
@@ -135,6 +135,12 @@ class FakeBackend : FamilyBackend {
     }
 
     override suspend fun alerts(): List<FamilyAlert> = asked("alerts").let { past }
+    var open = emptyList<Invite>()
+    override suspend fun invites(): List<Invite> = asked("invites").let { open }
+    override suspend fun cancel(invite: Invite) {
+        asked("cancel ${invite.code}")
+        open = open - invite
+    }
     override suspend fun raise(kind: RiskKind, at: String) = asked("raise ${kind.id} $at")
     override suspend fun pushTo(address: String?) = asked("push to $address")
 }

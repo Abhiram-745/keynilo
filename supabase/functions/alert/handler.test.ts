@@ -30,11 +30,11 @@ const scam = { kind: 'scam', at: '2026-12-23T14:32:07+00:00' }
 test('guardians get the kind of risk, the name and the time, and nothing else', async () => {
   const { calls, fetch } = world()
   const response = await handle(ask(scam), settings, fetch)
-  assert.deepEqual([response.status, await response.json()], [200, { sent: true }])
+  assert.deepEqual([response.status, await response.json()], [200, { sent: true, fast: true }])
   const [raise, , onTopic, straight] = calls
   assert.equal(raise.headers.get('authorization'), 'Bearer token-of-sam')
   assert.equal(raise.headers.get('apikey'), 'sb_publishable_x')
-  assert.deepEqual(JSON.parse(raise.body), { risk: 'scam', happened: '2026-12-23T14:32:07+00:00' })
+  assert.deepEqual(JSON.parse(raise.body), { risk: 'scam', happened: '2026-12-23T14:32:07+00:00', shown: '14:32' })
   const url = new URL(onTopic.url)
   assert.equal(url.origin + url.pathname, `https://ntfy.sh/${topic}`)
   assert.deepEqual(Object.fromEntries(url.searchParams), { title: 'Possible scam message detected', priority: 'high', firebase: 'no' })
@@ -80,13 +80,21 @@ test('the database can say that there is nothing to send', async () => {
   assert.equal(calls.length, 1)
 })
 
-test('when ntfy is out of reach, the alert is taken back so that the phone can try again', async () => {
+test('when ntfy is out of reach, the alert stays for the guardians to find, and the phone does not send it again', async () => {
   for (const broken of [() => new Response('', { status: 429 }), () => { throw new TypeError('network') }]) {
     const { calls, fetch } = world({ [topic]: broken })
-    assert.equal((await handle(ask(scam), settings, fetch)).status, 503)
-    const last = calls.at(-1)!
-    assert.deepEqual([last.method, last.url], ['DELETE', 'https://db.example/rest/v1/alerts?id=eq.5e3f7a52-0000-4000-8000-000000000000'])
-    assert.equal(last.headers.get('apikey'), 'sb_secret_x')
+    const response = await handle(ask(scam), settings, fetch)
+    assert.deepEqual([response.status, await response.json()], [200, { sent: true, fast: false }])
+    assert.equal(calls.some((c) => c.method === 'DELETE'), false)
+    assert.equal(calls.some((c) => c.url === 'https://ntfy.sh/upAbC?up=1'), true, 'phones with the ntfy app are still tried')
+  }
+})
+
+test('an alert that is in the database counts as sent, whatever happens after that', async () => {
+  for (const broken of [() => new Response('', { status: 500 }), () => { throw new TypeError('network') }]) {
+    const { calls, fetch } = world({ alert_to_send: broken })
+    assert.deepEqual(await (await handle(ask(scam), settings, fetch)).json(), { sent: true, fast: false })
+    assert.equal(calls.length, 2)
   }
 })
 
@@ -105,6 +113,6 @@ test('an ntfy account and an old project key go where they belong', async () => 
 test('the app, the function and the database know the same kinds', () => {
   const app = readFileSync('android/app/src/main/java/app/safetykeyboard/family/RiskKind.kt', 'utf8')
   assert.deepEqual(Object.fromEntries([...app.matchAll(/\w+\("(\w+)", "([^"]+)"/g)].map((m) => [m[1], m[2]])), titles)
-  const sql = readFileSync('supabase/migrations/20261223150000_families.sql', 'utf8')
+  const sql = readFileSync('supabase/migrations/20261224160000_alerts_that_arrive.sql', 'utf8')
   assert.deepEqual([...sql.match(/kind in \(([^)]+)\)/)![1].matchAll(/\w+/g)].map((m) => m[0]), Object.keys(titles))
 })

@@ -20,7 +20,7 @@ enum class Role(val id: String) {
 /** [shares] is true for a member who agreed to alerts. */
 data class Member(val id: String, val name: String, val role: Role, val shares: Boolean = false)
 
-/** [topic] is where the alerts of this family are posted. Whoever knows it can read them, so it is kept like a password. */
+/** [topic] is where the alerts of this family are posted. Whoever knows it can read them, so it is kept like a password. Only guardians get it: for a member it is empty. */
 data class Family(val name: String, val topic: String, val me: String, val members: List<Member>) {
     val mine: Member? get() = members.firstOrNull { it.id == me }
     val guarding: Boolean get() = mine?.role == Role.GUARDIAN
@@ -52,7 +52,7 @@ data class Invite(val code: String, val role: Role, val until: Long) {
 data class Invitation(val family: String, val role: Role, val guardians: List<String>)
 
 /** What a guardian can look back on. There is no message in it, because the server has none. */
-data class FamilyAlert(val kind: RiskKind, val name: String, val at: Long)
+data class FamilyAlert(val kind: RiskKind, val name: String, val at: Long, /** When the server took it in. */ val sent: Long = at, /** "14:32", as it was on the member's phone. */ val clock: String? = null)
 
 /** The family that this phone belongs to, encrypted. A list of one or none. */
 class FamilyStore(vault: Vault, io: CoroutineScope) : VaultList<Family>(vault, "family", io) {
@@ -73,7 +73,7 @@ enum class Trouble(val words: String) {
     INVITE("We don’t know that code. Each one works once, for a week."),
     IN_A_FAMILY("You’re in a family already. Leave that one first."),
     FULL("This family is full."),
-    MANY_CODES("Ten codes are open already. Use one of those, or wait a week."),
+    MANY_CODES("Ten codes are open already. Use one of those, or cancel one."),
     NAME("Check the name. It can have up to 30 letters."),
     OTHER("That didn’t work. Please try again in a moment."),
 }
@@ -92,6 +92,10 @@ interface FamilyBackend {
     suspend fun remove(member: Member)
     suspend fun share(on: Boolean)
     suspend fun alerts(): List<FamilyAlert>
+
+    /** The codes that nobody has used yet. */
+    suspend fun invites(): List<Invite>
+    suspend fun cancel(invite: Invite)
 
     /** Tells the guardians. These two are all that it takes, and all that it can take. [at] is a time with an offset. */
     suspend fun raise(kind: RiskKind, at: String)

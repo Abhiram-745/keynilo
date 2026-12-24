@@ -2,11 +2,14 @@ package app.safetykeyboard.family
 
 import android.content.Context
 import androidx.core.content.edit
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** On a guardian's phone: shows each alert once, whether the ntfy app brought it or we found it ourselves. */
+/** On a guardian's phone: shows each alert once, whether ntfy brought it or the family server. */
 class GuardianFeed(
     context: Context,
     private val ntfy: Ntfy,
@@ -21,12 +24,29 @@ class GuardianFeed(
         set(on) = when {
             !on -> prefs.edit {
                 remove(SINCE)
+                remove(KNOWN)
                 remove(SEEN)
                 remove(TOLD)   // the address stays: only the ntfy app can take that back
             }
             prefs.contains(SINCE) -> Unit
-            else -> prefs.edit { putLong(SINCE, clock() / 1000 - CLOCKS_DIFFER) }
+            else -> prefs.edit {
+                putLong(SINCE, clock() / 1000 - CLOCKS_DIFFER)
+                putLong(KNOWN, clock() - CLOCKS_DIFFER * 1000)
+            }
         }
+
+    /** What the family server has. This is the sure way: it knows every alert, also those that ntfy would not take. */
+    fun known(alerts: List<FamilyAlert>) {
+        if (!open) return
+        val until = prefs.getLong(KNOWN, clock() - CLOCKS_DIFFER * 1000)
+        // A little overlap, because two alerts at the same moment may not turn up in order. [isNew] sees to it that none is shown
+        // twice, but it forgets, so an old one does not get a second chance.
+        alerts.filter { it.sent > until || it.sent > until - OVERLAP_MS && clock() - it.sent < REMEMBER_MS / 2 }.sortedBy { it.sent }.map { Notice(it.kind, "${it.name} · ${it.clock ?: time(it.at)}") }
+            .filter(::isNew).takeLast(MOST).forEach(show)
+        prefs.edit { putLong(KNOWN, maxOf(until, alerts.maxOfOrNull { it.sent } ?: 0)) }
+    }
+
+    private fun time(at: Long): String = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
 
     /** Looks at the topic by itself. Out of reach is not worth a word: there is another look in a quarter of an hour. */
     suspend fun look(topic: String) {
@@ -75,11 +95,13 @@ class GuardianFeed(
 
     private companion object {
         const val SINCE = "since"
+        const val KNOWN = "known"
         const val SEEN = "seen"
         const val ADDRESS = "address"
         const val TOLD = "address_told"
         const val MOST = 5
         const val CLOCKS_DIFFER = 300L
+        const val OVERLAP_MS = 60_000L
 
         /** Longer than ntfy keeps a message, and shorter than a day: at the same time tomorrow it is another alert. */
         val REMEMBER_MS = TimeUnit.HOURS.toMillis(20)

@@ -30,6 +30,11 @@ class Families(
     /** For guardians: the last alerts, newest first. */
     val alerts: StateFlow<List<FamilyAlert>> = past
 
+    private val codes = MutableStateFlow<List<Invite>>(emptyList())
+
+    /** For guardians: the codes that still let somebody in. */
+    val invites: StateFlow<List<Invite>> = codes
+
     suspend fun current(): Family? = store.loaded().firstOrNull()
 
     /** Counts the looks at the server and the changes. An answer only counts if nothing came after its question. */
@@ -47,7 +52,12 @@ class Families(
                 sent()
             }
             val alerts = backend.alerts()
-            if (turn == turns.get()) past.value = alerts
+            val open = backend.invites()
+            if (turn == turns.get()) {
+                past.value = alerts
+                codes.value = open
+                feed.known(alerts)
+            }
         }
         return now
     }
@@ -58,7 +68,10 @@ class Families(
         val guarding = family?.guarding == true
         store.keep(family)
         feed.open = guarding
-        if (!guarding) past.value = emptyList()
+        if (!guarding) {
+            past.value = emptyList()
+            codes.value = emptyList()
+        }
         onKnown(family)
         true
     }
@@ -77,7 +90,12 @@ class Families(
         refresh()
     }
 
-    suspend fun invite(role: Role): Invite = backend.invite(role)
+    suspend fun invite(role: Role): Invite = backend.invite(role).also { codes.value = listOf(it) + codes.value }
+
+    suspend fun cancel(invite: Invite) {
+        backend.cancel(invite)
+        refresh()
+    }
 
     suspend fun remove(member: Member) {
         backend.remove(member)
@@ -107,15 +125,18 @@ class Families(
         account.delete()
     }
 
-    /** In the background, for a guardian: what was posted since the last time. */
-    suspend fun lookForAlerts() {
-        val family = try {
-            refresh()
-        } catch (_: FamilyException) {
-            current()   // the topic that we know is nearly always still the right one
-        }
-        if (family?.guarding == true) feed.look(family.topic)
+    /** In the background, for a guardian: what came in since the last time. Returns what went wrong, or null. */
+    suspend fun lookForAlerts(): Trouble? = try {
+        refresh()
+        null
+    } catch (e: FamilyException) {
+        // The second way. The topic that we know is nearly always still the right one.
+        current()?.takeIf { it.guarding }?.let { feed.look(it.topic) }
+        e.trouble
     }
+
+    /** A member tries out whether alerts arrive. It goes the same way as a real one. */
+    suspend fun test() = backend.raise(RiskKind.TEST, GuardianAlerts.time(System.currentTimeMillis(), ZoneId.systemDefault()))
 
     /** In the background, for a member. A no that came after the message counts too. */
     suspend fun raise(kind: RiskKind, at: String) {
@@ -144,11 +165,12 @@ class GuardianAlerts(
             if (now - (last[kind] ?: 0) < PAUSE_MS) return
             last[kind] = now
         }
-        send(kind, OffsetDateTime.ofInstant(Instant.ofEpochMilli(now).truncatedTo(ChronoUnit.SECONDS), zone()).format(shape))
+        send(kind, time(now, zone()))
     }
 
     companion object {
         val PAUSE_MS = TimeUnit.MINUTES.toMillis(10)
+        internal fun time(at: Long, zone: ZoneId): String = OffsetDateTime.ofInstant(Instant.ofEpochMilli(at).truncatedTo(ChronoUnit.SECONDS), zone).format(shape)
         private val shape = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX")
     }
 }

@@ -21,13 +21,15 @@ The optional screenshot reader downloads two verified files from Hugging Face. N
 
 On 24 December 2026, at about 14:45 UTC, the configured project answered as it should: HTTP 401 for an unsigned alert, and
 permission denied for anonymous reads of all five tables. An earlier check that day had returned HTTP 404. So steps 2 to 4 are
-only needed again for another project, or after a change to the migration or the function. The link between Clerk and Supabase
-cannot be seen from outside, and has not been checked.
+only needed again for another project, or after a change to the migration or the function. Signing up, making a
+family, joining it and leaving were tried on the live project that day.
 
-- [ ] Connect Clerk to Supabase and check email codes in step 1.
+- [x] Clerk and Supabase know each other, and email codes work (step 1).
 - [x] The tables are online (step 3).
 - [x] The `alert` function is online (step 4). The default ntfy server needs no extra secret.
 - [x] Both checks below give the expected answers.
+- [ ] `20261224160000_alerts_that_arrive.sql` and the new `alert` function are online: steps 3 and 4 again, the migration first.
+      Until then test alerts and cancelling a code do not work in the app, and alerts that ntfy refuses are lost.
 - [ ] Test an invitation and a guardian alert with two accounts. Check that no message text appears in the alert.
 - [ ] Before public release, switch Clerk to production and update the matching Supabase provider and Android configuration.
 
@@ -42,8 +44,8 @@ cannot be seen from outside, and has not been checked.
 While you are in Clerk, look at **User & authentication**:
 
 - **Email:** sign-up and sign-in with an email *verification code* are on.
-- **Password:** switch it off. It is on now, and wanted for every new account, although nobody ever types one. The app copes by
-  making up a long random one that it throws away.
+- **Password:** off, because nobody ever types one. If it is on and wanted for every new account, the app makes up a long random
+  one that it throws away.
 - **SSO connections:** Google is on.
 
 ## 2. Sign in to the Supabase command line
@@ -62,7 +64,7 @@ npx supabase@3 link --project-ref rzvkemlbpcllrzvsbnnu
 
 ## 3. Make the tables
 
-First look at what would happen. It should name one file, `20261223150000_families.sql`.
+First look at what would happen. It should name only the files in `supabase/migrations/` that are not online yet.
 
 ```bash
 npx supabase@3 db push --remote --dry-run
@@ -135,9 +137,9 @@ always `424242`. This works on the development app of Clerk only.
   - under *Native applications*, switch the native API on, and allow the redirect `clerk://app.safetykeyboard.callback`;
   - do step 1 again, with the new domain.
 - **ntfy:** ntfy.sh is free, but it counts messages per sending address, and the function shares its address with other
-  Supabase projects. When it says no, the member's phone tries again for about two hours, so alerts can be late. If families catch
-  on, get [an account](https://ntfy.sh/#pricing) and set `NTFY_TOKEN`, or [run your own server](https://docs.ntfy.sh/install/)
-  and change both addresses.
+  Supabase projects. It said no to every alert in the live test of 24 December 2026. No alert is lost by that: guardians' phones
+  look in the database every 15 minutes. For alerts at once, get [an account](https://ntfy.sh/#pricing) and set `NTFY_TOKEN`,
+  or [run your own server](https://docs.ntfy.sh/install/) and change both addresses. The function's log says when ntfy refuses.
 - **Supabase:** a project on the free plan is paused after a week in which nobody uses it.
 - **Google Play:** read the part about family alerts in [PLAY_DECLARATIONS.md](PLAY_DECLARATIONS.md#family-alerts-and-googles-rules-on-monitoring). To
   publish without families first, leave `supabase.url=` empty. The family pages are gone then, and nothing else changes.
@@ -150,10 +152,10 @@ always `424242`. This works on the development app of Clerk only.
    The function refuses a request that holds anything else.
 3. The database looks at the token, at whether this member shares alerts, and at the last alert. There is at most one of each
    kind in ten minutes. It keeps the kind, the time and whose phone it was.
-4. The function posts the title and "Sam · 14:32" to the family's own ntfy topic. The topic is 43 random characters, only the
-   family can read it from the database, and it changes whenever somebody leaves.
-5. A guardian's phone looks at the topic every 15 minutes, or gets it at once through the ntfy app
-   ([UnifiedPush](https://unifiedpush.org)). It shows only words that our own server uses.
+4. The function posts the title and "Sam · 14:32" to the family's own ntfy topic. The topic is 43 random characters. Only
+   guardians can read it from the database, and it changes whenever somebody leaves. If ntfy refuses, the alert stays in the database.
+5. A guardian's phone looks in the database every 15 minutes, and on the topic if the database does not answer. With the ntfy app
+   ([UnifiedPush](https://unifiedpush.org)) it gets an alert at once. It shows only words that our own server uses, and each alert once.
 
 | Where | What |
 |---|---|
