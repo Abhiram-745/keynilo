@@ -2,5 +2,11 @@
 <resources>
     <color name="page">#10160C</color>
     <color name="accent">#9FE870</color>
+    <color name="widget_sky">#0C1B41</color>
+    <color name="widget_haze">#A60C1B41</color>
+    <color name="widget_clear">#000C1B41</color>
+    <color name="widget_title">#C3FA9F</color>
+    <color name="widget_help">#FFFFFF</color>
+    <drawable name="widget_art">@drawable/art_lake</drawable>
     <bool name="light_bars">false</bool>
 </resources>

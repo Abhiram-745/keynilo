@@ -75,6 +75,7 @@ object AllScreens {
         "keyboard" to { Board {} },
         "keyboard, signs" to { Board { toggleSymbols() } },
         "keyboard, numbers" to { Board { start(numbers = true, enter = "search", extra = "+") } },
+        "around your phone" to { ConnectScreen({}, {}) {} },
         "island" to { IslandScreen(choices.copy(island = true), allowed = true, listening = true, IslandPageActions()) },
         "island, not allowed yet" to { IslandScreen(choices.copy(island = true), allowed = false, listening = true, IslandPageActions()) },
         "privacy" to { AboutPrivacyScreen(true, true, {}, onPolicy = {}) {} },

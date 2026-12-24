@@ -30,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import app.safetykeyboard.connect.Given
+import app.safetykeyboard.connect.HomeWidget
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.detect.Verdict
@@ -55,6 +56,7 @@ import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetyTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -308,6 +310,22 @@ class ScreenshotTest {
     @Test fun q_nothing() = shoot("connect 4 Nothing copied", content = quick(Given.Nothing(), null))
     @Test @Config(qualifiers = "+night") fun d_q_risky() = shoot("dark connect 1 Quick check", content = quick(Given.Words(Sample.BANK), Sample.bank.verdict))
     @Test @Config(qualifiers = SMALL) fun h_q_risky() = shoot("huge connect 1 Quick check", fontScale = 2f, content = quick(Given.Words(Sample.BANK), Sample.bank.verdict))
+
+    @Test @Config(qualifiers = "w390dp-h1100dp-xhdpi") fun c_page() = shoot("connect 5 Around your phone") { ConnectScreen({}, {}) {} }
+    @Test @Config(qualifiers = "w390dp-h1100dp-night-xhdpi") fun d_c_page() = shoot("dark connect 5 Around your phone") { ConnectScreen({}, {}) {} }
+    @Test @Config(qualifiers = SMALL) fun h_c_page() = shoot("huge connect 5 Around your phone", fontScale = 2f) { ConnectScreen({}, {}) {} }
+
+    /** Both sizes of the widget, drawn by Android's own views as a launcher does. */
+    private val widgets: @Composable () -> Unit = {
+        Column(Modifier.fillMaxSize().background(Color(0xFF7D8F9C)).padding(20.dp), Arrangement.spacedBy(20.dp)) {
+            for ((state, checked) in listOf(Protection.On to 286, Protection.Off to 0)) for (small in listOf(false, true)) AndroidView(
+                { HomeWidget.views(it, state, checked, small).apply(it, android.widget.FrameLayout(it)).apply { clipToOutline = true } },
+                Modifier.size(if (small) 160.dp else 340.dp, 150.dp),
+            )
+        }
+    }
+    @Test fun w_widget() = shoot("connect 6 Widget", content = widgets)
+    @Test @Config(qualifiers = "+night") fun d_w_widget() = shoot("dark connect 6 Widget", content = widgets)
 
     private fun marks() = app.safetykeyboard.detect.SafetyPipeline.get(rule.activity).highlights(Sample.BANK)
 }
