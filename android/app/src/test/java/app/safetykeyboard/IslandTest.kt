@@ -8,28 +8,37 @@ import android.provider.Settings.canDrawOverlays
 import android.service.notification.StatusBarNotification
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.test.core.app.ApplicationProvider
+import app.safetykeyboard.data.Settings.Nudge
 import app.safetykeyboard.detect.RiskStore
-import app.safetykeyboard.island.Camera
 import app.safetykeyboard.island.Face
+import app.safetykeyboard.island.Fit
+import app.safetykeyboard.island.Hole
 import app.safetykeyboard.island.IslandActions
 import app.safetykeyboard.island.IslandBody
 import app.safetykeyboard.island.IslandScript
 import app.safetykeyboard.island.Kind
 import app.safetykeyboard.island.Note
 import app.safetykeyboard.island.Place
-import app.safetykeyboard.island.form
+import app.safetykeyboard.island.placeOf
 import app.safetykeyboard.listen.MessageListenerService
 import app.safetykeyboard.listen.NotificationFilter
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -126,17 +135,6 @@ class IslandScriptTest {
     }
 
     @Test
-    fun whatCanBeTappedHangsBelowTheClock() {
-        for (place in listOf(Place(390.dp, 44.dp, Camera(24.dp, 14.dp)), Place(320.dp, 24.dp, null), Place(412.dp, 52.dp, Camera(26.dp, 30.dp)))) {
-            assertTrue(place.form(Face.Waiting(NOTE), 0.dp).top >= place.bar)
-            val open = place.form(Face.Speaking(NOTE), 200.dp)
-            assertTrue(open.width <= place.width && open.width <= 400.dp)
-            val pill = place.form(Face.Noticed(NOTE), 0.dp)
-            assertTrue("leaves the clock and the battery alone", pill.width <= place.width / 2)
-        }
-    }
-
-    @Test
     fun onlyTheSwitchLetsOtherAppsIn() {
         fun checked(everything: Boolean, category: String? = null, watched: Boolean = true) =
             NotificationFilter.shouldCheck("org.example.shop", "us", 0, category, hasMessagingStyle = false, knownApp = false, watched, checkAll = true, everything)
@@ -144,6 +142,85 @@ class IslandScriptTest {
         assertTrue(checked(true))
         assertFalse("still no music", checked(true, Notification.CATEGORY_TRANSPORT))
         assertFalse("a skipped app stays skipped", checked(true, watched = false))
+    }
+}
+
+/** The cameras of real phones, as Android describes them: the box around the cutout, in dp. */
+internal val PHONES = mapOf(
+    "Hole in the middle" to placeOf(412.dp, 52.dp, 193.dp, 13.dp, 219.dp, 39.dp),
+    "Small hole" to placeOf(384.dp, 34.dp, 184.dp, 9.dp, 200.dp, 25.dp),
+    "Hole high up" to placeOf(360.dp, 28.dp, 171.dp, 4.dp, 189.dp, 22.dp),
+    "Two cameras" to placeOf(412.dp, 52.dp, 178.dp, 14.dp, 234.dp, 38.dp),
+    "Hole on the left" to placeOf(412.dp, 52.dp, 15.dp, 14.dp, 49.dp, 48.dp),
+    "Hole on the right" to placeOf(412.dp, 40.dp, 370.dp, 9.dp, 394.dp, 33.dp),
+    "Teardrop" to placeOf(393.dp, 32.dp, 182.dp, 0.dp, 211.dp, 28.dp),
+    "Notch" to placeOf(393.dp, 32.dp, 124.dp, 0.dp, 268.dp, 32.dp),
+    "Wide notch" to placeOf(393.dp, 34.dp, 82.dp, 0.dp, 311.dp, 32.dp),
+    "No camera" to placeOf(360.dp, 24.dp, 0.dp, 0.dp, 0.dp, 0.dp),
+)
+
+/** How it goes with the camera. No Android needed. */
+class IslandPlaceTest {
+    private val faces = listOf(Face.Hidden, Face.Checking(Kind.Mail), Face.Fine(Kind.Mail), Face.Noticed(NOTE), Face.Speaking(NOTE), Face.Waiting(NOTE))
+
+    @Test
+    fun everyKindOfCameraIsKnown() = assertEquals(
+        listOf(Fit.Around, Fit.Around, Fit.Around, Fit.Around, Fit.Corner, Fit.Corner, Fit.Notch, Fit.Notch, Fit.WideNotch, Fit.Free),
+        PHONES.values.map { it.fit },
+    )
+
+    @Test
+    fun theCameraIsAlwaysInsideTheIsland() {
+        for ((phone, place) in PHONES) for (face in faces) {
+            val hole = place.hole ?: continue
+            if (place.notch && (face == Face.Hidden || face is Face.Waiting && place.hasDrop)) continue   // it hides behind the notch
+            val form = place.form(face, rests = true, words = 220.dp)
+            val name = "$phone, $face, $form"
+            assertTrue(name, form.x - form.width / 2 <= hole.x - hole.width / 2 && form.x + form.width / 2 >= hole.x + hole.width / 2)
+            assertTrue(name, form.top <= hole.y - hole.height / 2 && form.bottom >= hole.y + hole.height / 2)
+            assertTrue("$name on the screen", form.top >= 0.dp && form.x - form.width / 2 >= 0.dp && form.x + form.width / 2 <= place.width)
+        }
+    }
+
+    @Test
+    fun aSmallIslandHasTheCameraExactlyInItsMiddle() {
+        for ((phone, place) in PHONES) if (place.fit == Fit.Around) for (face in faces - Face.Speaking(NOTE)) {
+            val form = place.form(face, rests = true, words = 0.dp)
+            val hole = place.hole!!
+            assertEquals(phone, hole.x.value, form.x.value, .01f)
+            assertEquals(phone, hole.y.value, (form.top + form.height / 2).value, .01f)
+            assertEquals("$phone stays as high as it was", place.form(Face.Hidden, true, 0.dp).height, form.height)
+        }
+    }
+
+    @Test
+    fun withoutRestingItGoesBackIntoTheCamera() {
+        for ((phone, place) in PHONES) {
+            val form = place.form(Face.Hidden, rests = false, words = 0.dp)
+            val hole = place.hole ?: Hole(0.dp, 0.dp, 0.dp, 0.dp)
+            assertTrue(phone, form.width <= hole.width && form.height <= hole.height)
+        }
+    }
+
+    @Test
+    fun whatCanBeTappedHangsBelowTheClock() {
+        for ((phone, place) in PHONES) {
+            if (place.hasDrop) assertTrue(phone, place.dropTop >= place.bar)
+            else assertTrue(phone, place.form(Face.Waiting(NOTE), true, 0.dp).bottom >= place.bar + 44.dp)
+            assertTrue("$phone leaves the clock and the battery alone", place.form(Face.Noticed(NOTE), true, 0.dp).width <= max(place.width * .56f, (place.hole?.width ?: 0.dp) + 20.dp))
+            assertTrue(phone, place.wordsFrom >= place.bar - 6.dp)
+        }
+    }
+
+    @Test
+    fun aBoxFromTheEdgeIsARoundHoleAtItsEnd() =
+        assertEquals(Hole(206.dp, 27.dp, 24.dp, 24.dp), placeOf(412.dp, 52.dp, 194.dp, 0.dp, 218.dp, 39.dp).hole)
+
+    @Test
+    fun aPersonCanLineItUp() {
+        val place = PHONES.getValue("Hole in the middle").nudged(2, -1, 4)
+        assertEquals(Hole(208.dp, 25.dp, 30.dp, 30.dp), place.hole)
+        assertEquals(208.dp, place.form(Face.Hidden, true, 0.dp).x)
     }
 }
 
@@ -157,10 +234,10 @@ class IslandBodyTest {
     private var room = DpSize.Zero
     private var gone = false
 
-    private fun show(still: Boolean = false) {
+    private fun show(still: Boolean = false, place: Place = Place(390.dp, 44.dp), rests: Boolean = false) {
         rule.setContent {
             Frame(still = still) {
-                IslandBody(face, Place(390.dp, 44.dp, null), IslandActions({ done += "open" }, { done += "dismiss" }, { done += "recall" }), onRoom = { room = it }, onGone = { gone = true })
+                IslandBody(face, place, IslandActions({ done += "open" }, { done += "dismiss" }, { done += "recall" }), rests = rests, onRoom = { room = it }, onGone = { gone = true })
             }
         }
         rule.waitForIdle()
@@ -186,11 +263,11 @@ class IslandBodyTest {
     fun itsWindowIsNoBiggerThanItself() {
         show()
         rule.mainClock.advanceTimeBy(1_000)
-        assertTrue("$room", room.height > 180.dp && room.height < 300.dp)
+        assertTrue("$room", room.height > 180.dp && room.height < 320.dp)
         face = Face.Waiting(NOTE)
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(1_000)
-        assertEquals("a drop, and a little air", 68.dp, room.width)
+        assertEquals("a drop, and a little air", 74.dp, room.width)
         rule.onNodeWithContentDescription("A message looked off").performClick()
         assertEquals(listOf("recall"), done)
         face = Face.Hidden
@@ -202,10 +279,49 @@ class IslandBodyTest {
     @Test
     fun withoutMotionItIsSimplyThere() {
         show(still = true)
-        rule.onNodeWithText("Money or password ask, in WhatsApp").assertExists()
+        rule.onNodeWithText("WhatsApp").assertExists()
         face = Face.Hidden
         rule.waitForIdle()
         assertTrue(gone)
+    }
+
+    @Test
+    fun aRestingIslandStaysAndTakesNoMoreRoomThanItself() {
+        face = Face.Checking(Kind.Mail)
+        val place = PHONES.getValue("Hole in the middle")
+        show(place = place, rests = true)
+        face = Face.Hidden
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(2_000)
+        assertFalse(gone)
+        val form = place.form(Face.Hidden, true, 0.dp)
+        assertEquals(DpSize(form.width, form.bottom), room)
+    }
+
+    @Test
+    @Config(qualifiers = "w412dp-h400dp-mdpi")
+    fun nothingShinesThroughWhileTheDropFallsAndComesBack() {
+        val place = PHONES.getValue("Hole in the middle")
+        rule.setContent { Frame(still = false) { Box(Modifier.fillMaxSize().background(Color.Red)) { IslandBody(face, place, IslandActions(), rests = true, onScreen = true) } } }
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.mainClock.autoAdvance = false
+        for (next in listOf(Face.Waiting(NOTE), Face.Hidden)) {
+            face = next
+            repeat(40) {
+                rule.mainClock.advanceTimeByFrame()
+                val picture = rule.onRoot().picture()
+                for (y in 14..38 step 4) assertTrue("frame $it to $next, at $y", android.graphics.Color.red(picture.getPixel(206, y)) < 120)
+            }
+            rule.mainClock.advanceTimeBy(1_500)
+        }
+    }
+
+    @Test
+    fun withACameraInTheCornerTheWholeIslandIsTheDrop() {
+        face = Face.Waiting(NOTE)
+        show(place = PHONES.getValue("Hole on the left"))
+        rule.onNodeWithContentDescription("A message looked off").performClick()
+        assertEquals(listOf("recall"), done)
     }
 }
 
@@ -262,5 +378,28 @@ class IslandListenerTest {
         scam()
         assertEquals(listOf("warnings_quiet"), channels)
         assertEquals(1, windows().size)
+    }
+
+    @Test
+    fun itLiesAroundTheCameraOnlyWhileAllThreeSwitchesAreOn() {
+        ShadowSettings.setCanDrawOverlays(true)
+        settings.checkIncoming = true
+        settings.island = true
+        context.graph.island.wake()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1, windows().size)
+        settings.islandRests = false
+        val end = System.currentTimeMillis() + 30_000   // the way out is timed by a real clock
+        while (windows().isNotEmpty() && System.currentTimeMillis() < end) {
+            Thread.sleep(20)
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(20))
+        }
+        assertTrue(windows().isEmpty())
+    }
+
+    @Test
+    fun aCorrectionStaysWithinReason() {
+        settings.islandNudge = Nudge(500, -500, 3)
+        assertEquals(Nudge(40, -30, 3), settings.islandNudge)
     }
 }

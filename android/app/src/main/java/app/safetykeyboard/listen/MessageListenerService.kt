@@ -37,6 +37,7 @@ class MessageListenerService : NotificationListenerService() {
 
     /** After a restart, look at what arrived while nobody was listening. Never at anything from before the switch was turned on. */
     override fun onListenerConnected() {
+        graph.island.wake()
         val since = settings.listenedUntil
         if (!settings.checkIncoming || since == 0L) return
         val missed = try {

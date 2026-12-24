@@ -13,9 +13,9 @@ import kotlinx.coroutines.launch
 enum class Kind { Mail, Chat, Other }
 
 /** What the island says about a flagged message. It has no room for the message or its sender: anyone can see the screen. */
-data class Note(val title: String, val about: String, val calm: Boolean, val alert: Alert? = null) {
+data class Note(val title: String, val about: String, val app: String, val calm: Boolean, val alert: Alert? = null) {
     companion object {
-        fun of(alert: Alert, appName: String) = Note(Explain.headline(alert.verdict), "${Explain.category(alert.verdict).title}, in $appName", alert.verdict.isCrisis, alert)
+        fun of(alert: Alert, appName: String) = Note(Explain.headline(alert.verdict), Explain.summary(alert), appName, alert.verdict.isCrisis, alert)
     }
 }
 
