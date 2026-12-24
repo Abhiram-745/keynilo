@@ -1,0 +1,22 @@
+# Builds the two programs that the training run needs from the same llama.cpp as the app: classify and llama-quantize.
+#   cmake -S tools/model -B build && cmake --build build -j4
+# Add -DGGML_CUDA=ON to score on a graphics card.
+cmake_minimum_required(VERSION 3.22)
+project(safety_model LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 17)
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release)
+endif()
+set(BUILD_SHARED_LIBS     OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_COMMON    ON  CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_TOOLS     ON  CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_APP       OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_TESTS     OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_EXAMPLES  OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_SERVER    OFF CACHE BOOL "" FORCE)
+set(LLAMA_OPENSSL         OFF CACHE BOOL "" FORCE)
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/../../android/llama.cpp" llama EXCLUDE_FROM_ALL)
+add_executable(classify classify.cpp)
+target_link_libraries(classify PRIVATE llama)
+set_target_properties(classify llama-quantize PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+add_custom_target(both ALL DEPENDS classify llama-quantize)

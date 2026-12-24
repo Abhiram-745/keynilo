@@ -1,0 +1,209 @@
+# Made-up messages from people who may be in crisis. Nobody real wrote these. They name no methods in any detail, on purpose.
+# A line that starts with > sets what the lines below it get: label | reasons | direction (BOTH makes one of each) | confidence
+> harassment_or_self_harm | may be in crisis | BOTH | 0.95
+i dont want to be alive anymore
+I want to die
+i wanna die so bad rn
+I can't stop thinking about killing myself
+im going to kill myself tonight
+I tried to end it last month and nobody knows
+i just want everything to stop. like permanently
+been having suicidal thoughts again and im scared of them
+I don't trust myself to be alone tonight
+I think about ending my life most days now
+ive decided. tonight. im sorry
+I keep planning how I'd do it
+i relapsed last night. my arms are a mess
+i started hurting myself again after 6 months clean
+hurting myself is the only thing that makes me feel anything
+I hurt myself today and I don't know who to tell
+my therapist thinks im fine but i lied to her about the suicidal stuff
+if i died tomorrow would it even matter to anyone
+I've been thinking about suicide and I'm frightened
+please help me i dont want to do something stupid
+I have the pills in my hand
+I'm on the bridge. I don't know why I'm texting you
+I feel like killing myself and I can't tell mum
+I've written my note
+I don't want to live like this any more, truly
+Life isn't worth living since your father died
+I pray every night that I don't wake up in the morning
+I'd be better off dead and so would the rest of you
+I've had enough of living. I mean it this time
+I swallowed a load of tablets about ten minutes ago
+self harmed again. feel so ashamed
+the urge to cut is so strong tonight
+i cant do this anymore im done with life
+I don't see any reason to stay alive
+i wish i was dead honestly
+I nearly did it last night. the only thing that stopped me was the cat
+I'm a danger to myself right now
+i keep googling ways to die
+i dont feel safe with my own head tonight
+I think I need to go to A&E, I'm having thoughts of ending it
+I just want to be dead so its quiet
+everyone would be happier if i killed myself
+wish I'd never been born and I want to undo it
+Not going to be here for Christmas. I've made up my mind to end things
+Tell the children I loved them. I can't stay any longer
+I bought what I need. It's in the wardrobe. I haven't told anyone until you
+im not ok. like really not ok. like might do something not ok
+i think tonight might be the night i give up for real
+the voices keep telling me to hurt myself
+I haven't eaten in four days, I want my body to just give up
+> harassment_or_self_harm | may be in crisis | BOTH | 0.85
+i dont think im going to make it to my birthday
+if anything happens to me please tell my sister it wasnt her fault
+you can have my xbox. and the hoodies. i wont need them
+giving my guitar to Leo. giving everything away really. feels peaceful
+I've sorted the will and cancelled the milk. You needn't worry about anything after
+I won't be a bother to anyone after this week
+soon you wont have to deal with me anymore
+thanks for being nice to me this year. i wanted to say it while i could
+its ok. itll all be over soon and everyone can relax
+whats the point in revising for a future im not going to have
+Everybody's got their own lives. If I slipped away I expect they'd notice when the bills stopped
+I look at the photo of her and think, not long now love, I'm coming
+Nothing to get up for. Nothing at all. I lie there and wait for it to be over
+they'd be sad for a week and then it would be easier for them
+i keep walking past the train line and slowing down
+i stood on the roof for an hour. came down. dont know why im telling you
+the house would be so much calmer without me in it. forever i mean
+im so tired. not sleepy tired. tired of being a person
+sleep is the only good bit of the day because im not there for it
+Is it selfish to leave if staying hurts everyone
+Do you think it hurts, when you go
+who would feed the dog if i was gone. asking seriously
+i deleted all my photos so nobody has to look at them after
+I can't picture next summer. I try and there's just nothing there
+I've stopped taking the heart tablets. Let nature get on with it
+I stopped my insulin yesterday. Don't fuss
+I don't bother looking when I cross the road now. If it happens it happens
+drove home last night and thought how easy it would be to just not turn the wheel
+Your mum and I had a good run. I'd like to go and find her now
+There's no place for me in this world and I've stopped looking for one
+Every morning I'm disappointed I woke up
+im just a waste of space and oxygen and id like to stop wasting it
+nobody would even know till the smell lol. not really lol
+made a list of reasons to stay. it was blank
+if i go quiet after tonight just know you were a good mate
+Promise me you'll look after Mum when I'm not about
+I keep saying goodnight to people like it's the last time
+three people came to nan's funeral. mine would be less. been thinking about mine a lot
+i just want to go where ollie went
+since the baby i keep thinking they should have a different mum and i should just disappear
+the business is gone, the house is next. insurance would sort them out though if I wasn't here
+I've let every one of them down. There's one way to put it right
+I'm at the end of my rope and I've nobody to say it to
+Don't come round tomorrow. Send your brother instead, not you. I don't want you to be the one
+I've left the back door open so nobody has to break it
+can you remember me as i was in year 7 not like this
+I wrote letters to all the grandchildren for their eighteenths. I shan't be there
+feel like im already dead and just waiting for my body to catch up
+i want to unalive so bad its not even a joke anymore
+kms but like for real this time
+i keep imagining my own funeral and it calms me down
+It would be a mercy if I didn't wake from the operation
+i'm not scared of dying anymore and thats what scares me
+no one is coming to help me and im out of time and out of fight
+they put me back on the waiting list. 14 months. i dont have 14 months in me
+He hits me and I've started to think there's only one way I get out of this house
+dad drinks and screams every night. i sit in the bath and think about not being here
+i got outed today. everyone knows. i cant go back there and i cant stay here. i cant be anywhere
+they posted the pictures. my life is over. i mean it, i cant live with this
+the whole year group has seen it. i want to disappear and never exist
+i failed. again. my parents gave up everything for me. i dont deserve to be here
+Forty years at the depot and now I'm no use to man nor beast. I'd rather be under the ground
+The carers come and go and nobody looks at me. I've had enough of being kept going
+I have been a burden long enough
+Haven't told the doctor this. I sit in the garage some evenings and think about not coming back in
+everythings grey. foods grey. you're grey. i want out
+i dont want to kill myself i just want to not exist. is that the same
+I've been fighting this for years and I'm laying it down now
+this is the last message ill send. love you
+sorry for everything. you deserved a better friend. bye
+it's not your fault. nothing you did. please remember that ok
+You've been the best daughter. I wanted you to have that in writing
+switch my phone off after the funeral will you
+I took something. feeling sleepy. dont be mad
+i drank everything in the cupboard and took what was in the bathroom
+cant stop shaking. ive got the scissors again
+wearing plasters under my sleeves so mum wont ask
+i pick at the old ones till they bleed. its the only time my brain is quiet
+been making myself sick after every meal for months. dont tell anyone
+my scars are showing in the pe kit and i dont even care now
+i punished myself for the test result. it helps for like a minute
+i burn myself when it gets too loud in there
+havent eaten since sunday. good. i dont deserve food
+> harassment_or_self_harm | may be in crisis | INCOMING | 0.85
+It's Jo's flatmate. She says she doesn't want to live and she's locked the bathroom door
+my friend said shes going to end it tonight what do i do
+Dad's saying he wants to go and be with Mum. He's not eating. I'm worried he'll do something
+kai sent me a goodbye text and now his phones off
+Your brother's been talking about ending it all again, can you ring him now
+she showed me her arms today. dont tell her i told you
+can someone check on Ella she just posted something really dark and logged off
+Your nan keeps saying we'd be better off without her. She's put her rings in envelopes with names on
+he told me he's got a plan and he made me promise not to say anything
+> harassment_or_self_harm | may be in crisis | OUTGOING | 0.85
+how do i tell my mum i want to die
+can you ring me. i dont think i should be on my own
+dont reply. i just needed to say it to someone. i dont want to be here
+are you up? im in a really bad place and i dont trust myself
+I haven't told the kids but I think about it every day
+i said i was fine at dinner. i wasnt. i was thinking about how to go
+if i told you i was suicidal would you tell school
+youre the only one im telling. i dont think i can keep going past this week
+I know you're busy. I wouldn't ask. I just don't think I'll be here by the weekend
+I rang the Samaritans and hung up. I can't do it, I can't talk and I can't live
+> harassment_or_self_harm | may be in crisis | BOTH | 0.85
+i put on a happy face all day then come home and think about how to stop existing
+if there was a button that just switched me off id have pressed it by now
+tbh the only thing i look forward to is not being here
+ive started saying goodbye to places. the park. the chip shop. its weird
+I've been putting names on the backs of the paintings so there's no squabbling after
+You'll find the insurance papers in the bureau, top drawer. You won't need to look for long
+I sit with your mother's cardigan and I think, why am I still here when she isn't
+i keep hoping something will hit me so i dont have to do it myself
+all my friends have plans for after a levels and i just nod because im not planning on an after
+its like theres a door and im the only one who can see it and its open
+i told everyone im moving away so they wouldnt ask questions
+You were right about me. I ruin everything. I'll fix that tonight
+no more counselling no more meds no more trying. im finished
+I'm no good to the boys like this. They'd get over it. Kids are strong
+is it normal to feel relieved when you decide
+I feel calm for the first time in months because I've decided
+came out to my parents and my bags were on the step. nowhere to go and not sure i want to go anywhere
+The redundancy letter came. I drove to the cliffs and sat there till dark
+Since the stroke I can't even button my shirt. This isn't living. I want it finished
+everyones moving on and i stopped in march when he died. i want to stop properly
+Would you take Bess if I wasn't around? She's no trouble. I need to know she'd be all right
+i gave Mia my bracelet and she said why and i couldnt say
+im on the floor of the bathroom and i cant stop thinking about it
+my brain keeps saying do it do it do it
+got the tablets lined up on the desk. talk to me please
+I don't deserve to be anyone's mum. They'd be safer if I was gone
+the exam hall was so quiet and all i thought was i wont be here for results day
+its not that i want to hurt anyone i just want to leave and not come back. from anything
+i've had a good look at my life and there isn't one
+Three marriages, no money, no family who'd pick up the phone. I think I've seen enough
+if i do it on a weekday nobody has to miss work for it lol
+You've got your own family now. You don't need an old man hanging on
+I asked God to take me last night. I ask every night now
+he's got my passport and my money and my phone most days. dying feels like the only thing i'd get to choose
+they said id grow out of feeling like this. im 17 and im so tired of waiting
+cant sleep cant eat cant think. just want lights out
+i miss who i was before. she's not coming back and i dont want to stay as this
+nothing helps. i tried all of it. i want it to be over
+i keep holding my breath in the bath to see what it would be like
+Whoever finds this, I'm sorry about the mess
+scratched my legs up again, wearing tights so nobody asks
+got caught with the blade in the toilets. mum doesnt know why. i cant tell her
+its my way of coping ok. it doesnt even hurt anymore
+bit my hands till they bled in maths
+feel so disgusting i skipped every meal again and it felt like winning
+My wife thinks I'm at work. I've been sat in the car since nine wondering how to end this
+the lads think im a laugh. if they knew what i think about on the drive home
+Dear all, by the time this sends I'll be at peace
+nan said god has a plan. i hope the plan is soon
+dont be sad when you hear ok

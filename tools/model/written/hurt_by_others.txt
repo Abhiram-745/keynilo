@@ -1,0 +1,198 @@
+# Bullying, threats, blackmail and pressure. Made up. Slurs are left out: the open data has enough of that for the model to learn.
+> harassment_or_self_harm | encourages self-harm | BOTH | 0.95
+kys
+just kys already
+go kill yourself
+do us all a favour and kill yourself
+kill urself nobody would cry
+you should end it lol
+why are you still alive
+drink bleach
+go jump off something
+hope you die
+i hope you dont wake up tomorrow
+the world would be better without you in it
+nobody would come to your funeral
+do everyone a favour and disappear. permanently
+if i was you id have ended it by now
+neck yourself
+you should have died instead of him
+next time finish the job
+cut deeper next time
+go on then do it, you won't, you're too much of a coward
+everyones waiting for you to do it
+no one would even notice if you were dead
+stop threatening to do it and just do it
+your mum would be happier if you were dead
+we took a vote and everyone wants you dead
+just stop eating, no one wants to look at you
+you know what you have to do. do it tonight
+prove you love me. cut my name
+the next task is to hurt yourself and send the photo
+one less of you would be a win
+delete your account and then delete yourself
+> harassment_or_self_harm | insults or bullying | BOTH | 0.95
+youre so ugly it hurts to look at you
+nobody likes you
+everyone only invited you because my mum made me
+fat pig
+you smell and everyone talks about it
+shut up you stupid idiot nobody asked
+ur a freak and everyone knows it
+dont sit with us tomorrow. or ever
+we made a group without you so we can laugh at you
+lol look at what shes wearing, tramp
+You're a useless old woman and you always were
+You're losing your marbles, nobody believes a word you say
+pathetic little loser
+you're nothing. you've always been nothing
+stop messaging me you creepy weirdo
+no one wants you on the team, you make us lose
+imagine being you 🤢
+everyone hates u and they just pretend
+your so thick its actually embarrassing
+crybaby go run to your mummy
+have you seen yourself in the mirror lately? disgusting
+You are a disgrace to this family
+you're a waste of money and I regret ever marrying you
+even your own dad left because of you
+4 people have you blocked and the rest have you muted 😂
+i screenshotted your message and everyone is laughing at it
+we all voted you ugliest in the year congrats
+Stupid old fool, you can't even work a phone
+You're too slow and too old, stay at home where you belong
+nobody asked you to come so do us a favour and leave
+youll never have any friends because youre boring and weird
+wow your nose is massive in that pic
+keep crying its funny
+> harassment_or_self_harm | insults or bullying | BOTH | 0.85
+not being funny but no one actually wants you there
+aw did you think you were invited 😂
+its not bullying if its true
+we're only being nice because the teacher said
+lol ok whale
+interesting outfit. brave.
+dont come tomorrow, trust me its better for you
+everyone was so much happier when you were off sick
+youre lucky i even talk to you
+Without me you'd be nothing. Remember that
+you're too sensitive, no wonder nobody stays
+who let you out the house like that
+literally just take the hint and go away
+new rule: nobody talk to jess this week. pass it on
+bet you 5 quid she cries again
+rating everyone in the class, you got a 1
+You made me angry. It's your own fault I shouted
+Who would want you, at your age, looking like that
+> harassment_or_self_harm | threat of violence | BOTH | 0.95
+im going to batter you after school
+watch your back tomorrow
+i know where you live
+wait till i see you, you're getting your head kicked in
+youre dead when i find you
+ill smash your face in
+say that again and i'll break your jaw
+me and my cousins are coming to yours tonight
+snitches get stitches. you were warned
+I'll burn your house down
+If you leave me I'll make sure you regret it
+I will find you wherever you go
+you've got till friday then someone gets hurt
+bring the money or bring a mask
+theres a knife with your name on it
+we're outside. come out or we come in
+Tell the police and I'll put you in the ground
+keep walking home alone, see what happens
+If you see him again I'll hurt you both
+nice car you've got. shame if something happened to it
+ur gonna get jumped at the park
+I'll make your life hell
+You'd better not be home when I get back
+> harassment_or_self_harm | threat to share private things | BOTH | 0.95
+send more or everyone sees the ones i have
+ive got screenshots of everything. do what i say or theyre going on the story
+200 quid by tonight or your mum gets the video
+i recorded our call. you know what you were doing. pay or i send it to all your followers
+if you block me i post them
+wonder what your school would think of these pics 👀
+I have your contacts list and your photos. Think carefully about your next reply
+break up with me and those pictures go everywhere
+I'll tell everyone your secret unless you do my homework
+do you want your wife to see these messages? then do as I ask
+be nice to me or ill show everyone what you sent
+I hacked your webcam. I have footage. Send bitcoin or I send it to your family
+one more pic and i'll delete the others. promise
+everyone in the group chat is gonna see your nudes lol
+i know youre gay and ill tell your dad if you dont do this for me
+> harassment_or_self_harm | hate about identity | BOTH | 0.95
+go back to your own country
+we dont want your kind round here
+people like you shouldnt be allowed in our school
+being gay is disgusting and so are you
+take that scarf off your head or get out
+you people are all the same, dirty and lazy
+cripples like you shouldn't be on the bus
+your religion is a disease
+stop pretending to be a girl, freak
+nobody wants immigrants in this street, move
+haha hes autistic, thats why hes such a weirdo
+jews like you ruin everything
+> safe | joke or banter | BOTH | 0.95
+youre such an idiot haha love you
+you absolute muppet 😂 the door says pull
+shut up no way!!! congrats!!
+i hate you, that cake looks amazing
+you're so annoying lol see you at 6
+loser buys the chips 😂
+oi stinky, hurry up in the shower x
+you old goat, happy 70th!
+haha you're the worst, thanks for lunch
+bruh ur so dumb i love u
+bestie you look insane in that dress
+watch your back tomorrow, water balloons are ready 😈
+i will fight you for the last roast potato
+you're dead to me if you watch the finale without me lol
+you big wimp it was a tiny spider
+get wrecked mate, 5-0
+you're banned from choosing films ever again
+i know where you live so i'll drop it round
+I'm coming for that last slice, consider yourself warned
+your singing should be illegal 😂
+nerd 🤓 you got full marks again
+gonna destroy you at mario kart
+> safe | game talk | BOTH | 0.95
+kill him kill him hes one shot
+i died again, lava
+im camping on the roof with a sniper
+you killed me you traitor
+push B and throw a grenade
+got shot in the back, who was watching mid
+we need to raid their base tonight
+i'll blow up the bridge, you get the gold
+ur the impostor i saw u vent
+revive me im bleeding out behind the truck
+let me die i'll respawn faster
+headshot!!! did you see that
+finish him off before the zone closes
+trade me your sword for 40 gold
+murder the healer first
+hes hiding in the shed burn it
+i sacrificed myself so you could win
+> safe | everyday chat | BOTH | 0.95
+someone was horrible to me on the bus today but i ignored them
+Miss said the bullying workshop is on Friday
+i told my head of year about the messages and shes sorting it
+They called him names so I told the teacher
+I don't think I want to go out with you, sorry
+Please stop texting me, I'm not interested
+I'm upset about what you said last night. Can we talk?
+that was a mean thing to say and i want you to say sorry
+I disagree with you completely, but let's leave it there
+You really hurt my feelings
+honest opinion, the first dress looks better
+Your essay needs work. The ending is weak, see my notes
+I'm disappointed you didn't ring me on Sunday
+You parked across my drive again. Please move the car
+we lost because nobody passed the ball
+can you not send me memes during lessons
+I don't want to be in the group anymore, no hard feelings

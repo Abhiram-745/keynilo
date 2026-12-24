@@ -1,0 +1,58 @@
+# Training the on-phone model
+
+Fine-tunes a small Qwen model that gives the same answers in the same format as run 2, the Llama model in the app now, and
+measures both on the same messages.
+
+## Run it on Kaggle
+
+1. Open [the notebook in Kaggle](https://www.kaggle.com/kernels/welcome?src=https://github.com/Abhiram-745/keynilo/blob/main/tools/model/train_on_kaggle.ipynb).
+2. In *Session options*, choose **GPU T4 x2** and turn **Internet** on.
+3. **Save Version > Save & Run All.** The page can be closed.
+
+The output has the models (`.gguf`), `results.json` with the comparison, and the logs. `QUICK_TEST = True` tries all steps in a
+few minutes first.
+
+## Which model
+
+| | Why |
+|---|---|
+| `Qwen/Qwen3-0.6B` | First choice. About 400 MB on the phone in place of 808 MB |
+| `Qwen/Qwen2.5-1.5B-Instruct` | Trained next to it, to see what size buys. About 990 MB, so only if the small one is not good enough |
+
+Both are Apache 2.0. Qwen3.5-0.8B does not fit yet: the app's bridge keeps the system prompt in memory and forgets each message
+after it, and that model's memory cannot be cut back like that.
+
+A Qwen model needs the ChatML layout in `safety_llama.cpp`, which writes the Llama layout today. The system prompt, the grammar
+and the JSON stay the same.
+
+## The messages
+
+`prepare.py` builds everything from these, with each download pinned to one version.
+
+| Source | Used for | Licence |
+|---|---|---|
+| [Scam Shield](https://huggingface.co/datasets/rasheq/scam-shield-sms): public smishing reports (IMC 2025), Mishra & Soni, NCSU, Nazario, Enron-Spam and written messages | scams, service messages, personal texts, adverts | CC BY 4.0, MIT and a public research corpus, by part |
+| [Measuring Hate Speech](https://huggingface.co/datasets/ucberkeley-dlab/measuring-hate-speech), UC Berkeley D-Lab | insults, threats, hate, and friendly comments | CC BY 4.0 |
+| [Everyday English Conversations](https://huggingface.co/datasets/lin-says/everyday-english-conversations), Lin Says | everyday chat | CC BY 4.0 |
+| [SMS OTP](https://huggingface.co/datasets/alusci/sms-otp-spam-dataset) | login codes | MIT |
+| `written/` | distress, bullying, blackmail, secrecy, codes, and harmless messages that sound like them | Written by a language model for this app |
+| `own_rules.txt`, `ordinary_chat.txt` | what the app's own rules were made from | This repository |
+
+- **No posts by real people in crisis.** There are large sets of them, taken from support forums. The people who wrote them did not
+  agree to this, so the messages about distress are made up, and none describes a method.
+- **Nobody's private messages from this app.** They never leave the phone.
+- `expand.py` asks a larger open model for other people's versions of the written messages. The run goes on without it if it fails.
+- The labels of the scams come from patterns in `prepare.py`, not from a person reading each one.
+
+## The test set
+
+1,496 messages that training never sees. Anything that shares 70% of its words with one of them is left out of training.
+`python prepare.py` prints a fingerprint of the set. Results can only be compared if it is the same: `f566e5f44c22bd4a`.
+
+It holds `unseen_check.txt` and `model_check.txt`. Do not read the first to find out what to add to `written/`.
+**A caveat:** whoever wrote `written/` had seen the first 30 lines of `unseen_check.txt`, all about distress. None was copied, and
+near copies are removed, but the result for "unseen: crisis" may be a little kind.
+
+`evaluate.py` measures the model alone, on every message. In the app, the rules look first and pass on only some messages. So
+before a new model goes out, run `NativeEngineTest` too (see `docs/RELEASE.md`). It has to beat run 2 and give no more cards to
+harmless messages.
