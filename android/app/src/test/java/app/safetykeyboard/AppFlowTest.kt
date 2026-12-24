@@ -162,6 +162,32 @@ class AppFlowTest {
     }
 
     @Test
+    fun theDotGoesOnceTheNewestAlertHasBeenRead() {
+        settings.onboarded = true
+        app.graph.alerts.add(Sample.bank.copy(time = System.currentTimeMillis() - 600_000))
+        app.graph.alerts.add(Sample.chat.copy(time = System.currentTimeMillis() - 60_000))
+        launch()
+        until { app.graph.alerts.items.value.size == 2 }
+        fun read(sender: String) {
+            rule.onNodeWithText(sender).scrollClear(rule).performClick()
+            rule.onNodeWithContentDescription("Back").performClick()
+        }
+        read("+44 7700 900482")
+        rule.onNodeWithContentDescription("Alerts, something new").assertExists()
+        read("Year 10 chat")
+        rule.onNodeWithContentDescription("Alerts, something new").assertDoesNotExist()
+    }
+
+    @Test
+    fun theListOfRecentAppsOpensHomeAndNotAnOldAlert() {
+        settings.onboarded = true
+        app.graph.alerts.add(Sample.chat.copy(time = System.currentTimeMillis()))
+        val old = android.content.Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_ALERT, "chat").addFlags(android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+        ActivityScenario.launch<MainActivity>(old)
+        sees("Hi there")
+    }
+
+    @Test
     fun aMissingAlertDoesNotLeaveAnEmptyScreen() {
         settings.onboarded = true
         ActivityScenario.launch<MainActivity>(android.content.Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_ALERT, "../nope"))
