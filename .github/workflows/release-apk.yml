@@ -1,0 +1,206 @@
+name: Release APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Optional tag name (defaults to test-<short-sha>)'
+        required: false
+        type: string
+      title:
+        description: 'Optional release title (defaults to Test build <short-sha>)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: android
+
+jobs:
+  release-apk:
+    name: Build, sign and publish release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get llama.cpp at its pinned commit
+        working-directory: .
+        run: git submodule update --init --depth 1 android/llama.cpp
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android SDK components
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;3.31.6" > /dev/null
+
+      - name: Build release APK (arm64-v8a)
+        run: ./gradlew :app:assembleRelease -Psafety.abis=arm64-v8a --stacktrace
+
+      - name: Sign and prepare release APK
+        id: sign
+        working-directory: .
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_TITLE: ${{ inputs.title }}
+        run: |
+          python3 - <<'PY'
+          import base64
+          import hashlib
+          import os
+          import re
+          import subprocess
+          import sys
+          import tempfile
+          from pathlib import Path
+
+          def env(name: str, default: str = "") -> str:
+              return os.environ.get(name, default).strip("\r\n")
+
+          store = env("UPLOAD_KEYSTORE_BASE64")
+          store_pass = env("UPLOAD_KEYSTORE_PASSWORD")
+          alias = env("UPLOAD_KEY_ALIAS") or "upload"
+          key_pass = env("UPLOAD_KEY_PASSWORD") or store_pass
+          if not store or not store_pass:
+              sys.exit("Missing UPLOAD_KEYSTORE_BASE64 or UPLOAD_KEYSTORE_PASSWORD secret.")
+
+          android_home = Path(os.environ["ANDROID_HOME"])
+          build_tools = sorted((android_home / "build-tools").iterdir())[-1]
+          zipalign = str(build_tools / "zipalign")
+          apksigner = str(build_tools / "apksigner")
+
+          gradle_text = Path("android/app/build.gradle.kts").read_text(encoding="utf-8")
+          m = re.search(r'versionName\s*=\s*"([^"]+)"', gradle_text)
+          version_name = m.group(1) if m else "1.0.0"
+
+          short_sha = subprocess.check_output(["git", "rev-parse", "--short=7", "HEAD"], text=True).strip()
+          tag = env("INPUT_TAG") or f"test-{short_sha}"
+          title = env("INPUT_TITLE") or f"Test build {short_sha}"
+          apk_name = f"SafetyKeyboard-{version_name}-{tag}.apk"
+
+          unsigned_apk = Path("android/app/build/outputs/apk/release/app-release-unsigned.apk")
+          if not unsigned_apk.is_file():
+              sys.exit(f"Unsigned APK not found: {unsigned_apk}")
+
+          out_dir = Path("dist")
+          out_dir.mkdir(exist_ok=True)
+          aligned_apk = out_dir / "aligned.apk"
+          signed_apk = out_dir / apk_name
+
+          subprocess.check_call([zipalign, "-f", "-p", "4", str(unsigned_apk), str(aligned_apk)])
+
+          data = base64.b64decode("".join(store.split()), validate=True)
+          with tempfile.TemporaryDirectory() as folder:
+              ks = Path(folder, "upload.jks")
+              ks.write_bytes(data)
+
+              run_env = {**os.environ, "KS_PASS": store_pass, "KEY_PASS": key_pass}
+              listed = subprocess.run(
+                  ["keytool", "-J-Duser.language=en", "-list", "-v", "-keystore", str(ks), "-storepass:env", "KS_PASS"],
+                  env=run_env,
+                  capture_output=True,
+                  text=True,
+              )
+              if listed.returncode != 0:
+                  sys.exit("Could not open upload keystore with UPLOAD_KEYSTORE_PASSWORD.")
+              if "Keystore type: PKCS12" in listed.stdout:
+                  run_env["KEY_PASS"] = store_pass
+
+              subprocess.check_call(
+                  [
+                      apksigner, "sign",
+                      "--ks", str(ks),
+                      "--ks-pass", "env:KS_PASS",
+                      "--ks-key-alias", alias,
+                      "--key-pass", "env:KEY_PASS",
+                      "--out", str(signed_apk),
+                      str(aligned_apk),
+                  ],
+                  env=run_env,
+              )
+
+          aligned_apk.unlink(missing_ok=True)
+
+          verify = subprocess.run(
+              [apksigner, "verify", "--print-certs", str(signed_apk)],
+              capture_output=True,
+              text=True,
+              check=True,
+          )
+          cert_match = re.search(r"SHA-256 digest:\s*([0-9a-fA-F:]+)", verify.stdout)
+          if not cert_match:
+              sys.exit("Could not extract signing certificate SHA-256 from apksigner output.")
+          raw_hex = cert_match.group(1).replace(":", "").upper()
+          cert_sha256 = ":".join(raw_hex[i:i+2] for i in range(0, len(raw_hex), 2))
+
+          apk_sha256 = hashlib.sha256(signed_apk.read_bytes()).hexdigest()
+
+          print(f"APK: {signed_apk}")
+          print(f"APK SHA-256: {apk_sha256}")
+          print(f"Signing cert SHA-256: {cert_sha256}")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"tag={tag}\n")
+              f.write(f"title={title}\n")
+              f.write(f"version={version_name}\n")
+              f.write(f"short_sha={short_sha}\n")
+              f.write(f"apk_name={apk_name}\n")
+              f.write(f"apk_path={signed_apk}\n")
+              f.write(f"apk_sha256={apk_sha256}\n")
+              f.write(f"cert_sha256={cert_sha256}\n")
+          PY
+
+      - name: Upload signed APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: safety-keyboard-release-apk
+          path: ${{ steps.sign.outputs.apk_path }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Create GitHub pre-release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.sign.outputs.tag }}
+          TITLE: ${{ steps.sign.outputs.title }}
+          VERSION: ${{ steps.sign.outputs.version }}
+          SHORT_SHA: ${{ steps.sign.outputs.short_sha }}
+          APK_NAME: ${{ steps.sign.outputs.apk_name }}
+          APK_PATH: ${{ steps.sign.outputs.apk_path }}
+          APK_SHA256: ${{ steps.sign.outputs.apk_sha256 }}
+          CERT_SHA256: ${{ steps.sign.outputs.cert_sha256 }}
+        run: |
+          cat > release-notes.md <<EOF
+          Release-signed test build of \`main\` @ ${SHORT_SHA}. Version ${VERSION} (arm64-v8a, Android 10+). Built and signed in GitHub Actions with the upload key.
+
+          **Install**
+          1. Download \`${APK_NAME}\` below and open it. If Android asks, allow installs from this source (unknown sources).
+          2. Open the app on Wi-Fi so it can download the AI model (about 808 MB) on first run.
+          3. Enable the keyboard: Settings > System > Keyboard > On-screen keyboards > turn on Safety Keyboard, then switch to it from any text box.
+          4. Grant notification access when the app asks, so it can check incoming messages.
+
+          This repo is private, so open this release page while signed in to GitHub (Abhiram-745) on your phone to download the APK.
+
+          APK SHA-256: \`${APK_SHA256}\`
+          Signing certificate SHA-256: \`${CERT_SHA256}\`
+          EOF
+
+          gh release create "$TAG" "$APK_PATH" \
+            --target "${{ github.sha }}" \
+            --title "$TITLE" \
+            --notes-file release-notes.md \
+            --prerelease
