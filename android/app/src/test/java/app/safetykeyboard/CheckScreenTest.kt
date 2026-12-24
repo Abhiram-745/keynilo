@@ -2,7 +2,9 @@ package app.safetykeyboard
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -21,6 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** A check can take seconds on a slow phone, and people do not wait for it. */
 @RunWith(RobolectricTestRunner::class)
@@ -38,7 +41,7 @@ class CheckScreenTest {
 
     private fun open(shared: String = "", content: (@androidx.compose.runtime.Composable () -> Unit) -> Unit = { rule.setContent(it) }) = content {
         SafetyTheme(false, false) {
-            CheckScreen(shared, {}, {}) { text, _ ->
+            CheckScreen(shared, {}, {}, visionOffered = true, checkImage = { error("no picture was given") }) { text, _ ->
                 val verdict = CompletableDeferred<Verdict>().also { asked += text to it }.await()
                 CheckResult(verdict, text, emptyList())
             }
@@ -86,5 +89,33 @@ class CheckScreenTest {
         rule.waitForIdle()
         answer(1, Sample.bank.verdict)
         rule.onNodeWithText("Asks for your bank code").assertExists()
+    }
+
+    /** Someone shares a message, and is already in the text box when the answer comes. */
+    @Test
+    @Config(qualifiers = "w393dp-h450dp")   // what the keyboard leaves of the screen
+    fun theBoxStaysWhereSomeoneIsTyping() {
+        open("See you at four")
+        tapTheBox()
+        answer(0, Verdict.SAFE)
+        rule.onNodeWithText("No warning signs").assertExists()
+        box.assertIsFocused().assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h450dp")
+    fun theAnswerComesIntoViewOnceItIsAskedFor() {
+        open()
+        tapTheBox()
+        box.performTextInput(Sample.BANK)
+        tap("Check it")
+        answer(0, Sample.bank.verdict)
+        rule.onNodeWithText("Asks for your bank code").assertIsDisplayed()
+    }
+
+    private fun tapTheBox() {
+        box.performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        box.assertIsFocused()
     }
 }
