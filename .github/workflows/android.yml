@@ -63,7 +63,7 @@ jobs:
         with:
           path: ~/reader
           key: reader-${{ hashFiles('android/gradle.properties') }}
-      # The same addresses and hashes as in the app, so this also shows that its download still works.
+      # The same addresses and hashes as in the app.
       - name: Download the reader
         run: |
           mkdir -p ~/reader
@@ -79,9 +79,18 @@ jobs:
           cmake --build ~/engine --target safety_llama -j"$(nproc)"
       - name: Read the sample screenshots
         run: |
-          ./gradlew :app:testDebugUnitTest --tests '*VisionEngineTest' --info --stacktrace \
+          ./gradlew :app:testDebugUnitTest --tests '*VisionEngineTest' --stacktrace \
             -Dsafety.engine.lib="$HOME/engine/libsafety_llama.so" \
             -Dsafety.engine.vision="$HOME/reader/model.gguf" -Dsafety.engine.mmproj="$HOME/reader/mmproj.gguf"
+      - name: Show what it read
+        if: always()
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob
+          import xml.etree.ElementTree as ET
+          for file in glob.glob("app/build/test-results/testDebugUnitTest/*VisionEngineTest.xml"):
+              print("```\n" + (ET.parse(file).getroot().findtext("system-out") or "nothing was read") + "\n```")
+          PY
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v4

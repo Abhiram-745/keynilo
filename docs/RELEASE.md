@@ -56,6 +56,32 @@ For a new model:
       old file and offers the new one.
 - [ ] Download it on a phone. Pause, resume, and switch to flight mode half way through.
 
+### The screenshot reader
+
+`VisionEngineTest` shows the real reader (SmolVLM-500M) the seven made-up screenshots in `src/test/resources/vision/`, through
+the app's own code. GitHub Actions runs it on every push, in the job "Screenshot reader", and its summary shows what was read.
+The first run, in December 2026, with the rules alone as judge:
+
+| Screenshot | What the app said |
+| --- | --- |
+| "Hi mum" from a new number | Warning |
+| Bank popup that wants a PIN and a code | Warning |
+| Tax refund email that wants a card number | Warning |
+| Poster with a risky QR code | Pause. The QR scanner found the link, not the reader |
+| Parcel text with a payment link | **Nothing. The reader only gave back the sender's name** |
+| Family chat, club email | Nothing, as it should be |
+
+- The reader skips words, so no warning does not mean that a screenshot is safe. It never filled in the visual risk line for a scam.
+- On a computer each screenshot took about 10 seconds. How long it takes on a phone, how warm that gets, and whether
+  Android closes the app for want of memory has to be tried on a real phone. So do real screenshots, dark themes and photos.
+
+### A fresh test build
+
+On GitHub, open *Actions*, *Release APK*, *Run workflow*, and leave the branch on `main` and both boxes empty. It builds
+and signs the APK for phones, and publishes it as a pre-release named `test-` and the commit. It installs over an
+older test build. To try a change before anything is published, take `safety-keyboard-debug-apk` from any run of *Android* instead.
+That one has another signature, so remove the app from the phone first, which also deletes its history and models.
+
 ## 3. Every release
 
 - [ ] Raise `versionCode`, and `versionName` if it is a visible change.

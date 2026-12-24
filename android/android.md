@@ -117,7 +117,8 @@ For an emulator on a PC, build the engine for it too:
 - **The reminder before a reply** follows the app, not the exact chat.
 - **Notifications miss** chats that are open on screen, muted chats, and messages that the app hides.
 - **Android 15 and later** hide one-time codes from notification listeners, so the app never sees them.
-- **Photos, voice notes and stickers** are not checked.
+- **Photos, voice notes and stickers** in a chat are not checked. A screenshot is, when somebody shares it with the app, but the
+  reader skips words: see [RELEASE.md](../docs/RELEASE.md).
 - **The keyboard knows English only:** its suggestions, mended slips and swipe typing use a British word list. Swipe typing was
   measured on 4,816 real slides by volunteers: 91% gave the right word at once, and for 98% it was at least offered.
 - **Family alerts** only tell about messages that arrive, never about what somebody types. They are for high risks, and the rules
