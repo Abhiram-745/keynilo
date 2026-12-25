@@ -1,5 +1,9 @@
 package app.safetykeyboard.ui.screens
 
+import app.safetykeyboard.ui.components.roomForTwo
+import app.safetykeyboard.ui.components.TwoLines
+import app.safetykeyboard.ui.components.Avatar
+import app.safetykeyboard.data.Person
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -55,7 +59,7 @@ import app.safetykeyboard.data.StatsStore
 import app.safetykeyboard.model.ModelState
 import app.safetykeyboard.model.PhoneModel
 import app.safetykeyboard.ui.art.AdviceIcon
-import app.safetykeyboard.ui.art.Hill
+import androidx.compose.foundation.layout.heightIn
 import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.ProtectionLandscape
 import app.safetykeyboard.ui.art.SafetyIcons
@@ -108,7 +112,12 @@ data class HomeData(
     val familyWaiting: Boolean = false,
     /** This phone may still stop us when the app is closed. */
     val mayStop: Boolean = false,
+    /** Whoever this phone's owner turns to. */
+    val people: List<Person> = emptyList(),
 ) {
+    /** What was done for this very person today, once there is something to tell. */
+    val today: String? get() = week.lastOrNull()?.checked?.takeIf { protection == Protection.On && it > 0 }
+        ?.let { if (it == 1) "1 message checked today" else "$it messages checked today" }
     val flagged: Int get() = alerts.count { now - it.time < 7 * 86_400_000L }
 }
 
@@ -116,7 +125,8 @@ class HomeActions(
     val name: () -> Unit = {},
     val bell: () -> Unit = {},
     val protection: () -> Unit = {},
-    val check: () -> Unit = {},
+    val ask: () -> Unit = {},
+    val addPerson: () -> Unit = {},
     val family: () -> Unit = {},
     val model: () -> Unit = {},
     val alert: (Alert) -> Unit = {},
@@ -152,9 +162,9 @@ fun HomeScreen(data: HomeData, actions: HomeActions) = ScrollPage(top = 8.dp, bo
         }
     }
     Spacer(Modifier.height(18.dp))
-    ProtectionCard(data.protection, actions.protection)
+    ProtectionCard(data.protection, data.today ?: data.protection.help, actions.protection)
     Spacer(Modifier.height(12.dp))
-    SafetyButton("Check a message", Modifier.fillMaxWidth(), onClick = actions.check)
+    TrustedCard(data.people, actions)
     Spacer(Modifier.height(12.dp))
     if (data.mayStop) {
         RowCard(rows = listOf {
@@ -179,7 +189,7 @@ fun HomeScreen(data: HomeData, actions: HomeActions) = ScrollPage(top = 8.dp, bo
 }
 
 @Composable
-private fun ProtectionCard(protection: Protection, onClick: () -> Unit) {
+private fun ProtectionCard(protection: Protection, help: String, onClick: () -> Unit) {
     val wide = LocalLargerText.current
     val on = protection == Protection.On
     val dark = LocalPalette.current.dark
@@ -190,29 +200,49 @@ private fun ProtectionCard(protection: Protection, onClick: () -> Unit) {
     val pressed by source.collectIsPressedAsState()
     val colour by animateFloatAsState(protection.colour, if (still) snap() else tween(600), label = "colour")
     val depth by animateFloatAsState(if (pressed && !still) 1f else 0f, SafetyMotion.toggle(), label = "valley depth")
-    val calm = protection == Protection.On || protection == Protection.Partly
-    val alive = protection.colour == 1f && calm
+    val alive = protection.colour == 1f
     Box(
         Modifier.pressable(SafetyShape.Hero, source = source, label = if (on) "Review protection settings" else null, onClick = onClick)
             .fillMaxWidth().clip(SafetyShape.Hero).semantics(mergeDescendants = true) {},
     ) {
         ProtectionLandscape(Modifier.matchParentSize().drained { colour }, alive = alive) { depth }
-        // They have their tea out there, by day or under the stars. When nobody is on watch, the picnic is packed up.
-        val people = if (!calm) R.drawable.art_basket else if (dark) R.drawable.art_lantern else R.drawable.art_picnic
-        if (dark) Hill(Modifier.matchParentSize().drained { colour })
-        Picture(people, 138.dp, Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).drained { colour }, active = alive)
-        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 16.dp, bottom = 146.dp)) {
+        Column(Modifier.fillMaxWidth().heightIn(min = 208.dp).padding(start = 24.dp, end = 16.dp, top = 20.dp, bottom = 26.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     RevealHeadline(protection.lines, SafetyType.headlineLarge, color = title, reveal = false)
-                    if (!wide) Text(protection.help, Modifier.padding(top = 8.dp), style = SafetyType.bodySmall, color = body)
+                    if (!wide) Text(help, Modifier.padding(top = 8.dp), style = SafetyType.bodySmall, color = body)
                 }
                 Box(Modifier.size(if (wide) 86.dp else 114.dp), Alignment.Center) {
                     SkyLight(dark, Modifier.matchParentSize().drained { colour }, alive = alive) { depth }
                 }
             }
-            if (wide) Text(protection.help, Modifier.padding(top = 8.dp), style = SafetyType.bodyLarge, color = body)
+            if (wide) Text(help, Modifier.fillMaxWidth(.72f).padding(top = 8.dp), style = SafetyType.bodyLarge, color = body)
         }
+    }
+}
+
+/** The one thing to do from here: turn to a real person, by name. Everything else is checked without being asked. */
+@Composable
+private fun TrustedCard(people: List<Person>, actions: HomeActions) {
+    if (people.isEmpty()) {
+        RowCard(rows = listOf { LinkRow("Who do you turn to?", "Add someone to ask when a message feels off", leading = { SpotIcon(Spot.People) }, onClick = actions.addPerson) })
+        return
+    }
+    val names = people.map { it.name.trim().substringBefore(' ') }
+    val one = people.size == 1
+    val near = when (people.size) {
+        1 -> "${names[0]} is"
+        2 -> "${names[0]} and ${names[1]} are"
+        else -> "${names[0]}, ${names[1]} and others are"
+    }
+    Column(Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (roomForTwo()) Row(horizontalArrangement = Arrangement.spacedBy((-12).dp)) {
+                for (person in people.take(2)) Box(Modifier.background(SafetyColor.Card, SafetyShape.Avatar).padding(2.dp)) { Avatar(person.name, person.id) }
+            }
+            TwoLines("Something feels off?", "$near one text away", Modifier.weight(1f))
+        }
+        SafetyButton(if (one) "Ask ${names[0]}" else "Ask someone I trust", Modifier.fillMaxWidth(), onClick = actions.ask)
     }
 }
 

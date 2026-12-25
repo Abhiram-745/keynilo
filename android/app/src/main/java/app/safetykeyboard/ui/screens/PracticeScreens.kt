@@ -1,5 +1,8 @@
 package app.safetykeyboard.ui.screens
 
+import androidx.compose.ui.platform.LocalContext
+import app.safetykeyboard.ui.components.TextLink
+import app.safetykeyboard.connect.Given
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -249,7 +252,6 @@ fun CheckScreen(
     check: suspend (String, Direction) -> CheckResult,
 ) {
     var text by rememberSaveable { mutableStateOf(shared.take(2_000)) }
-    var direction by rememberSaveable { mutableStateOf(Direction.INCOMING) }
     var image by rememberSaveable { mutableStateOf(sharedImage) }
 
     // An answer belongs to exactly these words. It is worked out again when this page comes back, and gone once the words change.
@@ -279,34 +281,51 @@ fun CheckScreen(
 
     LaunchedEffect(ask) {
         val mine = ask ?: return@LaunchedEffect
-        val found = if (mine.image != null && checkImage != null) checkImage(mine.image) else if (text.isNotBlank()) check(text, direction) else null
+        val found = if (mine.image != null && checkImage != null) checkImage(mine.image) else if (text.isNotBlank()) check(text, Direction.INCOMING) else null
         if (ask !== mine) return@LaunchedEffect
-        if (found == null) ask = null else if (mine.image != null) {
-            text = found.text.take(2_000)
-            direction = Direction.INCOMING
-        }
+        if (found == null) ask = null else if (mine.image != null) text = found.text.take(2_000)
         result = found
     }
 
     val focus = LocalFocusManager.current
     val view = remember { BringIntoViewRequester() }
     var writing by remember { mutableStateOf(false) }
-    DetailPage("Check a message", onBack, "Paste it or check a screenshot. It’s checked on this phone and not saved.") {
-        SegmentedControl(listOf(Direction.INCOMING to "I got it", Direction.OUTGOING to "I wrote it"), direction) {
-            if (it != direction) changed()
-            direction = it
-        }
-        Spacer(Modifier.height(20.dp))
-        SafetyField("The message", text, {
-            if (it != text) changed()
-            text = it.take(2_000)
-        }, Modifier.onFocusChanged { writing = it.hasFocus }, singleLine = false, minHeight = 128.dp, options = KeyboardOptions(KeyboardCapitalization.Sentences))
-        Spacer(Modifier.height(16.dp))
-        SafetyButton(if (busy) "Checking" else "Check it", Modifier.fillMaxWidth(), enabled = text.isNotBlank() && !busy, busy = busy && image == null) {
-            focus.clearFocus()   // the answer is worth more than the keyboard now
+    val context = LocalContext.current
+    val confirmations = LocalConfirmations.current
+    var typing by rememberSaveable { mutableStateOf(false) }
+
+    /** What was copied is checked at once. Nobody has to find the box, hold it, paste and then press a second button. */
+    fun paste() = when (val given = Given.copied(context)) {
+        is Given.Words -> {
+            text = given.text
             start(null)
         }
-        // Above the screenshot buttons. The page moves up to show the answer, and a finger on its way to the text box would hit them.
+        is Given.Picture -> if (checkImage != null) start(given.uri) else typing = true
+        is Given.Nothing -> confirmations.show(if (given.secret) "That looks like a password, so we left it alone" else "Copy the message first, then tap Paste")
+    }
+
+    val empty = text.isBlank() && !typing && !busy && result == null
+    DetailPage("Check a message", onBack, "New messages are checked for you. This is for the rest: an email, a letter or a screenshot.") {
+        if (empty) {
+            Picture(R.drawable.art_letter, 208.dp)
+            Spacer(Modifier.height(24.dp))
+            SafetyButton("Paste a message", Modifier.fillMaxWidth(), onClick = ::paste)
+        } else {
+            SafetyField("The message", text, {
+                if (it != text) changed()
+                typing = true   // or the box would go when its last letter does
+                text = it.take(2_000)
+            }, Modifier.onFocusChanged { writing = it.hasFocus }, singleLine = false, minHeight = 128.dp, options = KeyboardOptions(KeyboardCapitalization.Sentences))
+            // The answer below is about these words, so there is nothing to press until they change.
+            // Unless the phone was short of memory: a second try can be a better one.
+            if (result == null || result?.shortOfMemory == true) {
+                Spacer(Modifier.height(16.dp))
+                SafetyButton(if (result != null) "Check again" else if (!busy) "Check it" else if (image != null) "Reading screenshot" else "Checking", Modifier.fillMaxWidth(), enabled = text.isNotBlank() && !busy, busy = busy) {
+                    focus.clearFocus()   // the answer is worth more than the keyboard now
+                    start(null)
+                }
+            }
+        }
         result?.let {
             key(it) {
                 val arrive = rememberEntrance(0, SafetyMotion.slide())
@@ -320,29 +339,25 @@ fun CheckScreen(
                 ) { Answer(it, rulesOnly, onAsk, picture = true) }
             }
         }
-        if (checkImage != null) {
-            Spacer(Modifier.height(12.dp))
-            SafetyButton(
-                if (busy && image != null) "Reading screenshot" else "Check a screenshot",
-                Modifier.fillMaxWidth(),
-                ButtonKind.Secondary,
-                enabled = !busy,
-                busy = busy && image != null,
-            ) {
-                focus.clearFocus()
-                pickImage.launch(
-                    androidx.activity.result.PickVisualMediaRequest(
-                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
-                    ),
-                )
+        if (empty) {
+            if (checkImage != null) {
+                Spacer(Modifier.height(12.dp))
+                SafetyButton("Choose a screenshot", Modifier.fillMaxWidth(), ButtonKind.Secondary) {
+                    pickImage.launch(
+                        androidx.activity.result.PickVisualMediaRequest(
+                            androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                        ),
+                    )
+                }
             }
-            if (visionOffered && !visionReady) {
-                Spacer(Modifier.height(8.dp))
-                SafetyButton("Add screenshot reader (546 MB)", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onVisionModel)
-            }
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.fillMaxWidth(), Alignment.Center) { TextLink("Type it instead") { typing = true } }
         }
-        // Last on the page, so that nothing moves away from under a finger when it goes.
-        if (text.isBlank() && !busy && result == null) Picture(R.drawable.art_letter, 184.dp, Modifier.padding(top = 32.dp))
+        // Only worth its 546 MB to somebody who has just used a screenshot.
+        if (result?.fromScreenshot == true && visionOffered && !visionReady) {
+            Spacer(Modifier.height(12.dp))
+            SafetyButton("Add screenshot reader (546 MB)", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onVisionModel)
+        }
     }
 }
 

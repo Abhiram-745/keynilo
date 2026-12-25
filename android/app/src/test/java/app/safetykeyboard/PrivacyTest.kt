@@ -51,7 +51,11 @@ class PrivacyTest {
     @Test
     fun theClipboardIsOnlyReadWhenAsked() {
         assertEquals(setOf("Given.kt"), filesWith("""ClipboardManager|LocalClipboard|primaryClip"""))
-        assertEquals(setOf("CheckActivity.kt"), filesWith("""Given\.copied\("""))
+        assertEquals(setOf("CheckActivity.kt", "PracticeScreens.kt"), filesWith("""Given\.copied\("""))
+        // On the page to check a message, only the Paste button does it.
+        val page = code.getValue("PracticeScreens.kt")
+        assertEquals(1, Regex("""Given\.copied\(""").findAll(page).count())
+        assertEquals(listOf("fun paste()", "onClick = ::paste)"), Regex("""(fun |onClick = ::)paste\b[()]*""").findAll(page).map { it.value }.toList())
         val app = ApplicationProvider.getApplicationContext<TestApp>()
         assertFalse(app.packageManager.getActivityInfo(android.content.ComponentName(app, CheckCopiedActivity::class.java), 0).exported)
     }

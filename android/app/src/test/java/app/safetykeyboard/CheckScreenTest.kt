@@ -72,17 +72,10 @@ class CheckScreenTest {
     }
 
     @Test
-    fun whoWroteItCountsToo() {
-        open("See you at four")
-        tap("I wrote it")
-        answer(0, Verdict.SAFE)
-        rule.onNodeWithText("No warning signs").assertDoesNotExist()
-    }
-
-    @Test
     fun theAnswerIsBackWhenThePageIs() {
         val page = StateRestorationTester(rule)
         open { page.setContent(it) }
+        tap("Type it instead")
         box.performTextInput(Sample.BANK)
         tap("Check it")
         answer(0, Sample.bank.verdict)
@@ -107,6 +100,7 @@ class CheckScreenTest {
     @Config(qualifiers = "w393dp-h450dp")
     fun theAnswerComesIntoViewOnceItIsAskedFor() {
         open()
+        tap("Type it instead")
         tapTheBox()
         box.performTextInput(Sample.BANK)
         tap("Check it")
@@ -128,9 +122,20 @@ class CheckScreenTest {
         val finger = box.fetchSemanticsNode().boundsInRoot.center
         answer(0, Verdict.SAFE)
         rule.onNodeWithText("No warning signs").assertIsDisplayed()
-        for (button in listOf("Check a screenshot", "Add screenshot reader (546 MB)", "Ask someone I trust")) {
+        for (button in listOf("Ask someone I trust")) {
             val place = rule.onNodeWithText(button).fetchSemanticsNode().boundsInRoot
             assertFalse("$button is at $place now, under a finger at $finger", place.contains(finger))
         }
+    }
+
+    @Test
+    fun whatWasCopiedIsCheckedInOneTap() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        app.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("", Sample.BANK))
+        open()
+        tap("Paste a message")
+        answer(0, Sample.bank.verdict)
+        assertEquals(Sample.BANK, asked.single().first)
+        rule.onNodeWithText("Asks for your bank code").assertExists()
     }
 }

@@ -132,7 +132,7 @@ fun CheckingScreen(
     })
     Section("Try it", card = true)
     RowCard(rows = listOf(
-        { Place("Check a message", "Paste one you’re not sure about", Spot.Saved, actions.checkMessage) },
+        { Place("Check a message", "An email, a letter or a screenshot", Spot.Saved, actions.checkMessage) },
         { Place("See an example warning", "Try it before you need it", Spot.Shield, actions.example) },
     ))
 }

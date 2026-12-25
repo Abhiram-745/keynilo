@@ -1,5 +1,12 @@
 package app.safetykeyboard.ui.screens
 
+import app.safetykeyboard.ui.components.SafetyField
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -110,7 +117,7 @@ fun SetupPage(
 ) {
     val pinned = roomForPinnedButtons()
     Column(
-        Modifier.fillMaxSize().background(SafetyColor.Page).statusBarsPadding().navigationBarsPadding(),
+        Modifier.fillMaxSize().background(SafetyColor.Page).statusBarsPadding().navigationBarsPadding().imePadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (top != null) Box(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp)) { top() }
@@ -365,19 +372,32 @@ private fun TextStyle.inCircle() = with(LocalDensity.current) { copy(fontSize = 
 
 /** With [onFamily], the person chose family mode, and connecting the family is what is left to do. */
 @Composable
-fun AllSetScreen(onAddPerson: () -> Unit, onHome: () -> Unit, onFamily: (() -> Unit)? = null) = SetupPage(
-    art = { AllSetScene(it) },
-    buttons = {
-        if (onFamily != null) SafetyButton("Connect my family", Modifier.fillMaxWidth(), onClick = onFamily)
-        else SafetyButton("Add someone I trust", Modifier.fillMaxWidth(), onClick = onAddPerson)
-        SafetyButton(if (onFamily != null) "Do this later" else "Go to home", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onHome)
-    },
-) {
-    RevealHeadline(listOf("You’re all set!"), SafetyType.displayMedium)
-    Spacer(Modifier.height(12.dp))
-    Text(
-        if (onFamily != null) "Keynilo is on. Now connect your family. Nothing is shared until you say yes."
-        else "Keynilo is on. We’ll only pop up when something looks off.",
-        style = SafetyType.bodyLarge, color = SafetyColor.Grey,
-    )
+fun AllSetScreen(name: String, onName: (String) -> Unit, onAddPerson: () -> Unit, onHome: () -> Unit, onFamily: (() -> Unit)? = null) {
+    var called by rememberSaveable { mutableStateOf(name) }
+    val focus = LocalFocusManager.current
+    SetupPage(
+        art = { AllSetScene(it) },
+        buttons = {
+            if (onFamily != null) SafetyButton("Connect my family", Modifier.fillMaxWidth(), onClick = onFamily)
+            else SafetyButton("Add someone I trust", Modifier.fillMaxWidth(), onClick = onAddPerson)
+            SafetyButton(if (onFamily != null) "Do this later" else "Go to home", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onHome)
+        },
+    ) {
+        RevealHeadline(called.trim().let { if (it.isEmpty()) listOf("You’re all set!") else listOf("You’re all set,", "$it!") }, if (called.isBlank()) SafetyType.displayMedium else SafetyType.headlineLarge)
+        Spacer(Modifier.height(12.dp))
+        Text(
+            if (onFamily != null) "Keynilo is on. Now connect your family. Nothing is shared until you say yes."
+            else "Keynilo is on. We’ll only pop up when something looks off.",
+            style = SafetyType.bodyLarge, color = SafetyColor.Grey,
+        )
+        Spacer(Modifier.height(20.dp))
+        SafetyField(
+            "What should we call you?", called,
+            {
+                called = it.take(20)
+                onName(called)
+            },
+            hint = "Your first name", options = KeyboardOptions(KeyboardCapitalization.Words, imeAction = ImeAction.Done), actions = KeyboardActions { focus.clearFocus() },
+        )
+    }
 }

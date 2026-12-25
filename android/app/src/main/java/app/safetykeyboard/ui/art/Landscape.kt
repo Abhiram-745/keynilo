@@ -1,6 +1,5 @@
 package app.safetykeyboard.ui.art
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.size
@@ -9,8 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -20,7 +17,6 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.dp
 import app.safetykeyboard.R
 import app.safetykeyboard.ui.theme.LocalPalette
 import app.safetykeyboard.ui.theme.SafetyMotion
@@ -37,13 +33,6 @@ internal fun Modifier.drained(colour: () -> Float) = drawWithContent {
         drawContent()
         it.restore()
     }
-}
-
-/** Dry land at the edge of the lake, for a blanket to lie on. */
-@Composable
-internal fun Hill(modifier: Modifier) = Canvas(modifier) {
-    val top = size.height - 62.dp.toPx()
-    drawOval(Color(0xFF122B22), Offset(-size.width * .25f, top), Size(size.width * 1.5f, 220.dp.toPx()))
 }
 
 /** Keep the horizon low. Extend the sky to fit taller text and the wide layouts on tablets. */

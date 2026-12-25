@@ -28,7 +28,7 @@ skip an app or switch to only the apps you pick in Settings. This is what the ap
   and get spaces and capitals right. This works as soon as you use the keyboard. The words are forgotten straight away. Password,
   PIN and number boxes are left out, and email and web address boxes get no suggestions.
 - **A message that you paste, share or select** to check it, in the app or in the menu of another app. It is not saved.
-- **What you copied last,** when you tap *Check copied text*. The app never looks at the clipboard by itself, leaves alone what a
+- **What you copied last,** when you tap *Check copied text* or *Paste a message*. The app never looks at the clipboard by itself, leaves alone what a
   password manager has marked as secret, and does not save what it read.
 - **A screenshot or photo that you pick or share** to check. The app looks for a QR code in it. If you have downloaded the
   screenshot reader, it also reads the text and looks for signs of a scam in the picture. The app sees only the picture that you

@@ -1,11 +1,9 @@
 package app.safetykeyboard.ui.art
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import app.safetykeyboard.R
 import kotlin.math.sin
@@ -127,23 +125,6 @@ internal val cast: Map<Int, Part> = mapOf(
             }
         }
     },
-    R.drawable.art_picnic to Part(
-        eyes(340f, 95f, 5f, 7.5f, 378f, 102f, 4.5f, 6.5f, 543f, 117f, 5f, 7f, 579f, 112f, 5f, 7.5f),
-        listOf(
-            head(326.9f, 85.7f, 123.1f, 128f, 322f, 159.5f, 1.9f, 6.4f),
-            head(582.9f, 80.7f, 113.2f, 123.1f, 607.5f, 174.3f, -2f, 5.4f),
-            Pin(381.1f, 282.6f, 93.5f, 93.5f, 341.7f, 258f, 4f, 4.6f),
-            Pin(115.2f, 371.2f, 49.2f, 68.9f, 120.1f, 415.5f, 4f, 3.6f),
-            Pin(789.7f, 361.4f, 49.2f, 68.9f, 784.8f, 410.6f, -4f, 4.1f),
-        ),
-    ),
-    R.drawable.art_lantern to Part(
-        eyes(300f, 91f, 5f, 7f, 334f, 82f, 4.5f, 6.5f, 439f, 88f, 4.5f, 6f, 472f, 95f, 5f, 6.5f),
-        listOf(
-            head(289f, 73f, 105f, 115f, 304f, 156f, 1.8f, 6.2f),
-            head(479f, 91f, 110f, 115f, 474f, 161f, -1.8f, 7f),
-        ),
-    ) { t -> flicker(t) },
     R.drawable.art_handbag to Part(
         eyes(320f, 137f, 7f, 8.5f, 371f, 125f, 7.5f, 9f),
         listOf(
@@ -224,11 +205,4 @@ internal val cast: Map<Int, Part> = mapOf(
 /** The glass of the train's window, right of his hand. */
 private val window = Path().apply {
     moveTo(350f, 60f); lineTo(585f, 25f); lineTo(596f, 40f); lineTo(596f, 385f); lineTo(350f, 345f); close()
-}
-
-/** The flame in the lantern is never quite still, and nor is its light. */
-private fun DrawScope.flicker(t: Float) {
-    val much = .30f + .07f * sin(t * 7.3f) * sin(t * 2.9f) + .05f * sin(t * 13f)
-    val at = Offset(575f, 411f)
-    drawCircle(Brush.radialGradient(listOf(Color(0xFFFFD36B), Color(0x00FFD36B)), at, 150f), 150f, at, alpha = if (t == 0f) .30f else much)
 }

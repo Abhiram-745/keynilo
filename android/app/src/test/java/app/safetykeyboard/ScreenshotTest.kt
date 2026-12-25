@@ -107,7 +107,7 @@ class ScreenshotTest {
     private fun capture(name: String) = rule.onRoot().captureRoboImage("src/test/screenshots/$name.png")
 
     private val on = SetupStatus(keyboardOn = true, keyboardChosen = true, notifications = true)
-    private val home = HomeData("Sam", Protection.On, Sample.week, Sample.alerts, unseen = true, now = Sample.NOW)
+    private val home = HomeData("Sam", Protection.On, Sample.week, Sample.alerts, unseen = true, now = Sample.NOW, people = Sample.people)
     private fun choices(larger: Boolean = false) = Settings.Snapshot(true, "Sam", true, true, Carefulness.BALANCED, larger, setOf("com.whatsapp"), 0, false, true, true, true, true)
 
     @Test fun s01_welcome() = shoot("01 Welcome") { WelcomeScreen({}, {}) }
@@ -118,12 +118,12 @@ class ScreenshotTest {
     @Test fun s03b_family() = shoot("03b Family mode") { PromiseScreen({}, {}, startWithFamily = true) }
     @Test @Config(qualifiers = "+night") fun d_s03b_family() = shoot("dark 03b Family mode") { PromiseScreen({}, {}, startWithFamily = true) }
     @Test @Config(qualifiers = SMALL) fun h_promise() = shoot("huge 03 Privacy promise", fontScale = 2f) { PromiseScreen({}, {}) }
-    @Test fun s04c_allSetFamily() = shoot("04c All set, family") { AllSetScreen({}, {}, onFamily = {}) }
+    @Test fun s04c_allSetFamily() = shoot("04c All set, family") { AllSetScreen("Sam", {}, {}, {}, onFamily = {}) }
     @Test fun e_homeFamily() = shoot("extra Home, family mode") {
         MainTabs(Tab.Home, {}) { HomeScreen(home.copy(alerts = emptyList(), unseen = false, week = Sample.week.map { it.copy(checked = 0) }, familyWaiting = true), HomeActions()) }
     }
     @Test fun s04_turnOn() = shoot("04 Turn on") { TurnOnScreen(SetupStatus(true, false, false), {}, {}, {}, {}) }
-    @Test fun s04b_allSet() = shoot("04b All set") { AllSetScreen({}, {}) }
+    @Test fun s04b_allSet() = shoot("04b All set") { AllSetScreen("Sam", {}, {}, {}) }
     @Test fun s05_home() = shoot("05 Home") { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
     @Test fun s05_homeLarger() = shoot("05 Home, larger text", larger = true) { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
     @Test fun s06_alert() = shoot("06 Alert detail") { AlertDetailScreen(Sample.bank, marks(), AlertActions()) }
@@ -141,9 +141,11 @@ class ScreenshotTest {
     @Test fun s10d_setup() = shoot("10d Settings, not finished") { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), SetupStatus(true, false, false), SettingsActions()) } }
     @Test fun s04a_turnedOn() = shoot("04a Turned on") { TurnOnScreen(SetupStatus(true, true, true), {}, {}, {}, {}) }
     @Test @Config(qualifiers = "+night") fun d_s04a_turnedOn() = shoot("dark 04a Turned on") { TurnOnScreen(SetupStatus(true, true, true), {}, {}, {}, {}) }
+    @Test fun s04b_allSetNew() = shoot("04b All set, no name yet") { AllSetScreen("", {}, {}, {}) }
+    @Test fun e_homeOnePerson() = shoot("05 Home, one person") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(people = Sample.people.take(1)), HomeActions()) } }
     @Test fun e_homeEmpty() = shoot("extra Home, new") {
         MainTabs(Tab.Home, {}) {
-            HomeScreen(home.copy(name = "", protection = Protection.Unfinished, alerts = emptyList(), unseen = false, model = ModelState.Paused(300_000_000), week = Sample.week.map { it.copy(checked = 0) }), HomeActions())
+            HomeScreen(home.copy(name = "", protection = Protection.Unfinished, alerts = emptyList(), unseen = false, people = emptyList(), model = ModelState.Paused(300_000_000), week = Sample.week.map { it.copy(checked = 0) }), HomeActions())
         }
     }
     @Test fun e_model() = shoot("extra Smarter checker") { ModelScreen(ModelState.Downloading(520_000_000), 807_690_944, Connection.WIFI, true, ModelActions()) }
@@ -285,7 +287,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "+night") fun d_s02c_how() = shoot("dark 02c How it works 3") { HowScreen({}, {}, 2) }
     @Test @Config(qualifiers = "+night") fun d_s03_promise() = shoot("dark 03 Privacy promise") { PromiseScreen({}, {}) }
     @Test @Config(qualifiers = "+night") fun d_s04_turnOn() = shoot("dark 04 Turn on") { TurnOnScreen(SetupStatus(true, false, false), {}, {}, {}, {}) }
-    @Test @Config(qualifiers = "+night") fun d_s04b_allSet() = shoot("dark 04b All set") { AllSetScreen({}, {}) }
+    @Test @Config(qualifiers = "+night") fun d_s04b_allSet() = shoot("dark 04b All set") { AllSetScreen("Sam", {}, {}, {}) }
     @Test @Config(qualifiers = "+night") fun d_s05_home() = shoot("dark 05 Home") { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
     @Test @Config(qualifiers = "+night") fun d_s06_alert() = shoot("dark 06 Alert detail") { AlertDetailScreen(Sample.bank, marks(), AlertActions()) }
     @Test @Config(qualifiers = "+night") fun d_s07_warning() = shoot("dark 07 Keyboard warning") { PracticeScreen("Mum", {}, startDelay = 0) }
