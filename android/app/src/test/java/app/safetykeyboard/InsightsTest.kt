@@ -79,6 +79,10 @@ class InsightsTest {
     fun anHonestParagraphIsShown() {
         val good = "There were 5 alerts this week, up from 1 the week before. 3 of the 5 were about Sam, and 4 of the 5 were possible scams. Most came at night."
         assertEquals(good, Summary.checked(notes, good))
+        val short = "There were 5 alerts this week, up from 1 the week before. 3 were about Sam, and 4 were possible scams. Most came at night."
+        assertEquals("the total was said already", short, Summary.checked(notes, short))
+        val longer = good.replace("Most came", "Most of the alerts came")
+        assertEquals(longer, Summary.checked(notes, longer))
         assertEquals(good, Summary.checked(notes, " Paragraph: $good\n"))
     }
 
@@ -94,6 +98,11 @@ class InsightsTest {
             start + "3 of the 5 were about Mia, and 4 of the 5 were possible scams. Most came at night.",
             start + "3 of the 5 were about Sam, a 1-year-old, and 4 of the 5 were possible scams. Most came at night.",
             start + "3 of the 5 were about Sam, and 4 of the 5 were possible scams. Most came at night. Please stay vigilant.",
+            start + "3 of the 4 were about Sam, and 4 of the 5 were possible scams. Most came at night.",
+            start + "3 were about Sam, 4 of them possible scams. Most came at night.",
+            start + "3 were about Sam, of which 4 were possible scams. Most came at night.",
+            start + "3 were about Sam, and 4 were possible scams, with most of them at night.",
+            start + "All were about Sam, and 4 were possible scams. Most came at night.",
             start + "3 of the 5 were not about Sam, and 4 of the 5 were possible scams. Most came at night.",
             start + "3 of the 5 were about Sam, and 4 of the 5 were scams. Most came at night.",
             start + "3 of the 5 were about Sam, and 4 of the 5 were possible scams. Most came at night",
