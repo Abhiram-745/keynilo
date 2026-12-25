@@ -39,6 +39,8 @@
         <package android:name="com.google.android.gm" />
         <package android:name="com.microsoft.office.outlook" />
         <package android:name="com.samsung.android.email.provider" />
+        <!-- Xiaomi: may we use the island that the phone already has? -->
+        <provider android:authorities="miui.statusbar.notification.public" />
     </queries>
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />

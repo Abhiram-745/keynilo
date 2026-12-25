@@ -16,8 +16,10 @@ import app.safetykeyboard.listen.ChatApps
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The island at the top of the screen. The listener tells it about checks, and it shows them over whatever app is open.
@@ -33,6 +35,10 @@ class Island(private val context: Context, private val settings: Settings) {
     private val rests = MutableStateFlow(false)
     private val window by lazy { IslandWindow(context, settings, script.face, rests, scope, IslandActions(::openNote, script::dismiss, script::recall)) }
 
+    /** The one that this phone may already have. */
+    val phone by lazy { PhoneIsland(context) }
+    private val phoneSpeaks get() = settings.islandOfPhone && phone.state == PhoneIsland.State.Open
+
     /** The top of this phone's screen, with the person's own correction. For the island's page. */
     val place: Place get() = settings.islandNudge.let { window.place.nudged(it.x, it.y, it.size) }
 
@@ -42,15 +48,20 @@ class Island(private val context: Context, private val settings: Settings) {
 
     /** Lies down around the camera, if the person wants that. Called when the app or the listener starts, and when Android's switch may have changed. */
     fun wake() {
-        val now = settings.island && settings.islandRests && settings.checkIncoming && allowed
         scope.launch {
+            if (phone.state != PhoneIsland.State.None) withContext(Dispatchers.IO) { phone.look() }
+            // Two islands around one camera would be in each other's way.
+            val now = settings.island && settings.islandRests && settings.checkIncoming && drawsOver && phone.state == PhoneIsland.State.None
             if (now) window
             rests.value = now
         }
     }
 
     /** Android's own switch, "Display over other apps". */
-    val allowed: Boolean get() = canDrawOverlays(context)
+    private val drawsOver: Boolean get() = canDrawOverlays(context)
+
+    /** Can it show anything at all? The phone's own island needs no switch for drawing over apps. */
+    val allowed: Boolean get() = phoneSpeaks || drawsOver
 
     /** False when nobody would see it: Android puts the lock screen on top of it. */
     private val inSight: Boolean
@@ -61,7 +72,7 @@ class Island(private val context: Context, private val settings: Settings) {
     fun checking(kind: Kind): Boolean {
         // Somebody who holds the phone sideways is watching or playing something. Only a warning is worth a look then.
         val sideways = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        if (!settings.islandChecks || sideways || !inSight) return false
+        if (!settings.islandChecks || sideways || !inSight || phoneSpeaks) return false
         onStage { checking(kind) }
         return true
     }
@@ -72,20 +83,33 @@ class Island(private val context: Context, private val settings: Settings) {
     fun warn(alert: Alert, hold: Long): Boolean {
         if (!inSight) return false
         val note = Note.of(alert, ChatApps.displayName(alert.app, context))
-        onStage { warn(note, hold) }
+        say(note, hold)
         return true
+    }
+
+    private fun say(note: Note, hold: Long) {
+        if (!phoneSpeaks) return onStage { warn(note, hold) }
+        scope.launch {
+            delay(hold)   // the banner of the message itself comes first
+            // Meanwhile somebody may have locked the phone, or dealt with it.
+            if (inSight) withContext(Dispatchers.IO) { phone.show(note) }
+        }
     }
 
     /** "Try it" on the island's page. */
     fun example() {
         if (!inSight) return
+        if (phoneSpeaks) return say(EXAMPLE, hold = 0)
         onStage {
             checking(Kind.Mail)
             warn(EXAMPLE, hold = 1_200)
         }
     }
 
-    fun hide() = onStage { dismiss() }
+    fun hide() {
+        phone.hide()
+        onStage { dismiss() }
+    }
 
     private fun onStage(act: IslandScript.() -> Unit) {
         scope.launch {
