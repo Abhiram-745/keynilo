@@ -38,3 +38,7 @@
   .top .cloud.a { display: none }
   .top p { max-width: 15em }
 }
+.lost { display: flex; flex-wrap: wrap; align-items: center; gap: 24px 48px }
+.lost img { width: min(100%, 300px) }
+.lost > div { flex: 1 1 16em }
+.lost .button { margin-top: 20px }

@@ -8,12 +8,12 @@ Plain HTML, CSS and JavaScript. There is nothing to install or build.
 
 | Path | What it is |
 | --- | --- |
-| `index.html`, `style.css`, `main.js` | The page |
+| `index.html`, `style.css`, `main.js` | The page. The chats of the phone you can try are `stories` in `main.js`: the warnings are the app's own words, and its rules (`prefilter_rules.json`, `safety_net.json`) flag those messages |
 | `tour.html`, `tour.css`, `tour.js` | The tour: the app recording, played in the phone one part at a time |
 | `video/` | The recording in seven clips, with a first picture of each. The app's real screens, drawn from its code, with made-up names and messages. The clips are cut from the app walkthrough, which is not in this repository |
 | `flight.js` | The aeroplane's route round the headline. It never leaves the page |
 | `plane.js`, `img/aeroplane.bin`, `img/plane-*` | The aeroplane in live 3D: a small WebGL renderer without any library, and the model, which `art/3d/model.py` writes. The pictures show the aeroplane where it starts, from the first moment until the 3D is ready, and for people who ask for less motion. Run `node art/stills.mjs` after a change to the model, `plane.js` or its route |
-| `privacy.html`, `terms.html`, `install.html`, `read.css` | The pages to read. `python3 landing/art/pages.py` writes them from `docs/PRIVACY_POLICY.md`, `docs/TERMS.md` and the footer of `tour.html`: run it after a change to any of these |
+| `privacy.html`, `terms.html`, `install.html`, `404.html`, `read.css` | The pages to read. `python3 landing/art/pages.py` writes them from `docs/PRIVACY_POLICY.md`, `docs/TERMS.md` and the footer of `tour.html`: run it after a change to any of these |
 | `get.js` | Makes the download button start the newest APK at once on Android. On other devices it leads to `install.html` |
 | `img/art-*` | The people. All but `art-spot` were made for this page |
 | `img/spot-*` | Icons copied from the app (`android/app/src/main/res/drawable-nodpi`) |

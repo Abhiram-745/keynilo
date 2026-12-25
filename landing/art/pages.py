@@ -1,4 +1,4 @@
-"""Writes the reading pages of the site: privacy.html and terms.html, out of docs/, and install.html.
+"""Writes the reading pages of the site: privacy.html and terms.html, out of docs/, install.html and 404.html.
 
     python3 landing/art/pages.py      run it again after a change to docs/PRIVACY_POLICY.md or docs/TERMS.md
 
@@ -91,3 +91,9 @@ def document(file, name, about):
 document("PRIVACY_POLICY.md", "privacy", "What Keynilo looks at, what it keeps, and what family mode sends. Your messages never leave your phone.")
 document("TERMS.md", "terms", "The terms for using Keynilo, in plain words.")
 page("install", "Install Keynilo", "How to put Keynilo on your Android phone, step by step.", "<p>It takes four steps, on your Android phone.</p>", INSTALL)
+page("404", "Lost page", "There is nothing at this address.", "<p>There’s nothing at this address.</p>", """
+<div class="lost"><img src="img/art-choose.webp" alt="" width="944" height="972"><div><p>The link may be old, or have a typing mistake in it.</p><a class="button" href="./">Go to the start</a></div></div>
+""")
+# It is shown at any address, so its links start at the root.
+lost = SITE / "404.html"
+lost.write_text(re.sub(r'((?:href|src)=")(?:\./|(?![\w]+:|#))', r"\1/", lost.read_text(encoding="utf-8")), encoding="utf-8")
