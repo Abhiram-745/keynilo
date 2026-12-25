@@ -50,6 +50,13 @@ h1, h2 { font: 800 clamp(3.1rem, 8.6vw, 8.2rem)/.86 Bricolage, 'Arial Black', sa
 .layer { position: absolute; left: 50%; width: max(100%, 1240px); transform: translateX(-50%); pointer-events: none }
 .layer img { width: 100%; max-width: none }
 
+/* People that move, see alive.js. The canvas covers the picture once it runs. */
+.alive { display: block }
+.alive:not(.teen, .gran, .people) { position: relative }
+.alive img { width: 100% }
+.alive canvas { position: absolute; max-width: none; pointer-events: none }
+.alive.on img { opacity: 0 }
+
 @keyframes bob { 50% { transform: translateY(-14px) rotate(3deg) } }
 
 /* Morning */
@@ -229,15 +236,18 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 .pair article { position: relative; overflow: hidden; display: flex; flex-direction: column; border-radius: clamp(32px, 4vw, 56px); padding: clamp(32px, 4.2vw, 60px) clamp(26px, 4vw, 56px) 0 }
 .pair h2 { font-size: clamp(2.9rem, 5.1vw, 5.1rem) }
 .pair p { margin-top: 20px; max-width: 24em; font-size: clamp(1.1rem, 1.5vw, 1.28rem); line-height: 1.42 }
-.pair img { margin: auto auto 0; transition: transform .8s var(--spring); transform-origin: 50% 100% }
-.pair article:hover img { transform: scale(1.03) }
+.pair .alive { margin: auto auto 0; transition: transform .8s var(--spring); transform-origin: 50% 100% }
+.pair article:hover .alive { transform: scale(1.03) }
 .charge { background: var(--yellow) }
-.charge img { width: min(84%, 470px); padding-top: 28px; margin-bottom: clamp(24px, 3vw, 40px) }
+/* She sits at a table that runs across the card. */
+.charge .alive { width: min(78%, 420px); margin-bottom: clamp(20px, 2.4vw, 32px) }
+.pair :is(.charge p, .call) { margin-bottom: 32px }
+.charge .alive::before { content: ''; position: absolute; left: -60vw; right: -60vw; top: 89%; height: 40%; background: #f3c93c }
 .help { background: var(--forest); color: #e8f3df }
 .help h2 { color: var(--green) }
 .call { align-self: start; margin-top: 22px; padding: 14px 26px 16px; border-radius: 99px; background: var(--green); color: var(--forest); font: 800 clamp(2rem, 3.2vw, 2.9rem)/1 Bricolage, sans-serif; letter-spacing: -.03em; text-decoration: none; transition: transform .5s var(--spring) }
 .call:hover { transform: scale(1.05) }
-.help img { width: calc(100% + 2 * clamp(10px, 2.4vw, 36px)); max-width: none; margin-inline: calc(-1 * clamp(10px, 2.4vw, 36px)); padding-top: 44px }
+.help .alive { width: 108%; margin-inline: -4% }
 
 /* Night */
 .night { position: relative; z-index: 6; overflow: clip; background: #0a1440; color: #fff; border-radius: 50% 50% 0 0 / clamp(40px, 8vw, 130px) clamp(40px, 8vw, 130px) 0 0 }
@@ -260,12 +270,12 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 .switch::before { content: ''; position: absolute; inset: auto -6px -6px; height: 72px; border-radius: 99px; background: #061033b8; box-shadow: inset 0 0 0 1.5px #ffffff2e }
 .switch > i { position: absolute; left: 0; bottom: 0; width: 50%; height: 60px; border-radius: 99px; background: var(--green); transition: transform .6s var(--spring) }
 [data-mode=family] .switch > i { transform: translateX(100%) }
-.night .stage { height: clamp(790px, 71vw, 1080px); margin-top: 24px }
-.night { --crest: clamp(165px, 19vw, 300px) }
+.night .stage { height: clamp(845px, 73vw, 1095px); margin-top: 24px }
+.night { --crest: clamp(165px, 19vw, 300px); --rise: clamp(345px, 35vw, 490px) }
 .night .far { bottom: calc(var(--crest) - 70px) }
 .night .front { bottom: calc(var(--crest) - .182 * max(100vw, 1240px)); z-index: 4 }
 .night .cast { position: absolute; z-index: 3; inset: 0; overflow: clip; overflow-clip-margin: 200px }
-.people { position: absolute; z-index: 3; left: 50%; bottom: calc(var(--crest) - clamp(40px, 5.4vw, 84px)); width: clamp(330px, 46vw, 640px); translate: -50%; transform: translateY(130%); transition: transform .9s var(--spring) }
+.people { position: absolute; z-index: 3; left: 50%; bottom: calc(var(--crest) - clamp(40px, 5.4vw, 84px)); width: clamp(300px, 32vw, 470px); translate: -50%; transform: translateY(130%); transition: transform .9s var(--spring) }
 [data-mode=family] .people { transform: none }
 .buddy { position: absolute; z-index: 5; width: clamp(165px, 20vw, 310px); left: calc(50% - clamp(225px, 39vw, 680px)); bottom: calc(var(--crest) - clamp(92px, 10.6vw, 185px)) }
 .buddy::before { content: ''; position: absolute; left: -40%; right: -85%; bottom: -26%; height: 95%; background: radial-gradient(closest-side at 50% 58%, #ffc24a7a, #ffb03b38 45%, #ffb03b00); mix-blend-mode: screen; animation: glow 3s ease-in-out infinite }
@@ -274,7 +284,7 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 .tufts { position: absolute; z-index: 2; left: 5%; bottom: 7.5%; width: 84%; max-width: none }
 @keyframes glow { 40% { opacity: .82 } 60% { opacity: .95 } 75% { opacity: .85 } }
 /* A receipt for what leaves the phone. The phone prints it. */
-.slip { --tooth: 11px; position: absolute; z-index: 1; left: 50%; bottom: calc(var(--crest) + clamp(290px, 33vw, 480px) - 30px); width: clamp(236px, 23vw, 312px); translate: -50%; clip-path: inset(-20px -20px 0) }
+.slip { --tooth: 11px; position: absolute; z-index: 1; left: 50%; bottom: calc(var(--crest) + var(--rise) - 30px); width: clamp(236px, 23vw, 312px); translate: -50%; clip-path: inset(-20px -20px 0) }
 .slip > div { padding: 26px 24px 44px; background: #fffdf4; color: var(--ink); font-size: 1.05rem; line-height: 1.3; -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) 51% repeat-x, linear-gradient(#000 0 0) bottom / 100% 50% no-repeat; mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) 51% repeat-x, linear-gradient(#000 0 0) bottom / 100% 50% no-repeat; animation: print 1s steps(11) backwards }
 .slip > [hidden] { display: none }
 @keyframes print { from { transform: translateY(100%) } }
@@ -295,7 +305,7 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 .found small { display: block; font-size: 3.8cqw; font-weight: 700; color: #2f6b1c }
 .found b { display: block; font: 800 6cqw/1.15 Bricolage, sans-serif; letter-spacing: -.03em; color: var(--forest) }
 /* Someone's phone comes up behind the family, with the alert on it. */
-.phone:is(.mum, .mine) { z-index: 2; top: auto; bottom: calc(var(--crest) + clamp(290px, 33vw, 480px)); translate: 0 100%; width: clamp(256px, 26vw, 350px); margin-left: calc(clamp(256px, 26vw, 350px) / -2); animation: none; transform: translateY(clamp(420px, 44vw, 660px)); transition: transform .9s var(--spring) }
+.phone:is(.mum, .mine) { z-index: 2; top: auto; bottom: calc(var(--crest) + var(--rise)); translate: 0 100%; width: clamp(256px, 26vw, 350px); margin-left: calc(clamp(256px, 26vw, 350px) / -2); animation: none; transform: translateY(clamp(420px, 44vw, 660px)); transition: transform .9s var(--spring) }
 [data-mode=family] .phone.mum, [data-mode=me] .phone.mine { transform: none; transition-delay: .12s }
 :is(.mum, .mine)::before { box-shadow: 0 0 22cqw 4cqw #7fc4ff40 }
 .mum .screen { background: linear-gradient(#10286b, #1d5b86 34%, #2f8f7e 62%, #0f3d2a); color: #fff }
@@ -315,7 +325,8 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 .get .wrap > div { position: relative }
 .get p a { font-weight: 700; text-underline-offset: 4px; white-space: nowrap }
 .get p { text-wrap: balance; margin-top: 20px; max-width: 23em; color: var(--forest) }
-.five { position: relative; align-self: end }
+/* The arm that holds the phone reaches the edge of the window. */
+.five { position: relative; align-self: end; --edge: calc(var(--gutter) + max(0px, (100vw - 1320px) / 2)); width: min(100% + var(--edge), 860px); justify-self: end; margin: 0 calc(-1 * var(--edge)) 4px 0 }
 .get .front { bottom: calc(150px - .1667 * max(100vw, 1240px)); z-index: 1 }
 .get .wrap { padding-bottom: 92px }
 .get .cloud.a { width: clamp(150px, 20vw, 310px); top: 26%; right: -3vw }
@@ -363,7 +374,7 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .pair h2 { font-size: clamp(2.8rem, 13vw, 5.6rem) }
   h1 { font-size: clamp(3.4rem, 16.4vw, 8rem) }
   .get .wrap > div:first-child { padding-bottom: 0 }
-  .five { width: min(100%, 520px); margin-inline: auto }
+  .five { width: min(100% + var(--edge), 620px); margin-bottom: 20px }
   .get .cloud { display: none }
 }
 @media (max-width: 640px) {
@@ -379,7 +390,7 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .bar .quiet[href*=privacy] { display: none }
   .hero .pitch { padding-top: 172px }
   .hero .cloud.b { top: 100px; left: auto; right: 6vw; width: 110px }
-  .night .stage { height: 790px; margin-top: 20px }
+  .night .stage { height: 845px; margin-top: 20px }
   .moon { left: 6%; top: 44px; width: 54px }
   .buddy { left: -5%; width: 158px }
 }
