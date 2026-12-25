@@ -81,7 +81,7 @@ class Island(private val context: Context, private val settings: Settings) {
         if (!inSight) return
         onStage {
             checking(Kind.Mail)
-            warn(EXAMPLE, hold = 2_400)
+            warn(EXAMPLE, hold = 1_200)
         }
     }
 

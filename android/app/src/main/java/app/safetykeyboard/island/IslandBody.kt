@@ -23,6 +23,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
+import app.safetykeyboard.ui.components.CircleButton
+import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.Image
+import android.content.pm.PackageManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
@@ -68,6 +76,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -88,6 +97,7 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import app.safetykeyboard.advice.Explain
 import app.safetykeyboard.ui.art.Mascot
+import app.safetykeyboard.ui.art.Mood
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.SafetyButton
@@ -103,6 +113,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.layout
@@ -160,15 +171,40 @@ fun IslandBody(
     val opens = face is Face.Speaking
 
     fun ride(damping: Float, stiffness: Float): AnimationSpec<Dp> = if (still) snap() else spring(damping, stiffness, .1.dp)
-    val wide by animateDpAsState(to.width, if (opens) ride(.72f, 330f) else ride(.78f, 400f), label = "width")
-    val high by animateDpAsState(to.height, if (opens) ride(.76f, 260f) else ride(.84f, 430f), label = "height")
-    val top by animateDpAsState(to.top, ride(.84f, 380f), label = "top")
-    val middle by animateDpAsState(to.x, ride(.84f, 380f), label = "middle")
-    val corner by animateDpAsState(to.corner, ride(1f, 340f), label = "corner")
-    val open by animateFloatAsState(if (opens) 1f else 0f, if (still) snap() else tween(320), label = "open")
+    val wide by animateDpAsState(to.width, if (opens) ride(.74f, 520f) else ride(.8f, 620f), label = "width")
+    val high by animateDpAsState(to.height, if (opens) ride(.76f, 430f) else ride(.86f, 660f), label = "height")
+    val top by animateDpAsState(to.top, ride(.86f, 600f), label = "top")
+    val middle by animateDpAsState(to.x, ride(.86f, 600f), label = "middle")
+    val corner by animateDpAsState(to.corner, ride(1f, 560f), label = "corner")
+    val open by animateFloatAsState(if (opens) 1f else 0f, if (still) snap() else tween(220), label = "open")
     val rim by animateFloatAsState(if (shownFace == Face.Hidden) 0f else 1f, if (still) snap() else tween(240), label = "rim")
+    // While the drop goes back in, there is no note any more.
+    var lastNote by remember { mutableStateOf<Note?>(null) }
+    if (shownFace is Face.Waiting) lastNote = shownFace.note
     val falls = shownFace is Face.Waiting && place.hasDrop
-    val fall by animateFloatAsState(if (falls) 1f else 0f, if (still) snap() else if (falls) spring(.58f, 170f) else spring(.9f, 420f), label = "drop")
+    val fall by animateFloatAsState(if (falls) 1f else 0f, if (still) snap() else if (falls) spring(.6f, 260f) else spring(.9f, 560f), label = "drop")
+
+    // While it checks, a light runs round its edge. Then the whole edge lights up, green or yellow.
+    val run = if (shownFace is Face.Checking && !still) rememberInfiniteTransition(label = "light").animateFloat(0f, 1f, infiniteRepeatable(tween(1_300, easing = LinearEasing), RepeatMode.Restart), label = "run") else null
+    val glow = remember { Animatable(0f) }
+    var glowing by remember { mutableStateOf(SafetyColor.Green) }
+    LaunchedEffect(shownFace) {
+        when (val now = shownFace) {
+            is Face.Fine -> SafetyColor.Green
+            is Face.Noticed -> if (now.note.calm) SafetyColor.Green else SafetyColor.Yellow
+            else -> null
+        }?.let {
+            glowing = it
+            if (still) return@let glow.snapTo(1f)
+            glow.animateTo(1f, tween(130))
+            // A warning may have to wait for Android's banner. Its light breathes until then, so that nobody thinks it is stuck.
+            while (shownFace is Face.Noticed) {
+                glow.animateTo(.35f, tween(620))
+                glow.animateTo(1f, tween(420))
+            }
+            glow.animateTo(0f, tween(700))
+        } ?: if (still) glow.snapTo(0f) else glow.animateTo(0f, tween(160))
+    }
 
     // A nod: it swells for a moment when there is an answer.
     val nod = remember { Animatable(0f) }
@@ -268,6 +304,11 @@ fun IslandBody(
                 whole, Brush.verticalGradient(0f to Color.White.copy(alpha = .05f * rim), 1f to Color.White.copy(alpha = (.16f + .14f * open) * rim), startY = box.top, endY = box.bottom),
                 style = Stroke(1.dp.toPx()),
             )
+            // Only inside: the light belongs to the island, and on a bright page it would drown outside of it.
+            if (glow.value > .01f || run != null) clipPath(whole) {
+                if (glow.value > .01f) drawPath(whole, glowing.copy(alpha = glow.value.coerceAtMost(1f)), style = Stroke(4.dp.toPx()))
+                if (run != null && box.width > 0) light(whole, run.value)
+            }
         },
     ) {
         Box(
@@ -284,7 +325,7 @@ fun IslandBody(
                 Box(Modifier.fillMaxSize().focusing(this, still), Alignment.TopCenter) {
                     when (place.layout(now)) {
                         Layout.Empty -> Unit
-                        Layout.Beside -> Beside(now, place)
+                        Layout.Beside -> Beside(now, place, this@AnimatedContent)
                         Layout.Below -> Below(now, place, actions)
                         Layout.Open -> Open((now as Face.Speaking).note, place, to, actions, this@AnimatedContent, Modifier.onSizeChanged { words = with(density) { it.height.toDp() } })
                     }
@@ -297,7 +338,24 @@ fun IslandBody(
                 val drop = measurable.measure(Constraints.fixed(Drop.roundToPx(), Drop.roundToPx()))
                 layout(room.maxWidth, room.maxHeight) { drop.place((at.x - drop.width / 2).roundToInt(), (at.y - drop.height / 2).roundToInt()) }
             }.then(drag).graphicsLayer { alpha = ((fall - .4f) * 2.4f).coerceIn(0f, 1f) },
-        ) { Resting(actions) }
+        ) { lastNote?.let { Resting(it, actions) } }
+    }
+}
+
+/** A comet of green light on the edge: bright in front, and thinner and darker behind. */
+private fun DrawScope.light(edge: Path, at: Float) {
+    val measure = PathMeasure().apply { setPath(edge, false) }
+    val length = measure.length
+    val piece = Path()
+    val pieces = 9
+    for (i in 0 until pieces) {
+        val from = (at + .34f * i / pieces) % 1f * length
+        val to = from + .34f * length / pieces + 1
+        piece.rewind()
+        measure.getSegment(from, minOf(to, length), piece, true)
+        if (to > length) measure.getSegment(0f, to - length, piece, true)
+        val near = (i + 1f) / pieces
+        drawPath(piece, SafetyColor.Green.copy(alpha = near * near), style = Stroke((2 + 3 * near).dp.toPx(), cap = if (i == pieces - 1) StrokeCap.Round else StrokeCap.Butt))
     }
 }
 
@@ -315,14 +373,14 @@ private infix fun androidx.compose.animation.EnterTransition.togetherQuickly(out
 
 private fun AnimatedContentTransitionScope<Face>.comeIntoFocus(): ContentTransform {
     val origin = TransformOrigin(.5f, 0f)
-    return (fadeIn(tween(240, 90)) + scaleIn(spring(.8f, 320f), .82f, origin)) togetherQuickly (fadeOut(tween(110)) + scaleOut(tween(160), .9f, origin))
+    return (fadeIn(tween(170, 30)) + scaleIn(spring(.8f, 520f), .86f, origin)) togetherQuickly (fadeOut(tween(90)) + scaleOut(tween(130), .9f, origin))
 }
 
 /** Out of focus on the way in and out. Android 11 and earlier cannot blur, and only fade. */
 @Composable
 private fun Modifier.focusing(page: AnimatedVisibilityScope, still: Boolean): Modifier {
     if (still || Build.VERSION.SDK_INT < 31) return this
-    val blur by page.transition.animateFloat({ tween(280) }, label = "focus") { if (it == EnterExitState.Visible) 0f else 12f }
+    val blur by page.transition.animateFloat({ tween(200) }, label = "focus") { if (it == EnterExitState.Visible) 0f else 12f }
     return graphicsLayer { renderEffect = if (blur > .1f) BlurEffect(blur.dp.toPx(), blur.dp.toPx(), TileMode.Decal) else null }
 }
 
@@ -337,16 +395,60 @@ private fun Modifier.says(face: Face) = clearAndSetSemantics {
     if (face is Face.Noticed) liveRegion = LiveRegionMode.Polite   // not for every message that is fine
 }
 
-/** One picture on each side of the camera. */
+/** The guardian on one side of the camera and what it found on the other. Both come out from behind the camera. */
 @Composable
-private fun Beside(face: Face, place: Place) {
+private fun Beside(face: Face, place: Place, page: AnimatedVisibilityScope) {
     val glyph = place.glyph
     Row(
-        Modifier.fillMaxSize().says(face).padding(horizontal = if (place.fit == Fit.Notch) 8.dp else 7.dp),
+        Modifier.fillMaxSize().says(face).padding(horizontal = if (place.fit == Fit.Notch) 8.dp else 6.dp),
         Arrangement.SpaceBetween, Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(glyph), Alignment.Center) { Mascot(Modifier.height(glyph), alive = false, whole = false) }
-        Status(face, glyph)
+        Box(Modifier.size(glyph).comingOut(page, 1), Alignment.Center) { Mascot(Modifier.width(glyph).reacting(face), face.mood, alive = false, whole = false) }
+        Box(Modifier.comingOut(page, -1)) { Status(face, glyph) }
+    }
+}
+
+/** [side] is where the camera is: 1 on the right, -1 on the left. */
+@Composable
+private fun Modifier.comingOut(page: AnimatedVisibilityScope, side: Int): Modifier {
+    if (LocalReducedMotion.current) return this
+    val left by page.transition.animateFloat({ if (targetState == EnterExitState.Visible) spring(.62f, 420f) else tween(120) }, label = "out") { if (it == EnterExitState.Visible) 0f else 1f }
+    return graphicsLayer {
+        translationX = side * left * size.width * 1.5f
+        scaleX = 1 - .6f * left
+        scaleY = scaleX
+    }
+}
+
+/** It looks closely while it checks, and only smiles when there is nothing to worry about. */
+private val Face.mood get() = when (this) {
+    is Face.Checking -> Mood.Looking
+    is Face.Noticed -> note.mood
+    else -> Mood.On
+}
+
+private val Note.mood get() = if (calm) Mood.On else Mood.Careful
+
+/** A hop when all is well, and a shake of the head when it is not. */
+@Composable
+private fun Modifier.reacting(face: Face): Modifier {
+    if (LocalReducedMotion.current) return this
+    val hop = remember { Animatable(0f) }
+    val turn = remember { Animatable(0f) }
+    LaunchedEffect(face::class) {
+        if (face is Face.Fine) {
+            hop.animateTo(1f, tween(130))
+            hop.animateTo(0f, spring(.38f, 520f))
+        } else if (face is Face.Noticed) {
+            for (to in listOf(-13f, 11f, -7f)) turn.animateTo(to, tween(85))
+            turn.animateTo(0f, spring(.5f, 420f))
+        }
+    }
+    return graphicsLayer {
+        translationY = -hop.value * size.height * .14f
+        scaleX = 1 - .07f * hop.value
+        scaleY = 1 + .07f * hop.value
+        rotationZ = turn.value
     }
 }
 
@@ -356,8 +458,9 @@ private fun Below(face: Face, place: Place, actions: IslandActions) {
     val waits = face is Face.Waiting
     Box(Modifier.fillMaxSize().then(if (waits) Modifier.pressable(RectangleShape, label = "Open", onClick = actions.recall).semantics { contentDescription = "A message looked off" } else Modifier.says(face)), Alignment.BottomCenter) {
         Row(Modifier.height(44.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-            if (place.fit == Fit.WideNotch) Mascot(Modifier.height(26.dp), alive = false, whole = false)
-            Status(face, 26.dp)
+            if (place.fit == Fit.WideNotch) Mascot(Modifier.height(26.dp), face.mood, alive = false, whole = false)
+            // There is only room for one thing in a corner. For a warning that is the guardian.
+            if (place.fit == Fit.Corner && (face is Face.Noticed || waits)) Watching((face as? Face.Noticed)?.note ?: (face as Face.Waiting).note, 28.dp, Modifier.reacting(face)) else Status(face, 26.dp)
         }
     }
 }
@@ -368,7 +471,7 @@ private fun Status(face: Face, size: Dp) = AnimatedContent(
     transitionSpec = { (fadeIn(tween(120)) + scaleIn(spring(.5f, 420f), .4f)) togetherQuickly (fadeOut(tween(90)) + scaleOut(tween(120), .5f)) },
 ) {
     when (it) {
-        is Face.Checking -> Ring(it.kind, size)
+        is Face.Checking -> Subject(it.kind, size)
         is Face.Fine -> Tick(size)
         is Face.Noticed -> Dot(it.note.calm, size)
         is Face.Waiting -> Dot(it.note.calm, size)
@@ -376,33 +479,23 @@ private fun Status(face: Face, size: Dp) = AnimatedContent(
     }
 }
 
-/** A ring that runs round what is being checked. */
+/** What is being checked. The light round the island says that it is busy. */
 @Composable
-private fun Ring(kind: Kind, size: Dp) {
-    val still = LocalReducedMotion.current
-    val turn = if (still) 0f else rememberInfiniteTransition(label = "ring").animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart), label = "turn").value
-    Box(Modifier.size(size), Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val line = 2.dp.toPx()
-            val box = Size(this.size.width - line, this.size.height - line)
-            drawArc(SafetyColor.Green.copy(alpha = .25f), 0f, 360f, false, Offset(line / 2, line / 2), box, style = Stroke(line))
-            drawArc(SafetyColor.Green, turn - 90f, 100f, false, Offset(line / 2, line / 2), box, style = Stroke(line, cap = StrokeCap.Round))
-        }
-        val icon = when (kind) {
-            Kind.Mail -> Envelope
-            Kind.Chat -> SafetyIcons.Chat
-            Kind.Other -> SafetyIcons.Bell
-        }
-        Icon(icon, null, Modifier.size(size * .52f), SafetyColor.White)
+private fun Subject(kind: Kind, size: Dp) = Box(Modifier.size(size), Alignment.Center) {
+    val icon = when (kind) {
+        Kind.Mail -> Envelope
+        Kind.Chat -> SafetyIcons.Chat
+        Kind.Other -> SafetyIcons.Bell
     }
+    Icon(icon, null, Modifier.size(size * .78f), SafetyColor.White)
 }
 
-/** The ring closes, and a tick draws itself in it. */
+/** A tick draws itself. */
 @Composable
 private fun Tick(size: Dp) {
     val still = LocalReducedMotion.current
     val drawn = remember { Animatable(if (still) 1f else 0f) }
-    LaunchedEffect(Unit) { drawn.animateTo(1f, tween(360, 60, SafetyMotion.Emphasised)) }
+    LaunchedEffect(Unit) { drawn.animateTo(1f, tween(260, 40, SafetyMotion.Emphasised)) }
     Canvas(Modifier.size(size)) {
         val size = this.size
         drawCircle(SafetyColor.Green)
@@ -436,7 +529,7 @@ private fun Dot(calm: Boolean, size: Dp) = Box(Modifier.size(size).background(if
 @Composable
 private fun Modifier.rising(page: AnimatedVisibilityScope, order: Int): Modifier {
     if (LocalReducedMotion.current) return this
-    val left by page.transition.animateFloat({ if (targetState == EnterExitState.Visible) spring(.74f, 300f - 45f * order) else snap() }, label = "rise") { if (it == EnterExitState.PreEnter) 1f else 0f }
+    val left by page.transition.animateFloat({ if (targetState == EnterExitState.Visible) spring(.74f, 480f - 60f * order) else snap() }, label = "rise") { if (it == EnterExitState.PreEnter) 1f else 0f }
     return graphicsLayer {
         translationY = left * (14 + 10 * order).dp.toPx()
         scaleX = 1 - .06f * left
@@ -445,34 +538,93 @@ private fun Modifier.rising(page: AnimatedVisibilityScope, order: Int): Modifier
     }
 }
 
+/** The whole guardian stands in it, as high as the island lets it, and holds up what the warning is about. */
 @Composable
 private fun Open(note: Note, place: Place, form: Form, actions: IslandActions, page: AnimatedVisibilityScope, modifier: Modifier) {
-    val scale = LocalDensity.current.fontScale
-    val sideBySide = !LocalLargerText.current && form.width / scale >= 300.dp
-    val icon = note.alert?.let { Explain.category(it.verdict).icon } ?: SafetyIcons.Bell
-    Column(
-        // As high as it needs, whatever the shape around it is doing at the moment. Nothing sits under the clock and the camera.
-        Modifier.wrapContentHeight(Alignment.Top, unbounded = true).requiredWidth(place.form(Face.Speaking(note), false, 0.dp).width).then(modifier)
-            .semantics { dismiss { actions.dismiss(); true } }
-            .padding(start = 20.dp, end = 20.dp, top = (place.wordsFrom - place.form(Face.Speaking(note), false, 0.dp).top).coerceAtLeast(20.dp), bottom = 20.dp),
-    ) {
-        Row(Modifier.rising(page, 0).fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(62.dp, 68.dp)) {
-                Mascot(Modifier.height(64.dp), whole = false)
-                Box(Modifier.align(Alignment.BottomEnd).size(30.dp).background(Color.Black, CircleShape).padding(3.dp).background(if (note.calm) SafetyColor.Green else SafetyColor.Yellow, CircleShape), Alignment.Center) {
-                    Icon(if (note.calm) SafetyIcons.HeartFilled else icon, null, Modifier.size(15.dp), SafetyColor.Forest)
+    val open = place.form(Face.Speaking(note), false, 0.dp)
+    val roomy = !LocalLargerText.current && open.width / LocalDensity.current.fontScale >= 330.dp
+    // As high as it needs, whatever the shape around it is doing at the moment. No words sit under the clock and the camera.
+    val top = (place.wordsFrom - open.top).coerceAtLeast(18.dp)
+    val card = Modifier.wrapContentHeight(Alignment.Top, unbounded = true).requiredWidth(open.width).then(modifier).semantics { dismiss { actions.dismiss(); true } }
+    if (roomy) Row(card.padding(start = 10.dp, end = 18.dp), verticalAlignment = Alignment.Bottom) {
+        Guardian(note, if (open.width >= 370.dp) 122.dp else 102.dp, page, Modifier.padding(bottom = 14.dp))
+        Spacer(Modifier.width(4.dp))
+        Column(Modifier.weight(1f).padding(top = top, bottom = 18.dp)) {
+            Words(note, page)
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.rising(page, 2), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                if (note.alert == null) SafetyButton("Got it", Modifier.weight(1f), small = true, onClick = actions.dismiss)
+                else {
+                    SafetyButton("See why", Modifier.weight(1f), small = true) { actions.open(note) }
+                    CircleButton(SafetyIcons.Close, "Not now", fill = Color(0xFF262A24), onClick = actions.dismiss)
                 }
             }
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(note.app, style = SafetyType.labelMedium, color = Color(0xFF9FE870))
-                Text(note.title, style = SafetyType.titleLarge, color = SafetyColor.White)
-                Text(note.about, style = SafetyType.bodySmall, color = Color(0xFFC2CABB))
-            }
         }
-        Spacer(Modifier.height(18.dp))
-        if (sideBySide) Row(Modifier.rising(page, 1), Arrangement.spacedBy(10.dp)) { Choices(note, actions, Modifier.weight(1f)) }
-        else Column(Modifier.rising(page, 1), Arrangement.spacedBy(10.dp)) { Choices(note, actions, Modifier.fillMaxWidth()) }
+    } else Column(card.padding(start = 20.dp, end = 20.dp, top = top, bottom = 20.dp)) {
+        Guardian(note, 84.dp, page)
+        Spacer(Modifier.height(10.dp))
+        Words(note, page)
+        Spacer(Modifier.height(16.dp))
+        Column(Modifier.rising(page, 2), Arrangement.spacedBy(10.dp)) { Choices(note, actions, Modifier.fillMaxWidth()) }
+    }
+}
+
+@Composable
+private fun Words(note: Note, page: AnimatedVisibilityScope) = Column(Modifier.rising(page, 1).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        val icon = appIcon(note.alert?.app)
+        if (icon != null) {
+            Image(icon, null, Modifier.size(18.dp).clip(RoundedCornerShape(5.dp)))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(note.app, style = SafetyType.labelMedium, color = Color(0xFFC2CABB))
+    }
+    Spacer(Modifier.height(2.dp))
+    Text(note.title, style = SafetyType.titleLarge, color = SafetyColor.White)
+    Text(note.about, style = SafetyType.bodySmall, color = Color(0xFFC2CABB))
+}
+
+/** It jumps up from below, and then its sign pops out. */
+@Composable
+private fun Guardian(note: Note, height: Dp, page: AnimatedVisibilityScope, modifier: Modifier = Modifier) {
+    val still = LocalReducedMotion.current
+    val sign = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (still) return@LaunchedEffect
+        delay(300)
+        sign.animateTo(1f, spring(.5f, 460f))
+    }
+    val left by page.transition.animateFloat({ if (targetState == EnterExitState.Visible && !still) spring(.6f, 340f) else snap() }, label = "jump") { if (it == EnterExitState.PreEnter && !still) 1f else 0f }
+    Box(modifier.graphicsLayer {
+        transformOrigin = TransformOrigin(.5f, 1f)
+        translationY = left * size.height * .8f
+        scaleX = 1 - .3f * left
+        scaleY = scaleX
+    }) {
+        Mascot(Modifier.height(height), note.mood)
+        Box(
+            Modifier.align(Alignment.TopEnd).offset((-3).dp, (-8).dp).graphicsLayer {
+                scaleX = sign.value
+                scaleY = sign.value
+                rotationZ = (1 - sign.value) * -60
+            }.size(36.dp).background(Color.Black, CircleShape).padding(3.dp).background(if (note.calm) SafetyColor.Green else SafetyColor.Yellow, CircleShape),
+            Alignment.Center,
+        ) {
+            Icon(if (note.calm) SafetyIcons.HeartFilled else note.alert?.let { Explain.category(it.verdict).icon } ?: SafetyIcons.Bell, null, Modifier.size(18.dp), SafetyColor.Forest)
+        }
+    }
+}
+
+/** The picture of the app that the message came from, as people know it from their home screen. */
+@Composable
+private fun appIcon(app: String?): BitmapPainter? {
+    val context = LocalContext.current
+    return remember(app) {
+        try {
+            app?.let { BitmapPainter(context.packageManager.getApplicationIcon(it).toBitmap(72, 72).asImageBitmap()) }
+        } catch (_: PackageManager.NameNotFoundException) {
+            null
+        }
     }
 }
 
@@ -484,14 +636,16 @@ private fun Choices(note: Note, actions: IslandActions, modifier: Modifier) {
 
 /** The drop under the camera. */
 @Composable
-private fun Resting(actions: IslandActions) = Box(
+private fun Resting(note: Note, actions: IslandActions) = Box(
     Modifier.fillMaxSize().pressable(CircleShape, label = "Open", onClick = actions.recall).semantics { contentDescription = "A message looked off" },
     Alignment.Center,
-) {
-    Box {
-        Mascot(Modifier.height(29.dp), alive = false, whole = false)
-        Box(Modifier.align(Alignment.TopEnd).offset(5.dp, (-3).dp).size(13.dp).background(SafetyColor.Yellow, CircleShape).border(2.dp, Color.Black, CircleShape))
-    }
+) { Watching(note, 30.dp) }
+
+/** The face of the guardian, with a dot because it has something to say. */
+@Composable
+private fun Watching(note: Note, height: Dp, modifier: Modifier = Modifier) = Box(modifier) {
+    Mascot(Modifier.height(height), note.mood, whole = false)
+    Box(Modifier.align(Alignment.TopEnd).offset(5.dp, (-3).dp).size(13.dp).background(if (note.calm) SafetyColor.Green else SafetyColor.Yellow, CircleShape).border(2.dp, Color.Black, CircleShape))
 }
 
 private val Envelope: ImageVector by lazy {

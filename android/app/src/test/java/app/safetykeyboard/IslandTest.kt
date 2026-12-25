@@ -260,7 +260,7 @@ class IslandBodyTest {
     fun itsButtonsWork() {
         show()
         rule.onNodeWithText("See why").performClick()
-        rule.onNodeWithText("Not now").performClick()
+        rule.onNodeWithContentDescription("Not now").performClick()
         assertEquals(listOf("open", "dismiss"), done)
     }
 
