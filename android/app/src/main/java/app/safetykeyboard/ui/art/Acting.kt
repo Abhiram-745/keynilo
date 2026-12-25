@@ -41,6 +41,12 @@ import kotlin.random.Random
  * [key] is the second that tells the story best: it is what you see with reduced motion. What comes before [from] plays only once.
  */
 enum class Actor(val key: Float, private val from: Float = 0f) {
+    /** The teenager who types with both thumbs. The website has him too. */
+    Teen(3.3f),
+
+    /** The grandmother who types slowly, and checks what she wrote. The website has her too. */
+    Gran(5f),
+
     /** A grandfather holds his magnifying glass over the messages that go by, and finds the one that asks for a code. */
     Spot(5.4f),
 
@@ -64,7 +70,7 @@ enum class Actor(val key: Float, private val from: Float = 0f) {
     internal fun progress(seconds: Float, length: Float) = (if (seconds < length) seconds else from + (seconds - length) % (length - from)) / length
 
     internal companion object {
-        val kept = LruCache<Actor, LottieComposition>(6)
+        val kept = LruCache<Actor, LottieComposition>(8)
     }
 }
 

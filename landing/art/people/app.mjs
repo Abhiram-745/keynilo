@@ -1,9 +1,13 @@
-/* Writes the Lottie files that only the app plays: node landing/art/people/app.mjs */
+/* Writes the Lottie files that the app plays: node landing/art/people/app.mjs */
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { PAD } from './rig.mjs'
 const out = new URL('../../../android/app/src/main/assets/people/', import.meta.url)
 mkdirSync(out, { recursive: true })
-for (const name of ['spot', 'nudge', 'choose', 'lamp']) {
-  const { default: scene } = await import(`./${name}.mjs`), text = JSON.stringify(scene.json())
+for (const name of ['teen', 'gran', 'spot', 'nudge', 'choose', 'lamp']) {
+  const { default: scene } = await import(`./${name}.mjs`)
+  // Two of them are on the website as well, with more room around them than the app needs.
+  if (scene.start[0]) Object.assign(scene, { width: scene.width - 2 * PAD + 24, height: scene.height - 2 * PAD + 16, start: [12, 16] })
+  const text = JSON.stringify(scene.json())
   writeFileSync(new URL(`${name}.json`, out), text)
   console.log(name, `${Math.round(text.length / 1024)} KB`)
 }

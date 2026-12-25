@@ -24,6 +24,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -98,16 +99,16 @@ private fun Pop(@DrawableRes id: Int, at: Int, x: Float, y: Float, from: Graphic
 fun WelcomeScene(modifier: Modifier = Modifier) = Scene(360.dp, 306.dp, modifier) { fit ->
     Rehearse(Actor.Spot, Actor.Nudge, Actor.Choose)
     LetterFlight(Modifier.fillMaxSize())
-    PopIn(40, Modifier.align(Alignment.BottomStart).width(172.dp * fit), from = {
+    PopIn(40, Modifier.align(Alignment.BottomStart).offset((-2.4).dp * fit).width(176.8.dp * fit), from = {
         transformOrigin = TransformOrigin(.5f, 1f)
         translationX = -size.width * .26f * it
         rotationZ = -7f * it
-    }) { Alive(R.drawable.art_teen, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth) }
-    PopIn(120, Modifier.align(Alignment.BottomEnd).width(186.dp * fit), from = {
+    }) { Acting(Actor.Teen, Modifier.fillMaxWidth().aspectRatio(878f / 1056f)) }
+    PopIn(120, Modifier.align(Alignment.BottomEnd).offset(2.6.dp * fit).width(191.3.dp * fit), from = {
         transformOrigin = TransformOrigin(.5f, 1f)
         translationX = size.width * .26f * it
         rotationZ = 7f * it
-    }) { Alive(R.drawable.art_gran, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth) }
+    }) { Acting(Actor.Gran, Modifier.fillMaxWidth().aspectRatio(860f / 920f)) }
     Box(Modifier.align(Alignment.Center).offset((-3).dp * fit, (-42).dp * fit).size(104.dp * fit), Alignment.Center) {
         StarBurst(Modifier.matchParentSize(), 630)
         PopIn(405, Modifier.width(92.dp * fit), from = {
