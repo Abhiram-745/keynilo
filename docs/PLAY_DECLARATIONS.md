@@ -89,7 +89,7 @@ Never describe the app as a way to see somebody's messages, or to watch them wit
 
 ## User-initiated data transfer (`RUN_USER_INITIATED_JOBS`)
 
-> The user taps Download to fetch one 808 MB file that makes the on-device checker smarter. The job shows a
+> The user taps Download to fetch one file (986 MB, or 397 MB on phones with less memory) that makes the on-device checker smarter. The job shows a
 > progress notification, can be paused, and prefers Wi-Fi.
 
 ## Permissions in the app
@@ -158,4 +158,4 @@ advertising ID.
 > Keynilo is a helper, not a guarantee. It can miss things and it can be wrong. In an emergency,
 > call 999.
 >
-> Built with Llama.
+> Built with Qwen.

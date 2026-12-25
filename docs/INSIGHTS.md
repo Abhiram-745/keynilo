@@ -27,4 +27,6 @@ If there is no model, no memory, no time, or the paragraph does not pass, the pa
 
 The Qwen2.5-1.5B that was trained for the checks gets 8 of 10. One of the two refused ones was wrong, and the other could be read in two ways.
 
+The Qwen3-0.6B for phones with less memory first got 0 of 10, because it answered with JSON as it does for the checks. Since the grammar makes every answer begin with "There", it gets 8 of 10 too.
+
 After a change of the model, run `InsightsEngineTest` (how to is at the top of that file).

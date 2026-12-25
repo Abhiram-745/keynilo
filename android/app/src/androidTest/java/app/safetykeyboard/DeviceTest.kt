@@ -515,7 +515,7 @@ class DeviceTest {
     @Test
     fun theEngineLoads() = assertTrue(NativeLlama.available)
 
-    /** The whole path: download, check the hash, load, and answer. It needs 808 MB, so CI does it on one phone only. */
+    /** The whole path: download, check the hash, load, and answer. It needs 986 MB, so CI does it on one phone only. */
     @Test
     fun theModelArrivesAndDecides() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("model") == "true")

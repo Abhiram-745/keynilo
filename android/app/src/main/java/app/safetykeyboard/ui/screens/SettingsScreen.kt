@@ -1,6 +1,7 @@
 package app.safetykeyboard.ui.screens
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.ui.platform.LocalContext
 import app.safetykeyboard.ui.art.Spot
 import app.safetykeyboard.ui.art.SpotIcon
 import androidx.compose.animation.core.tween
@@ -20,6 +21,7 @@ import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.listen.ChatApp
 import app.safetykeyboard.model.ModelState
+import app.safetykeyboard.model.PhoneModel
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.DetailPage
 import app.safetykeyboard.ui.components.Divider
@@ -124,7 +126,7 @@ fun CheckingScreen(
             else -> "$appCount apps"
         }
         add { Place("Apps to check", scope, Spot.Mail, actions.apps) }
-        if (model !is ModelState.Unsupported) add { Place("Smarter checker", describe(model, offline), Spot.Download, actions.model) }
+        if (model !is ModelState.Unsupported) add { Place("Smarter checker", describe(model, offline, PhoneModel.of(LocalContext.current).bytes), Spot.Download, actions.model) }
         if (vision !is ModelState.Unsupported) add { Place("Screenshot reader", describe(vision, offline, visionBytes), Spot.Device, actions.vision) }
         if (choices.checkIncoming && setup.notifications) add { Place("Keep it running", "Carries on when the app is closed", Spot.Clock, actions.keep) }
     })
@@ -160,7 +162,7 @@ fun LookScreen(choices: Settings.Snapshot, actions: SettingsActions, onBack: () 
 
 private const val visionBytes = app.safetykeyboard.BuildConfig.VISION_MODEL_BYTES + app.safetykeyboard.BuildConfig.VISION_MMPROJ_BYTES
 
-private fun describe(model: ModelState, offline: Boolean, total: Long = app.safetykeyboard.BuildConfig.MODEL_BYTES) = when (model) {
+private fun describe(model: ModelState, offline: Boolean, total: Long) = when (model) {
     is ModelState.Ready -> "Ready, on this phone"
     is ModelState.Downloading -> "Downloading, ${model.percent(total)}% done"
     is ModelState.Verifying -> "Nearly done"

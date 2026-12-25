@@ -4,6 +4,7 @@ import android.content.Context
 import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
+import app.safetykeyboard.model.PhoneModel
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -175,7 +176,7 @@ class SafetyPipeline internal constructor(
             val settings = Settings.get(context)
             return SafetyPipeline(
                 PreFilter(context.readAsset("prefilter_rules.json"), context.readAsset("safety_net.json")),
-                LlamaCppClassifier(modelFile(context), context.readAsset("safety.gbnf"), room = { Room.now(context, BuildConfig.MODEL_BYTES) }),
+                LlamaCppClassifier(modelFile(context), context.readAsset("safety.gbnf"), room = { Room.now(context, PhoneModel.of(context).bytes) }),
                 { settings.carefulness },
                 BuildConfig.MODEL_TUNED,
             )
@@ -185,7 +186,7 @@ class SafetyPipeline internal constructor(
          * Private app storage: other apps cannot read or replace the model. The name holds the start of its hash, so
          * an update that comes with a new model never trusts a file that was downloaded for the old one.
          */
-        fun modelFile(context: Context) = File(context.filesDir, "model-${BuildConfig.MODEL_SHA256.take(12)}.gguf")
+        fun modelFile(context: Context) = File(context.filesDir, "model-${PhoneModel.of(context).sha256.take(12)}.gguf")
 
         /** Call after installing a new model file, and before deleting one. */
         fun reset() = synchronized(this) {
