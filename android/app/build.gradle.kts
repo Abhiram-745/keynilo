@@ -182,6 +182,8 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.11.2")
     // Pure-Java offline QR code decoder (Apache 2.0, zero Play Services, zero network).
     implementation("com.google.zxing:core:3.5.3")
+    // Plays the people who are drawn in parts (ui/art/Acting.kt). The files are in the app: nothing is downloaded.
+    implementation("com.airbnb.android:lottie-compose:6.7.1")
 
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     testImplementation(platform("androidx.compose:compose-bom:2026.03.01"))

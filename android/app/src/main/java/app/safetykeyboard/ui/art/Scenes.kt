@@ -40,7 +40,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
@@ -97,6 +96,7 @@ private fun Pop(@DrawableRes id: Int, at: Int, x: Float, y: Float, from: Graphic
 /** The two portraits enter separately. Messages travel above them, leaving a folded letter. */
 @Composable
 fun WelcomeScene(modifier: Modifier = Modifier) = Scene(360.dp, 306.dp, modifier) { fit ->
+    Rehearse(Actor.Spot, Actor.Nudge, Actor.Choose)
     LetterFlight(Modifier.fillMaxSize())
     PopIn(40, Modifier.align(Alignment.BottomStart).width(172.dp * fit), from = {
         transformOrigin = TransformOrigin(.5f, 1f)
@@ -122,74 +122,15 @@ fun WelcomeScene(modifier: Modifier = Modifier) = Scene(360.dp, 306.dp, modifier
 /** Pager art is prefetched. Only start the little story when its page actually becomes current. */
 @Composable
 fun ReadScene(modifier: Modifier = Modifier, active: Boolean = true) =
-    Scene(324.dp, 307.8.dp, modifier, Alignment.BottomCenter) {
-        Living(R.drawable.art_spot, active = active)
-        if (active) {
-            val dots = rememberEntrance(210, tween(520))
-            Canvas(Modifier.fillMaxSize()) {
-                repeat(3) { i ->
-                    val t = (3f * dots.value - i).coerceIn(0f, 1f)
-                    drawCircle(SafetyColor.Forest, size.width * .012f * t, Offset(size.width * (.62f + i * .042f), size.height * (.49f + .01f * i)))
-    }
-            }
-        }
-    }
+    Scene(324.dp, 308.9.dp, modifier, Alignment.BottomCenter) { Acting(Actor.Spot, Modifier.fillMaxSize(), active) }
 
 @Composable
 fun NudgeScene(modifier: Modifier = Modifier, active: Boolean = true) =
-    Scene(286.dp, 319.dp, modifier, Alignment.BottomCenter) {
-        Living(R.drawable.art_nudge, active = active)
-        if (active) {
-            val incoming = rememberEntrance(80, tween(245))
-            val reply = rememberEntrance(290, tween(290))
-            Canvas(Modifier.fillMaxSize()) {
-                // The painted display leans to the left as it descends. Follow both axes.
-                scale(size.width / 286f, size.height / 319f, Offset.Zero) {
-                    fun bubble(x: Float, y: Float, progress: Float, mine: Boolean) {
-                        val ink = if (mine) Color(0xFF126042) else Color(0xFFFFFCDE)
-                        val top = y + (1f - progress) * 6f
-                        val left = x - .25f * (top - y)
-                        rotate(4f, Offset(left, top)) {
-                            drawRoundRect(ink, Offset(left, top), Size(41f, 22f), CornerRadius(9f), alpha = progress)
-                            val tail = if (mine) left + 37f else left + 3f
-                            drawLine(ink, Offset(tail, top + 14f), Offset(tail, top + 22f), 5f, StrokeCap.Round, alpha = progress)
-                            repeat(3) { dot ->
-                                drawCircle(if (mine) Color(0xFFFFF5CB) else Color(0xFF296143), 2.3f,
-                                    Offset(left + 12f + dot * 8f, top + 11f), progress)
-                            }
-                        }
-                    }
-                    bubble(212f, 135f, incoming.value, false)
-                    bubble(212f, 166f, reply.value, true)
-                }
-            }
-        }
-    }
+    Scene(303.dp, 319.3.dp, modifier, Alignment.BottomCenter) { Acting(Actor.Nudge, Modifier.fillMaxSize(), active) }
 
 @Composable
 fun ChooseScene(modifier: Modifier = Modifier, active: Boolean = true) =
-    Scene(312.dp, 314.6.dp, modifier, Alignment.BottomCenter) {
-        Living(R.drawable.art_choose, active = active)
-        if (!LocalReducedMotion.current) {
-            val confirm = if (active) rememberEntrance(145, tween(355)) else null
-            Canvas(Modifier.fillMaxSize()) {
-                val t = confirm?.value ?: 0f
-                if (t >= 1f) return@Canvas
-                // Reveal the printed check along its two strokes, ending on the original ink.
-                scale(size.width / 312f, size.height / 315f, Offset.Zero) {
-                    val start = Offset(211f, 277f)
-                    val bend = Offset(222f, 289f)
-                    val end = Offset(245f, 264f)
-                    fun uncover(a: Offset, b: Offset, fraction: Float) {
-                        if (fraction < 1f) drawLine(Color(0xFFFFD131), a + (b - a) * fraction, b,
-                            strokeWidth = 14f, cap = StrokeCap.Round, alpha = ((1f - fraction) * 5f).coerceAtMost(1f))
-                    }
-                    uncover(start, bend, t * 3f)
-                    uncover(bend, end, ((t - 1f / 3f) * 1.5f).coerceAtLeast(0f))
-                }
-            }
-        }
-    }
+    Scene(312.dp, 314.6.dp, modifier, Alignment.BottomCenter) { Acting(Actor.Choose, Modifier.fillMaxSize(), active) }
 
 /** 03. The phone swings into place, a chat pops up, then the key turns. */
 @Composable

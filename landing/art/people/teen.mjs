@@ -17,7 +17,7 @@ const grip = (t) => [2 * (left(t) - right(t)), 1.5 * breath(t) - 9 * pause(t) + 
 const handL = (t) => { const [x, y] = grip(t); return [x, y + 7 * left(t) - 2 * right(t)] }
 const handR = (t) => { const [x, y] = grip(t); return [x, y + 7 * right(t) - 2 * left(t)] }
 
-const scene = new Scene('Teen', 854, 1040, LOOP)
+const scene = new Scene('Teen', 854, 1040, LOOP, [0, 0])
 const round = (x, y, r) => oval(x, y, r, r)
 scene.part('body', { joint: [420, 1030], at: body })
 scene.part('head', { parent: 'body', joint: [385, 470], turn: nod, at: (t) => [0, -4 * pause(t)] })

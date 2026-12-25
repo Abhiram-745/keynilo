@@ -68,21 +68,26 @@ function keys(motion, frames, tolerance) {
 }
 
 export class Scene {
-  /* from: where the still picture's top left corner lies in the drawing. The file has PAD more on every side, so that nothing gets cut off. */
-  constructor(name, width, height, seconds, from = [0, 0]) { Object.assign(this, { name, width: width + 2 * PAD, height: height + 2 * PAD, frames: Math.round(seconds * FPS), layers: [], start: from.map((n) => PAD - n) }) }
+  /* from: where the top left corner of the still picture lies in the drawing. With it, the file has PAD more on every side, so that nothing gets cut off. */
+  constructor(name, width, height, seconds, from) {
+    const more = from ? 2 * PAD : 0
+    Object.assign(this, { name, width: width + more, height: height + more, frames: Math.round(seconds * FPS), layers: [], start: from ? from.map((n) => PAD - n) : [0, 0] })
+  }
   /* joint: the point it turns around. at: where that point goes (a shift), turn: degrees, size: [x, y] in per cent. In front of all parts before it. */
-  part(name, { joint = [0, 0], parent, at, turn, size, alpha, shapes = [] }) {
-    this.layers.push({ name, joint, parent, at, turn, size, alpha, shapes })
+  /* within: another part's settings. Only what lies inside its shapes is seen, like something behind a window. */
+  part(name, { joint = [0, 0], parent, at, turn, size, alpha, shapes = [], within }) {
+    this.layers.push({ name, joint, parent, at, turn, size, alpha, shapes, matte: within && { tt: 1 } })
+    if (within) this.layers.push({ name: `${name}, window`, joint: [0, 0], shapes: [], ...within, matte: { td: 1 } })
     return this
   }
   json() {
     const { frames, start } = this, index = Object.fromEntries(this.layers.map(({ name }, k) => [name, this.layers.length - k]))
-    const layers = this.layers.map(({ name, joint, parent, at, turn, size, alpha, shapes }) => ({
-      ddd: 0, ind: index[name], ty: shapes.length ? 4 : 3, nm: name, ...(parent && { parent: index[parent] }), sr: 1, ip: 0, op: frames, st: 0, bm: 0,
+    const layers = this.layers.map(({ name, joint, parent, at, turn, size, alpha, shapes, matte }) => ({
+      ddd: 0, ind: index[name], ty: shapes.length ? 4 : 3, nm: name, ...(parent && { parent: index[parent] }), sr: 1, ip: 0, op: frames, st: 0, bm: 0, ...matte,
       ks: {
         o: alpha ? keys(alpha, frames, .5) : { a: 0, k: 100 },
         r: turn ? keys(turn, frames, .04) : { a: 0, k: 0 },
-        p: at || !parent ? keys((t) => { const [x, y] = at ? at(t) : [0, 0], [sx, sy] = parent ? [0, 0] : start; return [joint[0] + x + sx, joint[1] + y + sy] }, frames, .12) : { a: 0, k: joint },
+        p: at ? keys((t) => { const [x, y] = at(t), home = parent ? [0, 0] : start; return [joint[0] + x + home[0], joint[1] + y + home[1]] }, frames, .12) : { a: 0, k: parent ? joint : [joint[0] + start[0], joint[1] + start[1]] },
         a: { a: 0, k: joint },
         s: size ? keys(size, frames, .1) : { a: 0, k: [100, 100] },
       },
