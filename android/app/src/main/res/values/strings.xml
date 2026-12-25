@@ -9,8 +9,13 @@
     <string name="tile_label">Check copied text</string>
     <string name="widget_label">Protection</string>
     <string name="widget_about">See that protection is on, and check what you copied</string>
-    <string name="widget_sample_title">Protection is on</string>
-    <string name="widget_sample_help">Checked on this phone</string>
+    <string name="widget_buttons_label">Quick buttons</string>
+    <string name="widget_buttons_about">Check copied text, ask someone, or get help</string>
+    <string name="widget_week_label">Your garden</string>
+    <string name="widget_week_about">A flower for each day. It grows with every check</string>
+    <string name="widget_tip_label">Good to know</string>
+    <string name="widget_tip_about">A short tip with a picture, new every day</string>
+    <string name="widget_next">Next tip</string>
     <string name="widget_check_short">Check copied</string>
     <string name="shortcut_check">Check a message</string>
     <string name="shortcut_ask">Ask someone I trust</string>

@@ -1,14 +1,9 @@
 package app.safetykeyboard.connect
 
-import android.app.PendingIntent
-import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.Build
-import android.os.Bundle
 import android.util.SizeF
+import android.view.Gravity
 import android.view.View
 import android.widget.RemoteViews
 import app.safetykeyboard.MainActivity
@@ -19,63 +14,45 @@ import app.safetykeyboard.ui.screens.Protection
 import app.safetykeyboard.ui.screens.SetupStatus
 
 /**
- * The card from our Home, on the phone's home screen: whether protection is on, how much was checked, and a button for
- * copied text. Anybody can see a home screen, so it only holds a number, and never says that something was flagged.
+ * Whether protection is on: someone at ease with their phone, on a hill by day or by night. When protection is off, the hill is pale and empty.
+ * Placed widgets know this class by its name, so it has to keep it.
  */
-class HomeWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = ids.forEach { draw(context, manager, it) }
-    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = draw(context, manager, id)
+class HomeWidget : SafetyWidget() {
+    override fun views(context: Context, size: SizeF): RemoteViews {
+        context.graph.stats.refresh()
+        return views(context, size, protection(context.graph.settings.snapshot.value, SetupStatus.read(context)), context.graph.stats.week.value.sumOf { it.checked })
+    }
 
     companion object {
-        private fun name(context: Context) = ComponentName(context, HomeWidget::class.java)
+        internal fun views(context: Context, size: SizeF, state: Protection, checked: Int) = RemoteViews(context.packageName, R.layout.widget_protection).apply {
+            val beside = size.wide && !size.tall
+            setScenery(context, size, faint = state == Protection.Off)
+            val person = if (size.tall) (size.height * .66f).coerceAtMost(size.width * .7f) else if (beside) (size.height - 16).coerceAtMost(size.width * .4f) else (size.height * .56f).coerceAtMost(size.width * .7f)
+            setViewVisibility(R.id.widget_art, if (state == Protection.Off) View.GONE else View.VISIBLE)
+            setStanding(context, R.id.widget_art, size, person, end = if (beside) 14f else 8f, bottom = 0f)
 
-        /** After a check, and when the person leaves the app. Costs next to nothing without a widget. */
-        fun refresh(context: Context) {
-            val manager = context.getSystemService(AppWidgetManager::class.java) ?: return   // some tablets and TVs have none
-            for (id in manager.getAppWidgetIds(name(context))) draw(context, manager, id)
-        }
-
-        /** Android asks the person where to put it. False on home screens that cannot do that. */
-        fun offer(context: Context): Boolean {
-            val manager = context.getSystemService(AppWidgetManager::class.java) ?: return false
-            return manager.isRequestPinAppWidgetSupported && manager.requestPinAppWidget(name(context), null, null)
-        }
-
-        private fun draw(context: Context, manager: AppWidgetManager, id: Int) {
-            val state = protection(context.graph.settings.snapshot.value, SetupStatus.read(context))
-            context.graph.stats.refresh()
-            val checked = context.graph.stats.week.value.sumOf { it.checked }
-            val wide = views(context, state, checked, small = false)
-            val small = views(context, state, checked, small = true)
-            manager.updateAppWidget(
-                id,
-                if (Build.VERSION.SDK_INT >= 31) RemoteViews(mapOf(SizeF(100f, 80f) to small, SizeF(WIDE.toFloat(), 80f) to wide))
-                else if (manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, WIDE) < WIDE) small else wide,
+            val room = size.width - if (beside) person + 14 + PAD + 8 else 2 * PAD
+            setInt(R.id.widget_words, "setGravity", if (beside) Gravity.CENTER_VERTICAL else Gravity.TOP)
+            val title = setHeadline(
+                context, R.id.widget_title, state.lines.joinToString(if (size.wide) " " else "\n"),
+                if (size.tall) 32f else if (beside) 24f else 20f, room, size.height * .4f, lines = if (size.wide) 1 else 2,
             )
+            val help = when {
+                state == Protection.Off || state == Protection.Unfinished -> state.help
+                checked == 1 -> "1 message checked this week"
+                checked > 0 -> "$checked checked this week"
+                else -> state.help
+            }
+            val under = if (size.wide) BUTTON else person
+            setHelp(context, help, room, size.height - 2 * 16 - 3 - title - under)
+            // On a small one the picture needs the room, and Quick buttons has the same button.
+            setViewVisibility(R.id.widget_check, if (size.wide) View.VISIBLE else View.GONE)
+            setOnClickPendingIntent(android.R.id.background, open(context, 1, Intent(context, MainActivity::class.java)))
+            setOnClickPendingIntent(R.id.widget_check, open(context, 2, Intent(context, CheckCopiedActivity::class.java)))
         }
 
-        internal fun views(context: Context, state: Protection, checked: Int, small: Boolean) =
-            RemoteViews(context.packageName, if (small) R.layout.widget_small else R.layout.widget_wide).apply {
-                setTextViewText(R.id.widget_title, state.lines.joinToString(" "))
-                setTextViewText(R.id.widget_help, when {
-                    state == Protection.Off || state == Protection.Unfinished -> state.help
-                    checked == 1 -> "1 message checked this week"
-                    checked > 0 -> "$checked checked this week"
-                    else -> state.help
-                })
-                // Before Android 12 the picture would stick out of the round corners.
-                if (!small) {
-                    setViewVisibility(R.id.widget_art, if (Build.VERSION.SDK_INT >= 31) View.VISIBLE else View.GONE)
-                    setInt(R.id.widget_art, "setImageAlpha", (70 + 185 * state.colour).toInt())   // pale when something is off, as on Home
-                }
-                setOnClickPendingIntent(android.R.id.background, open(context, 1, Intent(context, MainActivity::class.java)))
-                setOnClickPendingIntent(R.id.widget_check, open(context, 2, Intent(context, CheckCopiedActivity::class.java)))
-            }
-
-        private fun open(context: Context, code: Int, page: Intent) =
-            PendingIntent.getActivity(context, code, page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-
-        /** From this many dp on there is room for the picture and the longer words. */
-        private const val WIDE = 230
+        private const val PAD = 20f
+        /** The button with the space above it. */
+        private const val BUTTON = 58f
     }
 }

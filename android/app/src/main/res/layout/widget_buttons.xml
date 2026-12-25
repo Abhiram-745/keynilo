@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Three cards next to each other, with the wallpaper between them. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:theme="@android:style/Theme.DeviceDefault.DayNight"
+    tools:ignore="UseAppTint">
+
+    <FrameLayout
+        android:id="@+id/widget_check"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="54"
+        android:background="@drawable/widget_tile_green">
+
+        <ImageView
+            android:id="@+id/widget_art"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="fitEnd"
+            android:src="@drawable/art_widget_check" />
+
+        <ImageView
+            android:id="@+id/widget_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_margin="16dp"
+            android:contentDescription="@null"
+            android:tint="@color/widget_title" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_more"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="8dp"
+        android:layout_weight="46"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/widget_ask"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_tile_yellow"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingEnd="14dp">
+
+            <ImageView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:contentDescription="@null"
+                android:src="@drawable/spot_people" />
+
+            <ImageView
+                android:id="@+id/widget_ask_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:contentDescription="@null"
+                android:tint="@color/widget_title" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/widget_get_help"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_tile_peach"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingEnd="14dp">
+
+            <ImageView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:contentDescription="@null"
+                android:src="@drawable/spot_support" />
+
+            <ImageView
+                android:id="@+id/widget_help_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:contentDescription="@null"
+                android:tint="@color/widget_title" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

@@ -1,51 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The wide one, like the big card on Home. -->
+<!-- Someone at ease on a hill. HomeWidget.kt places everything, to fit the size. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_card"
-    android:theme="@android:style/Theme.DeviceDefault.DayNight">
+    android:theme="@android:style/Theme.DeviceDefault.DayNight"
+    tools:ignore="UseAppTint">
+
+    <include layout="@layout/widget_scenery" />
 
     <ImageView
         android:id="@+id/widget_art"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:contentDescription="@null"
-        android:scaleType="centerCrop"
-        android:src="@drawable/widget_art" />
-
-    <ImageView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:contentDescription="@null"
-        android:src="@drawable/widget_haze" />
+        android:scaleType="fitEnd"
+        android:src="@drawable/art_widget_gran" />
 
     <LinearLayout
+        android:id="@+id/widget_words"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center_vertical"
         android:orientation="vertical"
         android:paddingHorizontal="20dp"
-        android:paddingVertical="12dp">
+        android:paddingVertical="16dp">
 
-        <TextView
+        <ImageView
             android:id="@+id/widget_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:text="@string/widget_sample_title"
-            android:textColor="@color/widget_title"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:contentDescription="@null"
+            android:tint="@color/widget_title" />
 
         <TextView
             android:id="@+id/widget_help"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:maxLines="1"
-            android:text="@string/widget_sample_help"
+            android:layout_marginTop="3dp"
+            android:maxLines="3"
             android:textColor="@color/widget_help"
             android:textSize="14sp" />
 
@@ -60,7 +54,7 @@
             android:maxLines="1"
             android:minHeight="48dp"
             android:paddingHorizontal="20dp"
-            android:text="@string/tile_label"
+            android:text="@string/widget_check_short"
             android:textColor="@color/forest"
             android:textSize="15sp"
             android:textStyle="bold" />

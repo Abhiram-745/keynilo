@@ -62,7 +62,7 @@ import app.safetykeyboard.advice.Advice
 import app.safetykeyboard.advice.TrustedContact
 import app.safetykeyboard.advice.open
 import app.safetykeyboard.connect.CheckTile
-import app.safetykeyboard.connect.HomeWidget
+import app.safetykeyboard.connect.SafetyWidget
 import app.safetykeyboard.data.Alert
 import app.safetykeyboard.data.AlertState
 import app.safetykeyboard.data.Person
@@ -136,6 +136,7 @@ import app.safetykeyboard.ui.screens.askToDrawOverApps
 import app.safetykeyboard.ui.screens.rememberIslandAllowed
 import app.safetykeyboard.ui.screens.rememberKeepStatus
 import app.safetykeyboard.ui.screens.rememberSetupStatus
+import app.safetykeyboard.ui.screens.WidgetsScreen
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyMotion
@@ -232,6 +233,7 @@ private object Routes {
     const val CHECK = "check"
     const val ISLAND = "island"
     const val CONNECT = "connect"
+    const val WIDGETS = "widgets"
     const val KEEP = "keep"
     private val setup = setOf(WELCOME, HOW, PROMISE, TURN_ON, ALL_SET)
 
@@ -543,9 +545,12 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     composable(Routes.CONNECT) {
                         ConnectScreen(
                             ::back,
-                            onWidget = { if (!HomeWidget.offer(context)) confirmations.show("Hold your home screen, then pick Widgets") },
+                            onWidgets = { go(Routes.WIDGETS) },
                             onTile = { CheckTile.offer(context) { confirmations.show(it) } },
                         )
+                    }
+                    composable(Routes.WIDGETS) {
+                        WidgetsScreen(::back) { if (!SafetyWidget.offer(context, it)) confirmations.show("Hold your home screen, then pick Widgets") }
                     }
                     composable(Routes.KEEP) {
                         KeepScreen(keep, ::back) { step ->
