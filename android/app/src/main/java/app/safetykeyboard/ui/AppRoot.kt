@@ -1,6 +1,7 @@
 package app.safetykeyboard.ui
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -69,6 +70,7 @@ import app.safetykeyboard.data.Settings
 import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.graph
+import app.safetykeyboard.island.PhoneIsland
 import app.safetykeyboard.listen.ChatApps
 import app.safetykeyboard.listen.Warnings
 import app.safetykeyboard.model.Connection
@@ -537,16 +539,18 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         )
                     }
                     composable(Routes.ISLAND) {
-                        val allowed = rememberIslandAllowed()
+                        val (allowed, own) = rememberIslandAllowed()
                         IslandScreen(choices, allowed, choices.checkIncoming && setup.notifications, IslandPageActions(
                             back = ::back,
                             island = { on ->
                                 settings.island = on
-                                if (!on) graph.island.hide() else if (!allowed) allowIsland()
+                                if (!on) graph.island.hide() else if (!allowed && (own == PhoneIsland.State.None || !settings.islandOfPhone)) allowIsland()
                             },
                             rests = { settings.islandRests = it }, nudge = { settings.islandNudge = it }, everyCheck = { settings.islandChecks = it }, everyApp = { settings.checkEverything = it }, allow = ::allowIsland,
+                            ofPhone = { settings.islandOfPhone = it; graph.island.hide() },
+                            letIn = { context.open(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)) },
                             notifications = { turnOnNotifications { if (!setup.notifications) step(2) } }, example = { graph.island.example() },
-                        ), remember(LocalConfiguration.current, choices.islandNudge) { graph.island.place })
+                        ), remember(LocalConfiguration.current, choices.islandNudge) { graph.island.place }, own)
                     }
                     composable(Routes.PRACTICE) { PracticeScreen(people.firstOrNull()?.name?.substringBefore(' ')?.take(10) ?: "Mum", ::back) }
                     composable(Routes.CHECK) {

@@ -19,8 +19,8 @@ from PIL import Image
 import studio
 from studio import light, linear
 
-W, H, R = 3.9, 8.44, .46  # the screen and its corners
-BORDER, RIM, THICK = .085, .05, .5
+W, H, R = 3.9, 8.44, .54  # the screen and its corners
+BORDER, RIM, THICK = .07, .062, .5
 SCALE, PAD = 300, 90
 
 
@@ -73,12 +73,12 @@ def bend(y, r, out, ways, n=10):
 
 
 def build():
-    metal = surface("metal", "#767d77", 1, .22)
+    metal = surface("metal", "#b3b1ab", 1, .36)  # satin titanium
     dark = surface("dark", "#010201", 0, .35)
     dark.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = .12
     line = surface("line", "#2a2e2b", .2, .5)
     out, f = BORDER + RIM, -THICK / 2
-    loft("rail", [(BORDER - .01, f + .012), (BORDER + .008, f)] + bend(f, .055, out, 1) + bend(f, .09, out, -1) + [(BORDER, -f)], metal)
+    loft("rail", [(BORDER - .01, f + .012), (BORDER + .008, f)] + bend(f, .035, out, 1) + bend(f, .09, out, -1) + [(BORDER, -f)], metal)
     loft("border", [(BORDER - .002, f + .02), (BORDER - .002, f + .004), (BORDER - .012, f - .004), (BORDER - .03, f - .006)], dark)
     loft("screen", [(0, f - .0065), (-.2, f - .0065)], hole())
     # Buttons on the right, and the thin breaks that let the aerials work.
@@ -100,7 +100,7 @@ def shine(right=120, look=(0, 0, 0)):
         bpy.data.lights.remove(lamp)
     back = bpy.context.scene.world.node_tree.nodes["Background"]
     back.inputs[0].default_value, back.inputs[1].default_value = linear("#dfe9e2"), .35
-    for at, power, wide, tall in (((-7, -4, 3), 620, 1.6, 9), ((8, -3, -1), right, 1.2, 9), ((0, -5, 10), 700, 7, 1.6), ((5, 5, 3), 500, 3, 6), ((-1, -4, -10), 160, 6, 1.5)):
+    for at, power, wide, tall in (((-7, -6, 3), 520, 5, 10), ((8, -6, -1), right * 2.4, 5, 10), ((0, -6, 10), 620, 8, 5), ((5, 5, 3), 500, 3, 6), ((-1, -4, -10), 160, 6, 1.5)):
         o = light(at, look, power, wide)
         o.data.shape, o.data.size_y = "RECTANGLE", tall
 

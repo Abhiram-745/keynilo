@@ -47,6 +47,7 @@ class Settings private constructor(context: Context) {
         val islandRests: Boolean = true,
         val islandNudge: Nudge = Nudge(),
         val checkEverything: Boolean = false,
+        val islandOfPhone: Boolean = true,
     )
 
     var onboarded by Flag("onboarded")
@@ -108,6 +109,9 @@ class Settings private constructor(context: Context) {
     /** The island stays around the camera when there is nothing to say. */
     var islandRests by Flag("island_rests", usually = true)
 
+    /** On a phone that has an island of its own, warnings go in that one. */
+    var islandOfPhone by Flag("island_of_phone", usually = true)
+
     /** How far the person has moved the island from where the phone says its camera is, in dp. */
     data class Nudge(val x: Int = 0, val y: Int = 0, val size: Int = 0) {
         fun within() = Nudge(x.coerceIn(-40, 40), y.coerceIn(-30, 30), size.coerceIn(-20, 30))
@@ -146,7 +150,7 @@ class Settings private constructor(context: Context) {
     private fun read() = Snapshot(
         onboarded, name, checkIncoming, checkOutgoing, carefulness, largerText, watchedApps, alertsSeen, mobileDataAllowed,
         suggestWords, fixTypos, glideTyping, learnWords, appearance, checkAllMessages, skippedApps, familyWanted,
-        island, islandChecks, islandRests, islandNudge, checkEverything,
+        island, islandChecks, islandRests, islandNudge, checkEverything, islandOfPhone,
     )
 
     private inner class Flag(private val key: String, private val usually: Boolean = false) {

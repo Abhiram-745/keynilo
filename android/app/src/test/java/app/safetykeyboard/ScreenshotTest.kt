@@ -41,6 +41,7 @@ import app.safetykeyboard.island.IslandActions
 import app.safetykeyboard.island.IslandBody
 import app.safetykeyboard.island.Kind
 import app.safetykeyboard.island.Note
+import app.safetykeyboard.island.PhoneIsland
 import app.safetykeyboard.island.Place
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
@@ -273,6 +274,8 @@ class ScreenshotTest {
     }
     @Test fun i_page() = shoot("island 1 Its page") { IslandScreen(choices().copy(island = true), allowed = true, listening = true, IslandPageActions()) }
     @Test fun i_ask() = shoot("island 2 Before Android allows it") { IslandScreen(choices().copy(island = true), allowed = false, listening = true, IslandPageActions()) }
+    @Test fun i_ofPhone() = shoot("island 11 The phone's own") { IslandScreen(choices().copy(island = true), allowed = true, listening = true, IslandPageActions(), own = PhoneIsland.State.Open) }
+    @Test fun i_ofPhoneClosed() = shoot("island 12 The phone's own, not allowed yet") { IslandScreen(choices().copy(island = true), allowed = false, listening = true, IslandPageActions(), own = PhoneIsland.State.Closed) }
     @Test fun i_checking() = shoot("island 3 Checking", content = island(Face.Checking(Kind.Mail)))
     @Test fun i_fine() = shoot("island 4 Fine", content = island(Face.Fine(Kind.Mail)))
     @Test fun i_noticed() = shoot("island 5 Noticed", content = island(Face.Noticed(note)))
