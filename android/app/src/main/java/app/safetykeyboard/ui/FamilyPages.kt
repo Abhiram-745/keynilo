@@ -110,7 +110,7 @@ class FamilyFlow(val families: Families, val feed: GuardianFeed, private val sco
     /** An invitation was opened, and the page about families has not dealt with it yet. */
     var opened by mutableStateOf(code.isNotEmpty())
 
-    /** The server has said whether there is a family. */
+    /** We know whether there is a family. */
     var looked by mutableStateOf(false)
         private set
 
@@ -147,7 +147,8 @@ class FamilyFlow(val families: Families, val feed: GuardianFeed, private val sco
         trouble = null
         scope.launch(Dispatchers.Main.immediate) {
             try {
-                families.refresh()
+                // Somebody who never signed in causes no traffic by reading about families.
+                if (families.account.known || families.current() != null) families.refresh()
                 looked = true
             } catch (e: FamilyException) {
                 if (!busy) trouble = e.trouble
@@ -207,15 +208,15 @@ fun NavGraphBuilder.familyPages(
         val alerts by families.alerts.collectAsStateWithLifecycle()
         val invites by families.invites.collectAsStateWithLifecycle()
         val user by families.account.user.collectAsStateWithLifecycle()
+        val signedOut by families.signedOut.collectAsStateWithLifecycle()
         val address by flow.feed.address.collectAsStateWithLifecycle()
         val rings by flow.feed.rings.collectAsStateWithLifecycle()
         val context = LocalContext.current
         var sheet by remember { mutableStateOf<Sure?>(null) }
         var mayNotify by remember { mutableStateOf(Warnings.allowed(context)) }
-        // Somebody who never signed in causes no traffic by reading about families.
         LifecycleResumeEffect(Unit) {
             mayNotify = Warnings.allowed(context)
-            if (families.account.known) flow.look()
+            flow.look()
             onPauseOrDispose {}
         }
         val family = saved.firstOrNull()
@@ -224,7 +225,7 @@ fun NavGraphBuilder.familyPages(
                 flow.opened = false
                 flow.code = ""
                 confirmations.show("You’re in ${family.name} already. Leave it before you join another")
-            } else if (flow.opened && (flow.looked || !families.account.known || flow.trouble == Trouble.SIGNED_OUT)) {   // otherwise we are still finding out
+            } else if (flow.opened && (flow.looked || flow.trouble == Trouble.SIGNED_OUT)) {   // otherwise we are still finding out
                 flow.opened = false
                 flow.after(FamilyRoutes.JOIN)
             }
@@ -288,8 +289,12 @@ fun NavGraphBuilder.familyPages(
                         notifications = {
                             onOpen(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
                         },
+                        signIn = {
+                            flow.next = FamilyRoutes.HOME
+                            go(FamilyRoutes.SIGN_IN)
+                        },
                         leave = { sheet = Sure.Leave(family) }, signOut = { sheet = Sure.SignOut }, delete = { sheet = Sure.Delete }, model = onModel,
-                    ), smart, invites, rings,
+                    ), smart, invites, rings, signedOut,
                 )
             }
             user != null || !families.account.known -> FamilyIntroScreen(

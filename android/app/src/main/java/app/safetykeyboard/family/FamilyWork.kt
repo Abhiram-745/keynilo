@@ -24,6 +24,7 @@ object FamilyWork {
     private const val LOOK_NOW = "family_look_now"
     internal const val KIND = "kind"
     internal const val AT = "at"
+    internal const val NOW = "now"
     private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
     /** Every 15 minutes, which is the most that Android allows. A phone that is fast asleep takes longer. */
@@ -34,7 +35,8 @@ object FamilyWork {
     }
 
     fun lookNow(context: Context) {
-        WorkManager.getInstance(context).enqueueUniqueWork(LOOK_NOW, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<LookWorker>().setConstraints(online).soon().build())
+        WorkManager.getInstance(context).enqueueUniqueWork(LOOK_NOW, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<LookWorker>().setConstraints(online).setInputData(workDataOf(NOW to true))
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS).soon().build())
     }
 
     /** Waits for a connection if there is none, and tries again if the server does not answer. */
@@ -52,12 +54,19 @@ object FamilyWork {
 class LookWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val families = applicationContext.graph.families
-        when (families.lookForAlerts()) {
+        val trouble = families.lookForAlerts()
+        when (trouble) {
             null -> FamilyNotes.working(applicationContext)
             Trouble.SIGNED_OUT -> if (families.current()?.guarding == true) FamilyNotes.stopped(applicationContext)
-            else -> Unit   // there is another look in a quarter of an hour
+            else -> Unit
         }
-        return Result.success()
+        // Somebody rang, so there is something to see. That should not wait for the next quarter of an hour.
+        val again = inputData.getBoolean(FamilyWork.NOW, false) && trouble != null && trouble != Trouble.SIGNED_OUT && runAttemptCount < TRIES
+        return if (again) Result.retry() else Result.success()
+    }
+
+    private companion object {
+        const val TRIES = 5   // spread over about eight minutes
     }
 }
 

@@ -97,6 +97,7 @@ A family needs an account and a few services. This is what they keep:
 | Alerts: the kind of risk, the time, and which member it was about | Supabase | 30 days, or until that member is no longer in the family |
 | Codes to join with | Supabase | Until they are used or a guardian cancels them, or 7 days |
 | The alert on its way to the guardians | ntfy.sh, a service that carries short notes to phones | 12 hours |
+| A key that each phone makes up by itself, so that alerts go on when you were signed out. We keep only a fingerprint of it, which cannot be turned back into the key | Supabase | Until you sign out on that phone, leave the family, or have used five other phones since |
 | For guardians, on phones with Google Play: a number by which Google can wake the phone | Supabase, and Firebase Cloud Messaging, Google's push service | Until they sign out, leave the family or delete the app |
 | For guardians who use the ntfy app: the address where it takes in their alerts | Supabase | Until they remove the connection in that app, sign out or leave the family |
 

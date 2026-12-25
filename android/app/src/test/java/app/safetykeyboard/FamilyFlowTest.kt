@@ -182,7 +182,7 @@ class FamilyFlowTest {
         assertFalse("opening it joins nothing", server.calls.any { it.startsWith("join") })
         tap("Join and share alerts")
         sees("Priya is your guardian.")
-        assertTrue(server.calls.toString(), "join K7M4-XQ2P as Sam" in server.calls && "share true" in server.calls)
+        assertTrue(server.calls.toString(), "join K7M4-XQ2P as Sam, sharing" in server.calls)
     }
 
     @Test
@@ -260,7 +260,7 @@ class FamilyFlowTest {
         sees("nobody has to agree")
         rule.onNodeWithText("Leave").performClick()
         sees("A guardian gets a short note")
-        assertEquals("leave", server.calls.last { it != "family" })
+        assertEquals("leave", server.calls.last { it != "see" })
         assertTrue("the account is still there", account.user.value != null)
     }
 
@@ -307,6 +307,22 @@ class FamilyFlowTest {
         sees("Nobody can join with this code any more")
         rule.onNodeWithText("Cancel the code").performClick()
         rule.waitUntil(PATIENCE) { "cancel K7M4XQ2P" in server.calls && !there("K7M4-XQ2P") }
+    }
+
+    /** Being signed in runs out by itself. The page has to offer the way back. */
+    @Test
+    fun whoeverWasSignedOutCanSignInAgain() {
+        inFamily(Shahs.priya)
+        runBlocking { app.graph.families.refresh() }
+        server.signedOut = true
+        account.known = false
+        account.user.value = null
+        launchInFamily("Alerts still work")
+        sees("You’re a guardian here.")
+        server.signedOut = false
+        tap("Sign in again")
+        tap("Continue with Google")
+        rule.waitUntil(PATIENCE) { there("Invite somebody") && !there("Alerts still work") }
     }
 
     @Test
