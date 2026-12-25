@@ -1,4 +1,4 @@
-/* The people move a little: they blink, breathe and look around. Each picture is one flat image that a shader bends around
+/* The people move a little (and so do the flowers): they blink, breathe and look around. Each picture is one flat image that a shader bends around
    a few pins, so nothing had to be cut apart. Without WebGL, or with reduced motion, the plain picture stays.
 
    All places are in the picture's own pixels. eyes: x, y, half width, half height; every two belong to one face.
@@ -31,14 +31,15 @@ const cast = {
       [[665, 150, 230, 260], { on: [690, 330], turn: -1.5, every: 7.2 }],
     ],
   },
-  selfie: {
-    eyes: [[770, 218, 10, 14], [689, 234, 9, 14], [560, 168, 10, 14], [470, 163, 10, 14], [315, 322, 9, 12], [239, 306, 9, 12], [456, 479, 10, 12], [380, 487, 10, 12]],
+  everyone: {
+    eyes: [[291, 238, 8, 11], [355, 248, 8, 11], [494, 196, 8, 11], [558, 204, 8, 12], [656, 248, 7, 10], [716, 240, 8, 10], [866, 182, 8, 10], [931, 174, 8, 10], [548, 500, 8, 10], [608, 508, 8, 10]],
     pins: [
-      [[270, 270, 180, 220], { on: [285, 420], turn: 2, every: 4.8 }],
-      [[512, 180, 190, 260], { on: [512, 340], turn: -1.3, every: 6 }],
-      [[765, 230, 240, 260], { on: [750, 400], turn: 1.7, every: 5.4 }],
-      [[425, 490, 150, 150], { on: [425, 640], turn: 4, every: 2.6 }],
-      [[1050, 480, 200, 220], { by: [0, -7], every: 3.6 }],
+      [[320, 210, 170, 220], { on: [310, 370], turn: 1.8, every: 5.2 }],
+      [[525, 170, 170, 240], { on: [510, 340], turn: -1.6, every: 6.4 }],
+      [[715, 230, 180, 210], { on: [720, 370], turn: 1.6, every: 5.8 }],
+      [[920, 150, 190, 230], { on: [930, 310], turn: -1.7, every: 6.8 }],
+      [[588, 510, 140, 140], { on: [590, 650], turn: 4, every: 2.6 }],
+      [[110, 260, 150, 170], { by: [0, -7], every: 3.4 }],
     ],
   },
   teen: {
@@ -55,11 +56,21 @@ const cast = {
       [[250, 640, 190, 130], { by: [2, -6], as: 'pat', every: 4.4 }],
     ],
   },
-  spot: {
-    eyes: [[218, 164, 8, 10], [279, 148, 7, 10]],
+  lens: {
+    eyes: [[412, 232, 12, 18], [307, 242, 12, 17]],
     pins: [
-      [[230, 150, 190, 200], { on: [230, 290], turn: 1.8, every: 6 }],
-      [[420, 320, 190, 190], { by: [9, 6], as: 'circle', every: 5 }],
+      [[420, 200, 330, 330], { on: [450, 440], turn: 1.8, every: 6 }],
+      [[125, 380, 190, 330], { by: [12, 8], as: 'circle', every: 5 }],
+    ],
+  },
+  // The stool nobody sits with, and flowers in the wind.
+  table: { eyes: [], pins: [[[728, 360, 160, 260], { by: [9, 2], every: 6 }]] },
+  wild: {
+    eyes: [],
+    pins: [
+      [[320, 150, 900, 860], { on: [320, 1038], turn: 1.6, every: 6 }],
+      [[130, 380, 260, 330], { on: [240, 800], turn: 1.4, every: 3.7 }],
+      [[540, 330, 260, 380], { on: [420, 800], turn: -1.4, every: 4.3 }],
     ],
   },
 }
@@ -105,7 +116,7 @@ precision highp float;
 in vec2 p; out vec4 ink;
 uniform sampler2D art; uniform vec2 size;
 uniform vec4 zone[6], move[6]; // move: the pivot and an angle, or a shift and nothing
-uniform vec4 eye[8]; uniform float shut[8];
+uniform vec4 eye[10]; uniform float shut[10];
 void main() {
   vec2 q = p;
   for (int i = 0; i < 6; i++) {
@@ -115,7 +126,7 @@ void main() {
     float s = sin(move[i].z), c = cos(move[i].z);
     q -= w * (move[i].w > 0. ? d - vec2(c * d.x + s * d.y, c * d.y - s * d.x) : move[i].xy);
   }
-  for (int i = 0; i < 8; i++) {
+  for (int i = 0; i < 10; i++) {
     if (shut[i] == 0.) continue;
     vec2 d = (q - eye[i].xy) / eye[i].zw;
     float near = 1. - smoothstep(1.25, 1.7, abs(d.x));
@@ -168,10 +179,10 @@ function begin() {
     Object.assign(canvas.style, { left: `${-pad / w * 100}%`, top: `${-pad / h * 100}%`, width: `${(1 + 2 * pad / w) * 100}%`, height: `${(1 + 2 * pad / h) * 100}%` })
     box.append(canvas)
     const { eyes, pins, extra } = cast[name]
-    const zone = new Float32Array(24), eye = new Float32Array(32)
+    const zone = new Float32Array(24), eye = new Float32Array(40)
     pins.forEach(([place], i) => zone.set(place, i * 4))
     eyes.forEach((place, i) => eye.set(place, i * 4))
-    Object.assign(actor, { texture, canvas, pen: canvas.getContext('2d'), w, h, pad, pins, extra, zone, eye, move: new Float32Array(24), shut: new Float32Array(8),
+    Object.assign(actor, { texture, canvas, pen: canvas.getContext('2d'), w, h, pad, pins, extra, zone, eye, move: new Float32Array(24), shut: new Float32Array(10),
       blinks: eyes.slice(0, eyes.length / 2).map((_, i) => .8 + i * .9 + Math.random() * 2) })
   }
 

@@ -10,7 +10,7 @@ const entrance = new IntersectionObserver((entries) => {
     entrance.unobserve(target)
   }
 }, { threshold: .25 })
-$$('[data-rise], .grandad, .friends').forEach((el) => entrance.observe(el))
+$$('[data-rise], .shown, .friends').forEach((el) => entrance.observe(el))
 
 /* The phone plays a short story: a scam, then a message that is fine. After three rounds it rests on the warning. */
 const phone = $('.phone')
@@ -159,6 +159,7 @@ function show(name) {
   check.classList.remove('fresh')
   void check.offsetWidth // start the animations again
   check.classList.add('fresh')
+  $('.shown').dataset.show = name
   picks.forEach((b) => b.setAttribute('aria-pressed', b.dataset.pick === name))
 }
 picks.forEach((button) => button.addEventListener('click', () => show(button.dataset.pick)))
