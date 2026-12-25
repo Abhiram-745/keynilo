@@ -48,7 +48,7 @@ You can delete your account in the app: *People*, then your family or *Family al
 
 ## What it costs
 
-Keynilo is free, with no ads. Your phone company may charge you for data. The AI model is a one-time download of about 808 MB,
+Keynilo is free, with no ads. Your phone company may charge you for data. The AI model is a one-time download of about 986 MB, or 397 MB on phones with less memory,
 and the screenshot reader, if you want it, is about 546 MB, so use Wi-Fi if you can.
 
 ## An early version
@@ -59,7 +59,7 @@ work. It doesn't update by itself: new versions appear on [its download page](ht
 ## Work by other people
 
 You can read the app's source code [on GitHub](https://github.com/Abhiram-745/keynilo). Keynilo also contains work that others share under
-their own licences. You find them in the app under *Settings > Licences*. The AI model is built with Llama.
+their own licences. You find them in the app under *Settings > Licences*. The AI model is built with Qwen.
 
 ## If something goes wrong
 

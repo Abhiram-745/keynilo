@@ -1,6 +1,6 @@
 # Training the on-phone model
 
-Fine-tunes a small Qwen model that gives the same answers in the same format as run 2, the Llama model in the app now, and
+Fine-tunes a small Qwen model that gives the same answers in the same format as run 2, the Llama model that the app had before, and
 measures both on the same messages.
 
 ## Run it on Kaggle
@@ -14,15 +14,25 @@ few minutes first.
 
 ## Which model
 
-| | Why |
+| | |
 |---|---|
-| `Qwen/Qwen3-0.6B` | First choice. About 400 MB on the phone in place of 808 MB |
-| `Qwen/Qwen2.5-1.5B-Instruct` | Trained next to it, to see what size buys. About 990 MB, so only if the small one is not good enough |
+| `Qwen/Qwen2.5-1.5B-Instruct` | **In the app now**, from the second round. 986 MB |
+| `Qwen/Qwen3-0.6B` | **On phones with less memory**, from the first round. 397 MB and faster. The second round made it worse |
+
+On the 1,496 messages of the test set, the model alone:
+
+| | Run 2 (Llama 1B) | 1.5B, round 1 | 1.5B, round 2 | 0.6B, round 1 | 0.6B, round 2 |
+|---|---|---|---|---|---|
+| Risky messages noticed | 82.0% | 88.8% | 89.9% | 87.9% | 87.5% |
+| Harmless ones flagged | 11.4% | 4.3% | 4.2% | 6.7% | 6.5% |
+| Exactly right | 81.6% | 91.2% | 91.7% | 88.9% | 89.0% |
+
+It still notices fewer scam texts than run 2 did: 217 of 250, not 230.
 
 Both are Apache 2.0. Qwen3.5-0.8B does not fit yet: the app's bridge keeps the system prompt in memory and forgets each message
 after it, and that model's memory cannot be cut back like that.
 
-A Qwen model needs the ChatML layout in `safety_llama.cpp`, which writes the Llama layout today. The system prompt, the grammar
+`safety_llama.cpp` sees from the model whether to write the ChatML layout of Qwen or the one of Llama. The system prompt, the grammar
 and the JSON stay the same.
 
 ## The messages
@@ -36,12 +46,14 @@ and the JSON stay the same.
 | [Everyday English Conversations](https://huggingface.co/datasets/lin-says/everyday-english-conversations), Lin Says | everyday chat | CC BY 4.0 |
 | [SMS OTP](https://huggingface.co/datasets/alusci/sms-otp-spam-dataset) | login codes | MIT |
 | `written/` | distress, bullying, blackmail, secrecy, codes, and harmless messages that sound like them | Written by a language model for this app |
+| `kit/data/train.jsonl` of run 2, if attached to the notebook as a private dataset | the examples the model in the app learned from, without its scam reports (they come from Scam Shield above) | Same open sources, and messages made up for run 2 |
 | `own_rules.txt`, `ordinary_chat.txt` | what the app's own rules were made from | This repository |
 
 - **No posts by real people in crisis.** There are large sets of them, taken from support forums. The people who wrote them did not
   agree to this, so the messages about distress are made up, and none describes a method.
 - **Nobody's private messages from this app.** They never leave the phone.
 - `expand.py` asks a larger open model for other people's versions of the written messages. The run goes on without it if it fails.
+- `written/round2.txt` answers what the first round got wrong on run 2's old test file, not on the test set below.
 - The labels of the scams come from patterns in `prepare.py`, not from a person reading each one.
 
 ## The test set
