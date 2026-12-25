@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
@@ -32,6 +33,8 @@ import app.safetykeyboard.family.Member
 import app.safetykeyboard.family.Push
 import app.safetykeyboard.family.Role
 import app.safetykeyboard.family.Trouble
+import app.safetykeyboard.insights.Insights
+import app.safetykeyboard.insights.Summariser
 import app.safetykeyboard.listen.Warnings
 import app.safetykeyboard.ui.components.Confirmations
 import app.safetykeyboard.ui.components.SheetHost
@@ -42,12 +45,14 @@ import app.safetykeyboard.ui.screens.FamilyConsentScreen
 import app.safetykeyboard.ui.screens.FamilyIntroScreen
 import app.safetykeyboard.ui.screens.FamilyScreen
 import app.safetykeyboard.ui.screens.FamilyWaitScreen
+import app.safetykeyboard.ui.screens.InsightsScreen
 import app.safetykeyboard.ui.screens.InstantScreen
 import app.safetykeyboard.ui.screens.InviteContent
 import app.safetykeyboard.ui.screens.JoinScreen
 import app.safetykeyboard.ui.screens.LONGEST_NAME
 import app.safetykeyboard.ui.screens.SignInScreen
 import app.safetykeyboard.ui.screens.SureContent
+import app.safetykeyboard.ui.screens.Writer
 import app.safetykeyboard.ui.screens.invitation
 import app.safetykeyboard.ui.screens.removal
 import kotlinx.coroutines.CoroutineScope
@@ -66,6 +71,7 @@ object FamilyRoutes {
     const val JOIN = "family_join"
     const val CONSENT = "family_consent"
     const val INSTANT = "family_instant"
+    const val INSIGHTS = "family_insights"
 }
 
 private sealed interface Sure {
@@ -172,6 +178,8 @@ fun NavGraphBuilder.familyPages(
     myName: String,
     now: Long,
     smart: Boolean,
+    /** Null on a phone without the AI model. */
+    summariser: Summariser?,
     confirmations: Confirmations,
     onBack: () -> Unit,
     onOpen: (Intent) -> Unit,
@@ -285,7 +293,7 @@ fun NavGraphBuilder.familyPages(
                             flow.invite = null
                             sheet = Sure.Invite
                         },
-                        person = { sheet = Sure.Remove(it) }, instant = { go(FamilyRoutes.INSTANT) },
+                        person = { sheet = Sure.Remove(it) }, instant = { go(FamilyRoutes.INSTANT) }, insights = { go(FamilyRoutes.INSIGHTS) },
                         notifications = {
                             onOpen(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
                         },
@@ -379,6 +387,31 @@ fun NavGraphBuilder.familyPages(
             } else onBack()
         }
     }
+    composable(FamilyRoutes.INSIGHTS) {
+        val families = lazyFlow.value.families
+        val saved by families.saved.collectAsStateWithLifecycle()
+        val alerts by families.alerts.collectAsStateWithLifecycle()
+        val family = saved.firstOrNull()?.takeIf { it.guarding }
+        LifecycleResumeEffect(Unit) {
+            lazyFlow.value.look()   // Android may have closed the app, and the alerts are only in memory
+            onPauseOrDispose {}
+        }
+        if (family == null) {   // somebody removed this guardian just now
+            LaunchedEffect(Unit) { home() }
+            return@composable
+        }
+        val insights = remember(family, alerts, now) { Insights.of(family, alerts, now) }
+        val notes = insights.notes
+        val summary by produceState(Written(summariser?.known(notes)), notes, summariser) {
+            value = Written(summariser?.known(notes))
+            if (value.text != null || summariser == null || insights.thisWeek == 0) return@produceState
+            value = Written(null, busy = true)
+            value = Written(summariser.about(notes))
+        }
+        InsightsScreen(
+            insights, summary.text, if (summary.text != null) Writer.Ai else if (summary.busy) Writer.Busy else Writer.Notes, onBack, onModel.takeUnless { smart },
+        )
+    }
     composable(FamilyRoutes.INSTANT) {
         val flow = lazyFlow.value
         val context = LocalContext.current
@@ -398,6 +431,8 @@ fun NavGraphBuilder.familyPages(
         }
     }
 }
+
+private data class Written(val text: String?, val busy: Boolean = false)
 
 private const val ANSWER_MS = 10_000L
 private const val LOOK_AGAIN_MS = 4_000L

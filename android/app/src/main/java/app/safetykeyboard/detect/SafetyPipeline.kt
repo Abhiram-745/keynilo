@@ -131,6 +131,10 @@ class SafetyPipeline internal constructor(
         return engine.withTextModelUnloaded(read)
     }
 
+    /** See [LlamaCppClassifier.write]. */
+    internal suspend fun write(system: String, grammar: String, question: String, maxTokens: Int, limitMs: Long): String? =
+        (classifier as? LlamaCppClassifier)?.write(system, grammar, question, maxTokens, limitMs)
+
     fun close() = (classifier as? LlamaCppClassifier)?.close()
 
     /** Relaxed skips the model's unsure warnings. It never hides a pause or a crisis. */

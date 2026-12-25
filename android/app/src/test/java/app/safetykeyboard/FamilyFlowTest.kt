@@ -339,4 +339,25 @@ class FamilyFlowTest {
         ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_FAMILY, true))
         sees(words)
     }
+
+    /** The page works without the AI, and nobody but a guardian has it. */
+    @Test
+    fun aGuardianSeesHowTheMonthWent() {
+        inFamily(Shahs.priya)
+        server.past = Shahs.month.map { it.copy(at = it.at - Sample.NOW + System.currentTimeMillis()) }
+        launchInFamily("You’re a guardian here.")
+        tap("Family insights")
+        sees("More alerts than last week")
+        assertTrue(there("There were 6 alerts this week, up from 2 the week before. 5 of the 6 were about Grandad Joe."))
+        assertTrue("no AI is claimed", there("Counted on this phone"))
+        rule.onNodeWithText("Agree on a family rule").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Person by person").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun aMemberHasNoInsights() {
+        inFamily(Shahs.sam)
+        launchInFamily("Guardians hear about high-risk messages")
+        assertFalse(there("Family insights"))
+    }
 }

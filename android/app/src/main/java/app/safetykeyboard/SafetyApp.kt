@@ -26,6 +26,7 @@ import app.safetykeyboard.family.GuardianFeed
 import app.safetykeyboard.family.Ntfy
 import app.safetykeyboard.family.PhoneStore
 import app.safetykeyboard.family.SupabaseBackend
+import app.safetykeyboard.insights.Summariser
 import app.safetykeyboard.island.Island
 import app.safetykeyboard.model.ModelManager
 import app.safetykeyboard.vision.VisionManager
@@ -57,6 +58,7 @@ class Graph(context: Context, sealer: Sealer, account: () -> Account, families: 
         val me = account()
         Families(me, families(me), family, PhoneStore(vault, io), guardianFeed, bell()) { FamilyWork.follow(context, it?.guarding == true) }
     }
+    val summariser by lazy { Summariser { system, grammar, question, most, limit -> SafetyPipeline.ready(context).write(system, grammar, question, most, limit) } }
     val guardianAlerts = GuardianAlerts({ family.loaded().firstOrNull() }) { kind, at -> FamilyWork.raise(context, kind, at) }
 }
 
