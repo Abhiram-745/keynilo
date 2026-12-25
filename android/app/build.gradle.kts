@@ -131,7 +131,7 @@ android {
                 it.maxHeapSize = "3g"
                 it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 3)
                 // Points at a Linux build of the bridge and the GGUFs for NativeEngineTest and VisionEngineTest, and at recorded glides for GlideTest. Skipped when unset.
-                for (key in listOf("safety.engine.lib", "safety.engine.model", "safety.engine.unseen", "safety.engine.vision", "safety.engine.mmproj", "safety.glides")) {
+                for (key in listOf("safety.engine.lib", "safety.engine.model", "safety.engine.unseen", "safety.engine.careful", "safety.engine.vision", "safety.engine.mmproj", "safety.glides")) {
                     providers.systemProperty(key).orNull?.let { v -> it.systemProperty(key, v) }
                 }
                 providers.systemProperty("safety.engine.lib").orNull?.let { v -> it.systemProperty("java.library.path", File(v).parent) }

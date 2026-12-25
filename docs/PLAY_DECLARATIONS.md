@@ -158,4 +158,4 @@ advertising ID.
 > Keynilo is a helper, not a guarantee. It can miss things and it can be wrong. In an emergency,
 > call 999.
 >
-> Built with Llama.
+> Built with Qwen.

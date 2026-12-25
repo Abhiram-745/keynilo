@@ -36,6 +36,7 @@ import org.junit.Test
  *         -Dsafety.engine.lib=/path/libsafety_llama.so -Dsafety.engine.model=/path/model.gguf
  *
  * Add -Dsafety.engine.unseen=true for the long list that no rule was written for. That takes about 25 minutes.
+ * With -Dsafety.engine.careful=true both lists run as on the setting Careful, where the model sees every message.
  */
 class NativeEngineTest {
     private fun load(): Long {
@@ -57,7 +58,8 @@ class NativeEngineTest {
             override suspend fun classify(clean: String, direction: Direction) =
                 NativeLlama.classify(handle, SafetyContract.userTurn(clean, direction).toByteArray(), 96)?.let { SafetyContract.parse(String(it)) }
         }
-        val pipeline = SafetyPipeline(rules, model, { Carefulness.BALANCED }, true)
+        val careful = System.getProperty("safety.engine.careful") == "true"
+        val pipeline = SafetyPipeline(rules, model, { if (careful) Carefulness.CAREFUL else Carefulness.BALANCED }, true)
         return File("src/test/resources/$file").readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { line ->
             val (want, way, text) = line.split(" | ", limit = 3)
             val verdict = pipeline.check(text, Direction.valueOf(way))
