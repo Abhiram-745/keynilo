@@ -24,6 +24,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -98,16 +99,16 @@ private fun Pop(@DrawableRes id: Int, at: Int, x: Float, y: Float, from: Graphic
 fun WelcomeScene(modifier: Modifier = Modifier) = Scene(360.dp, 306.dp, modifier) { fit ->
     Rehearse(Actor.Spot, Actor.Nudge, Actor.Choose)
     LetterFlight(Modifier.fillMaxSize())
-    PopIn(40, Modifier.align(Alignment.BottomStart).width(172.dp * fit), from = {
+    PopIn(40, Modifier.align(Alignment.BottomStart).offset((-2.4).dp * fit).width(176.8.dp * fit), from = {
         transformOrigin = TransformOrigin(.5f, 1f)
         translationX = -size.width * .26f * it
         rotationZ = -7f * it
-    }) { Alive(R.drawable.art_teen, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth) }
-    PopIn(120, Modifier.align(Alignment.BottomEnd).width(186.dp * fit), from = {
+    }) { Acting(Actor.Teen, Modifier.fillMaxWidth().aspectRatio(878f / 1056f)) }
+    PopIn(120, Modifier.align(Alignment.BottomEnd).offset(2.6.dp * fit).width(191.3.dp * fit), from = {
         transformOrigin = TransformOrigin(.5f, 1f)
         translationX = size.width * .26f * it
         rotationZ = 7f * it
-    }) { Alive(R.drawable.art_gran, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth) }
+    }) { Acting(Actor.Gran, Modifier.fillMaxWidth().aspectRatio(860f / 920f)) }
     Box(Modifier.align(Alignment.Center).offset((-3).dp * fit, (-42).dp * fit).size(104.dp * fit), Alignment.Center) {
         StarBurst(Modifier.matchParentSize(), 630)
         PopIn(405, Modifier.width(92.dp * fit), from = {
@@ -156,15 +157,7 @@ fun PrivacyScene(modifier: Modifier = Modifier) = Scene(270.dp, 222.dp, modifier
 
 /** All three steps are done: the finger presses, and the light comes on. */
 @Composable
-fun LightsOnScene(modifier: Modifier = Modifier) = Scene(198.dp, 219.7.dp, modifier, Alignment.BottomCenter) {
-    val light = rememberEntrance(620, tween(700))
-    Layer(R.drawable.art_lamp_glow, Modifier.graphicsLayer {
-        // A bulb stutters once before it stays on.
-        val t = light.value
-        alpha = if (t < .18f) t * 4f else if (t < .32f) .15f else t
-    })
-    Living(R.drawable.art_lamp)
-}
+fun LightsOnScene(modifier: Modifier = Modifier) = Scene(198.dp, 219.7.dp, modifier, Alignment.BottomCenter) { Acting(Actor.Lamp, Modifier.fillMaxSize()) }
 
 /**
  * 04. A finger pushes the knob across and green flows after it. Sparks fly, a ripple runs over the keys, and the hand lets go.
@@ -172,6 +165,7 @@ fun LightsOnScene(modifier: Modifier = Modifier) = Scene(198.dp, 219.7.dp, modif
  */
 @Composable
 fun TurnOnScene(modifier: Modifier = Modifier) = Scene(327.5.dp, 157.5.dp, modifier, Alignment.Center) { fit ->
+    Rehearse(Actor.Lamp)
     val still = LocalReducedMotion.current
     val px = with(LocalDensity.current) { 1.dp.toPx() } * fit
     val knob = remember { Animatable(if (still) 1f else 0f) }    // 0 is off, 1 is on
