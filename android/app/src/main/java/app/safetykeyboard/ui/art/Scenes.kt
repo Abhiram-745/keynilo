@@ -97,6 +97,7 @@ private fun Pop(@DrawableRes id: Int, at: Int, x: Float, y: Float, from: Graphic
 /** The two portraits enter separately. Messages travel above them, leaving a folded letter. */
 @Composable
 fun WelcomeScene(modifier: Modifier = Modifier) = Scene(360.dp, 306.dp, modifier) { fit ->
+    Rehearse(Actor.Nudge)
     LetterFlight(Modifier.fillMaxSize())
     PopIn(40, Modifier.align(Alignment.BottomStart).width(172.dp * fit), from = {
         transformOrigin = TransformOrigin(.5f, 1f)
@@ -137,34 +138,7 @@ fun ReadScene(modifier: Modifier = Modifier, active: Boolean = true) =
 
 @Composable
 fun NudgeScene(modifier: Modifier = Modifier, active: Boolean = true) =
-    Scene(286.dp, 319.dp, modifier, Alignment.BottomCenter) {
-        Living(R.drawable.art_nudge, active = active)
-        if (active) {
-            val incoming = rememberEntrance(80, tween(245))
-            val reply = rememberEntrance(290, tween(290))
-            Canvas(Modifier.fillMaxSize()) {
-                // The painted display leans to the left as it descends. Follow both axes.
-                scale(size.width / 286f, size.height / 319f, Offset.Zero) {
-                    fun bubble(x: Float, y: Float, progress: Float, mine: Boolean) {
-                        val ink = if (mine) Color(0xFF126042) else Color(0xFFFFFCDE)
-                        val top = y + (1f - progress) * 6f
-                        val left = x - .25f * (top - y)
-                        rotate(4f, Offset(left, top)) {
-                            drawRoundRect(ink, Offset(left, top), Size(41f, 22f), CornerRadius(9f), alpha = progress)
-                            val tail = if (mine) left + 37f else left + 3f
-                            drawLine(ink, Offset(tail, top + 14f), Offset(tail, top + 22f), 5f, StrokeCap.Round, alpha = progress)
-                            repeat(3) { dot ->
-                                drawCircle(if (mine) Color(0xFFFFF5CB) else Color(0xFF296143), 2.3f,
-                                    Offset(left + 12f + dot * 8f, top + 11f), progress)
-                            }
-                        }
-                    }
-                    bubble(212f, 135f, incoming.value, false)
-                    bubble(212f, 166f, reply.value, true)
-                }
-            }
-        }
-    }
+    Scene(303.dp, 319.3.dp, modifier, Alignment.BottomCenter) { Acting(Actor.Nudge, Modifier.fillMaxSize(), active) }
 
 @Composable
 fun ChooseScene(modifier: Modifier = Modifier, active: Boolean = true) =

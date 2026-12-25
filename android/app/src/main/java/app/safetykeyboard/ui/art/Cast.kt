@@ -30,10 +30,6 @@ internal val cast: Map<Int, Part> = mapOf(
         eyes(218f, 164f, 8f, 11f, 279f, 148f, 7.5f, 10.5f),
         listOf(head(180f, 130f, 230f, 250f, 180f, 280f, 1.6f, 6f)),
     ),
-    R.drawable.art_nudge to Part(
-        eyes(260f, 200f, 9f, 11f, 312f, 213f, 8f, 10.5f),
-        listOf(head(250f, 180f, 230f, 260f, 225f, 325f, 1.7f, 6.2f), Pin(330f, 410f, 75f, 65f, 5f, -4f, every = 4.4f, way = Way.Pat)),
-    ),
     R.drawable.art_choose to Part(
         eyes(262f, 181f, 8.5f, 10.5f, 326f, 162f, 9f, 11f),
         listOf(head(250f, 140f, 240f, 250f, 245f, 290f, 1.7f, 6.6f), Pin(430f, 410f, 95f, 100f, 0f, 8f, every = 4.8f, way = Way.Pat)),
