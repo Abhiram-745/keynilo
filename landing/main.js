@@ -10,7 +10,7 @@ const entrance = new IntersectionObserver((entries) => {
     entrance.unobserve(target)
   }
 }, { threshold: .25 })
-$$('[data-rise], .shown, .friends').forEach((el) => entrance.observe(el))
+$$('[data-rise], .shown, .friends, .slip, .note').forEach((el) => entrance.observe(el))
 
 /* The phone plays a short story: a scam, then a message that is fine. After three rounds it rests on the warning. */
 const phone = $('.phone')
@@ -164,9 +164,46 @@ function show(name) {
 }
 picks.forEach((button) => button.addEventListener('click', () => show(button.dataset.pick)))
 
-/* Just me, or family mode. */
-const night = $('.night')
-$$('[name=mode]').forEach((radio) => radio.addEventListener('change', () => {
-  night.dataset.mode = radio.value
-  $$('.slip [data-for]').forEach((line) => { line.hidden = line.dataset.for !== radio.value })
-}))
+/* The deck. The marks between the cards stay where they are, so they tell how far each card has come. */
+const cards = $$('.card')
+const marks = $$('.at')
+cards.forEach((card, i) => card.style.setProperty('--i', i))
+const rests = cards.map((card) => getComputedStyle(card)) // live, so .top is always where a card comes to rest
+function deal() {
+  let onTop = 0
+  for (let i = cards.length - 1; i >= 0; i--) {
+    const rest = parseFloat(rests[i].top) || 0
+    const e = Math.max(0, Math.min(1, (marks[i].getBoundingClientRect().top - rest) / (innerHeight - rest)))
+    cards[i].style.setProperty('--e', e.toFixed(4))
+    cards[i].style.setProperty('--p', onTop.toFixed(4))
+    onTop += 1 - e
+  }
+}
+if (!still.matches) {
+  let asked = 0
+  const ask = () => { asked ||= requestAnimationFrame(() => { asked = 0; deal() }) }
+  addEventListener('scroll', ask, { passive: true })
+  addEventListener('resize', ask)
+  deal()
+  // A keyboard can reach a card that lies under another one: bring it back up.
+  $('.deck').addEventListener('focusin', ({ target }) => {
+    const i = cards.indexOf(target.closest('.card'))
+    if (cards[i].style.getPropertyValue('--p') > .3) marks[i].scrollIntoView()
+  })
+  if (matchMedia('(hover: hover)').matches) for (const card of cards) {
+    card.addEventListener('pointermove', ({ clientX, clientY }) => {
+      const box = card.getBoundingClientRect()
+      card.style.setProperty('--mx', ((clientX - box.left) / box.width * 2 - 1).toFixed(3))
+      card.style.setProperty('--my', ((clientY - box.top) / box.height * 2 - 1).toFixed(3))
+    }, { passive: true })
+    card.addEventListener('pointerleave', () => { card.style.setProperty('--mx', 0); card.style.setProperty('--my', 0) })
+  }
+}
+
+/* The family card uses the visitor's own names. They stay on the page. */
+const trust = $('.trust')
+trust.addEventListener('input', () => {
+  $('[data-who]').textContent = trust.who.value
+  $('[data-me]').textContent = trust.me.value.trim() || 'Sam'
+})
+trust.addEventListener('submit', (event) => event.preventDefault())
