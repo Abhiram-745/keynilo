@@ -116,7 +116,7 @@ object Sample {
 fun Frame(larger: Boolean = false, fontScale: Float = 1f, still: Boolean = true, content: @Composable () -> Unit) {
     val density = LocalDensity.current
     val context = LocalContext.current
-    remember { Actor.entries.forEach { it.load(context) } }   // so that a picture of the screen never comes too early
+    remember { Actor.entries.map { it.load(context) } }   // so that a picture of the screen never comes too early
     CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale), LocalReducedMotion provides still) {
         SafetyTheme(larger, content = content)
     }

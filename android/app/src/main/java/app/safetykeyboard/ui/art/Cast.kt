@@ -26,14 +26,6 @@ internal val cast: Map<Int, Part> = mapOf(
         listOf(head(235f, 150f, 280f, 260f, 290f, 285f, 1.8f, 7f), Pin(150f, 400f, 150f, 120f, 2f, -6f, every = 6.1f, way = Way.Pat)),
     ),
     // Its dots are drawn on the lens, so that holds still.
-    R.drawable.art_spot to Part(
-        eyes(218f, 164f, 8f, 11f, 279f, 148f, 7.5f, 10.5f),
-        listOf(head(180f, 130f, 230f, 250f, 180f, 280f, 1.6f, 6f)),
-    ),
-    R.drawable.art_choose to Part(
-        eyes(262f, 181f, 8.5f, 10.5f, 326f, 162f, 9f, 11f),
-        listOf(head(250f, 140f, 240f, 250f, 245f, 290f, 1.7f, 6.6f), Pin(430f, 410f, 95f, 100f, 0f, 8f, every = 4.8f, way = Way.Pat)),
-    ),
     R.drawable.art_celebrate to Part(
         eyes(148f, 147f, 7.5f, 9.5f, 192f, 136f, 6.5f, 9f, 412f, 120f, 7f, 9f, 464f, 130f, 7f, 9.5f),
         listOf(head(140f, 115f, 150f, 185f, 155f, 220f, 2f, 5.4f), head(475f, 110f, 150f, 190f, 470f, 220f, -2f, 6.2f)),

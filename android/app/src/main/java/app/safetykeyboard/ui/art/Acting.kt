@@ -40,8 +40,14 @@ import kotlin.random.Random
  * [key] is the second that tells the story best: it is what you see with reduced motion.
  */
 enum class Actor(val key: Float) {
+    /** A grandfather holds his magnifying glass over the messages that go by, and finds the one that asks for a code. */
+    Spot(5.4f),
+
     /** A teenager types an answer, reads a calm note, and takes his words back. */
     Nudge(4.6f),
+
+    /** A grandmother thinks about what she can do, and presses the tick. */
+    Choose(5.1f),
     ;
 
     internal val file = "people/${name.lowercase()}.json"

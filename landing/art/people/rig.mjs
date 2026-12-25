@@ -70,14 +70,16 @@ function keys(motion, frames, tolerance) {
 export class Scene {
   constructor(name, width, height, seconds) { Object.assign(this, { name, width, height, frames: Math.round(seconds * FPS), layers: [] }) }
   /* joint: the point it turns around. at: where that point goes (a shift), turn: degrees, size: [x, y] in per cent. In front of all parts before it. */
-  part(name, { joint = [0, 0], parent, at, turn, size, alpha, shapes = [] }) {
-    this.layers.push({ name, joint, parent, at, turn, size, alpha, shapes })
+  /* within: another part's settings. Only what lies inside its shapes is seen, like something behind a window. */
+  part(name, { joint = [0, 0], parent, at, turn, size, alpha, shapes = [], within }) {
+    this.layers.push({ name, joint, parent, at, turn, size, alpha, shapes, matte: within && { tt: 1 } })
+    if (within) this.layers.push({ name: `${name}, window`, joint: [0, 0], shapes: [], ...within, matte: { td: 1 } })
     return this
   }
   json() {
     const { frames } = this, index = Object.fromEntries(this.layers.map(({ name }, k) => [name, this.layers.length - k]))
-    const layers = this.layers.map(({ name, joint, parent, at, turn, size, alpha, shapes }) => ({
-      ddd: 0, ind: index[name], ty: shapes.length ? 4 : 3, nm: name, ...(parent && { parent: index[parent] }), sr: 1, ip: 0, op: frames, st: 0, bm: 0,
+    const layers = this.layers.map(({ name, joint, parent, at, turn, size, alpha, shapes, matte }) => ({
+      ddd: 0, ind: index[name], ty: shapes.length ? 4 : 3, nm: name, ...(parent && { parent: index[parent] }), sr: 1, ip: 0, op: frames, st: 0, bm: 0, ...matte,
       ks: {
         o: alpha ? keys(alpha, frames, .5) : { a: 0, k: 100 },
         r: turn ? keys(turn, frames, .04) : { a: 0, k: 0 },

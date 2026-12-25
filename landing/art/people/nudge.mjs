@@ -1,5 +1,6 @@
 /* The teenager in setup: a message comes in, he starts to answer, and a calm note makes him stop, read it and take his words back. */
 import { Scene, brush, curve, ease, fade, fill, hump, oval, path, reach, see } from './rig.mjs'
+import { move, plane, pop, shield, slabOn, turn } from './draw.mjs'
 
 const skin = '#e47630', lit = '#fba43f', line = '#7a3513', under = '#7a3818', hair = '#251b13', arc = '#120f0b', glow = '#9b5723'
 const shirt = '#17391f', fold = '#0b2712', olive = '#7d8420', lime = '#acd343', paper = '#f9f0db', ink = '#1b5a3a', note = '#ffd131'
@@ -10,19 +11,17 @@ const wave = (t, times, shift = 0) => Math.sin((t / LOOP * times + shift) * 2 * 
 
 /* The story, in seconds */
 const ARRIVES = .5, TYPES = [1.75, 2.02, 2.36, 2.62, 3.0], NOTE = 3.3, READ = 6.05, DELETES = [6.7, 6.98, 7.26, 7.54, 7.8], CLEAR = 9.15
-const pop = (from) => (t) => { const s = t - from; return s <= 0 ? 0 : 1 - Math.exp(-11 * s) * Math.cos(13 * s) }
 const gone = (t) => ease((t - CLEAR) / .35)
 const alarm = (t) => ease((t - NOTE - .12) / .28) * (1 - ease((t - READ + .55) / .5)) // how surprised he is
 const relief = (t) => ease((t - READ + .45) / .55) * (1 - ease((t - LOOP + .9) / .8))
 
 /* The phone leans, so what is on it is placed in its own width (a) and height (b), both from 0 to 1. */
-const at = (a, b) => [381 + 108 * a - 47 * b, 230 + 8.5 * a + 219 * b]
+const at = plane([381, 230], [108, 8.5], [-47, 219])
 const hold = [425, 500] // the wrist that holds it
 const knock = (t) => [...TYPES, ...DELETES].reduce((sum, k) => sum + (t > k ? Math.exp(-13 * (t - k)) * Math.sin(26 * (t - k)) : 0), 0)
 const buzz = (t) => t > NOTE ? Math.exp(-7 * (t - NOTE)) * Math.sin(52 * (t - NOTE)) : 0
 const lean = (t) => 1.1 * wave(t, 2) + .9 * knock(t) + 1.3 * buzz(t) - 3.2 * alarm(t) * (1 - .25 * wave(t, 3))
 const elbowFar = [372, 590]
-const turn = ([x, y], [cx, cy], deg) => { const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r); return [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c] }
 const phoneTurn = (t) => lean(t) * .55
 const onPhone = (t, a, b) => turn(turn(at(a, b), hold, phoneTurn(t)), elbowFar, lean(t) * .45)
 
@@ -64,21 +63,7 @@ const add = scene.part.bind(scene)
 add('stage', { at: () => [19, 0] })
 scene.part = (name, more) => add(name, { parent: 'stage', ...more })
 
-/* A shape with round corners, and one that lies on the phone's glass */
-function rounded(points, r) {
-  const K = .5523, i = [], o = [], v = []
-  points.forEach(([x, y], k) => {
-    const a = points[(k - 1 + points.length) % points.length], b = points[(k + 1) % points.length]
-    const to = ([p, q]) => { const d = Math.hypot(p - x, q - y), s = Math.min(r, d / 2); return [(p - x) / d * s, (q - y) / d * s] }
-    const u = to(a), w = to(b)
-    v.push([x + u[0], y + u[1]], [x + w[0], y + w[1]])
-    i.push([0, 0], [-w[0] * K, -w[1] * K])
-    o.push([-u[0] * K, -u[1] * K], [0, 0])
-  })
-  return { i, o, v, c: true }
-}
-const slab = (a, b, c, d, r) => rounded([at(a, b), at(c, b), at(c, d), at(a, d)], r)
-const move = (points, x, y) => points.map(([a, b, c]) => [a + x, b + y, c])
+const slab = slabOn(at)
 
 /* Far arm */
 scene.part('body', { joint: [230, 560], at: body })
@@ -143,7 +128,7 @@ held('note', { joint: at(.5, .13), at: (t) => { const y = -30 * (1 - Math.min(1.
 const S = at(.185, .137)
 const noteAlpha = (t) => 100 * ease((t - NOTE) / .12) * (1 - gone(t))
 scene.part('shield', { parent: 'note', joint: S, alpha: noteAlpha, turn: (t) => 4.5 + (t > NOTE + .1 ? 16 * Math.exp(-4 * (t - NOTE - .1)) * Math.sin(12 * (t - NOTE - .1)) : 0), shapes: [
-  fill(shirt, curve(move([[0, -13, 1], [6, -9.5], [11, -8.5, 1], [11, 0], [7, 8.5], [0, 13.5, 1], [-7, 8.5], [-11, 0], [-11, -8.5, 1], [-6, -9.5]], ...S))),
+  fill(shirt, shield(S)),
   fill(note, brush(move([[-4.8, .3], [-1.4, 4], [5, -4]], ...S), 3.4, [1, 1])),
 ] })
 scene.part('note, words', { parent: 'note', alpha: noteAlpha, shapes: [fill(shirt, slab(.33, .092, .8, .117, 2.7)), fill('#8a7418', slab(.33, .152, .86, .172, 2.2), slab(.33, .19, .62, .21, 2.2))] })
