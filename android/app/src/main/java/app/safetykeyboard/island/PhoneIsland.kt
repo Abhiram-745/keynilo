@@ -68,8 +68,8 @@ class PhoneIsland(private val context: Context) {
             setSound(null, null)
             lockscreenVisibility = Notification.VISIBILITY_PRIVATE
         })
+        hideOnLockScreen()   // first, or a screen that goes off right now is missed
         manager.notify(TAG, ID, notification(note))
-        hideOnLockScreen()
     }
 
     internal fun notification(note: Note): Notification {
