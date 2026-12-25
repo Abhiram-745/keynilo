@@ -187,7 +187,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "+night") fun d_signIn() = shoot("dark family 2 Sign in") { SignInScreen(false, null, {}, {}) {} }
     @Test fun f_code() = shoot("family 2f Check your email") { CodeScreen("priya@example.com", false, null, {}, {}) {} }
     @Test fun f_guardianQuiet() = shoot("family 5b A guardian, all quiet") { FamilyScreen(Shahs.seenBy(Shahs.priya), emptyList(), "priya@example.com", Sample.NOW, instant = true, mayNotify = true, null, FamilyActions()) }
-    @Test @Config(qualifiers = "+night") fun d_about() = shoot("dark family 1 About") { FamilyIntroScreen({}, {}, {}) {} }
+    @Test @Config(qualifiers = "+night") fun d_about() = shoot("dark family 1 About") { FamilyIntroScreen(null, {}, {}, {}, {}, {}) {} }
     @Test @Config(qualifiers = "+night") fun d_create() = shoot("dark family 2b Create") { CreateFamilyScreen("Priya", false, null, {}) { _, _ -> } }
     @Test @Config(qualifiers = "+night") fun d_code() = shoot("dark family 2f Check your email") { CodeScreen("priya@example.com", false, null, {}, {}) {} }
     @Test @Config(qualifiers = "+night") fun d_consent() = shoot("dark family 3 May guardians be told") { FamilyConsentScreen("The Shahs", listOf("Priya", "Dev"), "Sam", Role.MEMBER, joining = true, false, null, {}) {} }

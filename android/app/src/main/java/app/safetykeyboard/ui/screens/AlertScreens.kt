@@ -3,6 +3,7 @@ package app.safetykeyboard.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -102,7 +103,9 @@ fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions
                         RiskChip(category.icon, category.title)
                     }
                     // Only a calm "hold on", so not for somebody in a crisis, and not where the words need the room.
-                    if (pinned && !crisis) Picture(R.drawable.art_wait, 100.dp, Modifier.weight(1f).padding(start = 8.dp), Alignment.CenterEnd)
+                    if (pinned && !crisis) BoxWithConstraints(Modifier.weight(1f).padding(start = 8.dp)) {
+                        if (maxWidth > 72.dp) Picture(R.drawable.art_wait, 100.dp, align = Alignment.CenterEnd)
+                    }
                 }
                 Spacer(Modifier.height(12.dp))
                 RevealHeadline(listOf(Explain.headline(alert.verdict)), SafetyType.displayMedium, reveal = false)
