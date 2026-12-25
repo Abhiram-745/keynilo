@@ -53,8 +53,10 @@ function read(body: string): { kind: string; at: string; clock: string } | null 
 
 export async function handle(request: Request, settings: Settings, fetch: typeof globalThis.fetch = globalThis.fetch): Promise<Response> {
   if (request.method !== 'POST') return answer(405)
+  // The key of the phone, or the token of the person who is signed in on it. The database looks at either.
+  const phone = request.headers.get('x-phone')
   const member = request.headers.get('authorization')
-  if (!member?.startsWith('Bearer ')) return answer(401)
+  if (phone === null ? !member?.startsWith('Bearer ') : !/^[A-Za-z0-9_-]{43}$/.test(phone)) return answer(401)
   const alert = read(await request.text())
   if (!alert) return answer(400)
 
@@ -64,8 +66,10 @@ export async function handle(request: Request, settings: Settings, fetch: typeof
   // A key of the old kind is a token as well, and goes in both places.
   const server = { apikey: settings.secretKey, ...(settings.secretKey.startsWith('eyJ') && { authorization: `Bearer ${settings.secretKey}` }) }
 
-  // The database looks at the token, at whether this person said yes, and at when the last alert of this kind was.
-  const raised = await database('raise_alert', { apikey: settings.publishableKey, authorization: member }, { risk: alert.kind, happened: alert.at, shown: alert.clock })
+  // The database looks at who is asking, at whether this person said yes, and at when the last alert of this kind was.
+  const raised = await database('raise_alert', { apikey: settings.publishableKey, ...(phone === null && { authorization: member! }) },
+    { risk: alert.kind, happened: alert.at, shown: alert.clock, ...(phone !== null && { phone }) }).catch(() => null)
+  if (raised === null) return answer(503)
   if (!raised.ok) return answer(raised.status === 401 || raised.status === 403 ? 401 : 503)
   const id = await raised.json()
   if (id === null) return answer(200, { sent: false })
@@ -86,7 +90,7 @@ export async function handle(request: Request, settings: Settings, fetch: typeof
   const rings = settings.google && tokens.length > 0 ? ring(settings.google, tokens, fetch) : Promise.resolve([])
   const [posted, rung] = await Promise.all([onTopic, rings, Promise.allSettled(near.map((address) => post(address, pass, `${title}\n${line}`)))])
   const gone = (tokens as string[]).filter((_, i) => rung[i] === 'gone')
-  await Promise.allSettled(gone.map((token) => fetch(`${settings.supabase}/rest/v1/push_tokens?token=eq.${encodeURIComponent(token)}`, { method: 'DELETE', headers: server, signal: AbortSignal.timeout(5_000) })))
+  await Promise.allSettled(gone.map((token) => database('forget_token', server, { gone: token })))
   // Without either it is still sent: the alert is in the database, and the guardians' phones look there every 15 minutes.
   return answer(200, { sent: true, fast: posted || rung.includes('yes') })
 }

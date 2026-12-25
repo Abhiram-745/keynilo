@@ -37,7 +37,7 @@ grant execute on all functions in schema test to anon, authenticated, service_ro
 
 -- ── Somebody who is not signed in gets nothing ──
 select test.as_person('');
-select test.refused('no table without signing in: ' || t, 'select * from public.' || t, '42501') from unnest(array['families', 'members', 'invites', 'alerts', 'push_addresses', 'push_tokens']) t;
+select test.refused('no table without signing in: ' || t, 'select * from public.' || t, '42501') from unnest(array['families', 'members', 'invites', 'alerts', 'push_addresses', 'push_tokens', 'phones']) t;
 select test.refused('no function without signing in', $$select public.create_family('A', 'B')$$, '42501');
 select test.refused('not even a look', 'select public.my_family()', '42501');
 
@@ -106,7 +106,6 @@ select test.is('the same kind waits for ten minutes', public.raise_alert('scam',
 select test.is('another kind does not', public.raise_alert('threat', now()) is not null, true);
 select test.refused('words do not fit in an alert', $$select public.raise_alert('Hi mum, send me the code', now())$$, '23514');
 select test.is('nothing from yesterday', public.raise_alert('secrecy', now() - interval '1 day'), null::uuid);
-select test.is('nothing from the future', public.raise_alert('secrecy', now() + interval '1 hour'), null::uuid);
 select test.is('members see their own', (select count(*) from public.alerts), 3::bigint);
 reset role;
 select test.is('there is no place for a message', (select string_agg(column_name, ' ' order by ordinal_position) from information_schema.columns where table_schema = 'public' and table_name = 'alerts'),
@@ -203,6 +202,73 @@ select test.is('nobody cancels the code of another family', (select count(*) fro
 select public.cancel_invite(lower(test.noted('open')));
 select test.is('a guardian can cancel their own', (select count(*) from public.invites), 9::bigint);
 select test.is('and make another one', public.create_invite('member') is not null, true);
+reset role;
+
+-- ── A phone that keeps working after its person was signed out ──
+select test.as_person('user_ann');
+select public.create_family('Phones', 'Ann');
+select test.note('for_ben', public.create_invite('member') ->> 'code');
+select test.refused('no key for something that is no key', $$select public.set_phone('hello')$$, 'phone_unknown');
+select public.set_phone(repeat('a', 43), 'first-phone-of-ann:AAAA', 'https://ntfy.sh/upAnn');
+select public.set_phone(repeat('b', 43), 'second-phone-of-ann:AAAA');
+select public.set_phone(repeat('b', 43), 'second-phone-of-ann:AAAA');
+select test.refused('nobody reads the keys', 'select * from public.phones', '42501');
+select test.as_person('user_ben');
+select test.refused('a key needs a family', $$select public.set_phone(repeat('c', 43))$$, 'not_in_a_family');
+select public.join_family(test.noted('for_ben'), 'Ben', true);
+select test.is('joining takes the yes along', (public.my_family() #>> '{members,1,shares_alerts}')::boolean, true);
+select public.set_phone(repeat('c', 43));
+select test.refused('members get no ringing by key', $$select public.set_phone(repeat('c', 43), 'phone-of-ben:AAAAAAAAAA')$$, 'only_for_guardians');
+select test.is('looking says it all at once', public.look() -> 'family' = public.my_family(), true);
+
+select test.as_person('');
+select test.refused('a key that nobody knows opens nothing', $$select public.look(repeat('z', 43))$$, 'phone_unknown');
+select test.refused('nor does none', 'select public.look()', 'phone_unknown');
+select test.refused('nor for raising', $$select public.raise_alert('scam', now(), null, repeat('z', 43))$$, 'phone_unknown');
+select test.refused('a stranger cannot bring a key', $$select public.set_phone(repeat('z', 43))$$, 'phone_unknown');
+select test.is('a phone can raise an alert', public.raise_alert('scam', '2020-01-01'::timestamptz + (now() - '2020-01-01'::timestamptz), '14:32', repeat('c', 43)) is not null, true);
+select test.is('a clock that is fast does not lose one', public.raise_alert('secrecy', now() + interval '1 hour', '15:32', repeat('c', 43)) is not null, true);
+select test.is('a guardian''s phone finds them', jsonb_array_length(public.look(repeat('a', 43)) -> 'alerts'), 2);
+select test.is('with a name', public.look(repeat('a', 43)) #>> '{alerts,0,name}', 'Ben');
+select test.is('and whose it was', public.look(repeat('a', 43)) #>> '{alerts,0,member}', public.look(repeat('c', 43)) #>> '{family,me}');
+select test.is('and none in the future', (public.look(repeat('a', 43)) #>> '{alerts,0,at}')::timestamptz <= now(), true);
+select test.is('codes take a person', public.look(repeat('a', 43)) -> 'invites', 'null'::jsonb);
+select test.is('a member''s phone gets no alerts', public.look(repeat('c', 43)) -> 'alerts', '[]'::jsonb);
+select test.is('and no topic', public.look(repeat('c', 43)) #>> '{family,topic}', '');
+select test.refused('a key does not invite', $$select public.create_invite('member')$$, '42501');
+select test.refused('or remove', 'select public.remove_member(gen_random_uuid())', '42501');
+select test.refused('or say yes to alerts', $$select public.share_alerts(true, repeat('c', 43))$$, 'not_signed_in');
+select public.share_alerts(false, repeat('c', 43));
+select test.is('but it can say no', (public.look(repeat('c', 43)) #>> '{family,members,1,shares_alerts}')::boolean, false);
+select test.is('and that counts', public.raise_alert('threat', now(), null, repeat('c', 43)), null::uuid);
+select test.refused('only the server forgets a number', $$select public.forget_token('second-phone-of-ann:AAAA')$$, '42501');
+reset role;
+select test.is('the key itself is not kept', (select count(*) from public.phones p where p::text like '%' || repeat('a', 43) || '%'), 0::bigint);
+update public.alerts set sent_at = now() - interval '1 hour' where kind = 'scam';
+insert into public.push_tokens (member_id, token) select id, 'phone-from-before:AAAA' from public.members where user_id = 'user_ann';
+set role service_role;
+select test.is('every phone of a guardian rings', (select string_agg(t, ' ' order by t) from public.alerts a, jsonb_array_elements_text(public.alert_to_send(a.id) -> 'tokens') t where a.kind = 'scam' and a.at > now() - interval '1 minute'),
+  'first-phone-of-ann:AAAA phone-from-before:AAAA second-phone-of-ann:AAAA');
+select public.forget_token('second-phone-of-ann:AAAA');
+select public.forget_token('phone-from-before:AAAA');
+reset role;
+select test.is('until Google says it is gone', (select count(token) from public.phones) + (select count(*) from public.push_tokens), 1::bigint);
+select test.as_person('user_ben');
+select public.share_alerts(true);
+select test.is('the same alert twice is one', public.raise_alert('scam', (select at from public.alerts where kind = 'scam')), null::uuid);
+select test.as_person('');
+select public.forget_phone(repeat('b', 43));
+select test.refused('a phone that signed out is forgotten', $$select public.look(repeat('b', 43))$$, 'phone_unknown');
+select test.as_person('user_ann');
+select public.set_phone(repeat(n::text, 43)) from generate_series(1, 6) n;
+reset role;
+select test.is('five phones are enough', (select count(*) from public.phones p join public.members m on m.id = p.member_id where m.name = 'Ann'), 5::bigint);
+select test.as_person('user_ann');
+select public.remove_member((public.my_family() #>> '{members,1,id}')::uuid);
+select test.as_person('');
+select test.refused('whoever is removed takes their phones along', $$select public.look(repeat('c', 43))$$, 'phone_unknown');
+select test.as_person('user_ann');
+select public.leave_family();
 reset role;
 
 -- ── What is old is forgotten, every night ──

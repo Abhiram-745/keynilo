@@ -11,6 +11,7 @@ import app.safetykeyboard.family.Invite
 import app.safetykeyboard.family.Member
 import app.safetykeyboard.family.RiskKind
 import app.safetykeyboard.family.Role
+import app.safetykeyboard.family.Seen
 import app.safetykeyboard.family.Trouble
 import app.safetykeyboard.family.User
 import kotlinx.coroutines.CompletableDeferred
@@ -92,6 +93,24 @@ class FakeBackend : FamilyBackend {
 
     /** What the next call runs into. */
     var trouble: Trouble? = null
+
+    /** The next call does its work, but the answer gets lost on the way. */
+    var lost = false
+
+    /** The person was signed out in the meantime. Phones with a key go on. */
+    var signedOut = false
+    val phones = mutableSetOf<String>()
+
+    private fun let(phone: String?) {
+        if (if (phone == null) signedOut else phone !in phones) throw FamilyException(Trouble.SIGNED_OUT)
+    }
+
+    private fun answer() {
+        if (lost) {
+            lost = false
+            throw FamilyException(Trouble.OFFLINE)
+        }
+    }
     var invited: Invitation? = null
     var past = emptyList<FamilyAlert>()
 
@@ -106,9 +125,10 @@ class FakeBackend : FamilyBackend {
         }
     }
 
-    override suspend fun family(): Family? {
-        asked("family")
-        val then = family
+    override suspend fun see(phone: String?): Seen {
+        asked(if (phone == null) "see" else "see by key")
+        let(phone)
+        val then = Seen(family, if (family?.guarding == true) past else emptyList(), if (phone == null) open else null)
         slow?.let {
             slow = null
             it.await()
@@ -118,21 +138,26 @@ class FakeBackend : FamilyBackend {
 
     override suspend fun create(family: String, me: String) {
         asked("create $family as $me")
+        if (this.family != null) throw FamilyException(Trouble.IN_A_FAMILY)
         this.family = Family(family, Shahs.topic, "me", listOf(Member("me", me, Role.GUARDIAN)))
+        answer()
     }
 
     override suspend fun invite(role: Role): Invite = asked("invite ${role.id}").let { Shahs.invite.copy(role = role) }.also { open = listOf(it) + open }
     override suspend fun look(code: String): Invitation = asked("look $code").let { invited ?: throw FamilyException(Trouble.INVITE) }
 
-    override suspend fun join(code: String, me: String) {
-        asked("join $code as $me")
-        val to = invited!!
-        family = Family(to.family, Shahs.topic, "me", to.guardians.mapIndexed { i, name -> Member("g$i", name, Role.GUARDIAN) } + Member("me", me, to.role))
+    override suspend fun join(code: String, me: String, share: Boolean) {
+        asked("join $code as $me" + if (share) ", sharing" else "")
+        val to = invited ?: throw FamilyException(Trouble.INVITE)
+        invited = null
+        family = Family(to.family, Shahs.topic, "me", to.guardians.mapIndexed { i, name -> Member("g$i", name, Role.GUARDIAN) } + Member("me", me, to.role, share))
+        answer()
     }
 
     override suspend fun leave() {
         asked("leave")
         family = null
+        phones.clear()
     }
 
     override suspend fun remove(member: Member) {
@@ -140,19 +165,30 @@ class FakeBackend : FamilyBackend {
         family = family!!.copy(members = family!!.members - member)
     }
 
-    override suspend fun share(on: Boolean) {
+    override suspend fun share(on: Boolean, phone: String?) {
         asked("share $on")
+        let(phone)
         family = family!!.let { f -> f.copy(members = f.members.map { if (it.id == f.me) it.copy(shares = on) else it }) }
     }
 
-    override suspend fun alerts(): List<FamilyAlert> = asked("alerts").let { past }
     var open = emptyList<Invite>()
-    override suspend fun invites(): List<Invite> = asked("invites").let { open }
     override suspend fun cancel(invite: Invite) {
         asked("cancel ${invite.code}")
         open = open - invite
     }
-    override suspend fun raise(kind: RiskKind, at: String) = asked("raise ${kind.id} $at")
-    override suspend fun pushTo(address: String?) = asked("push to $address")
-    override suspend fun ringAt(number: String?) = asked("ring at $number")
+    override suspend fun raise(kind: RiskKind, at: String, phone: String?) {
+        asked("raise ${kind.id} $at")
+        let(phone)
+    }
+
+    override suspend fun setPhone(phone: String, signedIn: Boolean, number: String?, address: String?) {
+        asked("ring at $number, push to $address")
+        let(phone.takeUnless { signedIn })
+        phones += phone
+    }
+
+    override suspend fun forgetPhone(phone: String) {
+        asked("forget the phone")
+        phones -= phone
+    }
 }

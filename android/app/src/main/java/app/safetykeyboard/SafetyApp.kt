@@ -24,6 +24,7 @@ import app.safetykeyboard.family.GooglePush
 import app.safetykeyboard.family.GuardianAlerts
 import app.safetykeyboard.family.GuardianFeed
 import app.safetykeyboard.family.Ntfy
+import app.safetykeyboard.family.PhoneStore
 import app.safetykeyboard.family.SupabaseBackend
 import app.safetykeyboard.island.Island
 import app.safetykeyboard.model.ModelManager
@@ -54,7 +55,7 @@ class Graph(context: Context, sealer: Sealer, account: () -> Account, families: 
     val guardianFeed by lazy { GuardianFeed(context, Ntfy(BuildConfig.NTFY_URL)) { FamilyNotes.show(context, it) } }
     val families by lazy {
         val me = account()
-        Families(me, families(me), family, guardianFeed, bell()) { FamilyWork.follow(context, it?.guarding == true) }
+        Families(me, families(me), family, PhoneStore(vault, io), guardianFeed, bell()) { FamilyWork.follow(context, it?.guarding == true) }
     }
     val guardianAlerts = GuardianAlerts({ family.loaded().firstOrNull() }) { kind, at -> FamilyWork.raise(context, kind, at) }
 }
@@ -79,7 +80,7 @@ open class SafetyApp : Application(), Configuration.Provider {
     /** And these three, so that no test needs an account or a server. */
     protected open fun account(): Account = ClerkAccount(this, BuildConfig.CLERK_KEY)
     protected open fun bell(): Bell = GooglePush(this)
-    protected open fun familyBackend(account: Account): FamilyBackend = SupabaseBackend(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, account::token)
+    protected open fun familyBackend(account: Account): FamilyBackend = SupabaseBackend(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, token = account::token)
 }
 
 val Context.graph: Graph get() = (applicationContext as SafetyApp).graph

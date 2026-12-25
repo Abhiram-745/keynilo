@@ -24,6 +24,7 @@ import app.safetykeyboard.family.Notice
 import app.safetykeyboard.family.Ntfy
 import app.safetykeyboard.family.RiskKind
 import app.safetykeyboard.family.Role
+import app.safetykeyboard.family.Seen
 import app.safetykeyboard.family.SupabaseBackend
 import app.safetykeyboard.family.Trouble
 import java.time.ZoneId
@@ -136,12 +137,17 @@ class FamilyTest {
         it.reply(code, text)
     }
     private val tokens = mutableListOf<Boolean>()
-    private val server = SupabaseBackend("http://127.0.0.1:${tiny.port}", "sb_publishable_x") { fresh -> "token-${tokens.size}".also { tokens += fresh } }
+    private val pauses = mutableListOf<Long>()
+    private val server = SupabaseBackend("http://127.0.0.1:${tiny.port}", "sb_publishable_x", { pauses += it }) { fresh -> "token-${tokens.size}".also { tokens += fresh } }
 
     @After fun stop() = tiny.close()
 
     private fun trouble(code: Int, text: String, ask: suspend () -> Unit): Trouble? {
         answers += code to text
+        return trouble(ask)
+    }
+
+    private fun trouble(ask: suspend () -> Unit): Trouble? {
         return try {
             runBlocking { ask() }
             null
@@ -166,11 +172,11 @@ class FamilyTest {
     @Test
     fun aFamilyComesBackAsItWasSent() = runBlocking {
         val family = Shahs.seenBy(Shahs.sam)
-        answers += 200 to family.toJson().toString()
-        assertEquals(family, server.family())
-        assertEquals("POST /rest/v1/rpc/my_family", asked.single().path)
-        answers += 200 to "null"
-        assertNull(server.family())
+        answers += 200 to """{"family":${family.toJson()},"alerts":[],"invites":[]}"""
+        assertEquals(Seen(family), server.see())
+        assertEquals("POST /rest/v1/rpc/look", asked.single().path)
+        answers += 200 to NOBODY
+        assertEquals(Seen(null), server.see())
     }
 
     @Test
@@ -183,23 +189,18 @@ class FamilyTest {
         answers += 200 to """{"family": "The Shahs", "role": "guardian", "guardians": ["Priya"]}"""
         assertEquals(Invitation("The Shahs", Role.GUARDIAN, listOf("Priya")), server.look("k7m4-xq2p"))
         answers += 200 to ""
-        server.pushTo(null)
-        assertEquals("""{"address":null}""", asked.last().body)
+        server.setPhone("key", signedIn = true, number = null, address = null)
+        assertEquals("""{"phone":"key","token":null,"address":null}""", asked.last().body)
     }
 
     @Test
     fun guardiansCanLookBack() = runBlocking {
-        answers += 200 to """[{"kind":"scam","at":"2026-12-23T14:32:07+00:00","sent_at":"2026-12-23T14:32:08.5+00:00","clock":"15:32","members":{"name":"Sam"}},
-            {"kind":"from a newer app","at":"2026-12-23T14:32:07+00:00","sent_at":"2026-12-23T14:32:07+00:00","clock":null,"members":{"name":"Sam"}}]"""
-        val alert = server.alerts().single()
-        assertEquals(FamilyAlert(RiskKind.SCAM, "Sam", 1_798_036_327_000L, 1_798_036_328_500L, "15:32"), alert)
-        assertTrue(asked.single().path.startsWith("GET /rest/v1/alerts?select=*,members(name)&"))
-    }
-
-    @Test
-    fun openCodesCanBeCancelled() = runBlocking {
-        answers += 200 to """[{"code":"K7M4XQ2P","role":"guardian","expires_at":"2026-12-30T13:07:22.451046+00:00"}]"""
-        val invite = server.invites().single()
+        answers += 200 to """{"family":null,"alerts":[{"kind":"scam","at":"2026-12-23T14:32:07+00:00","sent_at":"2026-12-23T14:32:08.5+00:00","clock":"15:32","name":"Sam","member":"3"},
+            {"kind":"from a newer app","at":"2026-12-23T14:32:07+00:00","sent_at":"2026-12-23T14:32:07+00:00","clock":null,"name":"Sam"}],
+            "invites":[{"code":"K7M4XQ2P","role":"guardian","expires_at":"2026-12-30T13:07:22.451046+00:00"}]}"""
+        val seen = server.see()
+        assertEquals(FamilyAlert(RiskKind.SCAM, "Sam", 1_798_036_327_000L, 1_798_036_328_500L, "15:32", "3"), seen.alerts.single())
+        val invite = seen.invites!!.single()
         assertEquals(Invite("K7M4XQ2P", Role.GUARDIAN, 1_798_636_042_451L), invite)
         answers += 204 to ""
         server.cancel(invite)
@@ -208,13 +209,39 @@ class FamilyTest {
     }
 
     @Test
+    fun aPhoneWithItsKeyNeedsNobodyWhoIsSignedIn() = runBlocking {
+        answers += 200 to """{"family":null,"alerts":[],"invites":null}"""
+        assertNull("codes take a person", server.see("the-key").invites)
+        assertEquals("""{"phone":"the-key"}""", asked.last().body)
+        answers += 200 to """{"sent":true}"""
+        server.raise(RiskKind.SCAM, "2026-12-23T14:32:07Z", "the-key")
+        assertEquals("the-key", asked.last().headers["x-phone"])
+        assertEquals("still two things", 2, JSONObject(asked.last().body).length())
+        assertTrue(asked.none { "authorization" in it.headers } && tokens.isEmpty())
+        assertEquals("removed", Trouble.SIGNED_OUT, trouble(401, """{"code":"42501","message":"phone_unknown"}""") { server.see("the-key") })
+    }
+
+    @Test
+    fun aBusyServerAndABadConnectionAreTriedAgain() = runBlocking {
+        answers += listOf(503 to "", 429 to "", 200 to NOBODY)
+        assertEquals(Seen(null), server.see())
+        assertEquals("with more time in between", listOf(700L, 2_100L), pauses)
+        answers += listOf(503 to "", 503 to "", 429 to "")
+        assertEquals("but not for ever", Trouble.TOO_OFTEN, trouble { server.see() })
+        asked.clear()
+        assertEquals("two answers would be two codes", Trouble.OTHER, trouble(503, "") { server.invite(Role.MEMBER) })
+        assertEquals("a no is a no", Trouble.FULL, trouble(400, """{"message":"family_full"}""") { server.join("AAAA", "B", false) })
+        assertEquals(2, asked.size)
+    }
+
+    @Test
     fun aTokenThatIsTooOldIsReplacedOnce() = runBlocking {
         answers += 401 to """{"code":"PGRST301","message":"JWT expired"}"""
-        answers += 200 to "null"
-        assertNull(server.family())
+        answers += 200 to NOBODY
+        assertNull(server.see().family)
         assertEquals(listOf(false, true), tokens)
         answers += 401 to "{}"
-        assertEquals(Trouble.SIGNED_OUT, trouble(401, "{}") { server.family() })
+        assertEquals(Trouble.SIGNED_OUT, trouble(401, "{}") { server.see() })
     }
 
     @Test
@@ -223,13 +250,13 @@ class FamilyTest {
         assertEquals(Trouble.INVITE, trouble(400, refused("code_unknown")) { server.look("AAAA") })
         assertEquals(Trouble.IN_A_FAMILY, trouble(400, refused("already_in_a_family")) { server.create("A", "B") })
         assertEquals("two taps at once", Trouble.IN_A_FAMILY, trouble(409, refused("duplicate key", "23505")) { server.create("A", "B") })
-        assertEquals(Trouble.FULL, trouble(400, refused("family_full")) { server.join("AAAA", "B") })
+        assertEquals(Trouble.FULL, trouble(400, refused("family_full")) { server.join("AAAA", "B", false) })
         assertEquals(Trouble.MANY_CODES, trouble(400, refused("too_many_invites")) { server.invite(Role.MEMBER) })
-        assertEquals(Trouble.NAME, trouble(400, refused("violates check constraint", "23514")) { server.join("AAAA", "\n") })
-        assertEquals(Trouble.OTHER, trouble(500, "<html>") { server.family() })
-        assertEquals("half an answer", Trouble.OTHER, trouble(200, """{"name":"A"}""") { server.family() })
+        assertEquals(Trouble.NAME, trouble(400, refused("violates check constraint", "23514")) { server.join("AAAA", "\n", false) })
+        assertEquals(Trouble.OTHER, trouble(500, "<html>") { server.see() })
+        assertEquals("half an answer", Trouble.OTHER, trouble(200, """{"name":"A"}""") { server.see() })
         tiny.close()
-        assertEquals(Trouble.OFFLINE, trouble(200, "") { server.family() })
+        assertEquals(Trouble.OFFLINE, trouble(200, "") { server.see() })
         for (trouble in Trouble.entries) assertTrue(trouble.words, trouble.words.endsWith("."))
     }
 
@@ -325,17 +352,11 @@ class FamilyTest {
             feed.moved(foreign)
             assertNull(foreign, feed.address.value)
         }
-        assertNull("nothing to tell the server", feed.newAddress())
         val ours = "http://127.0.0.1:${tiny.port}/upAbc?up=1"
         feed.moved(ours)
-        val (address, told) = feed.newAddress()!!
-        assertEquals(ours, address)
-        assertNotNull("not told yet, so it is asked again", feed.newAddress())
-        told()
-        assertNull(feed.newAddress())
         assertEquals("kept for the next start", ours, GuardianFeed(app, ntfy, { now }) {}.address.value)
         feed.moved(null)
-        assertNull("the ntfy app was removed", feed.newAddress()!!.first)
+        assertNull("the ntfy app was removed", feed.address.value)
     }
 
     @Test
@@ -359,7 +380,8 @@ class FamilyTest {
         app.server.family = Shahs.seenBy(Shahs.priya)
         runBlocking { families.refresh() }
         fun work(trouble: Trouble?) = runBlocking {
-            app.server.trouble = trouble
+            app.server.signedOut = trouble == Trouble.SIGNED_OUT
+            if (app.server.signedOut) app.server.phones.clear() else app.server.trouble = trouble   // the key of the phone doesn't help either
             // No topic to fall back on, so that the test stays off the network.
             app.graph.guardianFeed.open = false
             androidx.work.testing.TestListenableWorkerBuilder<LookWorker>(app).build().doWork()
@@ -385,7 +407,7 @@ class FamilyTest {
     fun joiningDoesNotShareAnythingByItself() = runBlocking {
         app.server.invited = Invitation("The Shahs", Role.MEMBER, listOf("Priya"))
         families.join("K7M4XQ2P", "Sam", share = false)
-        assertEquals(listOf("join K7M4XQ2P as Sam", "family"), app.server.calls)
+        assertEquals(listOf("join K7M4XQ2P as Sam", "see", "ring at null, push to null"), app.server.calls)
         assertFalse(kept()!!.sharing)
         families.share(true)
         assertTrue(kept()!!.sharing)
@@ -419,9 +441,10 @@ class FamilyTest {
         app.graph.guardianFeed.moved("https://ntfy.sh/upAbc?up=1")
         families.refresh()
         assertTrue(app.graph.guardianFeed.open)
-        assertEquals(listOf("family", "push to https://ntfy.sh/upAbc?up=1", "alerts", "invites"), app.server.calls)
+        assertEquals(listOf("see", "ring at null, push to https://ntfy.sh/upAbc?up=1"), app.server.calls)
         families.signOut()
-        assertEquals("push to null", app.server.calls.last())
+        assertEquals("forget the phone", app.server.calls.last())
+        assertTrue(app.server.phones.isEmpty())
         assertEquals("sign out", app.account.calls.last())
         assertFalse(app.graph.guardianFeed.open)
         assertNull(kept())
@@ -432,20 +455,85 @@ class FamilyTest {
         app.bell.number = "phone:1"
         app.server.family = Shahs.seenBy(Shahs.sam)
         families.refresh()
-        assertFalse("nobody rings at a member", app.server.calls.any { it.startsWith("ring") })
+        assertFalse("nobody rings at a member", app.server.calls.any { "phone:1" in it })
+        app.server.calls.clear()
         app.server.family = Shahs.seenBy(Shahs.priya)
         families.refresh()
         families.refresh()
-        assertEquals("told once", listOf("ring at phone:1"), app.server.calls.filter { it.startsWith("ring") })
+        assertEquals("told once", listOf("ring at phone:1, push to null"), app.server.calls.filter { it.startsWith("ring") })
         assertTrue(app.graph.guardianFeed.rings.value)
         app.bell.number = "phone:2"
         families.refresh()
-        assertEquals("a new number", "ring at phone:2", app.server.calls.last { it.startsWith("ring") })
+        assertEquals("a new number", "ring at phone:2, push to null", app.server.calls.last { it.startsWith("ring") })
         val before = app.bell.forgotten
         families.signOut()
-        assertEquals("ring at null", app.server.calls.last())
+        assertEquals("forget the phone", app.server.calls.last())
         assertFalse(app.graph.guardianFeed.rings.value)
         assertEquals("and Google forgets the number", before + 1, app.bell.forgotten)
+    }
+
+    /** Everybody is signed out after a while, and nobody notices. So this must not be the end of the alerts. */
+    @Test
+    fun alertsGoOnWhenSomebodyWasSignedOut() = runBlocking {
+        app.server.family = Shahs.seenBy(Shahs.priya)
+        families.refresh()
+        app.server.signedOut = true
+        app.server.calls.clear()
+        app.server.past = Shahs.alerts
+        assertNull("a guardian still finds them", families.lookForAlerts())
+        assertEquals(Shahs.alerts, families.alerts.value)
+        assertEquals("without asking who is signed in", listOf("see by key"), app.server.calls)
+        assertFalse(families.signedOut.value)
+        assertNotNull("the page still shows the family", families.refresh())
+        assertTrue("and asks to sign in again", families.signedOut.value)
+        app.server.phones.clear()
+        assertEquals("a key that the server forgot is no help", Trouble.SIGNED_OUT, families.lookForAlerts())
+        assertNotNull(kept())
+        app.server.signedOut = false
+        families.refresh()
+        assertFalse(families.signedOut.value)
+    }
+
+    @Test
+    fun aMemberWhoWasSignedOutStillRaisesAlertsAndCanSayNo() = runBlocking {
+        app.server.family = Shahs.seenBy(Shahs.sam)
+        families.refresh()
+        app.server.signedOut = true
+        families.raise(RiskKind.SCAM, "2026-12-23T14:32:07Z")
+        assertEquals("raise scam 2026-12-23T14:32:07Z", app.server.calls.last())
+        assertEquals("a yes takes the person", Trouble.SIGNED_OUT, trouble { families.share(true) })
+        families.share(false)
+        assertFalse(kept()!!.sharing)
+        families.signOut()
+        assertNull("signing out works too", kept())
+    }
+
+    @Test
+    fun anAnswerThatGotLostDoesNotLookLikeAFailure() = runBlocking {
+        app.server.lost = true
+        families.create("The Shahs", "Priya")
+        assertEquals("The Shahs", kept()!!.name)
+        assertEquals("but whoever has a family is told so", Trouble.IN_A_FAMILY, trouble { families.create("B", "Priya") })
+        families.leave()
+        app.server.invited = Invitation("The Shahs", Role.MEMBER, listOf("Priya"))
+        app.server.lost = true
+        families.join("K7M4XQ2P", "Sam", share = true)
+        assertTrue("with the yes to alerts", kept()!!.sharing)
+        families.leave()
+        assertEquals("and a wrong code stays wrong", Trouble.INVITE, trouble { families.join("K7M4XQ2P", "Sam", share = true) })
+    }
+
+    @Test
+    fun aRingThatCameToNothingIsFollowedByAnotherLook() = runBlocking {
+        app.server.family = Shahs.seenBy(Shahs.priya)
+        families.refresh()
+        app.graph.guardianFeed.open = false   // no topic to fall back on, so that the test stays off the network
+        suspend fun look(now: Boolean) = androidx.work.testing.TestListenableWorkerBuilder<LookWorker>(app).setInputData(androidx.work.workDataOf("now" to now)).build().doWork()
+        app.server.trouble = Trouble.OFFLINE
+        assertEquals(androidx.work.ListenableWorker.Result.retry(), look(now = true))
+        app.server.trouble = Trouble.OFFLINE
+        assertEquals("there is one every quarter of an hour anyway", androidx.work.ListenableWorker.Result.success(), look(now = false))
+        assertEquals(androidx.work.ListenableWorker.Result.success(), look(now = true))
     }
 
     /** A look at the server can still be under way when somebody taps something. Its answer is about how things were before. */
@@ -501,5 +589,10 @@ class FamilyTest {
         assertTrue(app.server.calls.isEmpty() && app.account.calls.isEmpty())
         assertFalse("no account is asked for", app.account.known)
         assertFalse(app.getSharedPreferences("account", Context.MODE_PRIVATE).contains("known"))
+    }
+
+    private companion object {
+        /** What the server says to somebody without a family. */
+        const val NOBODY = """{"family":null,"alerts":[],"invites":[]}"""
     }
 }
