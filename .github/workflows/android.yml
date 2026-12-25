@@ -239,6 +239,7 @@ jobs:
             adb logcat > logcat.txt &
             ${{ matrix.release && 'python3 ../tools/smoke_release.py app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/smoke' || 'true' }}
             ./gradlew :app:connectedDebugAndroidTest -Dorg.gradle.jvmargs=-Xmx1536m -Psafety.abis=x86_64 -Pandroid.testInstrumentationRunnerArguments.model=${{ matrix.model }}
+            python3 ../tools/test_stays_on.py app/build/outputs/apk/debug/app-debug.apk
       - name: Keep the pictures and reports
         if: always()
         uses: actions/upload-artifact@v4

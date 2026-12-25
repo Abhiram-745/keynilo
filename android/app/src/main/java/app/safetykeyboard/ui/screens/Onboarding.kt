@@ -304,7 +304,7 @@ private fun ChoiceCard(title: String, help: String, picture: Spot, picked: Boole
 
 // ── 04 ────────────────────────────────────────────────────────────────────────────────────────────
 
-private class Step(val title: String, val help: String, val button: String)
+internal class Step(val title: String, val help: String, val button: String)
 
 private val steps = listOf(
     Step("Turn on the keyboard", "In Settings, switch on Keynilo.", "Open keyboard settings"),
@@ -334,7 +334,7 @@ fun TurnOnScreen(status: SetupStatus, onBack: () -> Unit, onStep: (Int) -> Unit,
 }
 
 @Composable
-private fun StepCard(index: Int, step: Step, done: Boolean, current: Boolean, onClick: () -> Unit) {
+internal fun StepCard(index: Int, step: Step, done: Boolean, current: Boolean, onClick: () -> Unit) {
     val still = LocalReducedMotion.current
     val outline by animateDpAsState(if (current) 2.dp else 0.dp, if (still) snap() else SafetyMotion.pop(), label = "outline")
     val fill by animateColorAsState(if (current) SafetyColor.Page else SafetyColor.Card, label = "card")

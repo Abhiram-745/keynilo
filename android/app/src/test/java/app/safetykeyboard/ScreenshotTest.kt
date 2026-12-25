@@ -297,6 +297,11 @@ class ScreenshotTest {
     @Test @Config(qualifiers = SMALL) fun h_speaking() = shoot("huge island Speaking", fontScale = 2f, content = island(Face.Speaking(note), Place(320.dp, 24.dp)))
     @Test @Config(qualifiers = "+night") fun d_i_page() = shoot("dark island 1 Its page") { IslandScreen(choices().copy(island = true), allowed = true, listening = true, IslandPageActions()) }
 
+    @Test fun k_xiaomi() = shoot("keep 1 Xiaomi") { KeepScreen(KeepStatus(true, xiaomi = true, autostart = false, saver = false), {}) {} }
+    @Test fun k_done() = shoot("keep 2 Done") { KeepScreen(KeepStatus(true), {}) {} }
+    @Test @Config(qualifiers = "+night") fun d_k_xiaomi() = shoot("dark keep 1 Xiaomi") { KeepScreen(KeepStatus(true, xiaomi = true, autostart = false, saver = false), {}) {} }
+    @Test fun k_home() = shoot("keep 3 Home") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(mayStop = true), HomeActions()) } }
+
     /** The quick check over somebody's chat, which is still there behind the shade. */
     private fun quick(given: Given, answer: Verdict?): @Composable () -> Unit = {
         Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {

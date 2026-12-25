@@ -103,6 +103,8 @@ data class HomeData(
     val offline: Boolean = false,
     /** Family mode was chosen while setting up, and there is no family yet. */
     val familyWaiting: Boolean = false,
+    /** This phone may still stop us when the app is closed. */
+    val mayStop: Boolean = false,
 ) {
     val flagged: Int get() = alerts.count { now - it.time < 7 * 86_400_000L }
 }
@@ -117,6 +119,7 @@ class HomeActions(
     val privacy: () -> Unit = {},
     val model: () -> Unit = {},
     val alert: (Alert) -> Unit = {},
+    val keep: () -> Unit = {},
 )
 
 @Composable
@@ -160,6 +163,12 @@ fun HomeScreen(
         QuickAction(2, Modifier.weight(1f), actions.privacy, privacyKey)
     }
     Spacer(Modifier.height(12.dp))
+    if (data.mayStop) {
+        RowCard(rows = listOf {
+            LinkRow("Keep it running", "Your phone may stop Keynilo when you close it", leading = { SpotIcon(Spot.Clock) }, onClick = actions.keep)
+        })
+        Spacer(Modifier.height(12.dp))
+    }
     if (data.model !is ModelState.Unsupported && data.model !is ModelState.Ready) {
         ModelRow(data.model, data.offline, actions.model)
         Spacer(Modifier.height(12.dp))

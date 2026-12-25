@@ -71,6 +71,8 @@ import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.graph
 import app.safetykeyboard.island.PhoneIsland
+import app.safetykeyboard.keep.Keep
+import app.safetykeyboard.keep.Phone
 import app.safetykeyboard.listen.ChatApps
 import app.safetykeyboard.listen.Warnings
 import app.safetykeyboard.model.Connection
@@ -112,6 +114,8 @@ import app.safetykeyboard.ui.screens.HomeScreen
 import app.safetykeyboard.ui.screens.HowScreen
 import app.safetykeyboard.ui.screens.IslandPageActions
 import app.safetykeyboard.ui.screens.IslandScreen
+import app.safetykeyboard.ui.screens.KeepScreen
+import app.safetykeyboard.ui.screens.Keeping
 import app.safetykeyboard.ui.screens.LicenceScreen
 import app.safetykeyboard.ui.screens.LicencesScreen
 import app.safetykeyboard.ui.screens.ModelActions
@@ -130,6 +134,7 @@ import app.safetykeyboard.ui.screens.TurnOnScreen
 import app.safetykeyboard.ui.screens.WelcomeScreen
 import app.safetykeyboard.ui.screens.askToDrawOverApps
 import app.safetykeyboard.ui.screens.rememberIslandAllowed
+import app.safetykeyboard.ui.screens.rememberKeepStatus
 import app.safetykeyboard.ui.screens.rememberSetupStatus
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyColor
@@ -224,6 +229,7 @@ private object Routes {
     const val CHECK = "check"
     const val ISLAND = "island"
     const val CONNECT = "connect"
+    const val KEEP = "keep"
     private val setup = setOf(WELCOME, HOW, PROMISE, TURN_ON, ALL_SET)
 
     fun isSetup(entry: NavBackStackEntry) = entry.destination.route in setup
@@ -247,6 +253,9 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     val connection by graph.model.connection.collectAsStateWithLifecycle(remember { graph.model.connectionNow() })
     val offline = connection == Connection.OFFLINE
     val setup = rememberSetupStatus()
+    val keep = rememberKeepStatus(settings)
+    val listening = choices.checkIncoming && setup.notifications
+    LaunchedEffect(listening) { Keep.follow(context) }
     val nav = rememberNavController()
     val confirmations = remember { Confirmations() }
     val still = LocalReducedMotion.current
@@ -440,12 +449,12 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         MainTabs(tab, { tab = it }, arriving) { current ->
                             when (current) {
                                 Tab.Home -> HomeScreen(
-                                    HomeData(choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model, offline, familyWaiting),
+                                    HomeData(choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model, offline, familyWaiting, mayStop = listening && keep.next != null),
                                     HomeActions(
                                         name = { sheet = Sheet.Name }, bell = { go(Routes.ALERTS) },
                                         protection = { if (setup.done) tab = Tab.Settings else go(Routes.TURN_ON) },
                                         check = ::checkMessage, family = { sheet = Sheet.FamilyMode }, help = { tab = Tab.Help }, privacy = { go(Routes.PRIVACY) },
-                                        model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") },
+                                        model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") }, keep = { go(Routes.KEEP) },
                                     ),
                                     privacyKey = { PrivacyKey(page) },
                                 )
@@ -468,9 +477,9 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                                         appearance = { settings.appearance = it }, largerText = { settings.largerText = it }, language = { sheet = Sheet.Language },
                                         privacy = { go(Routes.PRIVACY) }, clearHistory = { sheet = Sheet.ClearHistory },
                                         suggestWords = { settings.suggestWords = it }, fixTypos = { settings.fixTypos = it }, glideTyping = { settings.glideTyping = it }, learnWords = { settings.learnWords = it },
-                                        clearWords = { sheet = Sheet.ClearWords }, island = { go(Routes.ISLAND) }, connect = { go(Routes.CONNECT) }, licences = { go(Routes.LICENCES) },
+                                        clearWords = { sheet = Sheet.ClearWords }, island = { go(Routes.ISLAND) }, connect = { go(Routes.CONNECT) }, keep = { go(Routes.KEEP) }, licences = { go(Routes.LICENCES) },
                                     ),
-                                    offline, learned.size, vision,
+                                    offline, learned.size, vision, mayStop = keep.next != null,
                                 )
                             }
                         }
@@ -526,6 +535,16 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                             onWidget = { if (!HomeWidget.offer(context)) confirmations.show("Hold your home screen, then pick Widgets") },
                             onTile = { CheckTile.offer(context) { confirmations.show(it) } },
                         )
+                    }
+                    composable(Routes.KEEP) {
+                        KeepScreen(keep, ::back) { step ->
+                            val opened = when (step) {
+                                Keeping.Unlimited -> Phone.askForUnlimited(context)
+                                Keeping.Autostart -> Phone.openAutostart(context).also { if (it) settings.sawAutostart = true }
+                                Keeping.Saver -> Phone.openBatterySaver(context).also { if (it) settings.sawBatterySaver = true }
+                            }
+                            if (!opened) confirmations.show("This phone has no switch for that")
+                        }
                     }
                     composable(Routes.ISLAND) {
                         val (allowed, own) = rememberIslandAllowed()
