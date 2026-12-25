@@ -7,7 +7,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_card"
     android:theme="@android:style/Theme.DeviceDefault.DayNight"
-    tools:ignore="UseAppTint">
+    tools:ignore="UseAppTint,UseCompoundDrawables">
 
     <include layout="@layout/widget_scenery" />
 
