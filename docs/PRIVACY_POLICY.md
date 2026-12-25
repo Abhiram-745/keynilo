@@ -1,6 +1,6 @@
 # Keynilo privacy policy
 
-Last updated: 24 December 2026
+Last updated: 25 December 2026
 
 **In short: your messages never leave your phone. You need no account, and there are no ads and no analytics. If you
 choose to join a family and agree to alerts, guardians get the kind of risk, your first name and the time. Nothing else.**
@@ -85,6 +85,10 @@ short alert. It does so by itself, once the member has agreed to alerts. This is
   A member can also send a test alert, which says that it is one.
 - **It never says** what the message was, who sent it or which app it came in. What a member types is never reported at
   all. Our server has no place for any of this, and turns away an alert that holds more than it should.
+- **Guardians can see how alerts add up.** From version 1.5.0, a page in a guardian's app counts the alerts of the last four weeks: how
+  many there were, which kinds, at what time of day and about whom. The guardian's own phone works that out from alerts that it
+  has already, and if the smarter checker is on that phone, its AI writes a short summary there. No message is in it, because the
+  phone has none, and nothing new is sent to us or to anybody else.
 - **It can be stopped at any time.** A member can switch alerts off or leave the family in the app, at once and without
   asking anyone. The People page always shows whether alerts are on.
 

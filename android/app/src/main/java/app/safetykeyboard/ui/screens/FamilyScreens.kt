@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -140,6 +144,8 @@ fun FamilyConsentScreen(
         AlertExample(name)
         Section("What they get")
         InfoRow(SafetyIcons.Bell, "The kind of risk, your name and the time", "Four kinds: a scam, a “keep this secret”, a threat or bullying, or a cry for help. At most one of each in ten minutes.")
+        Divider(picture = true)
+        InfoRow(SafetyIcons.Clock, "How it adds up", "Their app counts the alerts of the last four weeks: how many, which kinds and at what time of day.")
         Section("What they never get")
         InfoRow(SafetyIcons.Lock, "The message", "Not a word of it, not who sent it, and not which app it was in. That stays on this phone.")
         Divider(picture = true)
@@ -172,6 +178,7 @@ class FamilyActions(
     val code: (Invite) -> Unit = {},
     val person: (Member) -> Unit = {},
     val instant: () -> Unit = {},
+    val insights: () -> Unit = {},
     val notifications: () -> Unit = {},
     val signIn: () -> Unit = {},
     val leave: () -> Unit = {},
@@ -198,13 +205,16 @@ fun FamilyScreen(
                 RowCard(rows = listOf { LinkRow("Notifications are off", "Android keeps alerts from you. Tap to allow them.", onClick = actions.notifications) })
                 Spacer(Modifier.height(12.dp))
             }
+            RowCard(rows = listOf { LinkRow("Family insights", "Patterns in the alerts, and what could help", onClick = actions.insights) })
+            Spacer(Modifier.height(12.dp))
             if (rings) InfoRow(SafetyIcons.Bell, "Instant alerts are on", "Google wakes this phone, and never learns what for.")
             else RowCard(rows = listOf {
                 LinkRow("Instant alerts", if (instant) "On, through the ntfy app" else "Off. We look every 15 minutes", onClick = actions.instant)
             })
-            Section("Recent alerts", card = alerts.isEmpty())
+            var all by rememberSaveable { mutableStateOf(false) }
+            Section("Recent alerts", card = alerts.isEmpty(), link = if (alerts.size > FEW && !all) "See all" else null, onLink = { all = true })
             if (alerts.isEmpty()) NothingYet("All quiet", "When a high-risk message reaches somebody who shares alerts, you’ll see it here.")
-            else Rows(alerts, { it }) { FamilyAlertRow(it, now) }
+            else Rows(if (all) alerts else alerts.take(FEW), { it }) { FamilyAlertRow(it, now) }
             Spacer(Modifier.height(12.dp))
             Text("We can miss things, and we can be wrong. No alert doesn’t mean that all is well.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
         } else {
@@ -214,7 +224,7 @@ fun FamilyScreen(
                 if (family.sharing) add { LinkRow("Send a test alert", "See whether it reaches your guardians", onClick = actions.test) }
             })
             Spacer(Modifier.height(12.dp))
-            Text("They get the kind of risk, your name and the time. Never the message, and never who sent it.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
+            Text("They get the kind of risk, your name and the time, and see how the last four weeks went. Never the message, and never who sent it.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
         }
 
         Section("People")
@@ -237,6 +247,9 @@ fun FamilyScreen(
             LinkRow("Leave this family", if (family.guarding && family.guardians.size == 1) "It ends, because you’re the only guardian" else "At once, and nobody has to agree", onClick = actions.leave)
         } + account(email, actions.signOut, actions.delete))
     }
+
+/** So that the people of a family stay within reach after a busy month. */
+private const val FEW = 5
 
 private fun describe(member: Member) = if (member.role == Role.GUARDIAN) "Guardian" else if (member.shares) "Shares alerts" else "Doesn’t share alerts"
 

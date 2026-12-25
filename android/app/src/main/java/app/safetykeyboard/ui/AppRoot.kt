@@ -495,7 +495,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                             }
                         }
                     }
-                    if (familiesOffered) familyPages(nav, familyFlow, choices.name, now, model is ModelState.Ready || model is ModelState.Unsupported, confirmations, ::back, ::open, { go(Routes.MODEL) }) {
+                    if (familiesOffered) familyPages(nav, familyFlow, choices.name, now, model is ModelState.Ready || model is ModelState.Unsupported, if (model is ModelState.Ready) graph.summariser else null, confirmations, ::back, ::open, { go(Routes.MODEL) }) {
                         if (Build.VERSION.SDK_INT >= 33) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                     composable(Routes.ALERTS) {

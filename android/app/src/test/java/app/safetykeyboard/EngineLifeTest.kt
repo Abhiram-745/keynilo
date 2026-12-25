@@ -175,4 +175,17 @@ class EngineLifeTest {
         assertEquals(Room.Plenty, Room.of(1_800_000_000, low = false, model))
         assertEquals("Android says that it is short", Room.None, Room.of(4_000_000_000, low = true, model))
     }
+
+    @Test
+    fun writingTakesTheModelForAMomentAndGivesItBack() = runTest {
+        val model = model()
+        assertEquals(Label.SAFE, model.classify("hello", Direction.INCOMING)?.label)
+        assertTrue(model.write("system", "root ::= [a-z]+", "question", 20, 60_000).orEmpty().isNotEmpty())
+        assertFalse("nothing stays behind", engine.inMemory)
+        assertEquals("never the second copy", listOf(false, true), engine.loads)
+        assertEquals("checks go on as before", Label.SAFE, model.classify("hello", Direction.INCOMING)?.label)
+        room = Room.None
+        assertNull(model.write("system", "root ::= [a-z]+", "question", 20, 60_000))
+        assertEquals(3, engine.loads.size)
+    }
 }
