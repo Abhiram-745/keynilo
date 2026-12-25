@@ -1,4 +1,4 @@
-/* The people move a little (and so do the flowers): they blink, breathe and look around. Each picture is one flat image that a shader bends around
+/* The people move a little: they blink, breathe and look around. Each picture is one flat image that a shader bends around
    a few pins, so nothing had to be cut apart. Without WebGL, or with reduced motion, the plain picture stays.
 
    All places are in the picture's own pixels. eyes: x, y, half width, half height; every two belong to one face.
@@ -63,14 +63,18 @@ const cast = {
       [[125, 380, 190, 330], { by: [12, 8], as: 'circle', every: 5 }],
     ],
   },
-  // The stool nobody sits with, and flowers in the wind.
-  table: { eyes: [], pins: [[[728, 360, 160, 260], { by: [9, 2], every: 6 }]] },
-  wild: {
-    eyes: [],
+  parcel: {
+    eyes: [[451, 184, 10, 14], [540, 196, 16, 11]],
     pins: [
-      [[320, 150, 900, 860], { on: [320, 1038], turn: 1.6, every: 6 }],
-      [[130, 380, 260, 330], { on: [240, 800], turn: 1.4, every: 3.7 }],
-      [[540, 330, 260, 380], { on: [420, 800], turn: -1.4, every: 4.3 }],
+      [[565, 180, 300, 300], { on: [560, 370], turn: 2, every: 5.6 }],
+      [[165, 270, 240, 260], { by: [7, 7], as: 'circle', every: 4.6 }],
+    ],
+  },
+  chat: {
+    eyes: [[323, 231, 11, 14], [408, 220, 11, 14]],
+    pins: [
+      [[400, 170, 300, 270], { on: [440, 370], turn: 1.8, every: 6.4 }],
+      [[95, 480, 170, 210], { by: [0, -8], every: 3.8 }],
     ],
   },
 }
