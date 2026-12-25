@@ -67,6 +67,7 @@ class KeyboardWindowTest {
 
     private val typed = StringBuilder()
     private var picker = 0
+    private var moved = 0
     private val picked = mutableListOf<String>()
     private val state = KeyboardState()
 
@@ -82,6 +83,7 @@ class KeyboardWindowTest {
                         override fun enter() = Unit
                         override fun shield() = Unit
                         override fun switchKeyboard() { picker++ }
+                        override fun moveCursor(right: Boolean) { moved += if (right) 1 else -1 }
                         override fun pick(suggestion: Suggestion) { picked += suggestion.word }
                         override fun hold(suggestion: Suggestion) { picked += "held ${suggestion.word}" }
                         override fun glide(landed: String, path: GlidePath) { typed.append("<$landed ${reader.read(path, "").firstOrNull()}>") }
@@ -118,6 +120,40 @@ class KeyboardWindowTest {
         key("a").performTouchInput { longClick(durationMillis = 700) }
         key("p").performTouchInput { longClick(durationMillis = 700) }
         assertEquals("also at the edges of the screen", "3@0", typed.toString())
+    }
+
+    @Test
+    fun slidingAlongSpaceMovesTheCursorAndTypesNothing() {
+        show()
+        fun slide(to: Int, ms: Long = 0) {
+            key("Space").performTouchInput { down(center) }
+            later(ms)
+            key("Space").performTouchInput {
+                repeat(10) { moveBy(Offset((to / 10f).dp.toPx(), 0f)) }
+                up()
+            }
+        }
+        slide(to = 60)
+        assertEquals("", typed.toString())
+        assertTrue("$moved steps to the right", moved in 3..5)
+        moved = 0
+        slide(to = -60)
+        assertTrue("$moved steps to the left", moved in -5..-3)
+        moved = 0
+        slide(to = 8)
+        assertEquals("a finger that shakes a little still types a space", " " to 0, typed.toString() to moved)
+        later(1_000)
+        assertEquals("the list of keyboards stays closed", 0, picker)
+    }
+
+    @Test
+    fun emojisAreOneTapAwayAndTheirGroupsToo() {
+        show()
+        rule.onNodeWithContentDescription("Emoji").performClick()
+        rule.onNodeWithContentDescription("Food").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("🍕").performClick()
+        assertEquals("🍕", typed.toString())
     }
 
     @Test

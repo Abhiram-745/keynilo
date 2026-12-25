@@ -53,6 +53,7 @@ import app.safetykeyboard.ui.components.OutlineCard
 import app.safetykeyboard.ui.components.ReadingWidth
 import app.safetykeyboard.ui.components.RevealHeadline
 import app.safetykeyboard.ui.components.RiskChip
+import app.safetykeyboard.ui.components.RowCard
 import app.safetykeyboard.ui.components.Rows
 import app.safetykeyboard.ui.components.SafetyButton
 import app.safetykeyboard.ui.components.ScrollPage
@@ -109,6 +110,13 @@ fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions
                 if (showHelp) {
                     Section("Talk to someone")
                     Rows(help, Help::text) { line -> LinkRow(line.text.keepNumbersWhole(), null, leading = { SpotIcon(Spot.Call, size = 44.dp) }) { actions.call(line) } }
+                }
+                // The warning may have come too late, and then the first hour counts.
+                else if (alert.state != AlertState.FINE && Explain.aboutMoney(alert.verdict)) {
+                    Spacer(Modifier.height(12.dp))
+                    RowCard(rows = listOf {
+                        LinkRow("Already paid or shared a code?", "Call your bank now on 159", leading = { SpotIcon(Spot.Bank, size = 44.dp) }) { actions.call(Advice.bank) }
+                    })
                 }
                 Spacer(Modifier.height(24.dp))
                 if (!pinned) AlertButtons(alert, crisis, help, actions)

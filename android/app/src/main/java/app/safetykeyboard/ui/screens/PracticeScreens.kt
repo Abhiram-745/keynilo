@@ -42,6 +42,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -125,7 +126,9 @@ fun PracticeScreen(trusted: String, onBack: () -> Unit, startDelay: Long = 700) 
 
     // The chat is scenery. Its words may grow, but not so much that they push the warning and the keys off the screen.
     val density = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) { Column(Modifier.fillMaxSize().background(SafetyColor.Page)) {
+    // On a short phone with large text the warning needs every bit of room, for its reason and its first button.
+    val short = density.fontScale > 1.3f && LocalWindowInfo.current.containerDpSize.height < 640.dp
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(if (short) 1f else 1.3f))) { Column(Modifier.fillMaxSize().background(SafetyColor.Page)) {
         Row(Modifier.statusBarsPadding().fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.pressable(CircleShape, onClick = onBack).size(48.dp).semantics { contentDescription = "Back" }, Alignment.Center) {
                 Icon(SafetyIcons.Back, null, Modifier.size(24.dp), SafetyColor.Title)

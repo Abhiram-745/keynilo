@@ -21,7 +21,7 @@ class Advice(val title: String, val summary: String, val help: List<Help>, val c
         private val samaritans = Help("Call Samaritans: 116 123 (free, day or night)") { dial("116123") }
         private val childline = Help("Under 19? Call Childline: 0800 1111 (free)") { dial("08001111") }
         private val shout = Help("Prefer to text? Text SHOUT to 85258") { text("85258", "SHOUT") }
-        private val bank = Help("Call your bank safely: dial 159") { dial("159") }
+        val bank = Help("Call your bank safely: dial 159") { dial("159") }
         private val silverLine = Help("Older? Call The Silver Line: 0800 4 70 80 90 (free)") { dial("08004708090") }
 
         fun forIncoming(v: Verdict): Advice = when {

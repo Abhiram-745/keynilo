@@ -1,5 +1,7 @@
 package app.safetykeyboard.ui.screens
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -7,6 +9,7 @@ import android.app.NotificationManager
 import android.os.Build
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
+import androidx.activity.ComponentActivity
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,10 +17,13 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.safetykeyboard.advice.open
 import app.safetykeyboard.listen.MessageListenerService
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** The three switches that live in Android's own settings. */
 data class SetupStatus(val keyboardOn: Boolean, val keyboardChosen: Boolean, val notifications: Boolean) {
@@ -65,8 +71,56 @@ fun rememberSetupStatus(): SetupStatus {
     return status
 }
 
+/**
+ * Brings the person back to our page once the switch in Android's settings is on, so that nobody has to find the way.
+ * It gives up when they come back by themselves, or after a few minutes.
+ */
+object ComeBack {
+    private const val LOOK_MS = 300L
+    private const val SEEN_MS = 700L   // long enough to see the switch turn on
+    private const val PATIENCE_MS = 5 * 60_000L
+    private var waiting: Job? = null
+
+    fun once(activity: ComponentActivity, step: Int) {
+        waiting?.cancel()
+        if (SetupStatus.read(activity).isDone(step)) return   // they only want to look at it, or to switch it off
+        waiting = activity.lifecycleScope.launch {
+            var away = false
+            repeat((PATIENCE_MS / LOOK_MS).toInt()) {
+                delay(LOOK_MS)
+                val here = activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                if (here && away) return@launch
+                away = !here
+                if (away && SetupStatus.read(activity).isDone(step)) {
+                    delay(SEEN_MS)
+                    if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                        activity.startActivity(Intent(activity, activity.javaClass).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                    }
+                    return@launch
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Android's pages open on top of ours, in the same task: only then may [ComeBack] return from them. Without an activity
+ * they get a task of their own.
+ */
+private fun Context.openOnTop(intent: Intent): Boolean {
+    val activity = this as? Activity ?: return open(intent)
+    return try {
+        activity.startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+}
+
 object SetupIntents {
-    fun keyboardList(context: Context) = context.open(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
+    fun keyboardList(context: Context) = context.openOnTop(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
 
     fun keyboardPicker(context: Context) = context.getSystemService(InputMethodManager::class.java).showInputMethodPicker()
 
@@ -74,13 +128,13 @@ object SetupIntents {
     fun notificationAccess(context: Context) {
         val all = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
         if (Build.VERSION.SDK_INT < 30) {
-            context.open(all)
+            context.openOnTop(all)
             return
         }
         val ours = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
             Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, ComponentName(context, MessageListenerService::class.java).flattenToString(),
         )
-        if (!context.open(ours)) context.open(all)
+        if (!context.openOnTop(ours)) context.openOnTop(all)
     }
 
     /** Where Android keeps "Allow restricted settings". */
