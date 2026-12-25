@@ -25,4 +25,6 @@ If there is no model, no memory, no time, or the paragraph does not pass, the pa
 - **Rewriting true sentences,** which is what the app does. With the engine of the app and run 2, 7 of 10 paragraphs passed. The three
   that were refused were really wrong: one said "in the morning" where the notes said "on Saturday".
 
+The Qwen2.5-1.5B that was trained for the checks gets 8 of 10. One of the two refused ones was wrong, and the other could be read in two ways.
+
 After a change of the model, run `InsightsEngineTest` (how to is at the top of that file).
