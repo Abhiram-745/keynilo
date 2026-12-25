@@ -1,7 +1,11 @@
 package app.safetykeyboard
 
+import android.content.Intent
 import android.graphics.drawable.ColorDrawable
+import android.os.Looper
 import android.provider.Settings as Android
+import android.view.inputmethod.InputMethodInfo
+import android.view.inputmethod.InputMethodManager
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -17,15 +21,20 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import app.safetykeyboard.data.AlertState
 import app.safetykeyboard.data.Appearance
 import app.safetykeyboard.data.Carefulness
+import app.safetykeyboard.keyboard.SafetyKeyboardService
+import app.safetykeyboard.ui.screens.ComeBack
 import app.safetykeyboard.ui.theme.DarkPalette
+import java.time.Duration
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -94,6 +103,31 @@ class AppFlowTest {
         assertTrue(settings.onboarded)
         sees("Hi there")
         rule.onNodeWithText("Tap to finish setting up").assertIsDisplayed()
+    }
+
+    /** Finding the way back from Android's settings is the hardest part of setting up, so the app does it. */
+    @Test
+    fun theAppComesBackWhenTheKeyboardIsSwitchedOn() {
+        settings.onboarded = true
+        settings.checkOutgoing = true
+        val scenario = launch()
+        lateinit var activity: MainActivity
+        scenario.onActivity { activity = it }
+        ComeBack.once(activity, step = 0)
+        scenario.moveToState(Lifecycle.State.STARTED)
+        fun pause() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+        pause()
+        assertNull("nothing is on yet, so they stay where they are", shadowOf(app).nextStartedActivity)
+        val ours = InputMethodInfo(app.packageName, SafetyKeyboardService::class.java.name, "Keynilo", null)
+        val keyboards = shadowOf(app.getSystemService(InputMethodManager::class.java))
+        keyboards.setInputMethodInfoList(listOf(ours))
+        keyboards.setEnabledInputMethodInfoList(listOf(ours))
+        pause()
+        val back = shadowOf(app).nextStartedActivity
+        assertEquals(MainActivity::class.java.name, back.component?.className)
+        assertEquals(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP, back.flags)
+        pause()
+        assertNull("only once", shadowOf(app).nextStartedActivity)
     }
 
     @Test

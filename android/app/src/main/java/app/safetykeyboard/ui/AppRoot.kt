@@ -2,7 +2,9 @@ package app.safetykeyboard.ui
 
 import android.Manifest
 import android.os.Build
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.animation.AnimatedContent
@@ -96,6 +98,7 @@ import app.safetykeyboard.ui.screens.AskSheetContent
 import app.safetykeyboard.ui.screens.BlockSheetContent
 import app.safetykeyboard.ui.screens.CheckResult
 import app.safetykeyboard.ui.screens.CheckScreen
+import app.safetykeyboard.ui.screens.ComeBack
 import app.safetykeyboard.ui.screens.ConnectScreen
 import app.safetykeyboard.ui.screens.ConsentContent
 import app.safetykeyboard.ui.screens.Disclosure
@@ -227,6 +230,7 @@ private object Routes {
 @Composable
 fun AppRoot(request: Request?, onHandled: () -> Unit) {
     val context = LocalContext.current
+    val activity = LocalActivity.current as? ComponentActivity
     val graph = context.graph
     val settings = graph.settings
     val choices by settings.snapshot.collectAsStateWithLifecycle()
@@ -305,16 +309,23 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
             if (!context.askToDrawOverApps()) confirmations.show("This phone has no switch for that")
         }
     }
+    fun openNotificationAccess() {
+        activity?.let { ComeBack.once(it, step = 2) }
+        SetupIntents.notificationAccess(activity ?: context)
+    }
     fun step(index: Int) = when (index) {
-        0 -> turnOnKeyboard { SetupIntents.keyboardList(context) }
+        0 -> turnOnKeyboard {
+            activity?.let { ComeBack.once(it, step = 0) }
+            SetupIntents.keyboardList(activity ?: context)
+        }
         1 -> SetupIntents.keyboardPicker(context)
         else -> turnOnNotifications {
             // Android greys the switch out for apps that were not installed from a store. Say so if the first try did not work.
             if (triedNotifications && Build.VERSION.SDK_INT >= 33 && !SetupIntents.fromStore(context)) {
-                sheet = Sheet.Restricted { SetupIntents.notificationAccess(context) }
+                sheet = Sheet.Restricted(::openNotificationAccess)
             } else {
                 triedNotifications = true
-                SetupIntents.notificationAccess(context)
+                openNotificationAccess()
             }
         }
     }
