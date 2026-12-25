@@ -21,6 +21,7 @@
 <script src="main.js" defer></script>
 <script src="get.js" defer></script>
 <script src="flight.js" type="module"></script>
+<script src="alive.js" type="module"></script>
 </head>
 <body>
 
@@ -62,8 +63,8 @@
     <div class="layer mid" aria-hidden="true"><img src="img/day-mid.webp" alt="" width="2400" height="740"></div>
 
     <div class="cast">
-      <img class="teen" src="img/art-teen.webp" alt="A teenager smiling at his phone" width="854" height="1040">
-      <img class="gran" src="img/art-gran.webp" alt="A grandmother reading a message on her phone" width="836" height="904">
+      <span class="alive teen" data-alive="teen"><img src="img/art-teen.webp" alt="A teenager smiling at his phone" width="854" height="1040"></span>
+      <span class="alive gran" data-alive="gran"><img src="img/art-gran.webp" alt="A grandmother reading a message on her phone" width="836" height="904"></span>
 
       <div class="phone" role="img" aria-label="A stranger asks for a 6-digit bank code. Keynilo opens at the top of the phone and says: Take a moment. Asks for your bank code.">
         <div class="screen typing" data-chat="scam">
@@ -115,7 +116,7 @@
           <li><img src="img/spot-clock.webp" alt=""><div><b>Tries to rush you</b>Threats and deadlines are there to stop you thinking.</div></li>
         </ul>
       </div>
-      <img class="grandad" src="img/art-spot.webp" alt="A grandfather holding a magnifying glass over a message" width="600" height="570" loading="lazy">
+      <span class="alive grandad" data-alive="spot"><img src="img/art-spot.webp" alt="A grandfather holding a magnifying glass over a message" width="600" height="570" loading="lazy"></span>
     </div>
   </section>
 
@@ -123,13 +124,13 @@
     <article class="charge">
       <h2 data-rise><span class="line"><span>You stay</span></span> <span class="line"><span>in charge.</span></span></h2>
       <p>Block them, ask someone you trust, or say it’s fine. You always decide.</p>
-      <img src="img/art-choose.webp" alt="A grandmother picking from three buttons: stop, ask someone, and it’s fine" width="944" height="972" loading="lazy">
+      <span class="alive" data-alive="press"><img src="img/art-press.webp" alt="A teenager pressing a big green button on the table" width="796" height="949" loading="lazy"></span>
     </article>
     <article class="help">
       <h2 data-rise><span class="line"><span>You’re not</span></span> <span class="line"><span>alone.</span></span></h2>
       <p>If words hurt, help is one tap away. Samaritans are free, day or night.</p>
       <a class="call" href="tel:116123">116&nbsp;123</a>
-      <img src="img/art-help.webp" alt="A teenager and his grandmother talking on a sofa" width="1264" height="665" loading="lazy">
+      <span class="alive" data-alive="bench"><img src="img/art-bench.webp" alt="A mother with her arm around her son on a park bench" width="1074" height="694" loading="lazy"></span>
     </article>
   </section>
 
@@ -200,7 +201,7 @@
           </div>
           <img class="frame" src="img/phone.webp" alt="" width="1350" height="2712" loading="lazy">
         </div>
-        <img class="people" src="img/art-people.webp" alt="" width="1195" height="597" loading="lazy">
+        <span class="alive people" data-alive="home"><img src="img/art-home.webp" alt="" width="994" height="723" loading="lazy"></span>
       </div>
       <div class="layer front" aria-hidden="true"><img src="img/night-front.webp" alt="" width="2400" height="800" loading="lazy"></div>
       <div class="buddy" aria-hidden="true">
@@ -220,7 +221,7 @@
         <p>Free, for Android 10 or newer. It’s an early build. <a href="install.html">How to install it</a></p>
       </div>
       <div class="five">
-        <img class="friends" src="img/art-celebrate.webp" alt="A teenager and his grandfather giving each other a high five" width="1055" height="700" loading="lazy">
+        <span class="alive friends" data-alive="selfie"><img src="img/art-selfie.webp" alt="A family and their dog taking a selfie" width="1153" height="718" loading="lazy"></span>
       </div>
     </div>
     <div class="layer front" aria-hidden="true"><img src="img/day-front.webp" alt="" width="2400" height="520" loading="lazy"></div>
