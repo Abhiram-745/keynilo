@@ -3,11 +3,17 @@ package app.safetykeyboard.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,7 +22,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -30,15 +45,13 @@ import app.safetykeyboard.family.RiskKind
 import app.safetykeyboard.family.Role
 import app.safetykeyboard.family.Trouble
 import app.safetykeyboard.family.User
-import app.safetykeyboard.ui.art.Mascot
-import app.safetykeyboard.ui.art.Mood
 import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.Avatar
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.DetailPage
+import app.safetykeyboard.ui.components.DisplayText
 import app.safetykeyboard.ui.components.Divider
-import app.safetykeyboard.ui.components.IconChip
 import app.safetykeyboard.ui.components.InfoRow
 import app.safetykeyboard.ui.components.LinkRow
 import app.safetykeyboard.ui.components.RowCard
@@ -53,19 +66,48 @@ import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetySpace
 import app.safetykeyboard.ui.theme.SafetyType
+import app.safetykeyboard.ui.theme.rememberEntrance
 
-/** What a guardian sees, as Android shows it. The shortest honest answer to "what do they find out?". */
+/** The top of a guardian's phone with an alert on it, as Android shows one. The shortest honest answer to "what do they find out?". */
 @Composable
-fun AlertExample(name: String) = Box(
-    Modifier.fillMaxWidth().background(SafetyColor.Hero, SafetyShape.Hero).padding(20.dp)
-        .semantics(mergeDescendants = true) { contentDescription = "What a guardian sees:" },
-) {
-    Row(
-        Modifier.fillMaxWidth().background(SafetyColor.Page, SafetyShape.Avatar).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+internal fun GuardianPhone(name: String) {
+    val drop = rememberEntrance(260)
+    val case = if (SafetyColor.Page.luminance() < .5f) SafetyColor.Edge else SafetyColor.OnBright
+    Box(
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "What a guardian sees: ${RiskKind.SCAM.title}. $name, 14:32" }
+            // The phone goes on below, out of the picture.
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), size.height - 44.dp.toPx(), size.height), blendMode = BlendMode.DstIn)
+            },
+        Alignment.TopCenter,
     ) {
-        Mascot(Modifier.height(44.dp), Mood.Careful, alive = false, whole = false)
-        TwoLines(RiskKind.SCAM.title, "$name · 14:32", Modifier.weight(1f))
+        Column(
+            Modifier.widthIn(max = 340.dp).fillMaxWidth().background(case, RoundedCornerShape(topStart = 44.dp, topEnd = 44.dp)).padding(start = 7.dp, top = 7.dp, end = 7.dp)
+                .background(SafetyColor.Green, RoundedCornerShape(topStart = 37.dp, topEnd = 37.dp)).padding(horizontal = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.padding(top = 12.dp).size(12.dp).background(SafetyColor.OnBright, CircleShape))
+            Text("Friday 14 March", Modifier.padding(top = 18.dp), style = SafetyType.titleSmall, color = SafetyColor.Forest)
+            DisplayText("14:32", style = SafetyType.displayLarge, color = SafetyColor.Forest)
+            Row(
+                Modifier.padding(top = 18.dp, bottom = 56.dp).graphicsLayer {
+                    alpha = (drop.value * 2).coerceIn(0f, 1f)
+                    translationY = (drop.value - 1f) * 28.dp.toPx()
+                }.fillMaxWidth().background(SafetyColor.White, RoundedCornerShape(24.dp)).padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(Modifier.size(28.dp).background(SafetyColor.Forest, CircleShape), Alignment.Center) {
+                    Icon(painterResource(R.drawable.ic_shield_check), null, Modifier.size(16.dp), SafetyColor.Green)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("Keynilo · now", style = SafetyType.bodySmall, color = SafetyColor.Forest)
+                    Text(RiskKind.SCAM.title, style = SafetyType.titleSmall, color = SafetyColor.OnBright)
+                    Text("$name · 14:32", style = SafetyType.bodySmall, color = SafetyColor.OnBright)
+                }
+            }
+        }
     }
 }
 
@@ -93,8 +135,8 @@ fun FamilyIntroScreen(user: User?, onBack: () -> Unit, onCreate: () -> Unit, onJ
             Spacer(Modifier.height(16.dp))
             Text("You sign in with Google or your email. This is the only part that needs an account. The keyboard and all the checks work without one.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
         }
-        Spacer(Modifier.height(24.dp))
-        AlertExample("Sam")
+        Section("What a guardian sees", card = true)
+        GuardianPhone("Sam")
         Section("How it works")
         InfoRow(SafetyIcons.Key, "Everybody joins by choice", "A guardian sends an invitation. Whoever opens it decides for themselves whether to share alerts.")
         Divider(picture = true)
@@ -126,7 +168,7 @@ fun FamilyConsentScreen(
     onAnswer: (share: Boolean) -> Unit,
 ) = if (role == Role.GUARDIAN) {
     DetailPage("Join $family?", onBack, "${guardians.together()} invited you to be a guardian.") {
-        AlertExample("Sam")
+        GuardianPhone("Sam")
         Section("What guardians do")
         InfoRow(SafetyIcons.Bell, "Get a short note", "When a high-risk message reaches somebody who agreed to that. It says what kind of risk, who and when.")
         Divider(picture = true)
@@ -144,19 +186,23 @@ fun FamilyConsentScreen(
     ) {
         Picture(R.drawable.art_join, 176.dp)
         Spacer(Modifier.height(20.dp))
-        AlertExample(name)
-        Section("What they get")
-        InfoRow(SafetyIcons.Bell, "The kind of risk, your name and the time", "Four kinds: a scam, a “keep this secret”, a threat or bullying, or a cry for help. At most one of each in ten minutes.")
+        Section(if (guardians.size == 1) "What ${guardians.first()} sees" else "What they see", card = true)
+        GuardianPhone(name)
+        Text(
+            "The kind of risk, your name and the time. There are four kinds: a scam, a “keep this secret”, a threat or bullying, and a cry for help. They hear about each kind at most once in ten minutes. Their app also counts the last four weeks: how many, which kinds and at what time of day.",
+            style = SafetyType.bodySmall, color = SafetyColor.Grey,
+        )
+        Section("What they never see")
+        InfoRow(SafetyIcons.Lock, "What the message said", "Or who sent it, or which app it was in.")
         Divider(picture = true)
-        InfoRow(SafetyIcons.Clock, "How it adds up", "Their app counts the alerts of the last four weeks: how many, which kinds and at what time of day.")
-        Section("What they never get")
-        InfoRow(SafetyIcons.Lock, "The message", "Not a word of it, not who sent it, and not which app it was in. That stays on this phone.")
-        Divider(picture = true)
-        InfoRow(SafetyIcons.Keyboard, "Anything you type", "Only messages that reach you count. What you write is never passed on.")
-        Section("How it gets there")
-        InfoRow(SafetyIcons.Send, "Through our server", "Supabase keeps your name, and each alert for 30 days. ${BuildConfig.NTFY_URL.substringAfter("//")} can carry the note too, and forgets it after 12 hours. Google may wake your guardians’ phones, but isn’t told why.")
+        InfoRow(SafetyIcons.Keyboard, "Anything you type", "Only messages that reach you count.")
         Section("You stay in charge")
         InfoRow(SafetyIcons.Swap, "Stop at any time", "Switch alerts off or leave, without asking. Guardians can see whether alerts are on.")
+        Spacer(Modifier.height(20.dp))
+        Text(
+            "Alerts go through our server. Supabase keeps your name, and each alert for 30 days. ${BuildConfig.NTFY_URL.substringAfter("//")} can carry the note too, and forgets it after 12 hours. Google may wake your guardians’ phones, but isn’t told why.",
+            style = SafetyType.bodySmall, color = SafetyColor.Grey,
+        )
         Spacer(Modifier.height(24.dp))
         Problem(trouble)
         SafetyButton(if (busy) "One moment…" else if (joining) "Join and share alerts" else "Share alerts", Modifier.fillMaxWidth(), enabled = !busy) { onAnswer(true) }
@@ -208,18 +254,21 @@ fun FamilyScreen(
                 RowCard(rows = listOf { LinkRow("Notifications are off", "Android keeps alerts from you. Tap to allow them.", onClick = actions.notifications) })
                 Spacer(Modifier.height(12.dp))
             }
-            RowCard(rows = listOf { LinkRow("Family insights", "Patterns in the alerts, and what could help", onClick = actions.insights) })
-            Spacer(Modifier.height(12.dp))
-            if (rings) InfoRow(SafetyIcons.Bell, "Instant alerts are on", "Google wakes this phone, and never learns what for.")
-            else RowCard(rows = listOf {
-                LinkRow("Instant alerts", if (instant) "On, through the ntfy app" else "Off. We look every 15 minutes", onClick = actions.instant)
-            })
+            People(family, alerts, now, invites, actions)
             var all by rememberSaveable { mutableStateOf(false) }
             Section("Recent alerts", card = alerts.isEmpty(), link = if (alerts.size > FEW && !all) "See all" else null, onLink = { all = true })
             if (alerts.isEmpty()) NothingYet("All quiet", "When a high-risk message reaches somebody who shares alerts, you’ll see it here.", R.drawable.art_garden)
             else Rows(if (all) alerts else alerts.take(FEW), { it }) { FamilyAlertRow(it, now) }
             Spacer(Modifier.height(12.dp))
             Text("We can miss things, and we can be wrong. No alert doesn’t mean that all is well.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
+            Spacer(Modifier.height(20.dp))
+            RowCard(rows = listOf(
+                { LinkRow("Family insights", "Patterns in the alerts, and what could help", onClick = actions.insights) },
+                {
+                    if (rings) InfoRow(SafetyIcons.Bell, "Instant alerts are on", "Google wakes this phone, and never learns what for.")
+                    else LinkRow("Instant alerts", if (instant) "On, through the ntfy app" else "Off. We look every 15 minutes", onClick = actions.instant)
+                },
+            ))
         } else {
             RowCard(rows = buildList {
                 add { SwitchRow("Share alerts", if (family.sharing) "Guardians hear about high-risk messages" else "Nobody is told anything", family.sharing, onChange = actions.share) }
@@ -228,21 +277,8 @@ fun FamilyScreen(
             })
             Spacer(Modifier.height(12.dp))
             Text("They get the kind of risk, your name and the time, and see how the last four weeks went. Never the message, and never who sent it.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
-        }
-
-        Section("People")
-        Rows(family.members, Member::id) { member ->
-            val name = if (member.id == family.me) "${member.name} (you)" else member.name
-            if (family.guarding && member.id != family.me) LinkRow(name, describe(member), leading = { Avatar(member.name, member.id) }) { actions.person(member) }
-            else FaceRow(member, name)
-        }
-        if (family.guarding) {
-            Spacer(Modifier.height(16.dp))
-            SafetyButton("Invite somebody", Modifier.fillMaxWidth(), icon = SafetyIcons.Plus, onClick = actions.invite)
-            if (invites.isNotEmpty()) {
-                Section("Open codes", card = true)
-                RowCard(rows = invites.map { invite -> { LinkRow(invite.spoken, "For one ${invite.role.id}, until ${day(invite.until)}") { actions.code(invite) } } })
-            }
+            Section("People")
+            Rows(family.members, Member::id) { FaceRow(it, it.called(family), describe(it)) }
         }
 
         Section("Your account", card = true)
@@ -254,20 +290,63 @@ fun FamilyScreen(
 /** So that the people of a family stay within reach after a busy month. */
 private const val FEW = 5
 
+private fun Member.called(family: Family) = if (id == family.me) "$name (you)" else name
+
 private fun describe(member: Member) = if (member.role == Role.GUARDIAN) "Guardian" else if (member.shares) "Shares alerts" else "Doesn’t share alerts"
+
+/** The guardians' page is about people, so it begins with them, and with how it went for each one. */
+@Composable
+private fun People(family: Family, alerts: List<FamilyAlert>, now: Long, invites: List<Invite>, actions: FamilyActions) {
+    Rows(family.members.sortedBy { it.role == Role.GUARDIAN }, Member::id) { member ->
+        val last = alerts.filter { it.isAbout(member, family) && it.kind != RiskKind.TEST }.maxByOrNull { it.at }
+        val how = when {
+            last != null -> "Last alert: " + ago(last.at, now).let { if (it.endsWith("min") || it.endsWith("hr")) "$it ago" else it }
+            member.role == Role.MEMBER && member.shares -> "No alerts in 30 days"
+            else -> describe(member)
+        }
+        if (member.id == family.me) FaceRow(member, member.called(family), how)
+        else LinkRow(member.name, how, leading = { Avatar(member.name, member.id) }) { actions.person(member) }
+    }
+    if (family.members.size == 1) {
+        // Nothing can happen here before somebody else is in it.
+        Spacer(Modifier.height(16.dp))
+        SafetyButton("Invite somebody", Modifier.fillMaxWidth(), icon = SafetyIcons.Plus, onClick = actions.invite)
+    } else {
+        Divider(picture = true)
+        LinkRow("Invite somebody", null, leading = {
+            Box(Modifier.size(48.dp).background(SafetyColor.Card, SafetyShape.Avatar), Alignment.Center) { Icon(SafetyIcons.Plus, null, Modifier.size(22.dp), SafetyColor.Title) }
+        }, onClick = actions.invite)
+    }
+    if (invites.isNotEmpty()) {
+        Spacer(Modifier.height(12.dp))
+        RowCard(rows = invites.map { invite -> { LinkRow(invite.spoken, "Open invitation for one ${invite.role.id}, until ${day(invite.until)}") { actions.code(invite) } } })
+    }
+}
+
+/** Older alerts don't say whose they are. A name is only good enough when nobody else has it. */
+private fun FamilyAlert.isAbout(who: Member, family: Family) = if (member != null) member == who.id else name == who.name && family.members.count { it.name == name } == 1
 
 /** A row about somebody that leads nowhere. */
 @Composable
-private fun FaceRow(member: Member, name: String) = Row(
+private fun FaceRow(member: Member, name: String, text: String) = Row(
     Modifier.fillMaxWidth().padding(vertical = SafetySpace.row).semantics(mergeDescendants = true) {},
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
 ) {
     Avatar(member.name, member.id)
-    TwoLines(name, describe(member), Modifier.weight(1f))
+    TwoLines(name, text, Modifier.weight(1f))
 }
 
 @Composable
-private fun FamilyAlertRow(alert: FamilyAlert, now: Long) = InfoRow(icon(alert.kind), alert.kind.title, "${alert.name} · ${ago(alert.at, now)}")
+private fun FamilyAlertRow(alert: FamilyAlert, now: Long) = InfoRow(icon(alert.kind), about(alert), ago(alert.at, now))
+
+/** Says who first, because that is what a guardian wants to know. It is about a message that somebody got, never about what they did, and we can be wrong. */
+internal fun about(alert: FamilyAlert) = when (alert.kind) {
+    RiskKind.SCAM -> "${alert.name} may have got a scam message"
+    RiskKind.SECRECY -> "${alert.name} may have got a “keep this secret” message"
+    RiskKind.THREAT -> "${alert.name} may have got a threatening or bullying message"
+    RiskKind.DISTRESS -> "${alert.name} may have got a cry for help"
+    RiskKind.TEST -> "${alert.name} sent a test alert"
+}
 
 internal fun icon(kind: RiskKind): ImageVector = when (kind) {
     RiskKind.SCAM -> SafetyIcons.Key
