@@ -63,15 +63,15 @@ class AppFlowTest {
     private fun until(what: () -> Boolean) = rule.waitUntil(PATIENCE) { what() }
 
     @Test
-    fun privacyOpensAndReturnsToHomeWithMotionOn() {
+    fun privacyOpensAndReturnsToSettingsWithMotionOn() {
         settings.onboarded = true
         Android.Global.putFloat(app.contentResolver, Android.Global.ANIMATOR_DURATION_SCALE, 1f)
         launch().use {
-            tap("Privacy")
+            tap("Settings")
+            rule.onNodeWithText("Your privacy").scrollClear(rule).performClick()
             sees("About your privacy")
             rule.onNodeWithContentDescription("Back").performClick()
-            rule.onNodeWithText("Home").assertIsSelected()
-            sees("Hi there")
+            rule.onNodeWithText("Settings").assertIsSelected()
         }
     }
 
@@ -154,7 +154,7 @@ class AppFlowTest {
     fun aMessageCanBeCheckedFromHome() {
         settings.onboarded = true
         launch()
-        tap("Check a text")
+        tap("Check a message")
         sees("Check a message")
     }
 
@@ -266,6 +266,7 @@ class AppFlowTest {
         rule.onNodeWithText("Careful").scrollClear(rule).performClick().assertIsSelected()
         assertEquals(Carefulness.CAREFUL, settings.carefulness)
         sees("Careful flags anything")
+        rule.onNodeWithText("Look and language").scrollClear(rule).performClick()
         rule.onNodeWithText("Larger text").scrollClear(rule).performClick()
         assertTrue(settings.largerText)
     }
@@ -275,8 +276,9 @@ class AppFlowTest {
         settings.onboarded = true
         launch().use { app ->
             rule.onNodeWithText("Settings").performClick()
+            rule.onNodeWithText("Look and language").scrollClear(rule).performClick()
             rule.onNodeWithText("System").assertIsSelected()
-            rule.onNodeWithText("Dark").scrollClear(rule).performClick().assertIsSelected()
+            rule.onNodeWithText("Dark").performClick().assertIsSelected()
             assertEquals(Appearance.DARK, settings.appearance)
             app.onActivity {
                 assertFalse("the clock is light, on a dark page", WindowCompat.getInsetsController(it.window, it.window.decorView).isAppearanceLightStatusBars)
@@ -315,6 +317,7 @@ class AppFlowTest {
         settings.onboarded = true
         launch()
         rule.onNodeWithText("Settings").performClick()
+        rule.onNodeWithText("Checking").scrollClear(rule).performClick()
         rule.onNodeWithText("See an example warning").scrollClear(rule).performClick()
         until { rule.onAllNodesWithText("Hold on a sec").fetchSemanticsNodes().isNotEmpty() }
         tap("Clear reply")

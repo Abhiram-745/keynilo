@@ -17,6 +17,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.keep.Phone
+import app.safetykeyboard.R
+import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.DetailPage
 import app.safetykeyboard.ui.components.InfoRow
@@ -71,6 +73,8 @@ fun KeepScreen(status: KeepStatus, onBack: () -> Unit, onStep: (Keeping) -> Unit
     "Keep it running", onBack,
     if (status.next == null) "All done. Keynilo carries on when you close the app." else "Some phones stop apps to save power. ${if (status.steps.size == 1) "One switch lets" else "These switches let"} Keynilo carry on when you close it.",
 ) {
+    Picture(R.drawable.art_clock, 208.dp)
+    Spacer(Modifier.height(24.dp))
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         status.steps.forEachIndexed { i, it -> StepCard(i, it.step, status.isDone(it), current = status.next == it) { onStep(it) } }
     }

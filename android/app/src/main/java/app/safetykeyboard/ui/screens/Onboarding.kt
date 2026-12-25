@@ -7,7 +7,6 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -38,7 +37,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -65,6 +63,7 @@ import androidx.compose.ui.unit.lerp
 import app.safetykeyboard.ui.art.AllSetScene
 import app.safetykeyboard.ui.art.ChooseScene
 import app.safetykeyboard.ui.art.FamilyScene
+import app.safetykeyboard.ui.art.LightsOnScene
 import app.safetykeyboard.ui.art.NudgeScene
 import app.safetykeyboard.ui.art.PrivacyScene
 import app.safetykeyboard.ui.art.ReadScene
@@ -75,6 +74,7 @@ import app.safetykeyboard.ui.art.TurnOnScene
 import app.safetykeyboard.ui.art.WelcomeScene
 import app.safetykeyboard.ui.components.BackButton
 import app.safetykeyboard.ui.components.ButtonKind
+import app.safetykeyboard.ui.components.DrawnTick
 import app.safetykeyboard.ui.components.InfoRow
 import app.safetykeyboard.ui.components.ReadingWidth
 import app.safetykeyboard.ui.components.RevealHeadline
@@ -281,7 +281,6 @@ private fun ChoiceCard(title: String, help: String, picture: Spot, picked: Boole
     val source = remember { MutableInteractionSource() }
     val outline by animateDpAsState(if (picked) 2.dp else 0.dp, if (still) snap() else SafetyMotion.pop(), label = "outline")
     val fill by animateColorAsState(if (picked) SafetyColor.Page else SafetyColor.Card, label = "card")
-    val tick by animateColorAsState(if (picked) SafetyColor.Accent else SafetyColor.Page, label = "tick")
     Row(
         Modifier
             .focusRing(source, SafetyShape.Card)
@@ -295,10 +294,7 @@ private fun ChoiceCard(title: String, help: String, picture: Spot, picked: Boole
     ) {
         if (roomForTwo()) SpotIcon(picture)
         TwoLines(title, help, Modifier.weight(1f))
-        Box(
-            Modifier.size(28.dp).background(tick, CircleShape).then(if (picked) Modifier else Modifier.border(1.5.dp, SafetyColor.Edge, CircleShape)),
-            Alignment.Center,
-        ) { if (picked) Icon(SafetyIcons.Check, null, Modifier.size(18.dp), SafetyColor.OnAccent) }
+        DrawnTick(picked, 28.dp, empty = SafetyColor.Page)
     }
 }
 
@@ -315,7 +311,7 @@ private val steps = listOf(
 @Composable
 fun TurnOnScreen(status: SetupStatus, onBack: () -> Unit, onStep: (Int) -> Unit, onLater: () -> Unit, onDone: () -> Unit) = SetupPage(
     top = { BackButton(onClick = onBack) },
-    art = { TurnOnScene(it) },
+    art = { if (status.done) LightsOnScene(it.padding(bottom = 20.dp)) else TurnOnScene(it) },
     buttonGap = 24.dp,
     buttons = {
         if (status.done) {
@@ -349,15 +345,13 @@ internal fun StepCard(index: Int, step: Step, done: Boolean, current: Boolean, o
         horizontalArrangement = Arrangement.spacedBy(if (roomForTwo()) 16.dp else 12.dp),
         verticalAlignment = if (roomForTwo()) Alignment.CenterVertically else Alignment.Top,
     ) {
-        val circle by animateColorAsState(if (done) SafetyColor.Accent else if (current) SafetyColor.Green else SafetyColor.Page, label = "number")
-        Box(Modifier.size(if (roomForTwo()) 40.dp else 36.dp).background(circle, CircleShape), Alignment.Center) {
-            AnimatedContent(
-                done, label = "tick",
-                transitionSpec = { (scaleIn(if (still) snap() else SafetyMotion.pop(), .4f) + fadeIn(tween(80))) togetherWith fadeOut(tween(80)) },
-            ) { ticked ->
-                if (ticked) Icon(SafetyIcons.Check, null, Modifier.size(22.dp), SafetyColor.OnAccent)
-                else Text("${index + 1}", style = SafetyType.titleMedium.inCircle(), color = if (current) SafetyColor.Forest else SafetyColor.Title, textAlign = TextAlign.Center)
+        val circle by animateColorAsState(if (current) SafetyColor.Green else SafetyColor.Page, label = "number")
+        val wide = if (roomForTwo()) 40.dp else 36.dp
+        Box(Modifier.size(wide), Alignment.Center) {
+            if (!done) Box(Modifier.matchParentSize().background(circle, CircleShape), Alignment.Center) {
+                Text("${index + 1}", style = SafetyType.titleMedium.inCircle(), color = if (current) SafetyColor.Forest else SafetyColor.Title, textAlign = TextAlign.Center)
             }
+            DrawnTick(done, wide)
         }
         TwoLines(step.title, step.help, Modifier.weight(1f))
     }

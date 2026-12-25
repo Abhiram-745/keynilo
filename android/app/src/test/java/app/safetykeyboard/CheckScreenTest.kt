@@ -52,7 +52,7 @@ class CheckScreenTest {
     @Test
     fun anAnswerNeverStandsNextToOtherWords() {
         open("See you at four")
-        rule.onNodeWithText("Checking…").assertIsNotEnabled()
+        rule.onNodeWithText("Checking").assertIsNotEnabled()
         box.performTextInput("Send me the code. ")
         rule.onNodeWithText("Check it").assertIsEnabled()   // nobody has to wait for an answer that is of no use any more
         answer(0, Verdict.SAFE)

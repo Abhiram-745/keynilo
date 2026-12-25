@@ -64,6 +64,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
@@ -110,7 +111,7 @@ fun Modifier.focusRing(source: MutableInteractionSource, shape: Shape, colour: C
     }
 }
 
-/** Every tappable surface: 48 dp or more, and scales to 97% while it is held down. */
+/** Every tappable surface: 48 dp or more, and scales to 96% while it is held down, and springs back. */
 fun Modifier.pressable(
     shape: Shape,
     enabled: Boolean = true,
@@ -121,7 +122,7 @@ fun Modifier.pressable(
 ): Modifier = composed {
     val touches = source ?: remember { MutableInteractionSource() }
     val pressed by touches.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) .97f else 1f, SafetyMotion.press, label = "press")
+    val scale by animateFloatAsState(if (pressed) .96f else 1f, if (pressed) SafetyMotion.press else SafetyMotion.release, label = "press")
     this
         .graphicsLayer {
             scaleX = scale
@@ -144,6 +145,7 @@ fun SafetyButton(
     icon: ImageVector? = null,
     enabled: Boolean = true,
     small: Boolean = false,
+    busy: Boolean = false,
     onClick: () -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
@@ -175,6 +177,7 @@ fun SafetyButton(
     ) {
         if (icon != null) Icon(icon, null, Modifier.size(if (small) 20.dp else 24.dp), ink)
         Text(label, style = if (small) SafetyType.titleSmall else SafetyType.titleMedium, color = ink, textAlign = TextAlign.Center)
+        if (busy) Hopping(ink)
     }
 }
 
@@ -425,12 +428,18 @@ fun SwitchGlyph(on: Boolean, touches: InteractionSource, modifier: Modifier = Mo
         modifier.size(51.dp, 31.dp).drawBehind {
             drawRoundRect(lerp(off, SafetyColor.SwitchOn, at.coerceIn(0f, 1f)), cornerRadius = CornerRadius(size.height / 2))
             val gap = 2.dp.toPx()
-            val room = size.width - 2 * gap - wide.toPx()
+            // It stretches on its way across, like a drop.
+            val wide = wide.toPx() + 28.dp.toPx() * (at * (1 - at)).coerceAtLeast(0f)
+            val room = size.width - 2 * gap - wide
             val left = gap + room * if (layoutDirection == LayoutDirection.Rtl) 1 - at else at
             knob.color = android.graphics.Color.WHITE
             knob.setShadowLayer(3.dp.toPx(), 0f, 2.dp.toPx(), Color.Black.copy(alpha = .22f).toArgb())
             val round = size.height / 2 - gap
-            drawIntoCanvas { it.nativeCanvas.drawRoundRect(left, gap, left + wide.toPx(), size.height - gap, round, round, knob) }
+            drawIntoCanvas { it.nativeCanvas.drawRoundRect(left, gap, left + wide, size.height - gap, round, round, knob) }
+            val tick = 15.dp.toPx()
+            translate(left + (wide - tick) / 2, (size.height - tick) / 2) {
+                inset(0f, 0f, size.width - tick, size.height - tick) { tick(((at - .45f) / .55f).coerceIn(0f, 1f), Color(0xFF1C7A37), 3f) }
+            }
         },
     )
 }

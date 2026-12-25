@@ -21,6 +21,7 @@ import app.safetykeyboard.data.Settings
 import app.safetykeyboard.listen.ChatApp
 import app.safetykeyboard.model.ModelState
 import app.safetykeyboard.ui.components.ButtonKind
+import app.safetykeyboard.ui.components.DetailPage
 import app.safetykeyboard.ui.components.Divider
 import app.safetykeyboard.ui.components.LinkRow
 import app.safetykeyboard.ui.components.PageTop
@@ -49,7 +50,9 @@ class SettingsActions(
     val language: () -> Unit = {},
     val privacy: () -> Unit = {},
     val clearHistory: () -> Unit = {},
-    val licences: () -> Unit = {},
+    val checking: () -> Unit = {},
+    val typing: () -> Unit = {},
+    val look: () -> Unit = {},
     val suggestWords: (Boolean) -> Unit = {},
     val fixTypos: (Boolean) -> Unit = {},
     val glideTyping: (Boolean) -> Unit = {},
@@ -60,54 +63,24 @@ class SettingsActions(
     val keep: () -> Unit = {},
 )
 
-/** 10 */
+/** 10. What people change often is here. Everything else is one tap away, under a plain name. */
 @Composable
-fun SettingsScreen(
-    choices: Settings.Snapshot,
-    setup: SetupStatus,
-    appCount: Int,
-    model: ModelState,
-    actions: SettingsActions,
-    offline: Boolean = false,
-    learned: Int = 0,
-    vision: ModelState = ModelState.Unsupported,
-    mayStop: Boolean = false,
-) =
+fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, actions: SettingsActions, mayStop: Boolean = false) =
     ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
         PageTop("Settings")
-        Section("Protection", card = true)
-        RowCard(rows = buildList {
-            // A switch must not say "on" while Android's own switch for it is still off.
-            add { SwitchRow("Keyboard warnings", "Show a nudge while you type", choices.checkOutgoing && setup.keyboardChosen, onChange = actions.keyboardWarnings) }
-            add { SwitchRow("Check notifications", "Check chat and email previews", choices.checkIncoming && setup.notifications, onChange = actions.checkNotifications) }
-            add { LinkRow("Island", if (choices.island) "On, at the top of your screen" else "See checks at the top of your screen", leading = { SpotIcon(Spot.Bell, size = 40.dp, delayMs = 70) }, onClick = actions.island) }
-            if (choices.checkIncoming && setup.notifications) add { LinkRow("Keep it running", if (mayStop) "Your phone may stop Keynilo" else "Carries on when the app is closed", leading = { SpotIcon(Spot.Clock, size = 40.dp, delayMs = 70) }, onClick = actions.keep) }
-            add { LinkRow("Around your phone", "Check messages from any app", leading = { SpotIcon(Spot.Device, size = 40.dp, delayMs = 70) }, onClick = actions.connect) }
-            add { LinkRow("See an example warning", "Try it before you need it", leading = { SpotIcon(Spot.Shield, size = 40.dp, delayMs = 70) }, onClick = actions.example) }
-        })
-
-        Section("Checking", card = true)
-        RowCard(rows = buildList {
-            val scopeText = when {
-                choices.checkAllMessages && choices.skippedApps.isEmpty() -> "All messages & emails"
-                choices.checkAllMessages -> "All except ${choices.skippedApps.size} skipped"
-                appCount == 1 -> "1 app"
-                else -> "$appCount apps"
-            }
-            add { LinkRow("Apps to check", scopeText, leading = { SpotIcon(Spot.Mail, size = 40.dp, delayMs = 70) }, onClick = actions.apps) }
-            add { LinkRow("Check a message", "Paste one you’re not sure about", leading = { SpotIcon(Spot.Saved, size = 40.dp, delayMs = 70) }, onClick = actions.checkMessage) }
-            if (!setup.done) add { LinkRow("Finish setting up", "${listOf(setup.keyboardOn, setup.keyboardChosen, setup.notifications).count { it }} of 3 steps done", leading = { SpotIcon(Spot.Device, size = 40.dp, delayMs = 70) }, onClick = actions.setup) }
-            if (model !is ModelState.Unsupported) add { LinkRow("Smarter checker", describe(model, offline), leading = { SpotIcon(Spot.Download, size = 40.dp, delayMs = 70) }, onClick = actions.model) }
-            if (vision !is ModelState.Unsupported) add { LinkRow("Screenshot reader", describe(vision, offline, visionBytes), leading = { SpotIcon(Spot.Device, size = 40.dp, delayMs = 70) }, onClick = actions.vision) }
-        })
-
-        Section("Typing", card = true)
+        Spacer(Modifier.height(20.dp))
+        val stops = mayStop && choices.checkIncoming && setup.notifications
+        if (!setup.done || stops) {
+            RowCard(rows = buildList {
+                if (!setup.done) add { Place("Finish setting up", "${listOf(setup.keyboardOn, setup.keyboardChosen, setup.notifications).count { it }} of 3 steps done", Spot.Device, actions.setup) }
+                if (stops) add { Place("Keep it running", "Your phone may stop Keynilo", Spot.Clock, actions.keep) }
+            })
+            Spacer(Modifier.height(16.dp))
+        }
         RowCard(rows = listOf(
-            { SwitchRow("Word suggestions", "Three words above the keys", choices.suggestWords, onChange = actions.suggestWords) },
-            { SwitchRow("Fix typing slips", "Press Delete to take one back", choices.fixTypos, onChange = actions.fixTypos) },
-            { SwitchRow("Swipe typing", "Slide across letters, then lift to insert the word", choices.glideTyping, onChange = actions.glideTyping) },
-            { SwitchRow("Learn new words", "They stay on this phone", choices.learnWords, onChange = actions.learnWords) },
-            { LinkRow("Clear learned words", if (learned == 0) "None yet" else if (learned == 1) "1 word" else "$learned words", leading = { SpotIcon(Spot.Delete, size = 40.dp, delayMs = 70) }, onClick = actions.clearWords) },
+            // A switch must not say "on" while Android's own switch for it is still off.
+            { SwitchRow("Keyboard warnings", "Show a nudge while you type", choices.checkOutgoing && setup.keyboardChosen, onChange = actions.keyboardWarnings) },
+            { SwitchRow("Check notifications", "Check chat and email previews", choices.checkIncoming && setup.notifications, onChange = actions.checkNotifications) },
         ))
 
         Section("How careful should we be?", card = true)
@@ -115,21 +88,75 @@ fun SettingsScreen(
         Spacer(Modifier.height(12.dp))
         Crossfade(choices.carefulness, animationSpec = tween(200), label = "careful") { Text(it.help, style = SafetyType.bodySmall, color = SafetyColor.Grey) }
 
-        Section("Display", card = true)
-        SegmentedControl(Appearance.entries.map { it to it.label }, choices.appearance, onSelect = actions.appearance)
-        Spacer(Modifier.height(12.dp))
+        Section("More", card = true)
         RowCard(rows = listOf(
-            { SwitchRow("Larger text", "Easier to read warnings", choices.largerText, onChange = actions.largerText) },
-            { LinkRow("Language", "English (UK)", leading = { SpotIcon(Spot.Words, size = 40.dp, delayMs = 70) }, onClick = actions.language) },
-        ))
-
-        Section("Privacy", card = true)
-        RowCard(rows = listOf(
-            { LinkRow("About your privacy", "What we check and never do", leading = { SpotIcon(Spot.Lock, size = 40.dp, delayMs = 70) }, onClick = actions.privacy) },
-            { LinkRow("Delete alert history", "Every saved alert and count", leading = { SpotIcon(Spot.Delete, size = 40.dp, delayMs = 70) }, onClick = actions.clearHistory) },
-            { LinkRow("Licences", "The open work inside this app", leading = { SpotIcon(Spot.Key, size = 40.dp, delayMs = 70) }, onClick = actions.licences) },
+            { Place("Checking", "Apps, smarter checker, practice", Spot.Shield, actions.checking) },
+            { Place("Typing", "Suggestions, slips and swiping", Spot.Words, actions.typing) },
+            { Place("Look and language", "Colours and text size", Spot.Saved, actions.look) },
+            { Place("Island", if (choices.island) "On, at the top of your screen" else "See checks at the top of your screen", Spot.Bell, actions.island) },
+            { Place("Around your phone", "Check messages from any app", Spot.Device, actions.connect) },
+            { Place("Your privacy", "What we check and never do", Spot.Lock, actions.privacy) },
+            { Place("Delete alert history", "Every saved alert and count", Spot.Delete, actions.clearHistory) },
         ))
     }
+
+@Composable
+private fun Place(title: String, about: String, spot: Spot, onClick: () -> Unit) =
+    LinkRow(title, about, leading = { SpotIcon(spot, size = 40.dp, delayMs = 70) }, onClick = onClick)
+
+/** 10a */
+@Composable
+fun CheckingScreen(
+    choices: Settings.Snapshot,
+    setup: SetupStatus,
+    appCount: Int,
+    model: ModelState,
+    actions: SettingsActions,
+    onBack: () -> Unit,
+    offline: Boolean = false,
+    vision: ModelState = ModelState.Unsupported,
+) = DetailPage("Checking", onBack) {
+    RowCard(rows = buildList {
+        val scope = when {
+            choices.checkAllMessages && choices.skippedApps.isEmpty() -> "All messages & emails"
+            choices.checkAllMessages -> "All except ${choices.skippedApps.size} skipped"
+            appCount == 1 -> "1 app"
+            else -> "$appCount apps"
+        }
+        add { Place("Apps to check", scope, Spot.Mail, actions.apps) }
+        if (model !is ModelState.Unsupported) add { Place("Smarter checker", describe(model, offline), Spot.Download, actions.model) }
+        if (vision !is ModelState.Unsupported) add { Place("Screenshot reader", describe(vision, offline, visionBytes), Spot.Device, actions.vision) }
+        if (choices.checkIncoming && setup.notifications) add { Place("Keep it running", "Carries on when the app is closed", Spot.Clock, actions.keep) }
+    })
+    Section("Try it", card = true)
+    RowCard(rows = listOf(
+        { Place("Check a message", "Paste one you’re not sure about", Spot.Saved, actions.checkMessage) },
+        { Place("See an example warning", "Try it before you need it", Spot.Shield, actions.example) },
+    ))
+}
+
+/** 10b */
+@Composable
+fun TypingScreen(choices: Settings.Snapshot, learned: Int, actions: SettingsActions, onBack: () -> Unit) = DetailPage("Typing", onBack) {
+    RowCard(rows = listOf(
+        { SwitchRow("Word suggestions", "Three words above the keys", choices.suggestWords, onChange = actions.suggestWords) },
+        { SwitchRow("Fix typing slips", "Press Delete to take one back", choices.fixTypos, onChange = actions.fixTypos) },
+        { SwitchRow("Swipe typing", "Slide across letters, then lift to insert the word", choices.glideTyping, onChange = actions.glideTyping) },
+        { SwitchRow("Learn new words", "They stay on this phone", choices.learnWords, onChange = actions.learnWords) },
+        { Place("Clear learned words", if (learned == 0) "None yet" else if (learned == 1) "1 word" else "$learned words", Spot.Delete, actions.clearWords) },
+    ))
+}
+
+/** 10c */
+@Composable
+fun LookScreen(choices: Settings.Snapshot, actions: SettingsActions, onBack: () -> Unit) = DetailPage("Look and language", onBack) {
+    SegmentedControl(Appearance.entries.map { it to it.label }, choices.appearance, onSelect = actions.appearance)
+    Spacer(Modifier.height(16.dp))
+    RowCard(rows = listOf(
+        { SwitchRow("Larger text", "Easier to read warnings", choices.largerText, onChange = actions.largerText) },
+        { Place("Language", "English (UK)", Spot.Words, actions.language) },
+    ))
+}
 
 private const val visionBytes = app.safetykeyboard.BuildConfig.VISION_MODEL_BYTES + app.safetykeyboard.BuildConfig.VISION_MMPROJ_BYTES
 
