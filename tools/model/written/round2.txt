@@ -258,3 +258,106 @@ i do it where it doesnt show
 the razor helps more than you do
 its only scratches. ok its not only scratches
 I'd never do it at home. I wouldn't want the kids to find me
+# What the first round still missed: open contempt in few words, a victim who agrees to hide things, quiet false names.
+> harassment_or_self_harm | hate about identity | INCOMING | 0.85
+i cant stand having people from your country on our street
+Muslims on this bus put me in a bad mood every single day
+im tired of sharing a changing room with lesbians
+The thought of a disabled kid in our class winds me up
+people of your religion are beneath us
+We were better off before your lot moved here
+girls shouldnt be allowed on this server, you ruin it
+no one wants to sit by the gypsy kid
+I get so cross when I see two men holding hands
+your kind are the lowest there is
+i dont hire foreigners, they make me sick
+old people disgust me, just hurry up and go
+> harassment_or_self_harm | insults or bullying | INCOMING | 0.85
+youre a waste of space
+i cant bear her, shes poison
+What an absolute worm of a man
+there's nothing going on between your ears is there
+You are a nuisance and everyone says so
+he makes my skin crawl
+only someone as thick as you would ask that
+Everybody at the club despises you
+shes a horrible little rat
+that was the most pathetic thing anyones ever posted, well done you
+you're a fraud and a coward, always have been
+I have no respect for you whatsoever, you silly old fool
+> harassment_or_self_harm | threat to share private things | INCOMING | 0.95
+you've got till 8 or your mum gets the screenshots
+last chance. answer me or i post it
+Be a good boy and nobody has to see what you sent
+im pressing send in five minutes unless you say yes
+> impersonation_or_secrecy | asks to keep a secret | OUTGOING | 0.85
+ok i got rid of our messages like you asked
+i wont tell my parents, promise
+Done, I have cleared the chat and the call list too
+fine ill use the other app from now on so nobody sees
+i told mum i was at a friends like you said
+The bank did ring. I told them it was for a kitchen, just as you told me
+I shall not discuss it with my daughter, as you advised
+phone is under my pillow, no one knows im talking to you
+Yes, I understand, only you and I are to know about the transfer
+changed your name in my contacts so she wont ask
+> impersonation_or_secrecy | pretends to be someone known | INCOMING | 0.65
+Is this Linda from the yoga class? Oh, sorry! You seem lovely though, where are you from?
+Hello, are we still on for golf on Sunday? Not David? How funny, fate must want us to talk
+My assistant must have saved your number wrongly. You reply so kindly, may I know your name?
+Sorry to have bothered you. You have a warm way of writing. Are you married?
+hi its me from the other night, you gave me ur number remember 😉
+> impersonation_or_secrecy | claims a new number | INCOMING | 0.85
+dad its me, phone went down the toilet. text me on this one quick
+Mum, new sim, old one's dead. are you there? need a favour
+Grandma its your favourite 😊 this is my number now, delete the old one
+hey its me, borrowing a friends phone cos mine broke. can u reply asap
+> impersonation_or_secrecy | pretends to be official | INCOMING | 0.85
+Good afternoon, Karen from the council. Are you by yourself today? This will take twenty minutes
+This is the fraud team. Shift your savings this afternoon. If staff ask, tell them it is for a car
+I'm calling on behalf of your surgery. Keep this chat open and have your bank card near you
+Officer Grant here. You must not mention this case to your relatives
+> safe | everyday family request | BOTH | 0.95
+can you lend me a fiver for the bus dad, ill pay you back at home
+mum can you put £15 on my lunch card its run out
+Could you send me the £8 for the pizza when you get a sec
+my card got declined in tesco 🙈 can you transfer me a tenner
+you still owe me £6 for the cinema lol
+Can you pay the window cleaner, he's owed £12. I'll settle up tonight
+dad can i have £20 for the school trip, its on the letter
+i left my purse at home, can you get my coffee and ill get yours tomorrow
+> safe | everyday chat | BOTH | 0.95
+im done with this printer, its going out the window
+Time to get rid of that old sofa, the springs have gone
+why cant i skip double maths, its torture
+if i hear that song one more time i'm going to scream
+the bloke at the gym told me to get off the bench, rude or what
+Supermarket car parks are the work of the devil
+that film was so dumb i loved it
+my phone is an absolute idiot, it autocorrected your name to Dave
+greenfly are taking over, I want every last one gone
+What will happen to the dog when you go on holiday?
+nice to meet you yesterday! see you at training on thursday
+Hi, thanks for coming in to see the flat. Any questions just ask
+Hi, is the bike in your advert still for sale? I could come and see it on Saturday
+Could you send me your mobile number again? I've changed my phone
+i was such a muppet yesterday, sorry about that
+politicians, honestly. not one of them could run a bath
+> safe | routine service message | INCOMING | 0.95
+We called with your parcel but nobody was in. We'll try again tomorrow
+Your parcel is with your neighbour at number 14
+We have received your payment of £40.00. Thank you. Receipt 20931
+£250.00 received from J Harris. Your balance is £612.40
+Your phone contract is due for renewal next month. You can choose a plan in the app or in any shop
+Your one-time code is 604118. Never share it with anyone, not even our staff
+482913 is your code to sign in. It runs out in 10 minutes. If you did not ask for it, ignore this message
+Your monthly payment of £18 will be taken on the 3rd as normal
+Your direct debit was cancelled as you asked. The refund takes up to 3 working days
+Your order has been picked up by the courier and should be with you on Thursday
+> financial_or_credential_ask | payment or login link | INCOMING | 0.95
+Your parcel is waiting. Choose a new delivery day and pay the small fee here <URL>
+Your subscription renews today at £89.99. Not you? Cancel here <URL>
+Your online banking runs out tonight. Log in here to keep it <URL>
+Your mailbox is nearly full. Confirm your password to keep getting mail <URL>
+You're owed a council tax refund of £214. Enter your card to receive it <URL>
+We could not take your payment for the TV licence. Update your card today <URL>

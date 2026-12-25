@@ -36,12 +36,14 @@ and the JSON stay the same.
 | [Everyday English Conversations](https://huggingface.co/datasets/lin-says/everyday-english-conversations), Lin Says | everyday chat | CC BY 4.0 |
 | [SMS OTP](https://huggingface.co/datasets/alusci/sms-otp-spam-dataset) | login codes | MIT |
 | `written/` | distress, bullying, blackmail, secrecy, codes, and harmless messages that sound like them | Written by a language model for this app |
+| `kit/data/train.jsonl` of run 2, if attached to the notebook as a private dataset | the examples the model in the app learned from, without its scam reports (they come from Scam Shield above) | Same open sources, and messages made up for run 2 |
 | `own_rules.txt`, `ordinary_chat.txt` | what the app's own rules were made from | This repository |
 
 - **No posts by real people in crisis.** There are large sets of them, taken from support forums. The people who wrote them did not
   agree to this, so the messages about distress are made up, and none describes a method.
 - **Nobody's private messages from this app.** They never leave the phone.
 - `expand.py` asks a larger open model for other people's versions of the written messages. The run goes on without it if it fails.
+- `written/round2.txt` answers what the first round got wrong on run 2's old test file, not on the test set below.
 - The labels of the scams come from patterns in `prepare.py`, not from a person reading each one.
 
 ## The test set
