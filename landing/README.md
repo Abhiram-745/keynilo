@@ -21,6 +21,7 @@ Plain HTML, CSS and JavaScript. There is nothing to install or build.
 | `img/balloon`, `wild-flowers` | Stand on the line between two sections (`.bridge` in `style.css`) |
 | `img/bubble`, `trap`, `table`, `pasta`, `art-selfie` | Not used at the moment |
 | `alive.js` | Makes the people act: they type, blink, look around, breathe, and one tosses her parcel. A shader bends each flat picture around a few pins. A new picture needs its eyes and pins in `cast`, in its own pixels, and `data-alive` in `index.html` |
+| `people.js`, `people/`, `art/people/` | The people that are redrawn in parts with joints. `art/people/<name>.mjs` draws one, `node art/people/build.mjs` writes the Lottie files into `people/`, and `data-person` in `index.html` plays one over its picture. `vendor/lottie.min.js` is lottie-web 5.13.0, canvas only (MIT). They replace `alive.js` one by one |
 | `img/parts-*` | The typing fingers and the parcel, cut out of the pictures so that they can move. `python3 art/parts.py` writes them again |
 | `img/spot-*` | Icons copied from the app (`android/app/src/main/res/drawable-nodpi`) |
 | `img/guardian/` | The guardian, modelled and rendered in Blender by the scripts in `art/3d` (how to run them is at the top of `render.py`; `night.py` makes the one with the lantern, and `app.py` the parts for the Android app). Each loop has a `-still` picture for people who ask their device for less motion |
