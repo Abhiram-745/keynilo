@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Keeps the words readable over the picture. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <gradient android:centerColor="@color/widget_haze" android:endColor="@color/widget_clear" android:startColor="@color/widget_sky" />
-</shape>

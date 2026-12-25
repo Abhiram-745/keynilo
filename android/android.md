@@ -54,7 +54,7 @@ In `app/src/main/java/app/safetykeyboard/`:
 | `island/` | The island at the top of the screen: what it shows and when (`IslandScript`), how it goes with the camera of the phone (`Place`), how it looks and moves (`IslandBody`, `Shapes`), and its window over other apps (`IslandWindow`) |
 | `listen/` | The notification listener, the chat apps it knows, and our own heads-up |
 | `data/` | Settings, encrypted alerts and people, and daily counts |
-| `connect/` | The ways in from the rest of Android: the quick check over other apps (selected text, Share, copied text), the Quick Settings tile, the widget, and the buttons on a heads-up |
+| `connect/` | The ways in from the rest of Android: the quick check over other apps (selected text, Share, copied text), the Quick Settings tile, the widgets, and the buttons on a heads-up |
 | `advice/` | Turns a verdict into plain words, highlights and helplines |
 | `ui/screens/` | One file per group of screens, numbered as in the design |
 | `ui/components/` | Buttons, switches, rows, sheets, headlines, and the liquid glass tab bar |
@@ -118,11 +118,14 @@ For an emulator on a PC, build the engine for it too:
 
 - **Select text**, then *Check this message* in the menu over it. **Share** does the same for text, screenshots and photos.
 - **Check copied text** is a tile for Quick Settings, and a shortcut when you hold the app's icon.
-- The **widget** for the home screen shows whether protection is on and how much was checked, and has a button for copied text. It
-  never says that something was flagged, because anybody can see a home screen.
+- Four **widgets** for the home screen: *Protection*, *Your garden* (a flower for each day, taller the more was checked), *Quick
+  buttons* and *Good to know* (a tip a day). They never say that something was flagged, because anybody can see a home screen.
 - A **heads-up** has *Ask someone* and *It’s fine*. When somebody may be in danger it only has *Get help*.
 
-*Settings > Around your phone* adds the widget and the tile, and explains the rest.
+*Settings > Around your phone* adds the widgets and the tile, and explains the rest.
+
+Each widget is drawn for the exact sizes that the home screen gives it (`SafetyWidget.kt`). Their scenery comes from
+`landing/art/widget_scenery.py`, and the pictures in Android's own list from `tools/widget_previews.py`.
 
 The checks open `CheckActivity`, a sheet over the app that the person is in. Only `CheckCopiedActivity` reads the clipboard, and
 other apps cannot open it. Android 12 and later say so on the screen each time an app reads it.

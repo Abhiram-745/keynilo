@@ -23,7 +23,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.safetykeyboard.connect.Given
-import app.safetykeyboard.connect.HomeWidget
+import app.safetykeyboard.connect.SafetyWidget
 import app.safetykeyboard.data.Appearance
 import app.safetykeyboard.family.Invite
 import app.safetykeyboard.ui.AppRoot
@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
     /** Something that the widget shows may have been switched on or off. */
     override fun onStop() {
         super.onStop()
-        HomeWidget.refresh(this)
+        SafetyWidget.refresh(this)
     }
 
     override fun onNewIntent(intent: Intent) {

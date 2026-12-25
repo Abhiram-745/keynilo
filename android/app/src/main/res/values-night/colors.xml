@@ -2,11 +2,15 @@
 <resources>
     <color name="page">#10160C</color>
     <color name="accent">#9FE870</color>
-    <color name="widget_sky">#0C1B41</color>
-    <color name="widget_haze">#A60C1B41</color>
-    <color name="widget_clear">#000C1B41</color>
     <color name="widget_title">#C3FA9F</color>
     <color name="widget_help">#FFFFFF</color>
-    <drawable name="widget_art">@drawable/art_lake</drawable>
+    <color name="widget_back">#0C1B41</color>
+    <color name="widget_green">#1C4A17</color>
+    <color name="widget_yellow">#66551A</color>
+    <color name="widget_peach">#74392A</color>
+    <color name="widget_sky">#123A5C</color>
+    <drawable name="widget_sky">@drawable/art_widget_sky_night</drawable>
+    <drawable name="widget_hills">@drawable/art_widget_hills_night</drawable>
+    <drawable name="widget_ground">@drawable/art_widget_ground_night</drawable>
     <bool name="light_bars">false</bool>
 </resources>

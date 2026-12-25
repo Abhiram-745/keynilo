@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A flower for every day. WeekWidget.kt draws the flowers. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_card"
+    android:theme="@android:style/Theme.DeviceDefault.DayNight"
+    tools:ignore="UseAppTint,UseCompoundDrawables">
+
+    <include layout="@layout/widget_scenery" />
+
+    <ImageView
+        android:id="@+id/widget_garden"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY" />
+
+    <ImageView
+        android:id="@+id/widget_art"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitEnd"
+        android:src="@drawable/art_watering_can" />
+
+    <LinearLayout
+        android:id="@+id/widget_words"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingHorizontal="18dp"
+        android:paddingVertical="16dp">
+
+        <ImageView
+            android:id="@+id/widget_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@null"
+            android:tint="@color/widget_title" />
+
+        <TextView
+            android:id="@+id/widget_help"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:maxLines="3"
+            android:textColor="@color/widget_help"
+            android:textSize="14sp" />
+    </LinearLayout>
+</FrameLayout>
