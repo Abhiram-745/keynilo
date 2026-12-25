@@ -33,17 +33,21 @@ Paragraph: There was 1 alert this week, up from none the week before. It was abo
      * Every other word is either in the notes or one of a few that only join things up, so there is no room for a guess.
      */
     internal fun holds(notes: String, answer: String): Boolean {
-        val said = words(answer)
-        val given = words(notes)
+        // "There were 9 alerts. 5 of the 9 were about Sam" may lose its second 9, and no other number.
+        val total = Regex("""\d+""").find(notes)?.value
+        fun short(text: String) = if (total == null) text else text.replace(" of the $total ", " ")
+        val said = words(short(answer))
+        val given = words(short(notes))
         return answer.endsWith('.') && said.all { it in given || it in JOINING } && said.filter { it !in SMALL } == given.filter { it !in SMALL }
     }
 
     private fun words(text: String) = Regex("""[\p{L}\p{M}\p{N}]+""").findAll(text.lowercase()).map { it.value }.toList()
 
-    private val JOINING = setOf("and", "with", "which", "that", "also", "while", "coming", "being")
+    /** Not "which" or "them": "5 were about Sam, 4 of them scams" says something else than "4 of the 6 were scams". */
+    private val JOINING = setOf("and", "with", "also", "while", "coming", "being")
 
     /** Words that may come and go. All others in the notes say something. */
-    private val SMALL = JOINING + setOf("there", "were", "was", "it", "they", "them", "the", "a", "of", "in", "at", "on", "came", "about", "alert", "alerts")
+    private val SMALL = JOINING + setOf("there", "were", "was", "it", "they", "the", "a", "of", "in", "at", "on", "came", "about", "alert", "alerts")
 }
 
 /** Asks the model for the paragraph. Only the memory of the app keeps it, so it is gone when the app is, or when the notes change. */
