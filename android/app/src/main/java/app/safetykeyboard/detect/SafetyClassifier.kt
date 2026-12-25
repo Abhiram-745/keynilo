@@ -201,6 +201,43 @@ class LlamaCppClassifier(
         }
     }
 
+    /**
+     * Something else than a check: the same model answers [question] in its own words, within [grammar]. Null when there is no model,
+     * no room or no time. A message that comes in meanwhile waits for its turn, and a draft gets the rules.
+     */
+    internal suspend fun write(system: String, grammar: String, question: String, maxTokens: Int, limitMs: Long): String? {
+        if (readingImage || broken || !modelFile.exists() || !native.available) return null
+        val answer = scope.async {
+            engine.withLock {
+                unload?.cancel()
+                release()   // it was set up for checks, and there is no room for two
+                if (readingImage || broken || clock() < tiredUntil || room() == Room.None) return@withLock null
+                val threads = (Runtime.getRuntime().availableProcessors() - 2).coerceIn(2, 4)
+                val current = native.load(modelFile.path.encodeToByteArray(), system.encodeToByteArray(), grammar.encodeToByteArray(), CONTEXT_TOKENS, threads, lean = true)
+                if (current == 0L) return@withLock null
+                val caller = currentCoroutineContext().job
+                val watchdog = scope.launch {
+                    while (caller.isActive && clock() >= tiredUntil) delay(50)
+                    while (true) {
+                        native.cancel(current)
+                        delay(50)
+                    }
+                }
+                try {
+                    if (caller.isActive) native.classify(current, question.encodeToByteArray(), maxTokens)?.decodeToString() else null
+                } finally {
+                    withContext(NonCancellable) { watchdog.cancelAndJoin() }
+                    native.free(current)
+                }
+            }
+        }
+        return try {
+            withTimeoutOrNull(limitMs) { answer.await() }
+        } finally {
+            answer.cancel()
+        }
+    }
+
     /** Lets go of the model, and leaves the phone alone for a while instead of loading it again at the next letter. */
     override fun giveBack() {
         tiredUntil = clock() + REST_MS

@@ -17,6 +17,7 @@ import app.safetykeyboard.family.Member
 import app.safetykeyboard.family.Role
 import app.safetykeyboard.family.Trouble
 import app.safetykeyboard.family.User
+import app.safetykeyboard.insights.Insights
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
 import app.safetykeyboard.keyboard.Suggestion
@@ -103,6 +104,8 @@ object AllScreens {
         "family, guardian" to { Family(Shahs.priya) },
         "family, first guardian" to { FamilyScreen(Shahs.seenBy(Shahs.priya, Shahs.priya), emptyList(), null, Sample.NOW, instant = true, mayNotify = true, null, FamilyActions()) },
         "family, member" to { Family(Shahs.sam) },
+        "family, insights" to { InsightsScreen(Insights.of(Shahs.seenBy(Shahs.priya), Shahs.month, Sample.NOW), null, Writer.Notes, {}, onModel = {}) },
+        "family, insights of nothing" to { InsightsScreen(Insights.of(Shahs.seenBy(Shahs.priya), emptyList(), Sample.NOW), null, Writer.Busy, {}) },
         "family, instant" to { InstantScreen(installed = false, connected = false, "https://ntfy.example.org", {}, {}) {} },
         "family, connected" to { InstantScreen(installed = true, connected = true, DEFAULT_NTFY, {}, {}) {} },
         "family, out of reach" to { FamilyWaitScreen(Trouble.OFFLINE, {}) {} },

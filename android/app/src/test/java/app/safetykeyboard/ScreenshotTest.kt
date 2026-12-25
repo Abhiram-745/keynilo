@@ -39,7 +39,9 @@ import app.safetykeyboard.connect.WeekWidget
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.detect.Verdict
+import app.safetykeyboard.family.Member
 import app.safetykeyboard.family.Role
+import app.safetykeyboard.insights.Insights
 import app.safetykeyboard.island.Face
 import app.safetykeyboard.island.Hole
 import app.safetykeyboard.island.IslandActions
@@ -64,6 +66,7 @@ import app.safetykeyboard.ui.theme.SafetyTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import java.time.ZoneId
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -184,6 +187,12 @@ class ScreenshotTest {
     @Test fun f_consent() = shoot("family 3 May guardians be told") { FamilyConsentScreen("The Shahs", listOf("Priya", "Dev"), "Sam", Role.MEMBER, joining = true, false, null, {}) {} }
     @Test fun f_member() = shoot("family 4 A member") { FamilyScreen(Shahs.seenBy(Shahs.sam), emptyList(), "sam@example.com", Sample.NOW, instant = false, mayNotify = true, null, FamilyActions()) }
     @Test fun f_guardian() = shoot("family 5 A guardian") { FamilyScreen(Shahs.seenBy(Shahs.priya), Shahs.alerts, "priya@example.com", Sample.NOW, instant = true, mayNotify = true, null, FamilyActions(), invites = listOf(Shahs.invite)) }
+    private val month = Insights.of(Shahs.seenBy(Shahs.priya, Shahs.priya, Shahs.sam, Shahs.joe.copy(shares = true), Member("6", "Mia", Role.MEMBER)), Shahs.month, Sample.NOW, ZoneId.of("Europe/London"))
+    private val written = "There were 6 alerts this week, up from 2 the week before. 5 of the 6 were about Grandad Joe, and 5 of the 6 were possible scams. Most came in the evening."
+    @Test @Config(qualifiers = "w390dp-h2200dp-xhdpi") fun f_insights() = shoot("family 7 Insights") { InsightsScreen(month, written, Writer.Ai, {}) }
+    @Test @Config(qualifiers = "w390dp-h2200dp-night-xhdpi") fun d_insights() = shoot("dark family 7 Insights") { InsightsScreen(month, written, Writer.Ai, {}) }
+    @Test fun f_insightsQuiet() = shoot("family 7b Insights, nothing yet") { InsightsScreen(Insights.of(Shahs.seenBy(Shahs.priya), emptyList(), Sample.NOW), null, Writer.Notes, {}) }
+    @Test @Config(qualifiers = "w320dp-h2600dp-xhdpi") fun h_insights() = shoot("huge family 7 Insights", larger = true, fontScale = 1.3f) { InsightsScreen(month, null, Writer.Busy, {}, onModel = {}) }
     @Test fun f_instant() = shoot("family 6 Instant alerts") { InstantScreen(installed = false, connected = false, DEFAULT_NTFY, {}, {}) {} }
     @Test @Config(qualifiers = "+night") fun d_guardian() = shoot("dark family 5 A guardian") { FamilyScreen(Shahs.seenBy(Shahs.priya), Shahs.alerts, "priya@example.com", Sample.NOW, instant = true, mayNotify = true, null, FamilyActions(), invites = listOf(Shahs.invite)) }
     @Test @Config(qualifiers = SMALL) fun h_consent() = shoot("huge family 3 May guardians be told", fontScale = 2f) { FamilyConsentScreen("The Shahs", listOf("Priya", "Dev"), "Sam", Role.MEMBER, joining = true, false, null, {}) {} }
