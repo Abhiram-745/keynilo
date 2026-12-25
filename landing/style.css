@@ -217,14 +217,13 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 /* Things that reach from one section into the next. A bridge has no height: it stands on the line between the two. */
 .bridge { position: relative; z-index: 8; height: 0; pointer-events: none }
 .bridge.low { z-index: 6 }
-.bubble { position: absolute; right: max(12px, 50% - 730px); bottom: calc(-1 * clamp(34px, 3.6vw, 64px)); width: clamp(132px, 22vw, 320px); animation: bob 8s ease-in-out infinite; filter: drop-shadow(0 18px 20px #1633002e) }
 .balloon { position: absolute; left: 50%; bottom: clamp(-150px, -10vw, -88px); width: clamp(112px, 18.5vw, 270px); translate: -56% }
 .balloon img { animation: float 9s ease-in-out infinite }
 .balloon::after { content: ''; position: absolute; left: 26%; right: 26%; top: 68%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, #ffcf6b8c, #ffb03b33 50%, #ffb03b00); mix-blend-mode: screen; animation: float 9s ease-in-out infinite, glow 2.4s ease-in-out infinite }
 @keyframes float { 50% { transform: translate(8px, -16px) rotate(1.6deg) } }
 .wild { position: absolute; right: max(-6.5vw, 50% - 900px); bottom: calc(-1 * clamp(40px, 8vw, 130px) - 12px); width: clamp(170px, 27vw, 430px) }
 
-.meet { position: relative; overflow: clip; background: #a5e0f5; border-radius: 50% 50% 0 0 / clamp(40px, 8vw, 130px) clamp(40px, 8vw, 130px) 0 0 }
+.meet { position: relative; overflow-x: clip; background: #a5e0f5; border-radius: 50% 50% 0 0 / clamp(40px, 8vw, 130px) clamp(40px, 8vw, 130px) 0 0 }
 .meet .wrap { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px clamp(16px, 4vw, 60px); align-items: center; padding-block: clamp(110px, 12vw, 180px) clamp(120px, 14vw, 230px) }
 .meet h2 { font-size: clamp(3rem, 6.5vw, 6.2rem) }
 .does, .intro > p { text-wrap: balance }
@@ -234,12 +233,15 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 .moods button:hover { opacity: .8 }
 .moods [aria-pressed=true] { opacity: 1; transform: translateX(10px) }
 .does { margin-top: 14px; min-height: 3em; max-width: 25em; font-size: 1.13rem; color: var(--forest) }
-.meet .cloud.a { width: clamp(150px, 21vw, 320px); top: 13%; right: -5vw }
+.meet .cloud.a { width: clamp(150px, 21vw, 320px); top: 47%; right: -9vw }
 .meet .cloud.b { width: clamp(90px, 11vw, 170px); top: 17%; left: 49% }
 .bank { position: absolute; z-index: 1; bottom: -1px; left: 50%; width: max(100%, 1240px); translate: -50% }
 .bank img { width: 100%; max-width: none }
 .guardian { position: relative; width: min(118%, 600px); aspect-ratio: 660 / 730; justify-self: center; cursor: pointer; margin: -40px -9% clamp(-150px, -9vw, -50px); perspective: 900px }
 .guardian::before { content: ''; position: absolute; left: 21%; right: 21%; bottom: 10%; height: 6.5%; border-radius: 50%; background: radial-gradient(closest-side, #2b7fa38c, #2b7fa300) }
+/* What the guardian says. It sticks out of the sky, and makes room for the yellow warning. */
+.bubble { position: absolute; z-index: 1; left: 51%; bottom: 82%; width: 49%; transform-origin: 14% 100%; animation: bob 8s ease-in-out infinite; transition: scale .6s var(--spring) }
+[data-mood=off] .bubble { scale: 0 }
 .guardian .hop { position: absolute; inset: 0; transform-origin: 50% 87%; rotate: y var(--turn, 0deg); transition: rotate .3s ease-out }
 .guardian picture { position: absolute; inset: 0; opacity: 0; transition: opacity .18s }
 [data-mood=watch] .watch, [data-mood=check] .check, [data-mood=off] .off { opacity: 1 }
@@ -380,7 +382,8 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .meet .cloud { display: none }
   .flight { top: 31vw }
   .hero .cloud.a { top: 62vw }
-  .guardian { width: min(100%, 420px); margin: -30px auto -46px }
+  .guardian { width: min(100%, 420px); margin: 56px auto -46px }
+  .bubble { width: 38%; left: 60%; bottom: 85% }
   .does { min-height: 0 }
   .spot .wrap, .pair, .get .wrap { grid-template-columns: minmax(0, 1fr) }
   .shown { grid-column: 1; grid-row: 2; width: min(78%, 360px); margin: 26px auto -4px }
@@ -394,7 +397,6 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   h1 { font-size: clamp(3.4rem, 16.4vw, 8rem) }
   .get .wrap > div:first-child { padding-bottom: 0 }
   .five { width: min(100% + 16px, 620px); justify-self: center; margin: 0 -8px 40px }
-  .spot { padding-bottom: max(104px, 19vw) }
   .balloon { left: auto; right: max(8px, 4vw - 8px); translate: none }
   .get .cloud { display: none }
 }
