@@ -18,8 +18,10 @@ class Families(
     val account: Account,
     private val backend: FamilyBackend,
     private val store: FamilyStore,
+    private val phone: PhoneStore,
     private val feed: GuardianFeed,
     private val bell: Bell,
+    private val clock: () -> Long = System::currentTimeMillis,
     /** Told after every look at the server, for the work that has to start or to stop. */
     private val onKnown: (Family?) -> Unit,
 ) {
@@ -42,29 +44,67 @@ class Families(
     private val turns = AtomicInteger()
     private val writing = Mutex()
 
+    /** The person was signed out without asking for it. This phone goes on with its own key, but changes need them. */
+    val signedOut: StateFlow<Boolean> get() = away
+    private val away = MutableStateFlow(false)
+
     /** What the server says counts, also when somebody else in the family changed it. */
-    suspend fun refresh(): Family? {
+    suspend fun refresh(): Family? = refresh(byKey = false)
+
+    private suspend fun refresh(byKey: Boolean): Family? {
         val turn = turns.incrementAndGet()
-        val now = backend.family()
+        val (seen, signedIn) = see(byKey)
+        val now = seen.family
         if (!know(now, turn)) return current()   // somebody tapped something in the meantime, and this is how things were before
-        if (now?.guarding == true) {   // the database tells nobody else where to push, or who raised what
-            feed.newAddress()?.let { (address, sent) ->
-                backend.pushTo(address)
-                sent()
-            }
-            bell.number()?.takeUnless(feed::knowsBell)?.let {
-                backend.ringAt(it)
-                feed.bellTold(it)
-            }
-            val alerts = backend.alerts()
-            val open = backend.invites()
-            if (turn == turns.get()) {
-                past.value = alerts
-                codes.value = open
-                feed.known(alerts)
-            }
+        if (now?.guarding == true) {   // the database tells nobody else who raised what
+            past.value = seen.alerts
+            seen.invites?.let { codes.value = it }
+            feed.known(seen.alerts)
         }
+        if (now != null) tell(now, signedIn, turn)
         return now
+    }
+
+    /** What the server has, and whether it was a person who asked. In the background the key comes first, which saves asking who is signed in. */
+    private suspend fun see(byKey: Boolean): Pair<Seen, Boolean> {
+        val key = key()
+        if (byKey && key != null) try {
+            return backend.see(key) to false
+        } catch (e: FamilyException) {
+            if (e.trouble != Trouble.SIGNED_OUT) throw e
+        }
+        return try {
+            backend.see().also { away.value = false } to true
+        } catch (e: FamilyException) {
+            if (e.trouble != Trouble.SIGNED_OUT) throw e
+            away.value = true
+            if (byKey || key == null) throw e
+            backend.see(key) to false
+        }
+    }
+
+    /** The key of this phone, once the server knows it. */
+    private suspend fun key(): String? = phone.loaded().firstOrNull()?.takeIf { it.told != null }?.key
+
+    private val telling = Mutex()
+
+    /** Tells the server which phone this is, and how to ring at a guardian. Not worth a word if it fails: the next look tries again. */
+    private suspend fun tell(family: Family, signedIn: Boolean, turn: Int) {
+        val number = if (family.guarding) bell.number() else null
+        telling.withLock {
+            if (turn != turns.get()) return
+            val mine = phone.loaded().firstOrNull() ?: PhoneKey.new().also { phone.keep(it) }
+            val told = mine.told
+            val now = PhoneKey.Told(number ?: told?.number.takeIf { family.guarding }, if (family.guarding) feed.address.value else null, clock())
+            if (told == null && !signedIn || told != null && told == now.copy(at = told.at) && now.at - told.at in 0..TELL_AGAIN_MS) return
+            try {
+                backend.setPhone(mine.key, signedIn, now.number, now.address)
+            } catch (_: FamilyException) {
+                return
+            }
+            phone.keep(mine.copy(told = now))
+            feed.bellTold(now.number)
+        }
     }
 
     /** False if the news is old. */
@@ -79,23 +119,40 @@ class Families(
             feed.bellTold(null)
             bell.forget()
         }
+        if (family == null) {
+            away.value = false
+            phone.keep(null)   // the server forgot the key together with the place in the family
+        }
         onKnown(family)
         true
     }
 
-    suspend fun create(family: String, me: String) {
-        backend.create(family, me)
+    suspend fun create(family: String, me: String) = entering { backend.create(family, me) }
+
+    /**
+     * Getting into a family. The answer can get lost although it worked, and then a second try says that there is a family
+     * already, or that the code is used up. So before anybody reads that, we look whether they are in.
+     */
+    private suspend fun entering(act: suspend () -> Unit) {
+        val before = current()
+        try {
+            act()
+        } catch (e: FamilyException) {
+            val now = try {
+                refresh()
+            } catch (_: FamilyException) {
+                null
+            }
+            if (before != null || now == null) throw e
+            return
+        }
         refresh()
     }
 
     suspend fun look(code: String): Invitation = backend.look(code)
 
     /** [share] is the answer to the question whether guardians may be told. */
-    suspend fun join(code: String, me: String, share: Boolean) {
-        backend.join(code, me)
-        if (share) backend.share(true)
-        refresh()
-    }
+    suspend fun join(code: String, me: String, share: Boolean) = entering { backend.join(code, me, share) }
 
     suspend fun invite(role: Role): Invite = backend.invite(role).also { codes.value = listOf(it) + codes.value }
 
@@ -110,7 +167,13 @@ class Families(
     }
 
     suspend fun share(on: Boolean) {
-        backend.share(on)
+        try {
+            backend.share(on)
+        } catch (e: FamilyException) {
+            val key = key()
+            if (on || e.trouble != Trouble.SIGNED_OUT || key == null) throw e
+            backend.share(false, key)   // a no does not have to wait until they have signed in again
+        }
         refresh()
     }
 
@@ -121,11 +184,15 @@ class Families(
 
     /** The place in the family stays. But this phone tells nobody any more, and nobody tells this phone. */
     suspend fun signOut() {
-        if (current()?.guarding == true) {
-            backend.pushTo(null)
-            if (feed.rings.value) backend.ringAt(null)
+        telling.withLock {
+            turns.incrementAndGet()   // a look that is still under way must not bring the key back
+            phone.loaded().firstOrNull()?.let { backend.forgetPhone(it.key) }
         }
-        account.signOut()
+        try {
+            account.signOut()
+        } catch (e: FamilyException) {
+            if (e.trouble != Trouble.SIGNED_OUT) throw e   // that is what they wanted
+        }
         know(null)
     }
 
@@ -137,7 +204,7 @@ class Families(
 
     /** In the background, for a guardian: what came in since the last time. Returns what went wrong, or null. */
     suspend fun lookForAlerts(): Trouble? = try {
-        refresh()
+        refresh(byKey = true)
         null
     } catch (e: FamilyException) {
         // The second way. The topic that we know is nearly always still the right one.
@@ -146,11 +213,27 @@ class Families(
     }
 
     /** A member tries out whether alerts arrive. It goes the same way as a real one. */
-    suspend fun test() = backend.raise(RiskKind.TEST, GuardianAlerts.time(System.currentTimeMillis(), ZoneId.systemDefault()))
+    suspend fun test() = send(RiskKind.TEST, GuardianAlerts.time(System.currentTimeMillis(), ZoneId.systemDefault()))
 
     /** In the background, for a member. A no that came after the message counts too. */
     suspend fun raise(kind: RiskKind, at: String) {
-        if (current()?.sharing == true) backend.raise(kind, at)
+        if (current()?.sharing == true) send(kind, at)
+    }
+
+    private suspend fun send(kind: RiskKind, at: String) {
+        key()?.let {
+            try {
+                return backend.raise(kind, at, it)
+            } catch (e: FamilyException) {
+                if (e.trouble != Trouble.SIGNED_OUT) throw e
+            }
+        }
+        backend.raise(kind, at)
+    }
+
+    private companion object {
+        /** Now and then, in case the server lost it. */
+        val TELL_AGAIN_MS = TimeUnit.DAYS.toMillis(3)
     }
 }
 

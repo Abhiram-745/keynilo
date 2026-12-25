@@ -75,6 +75,18 @@ test('nobody gets in without a token', async () => {
   assert.equal((await handle(ask('', {}, 'GET'), settings, fetch)).status, 405)
 })
 
+test('a phone can come with its own key', async () => {
+  const phone = 'k'.repeat(43)
+  const { calls, fetch } = world()
+  assert.equal((await handle(ask(scam, { 'x-phone': phone }), settings, fetch)).status, 200)
+  assert.equal(calls[0].headers.has('authorization'), false)
+  assert.equal(JSON.parse(calls[0].body).phone, phone)
+  assert.equal(calls.slice(1).some((c) => c.body.includes(phone) || c.headers.has('x-phone')), false, 'and it goes nowhere else')
+  assert.equal((await handle(ask(scam, { 'x-phone': 'hello' }), settings, fetch)).status, 401)
+  const broken = world({ raise_alert: () => { throw new TypeError('network') } })
+  assert.equal((await handle(ask(scam, { 'x-phone': phone }), settings, broken.fetch)).status, 503, 'the phone tries again')
+})
+
 test('the database can say that there is nothing to send', async () => {
   const { calls, fetch } = world({ raise_alert: () => Response.json(null) })
   const response = await handle(ask(scam), settings, fetch)
@@ -127,7 +139,7 @@ test('Google rings, and learns nothing about the alert', async () => {
   assert.equal(rings[1].url, 'https://fcm.googleapis.com/v1/projects/keynilo-test/messages:send')
   const [head, claims, signature] = new URLSearchParams(rings[0].body).get('assertion')!.split('.')
   assert.equal(createVerify('RSA-SHA256').update(`${head}.${claims}`).verify(publicKey, signature, 'base64url'), true)
-  assert.deepEqual(calls.filter((c) => c.method === 'DELETE').map((c) => c.url), ['https://db.example/rest/v1/push_tokens?token=eq.phone-two'], 'only the phone that is gone')
+  assert.deepEqual(calls.filter((c) => c.url.endsWith('forget_token')).map((c) => JSON.parse(c.body)), [{ gone: 'phone-two' }], 'only the phone that is gone')
 })
 
 test('a broken key for Google does not stop an alert', async () => {

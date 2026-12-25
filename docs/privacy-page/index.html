@@ -80,6 +80,7 @@
 <tr><td>Alerts: the kind of risk, the time, and which member it was about</td><td>Supabase</td><td>30 days, or until that member is no longer in the family</td></tr>
 <tr><td>Codes to join with</td><td>Supabase</td><td>Until they are used or a guardian cancels them, or 7 days</td></tr>
 <tr><td>The alert on its way to the guardians</td><td>ntfy.sh, a service that carries short notes to phones</td><td>12 hours</td></tr>
+<tr><td>A key that each phone makes up by itself, so that alerts go on when you were signed out. We keep only a fingerprint of it, which cannot be turned back into the key</td><td>Supabase</td><td>Until you sign out on that phone, leave the family, or have used five other phones since</td></tr>
 <tr><td>For guardians, on phones with Google Play: a number by which Google can wake the phone</td><td>Supabase, and Firebase Cloud Messaging, Google's push service</td><td>Until they sign out, leave the family or delete the app</td></tr>
 <tr><td>For guardians who use the ntfy app: the address where it takes in their alerts</td><td>Supabase</td><td>Until they remove the connection in that app, sign out or leave the family</td></tr>
 </tbody>

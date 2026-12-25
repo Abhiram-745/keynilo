@@ -8,7 +8,7 @@ Plain HTML, CSS and JavaScript. There is nothing to install or build.
 
 | Path | What it is |
 | --- | --- |
-| `index.html`, `style.css`, `main.js` | The page. The chats of the phone you can try are `stories` in `main.js`: the warnings are the app's own words, and its rules (`prefilter_rules.json`, `safety_net.json`) flag those messages |
+| `index.html`, `style.css`, `main.js` | The page |
 | `tour.html`, `tour.css`, `tour.js` | The tour: the app recording, played in the phone one part at a time |
 | `video/` | The recording in seven clips, with a first picture of each. The app's real screens, drawn from its code, with made-up names and messages. The clips are cut from the app walkthrough, which is not in this repository |
 | `flight.js` | The aeroplane's route round the headline. It never leaves the page |
@@ -16,9 +16,10 @@ Plain HTML, CSS and JavaScript. There is nothing to install or build.
 | `privacy.html`, `terms.html`, `install.html`, `404.html`, `read.css` | The pages to read. `python3 landing/art/pages.py` writes them from `docs/PRIVACY_POLICY.md`, `docs/TERMS.md` and the footer of `tour.html`: run it after a change to any of these |
 | `get.js` | Makes the download button start the newest APK at once on Android. On other devices it leads to `install.html` |
 | `img/art-*` | The people. All but `art-spot` were made for this page |
+| `alive.js` | Makes the people blink, breathe and look around: a shader bends each flat picture around a few pins. A new picture needs its eyes and pins in `cast`, in its own pixels, and `data-alive` in `index.html` |
 | `img/spot-*` | Icons copied from the app (`android/app/src/main/res/drawable-nodpi`) |
 | `img/guardian/` | The guardian, modelled and rendered in Blender by the scripts in `art/3d` (how to run them is at the top of `render.py`; `night.py` makes the one with the lantern, and `app.py` the parts for the Android app). Each loop has a `-still` picture for people who ask their device for less motion |
-| `img/phone*` | The phone's frame and camera, from `art/3d/phone.py`. The screen inside it is HTML in `index.html`, in the app's own sizes. The walkthrough video still uses the darker phone from before |
+| `img/phone*` | The phone's frame and camera, from `art/3d/phone.py`. The screen inside it is HTML in `index.html`, in the app's own sizes. The walkthrough video uses the same phone |
 | `img/day-*`, `img/night-*`, `sun`, `moon`, `cloud-*` | Landscapes, drawn by `art/scenery.html`. `node art/render.mjs` writes them again (needs Playwright) |
 | `fonts/` | Bricolage Grotesque and DM Sans, cut down to the letters that English needs. Both are under the SIL Open Font License |
 
