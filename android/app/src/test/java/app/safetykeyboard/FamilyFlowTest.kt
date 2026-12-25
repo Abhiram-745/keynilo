@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import app.safetykeyboard.family.Invitation
+import app.safetykeyboard.family.Invite
 import app.safetykeyboard.family.Member
 import app.safetykeyboard.family.Role
 import app.safetykeyboard.family.Trouble
@@ -67,8 +68,7 @@ class FamilyFlowTest {
         type(0, "priya@example.com")
         tap("Email me a code")
         sees("We sent a six-digit code to priya@example.com.")
-        type(0, "424242")
-        tap("Carry on")
+        type(0, "424242")   // the sixth digit sends it
     }
 
     private fun inFamily(me: Member) {
@@ -91,20 +91,19 @@ class FamilyFlowTest {
         sees("So that your family knows it’s you")
         signInByEmail()
         sees("You’ll be its first guardian")
-        type(0, "The Shahs")
-        type(1, "Priya")
-        tap("Create it")
-        sees("You’re a guardian here.")
+        type(0, "Priya")
+        sees("Priya’s family")   // a name to start with
+        rule.onAllNodes(hasSetTextAction())[1].performTextReplacement("The Shahs")
+        tap("Create my family")
+        sees("Who is it for?")   // the next step opens by itself
         assertTrue(server.calls.toString(), "create The Shahs as Priya" in server.calls)
-        sees("All quiet")
-        tap("Invite somebody")
-        rule.onNodeWithText("Make a code").performClick()
+        rule.onNodeWithText("Someone to look out for").performClick()
         sees("K7M4-XQ2P")
         assertTrue("invite member" in server.calls)
-        rule.onNodeWithText("Send the code").performClick()
+        rule.onNodeWithText("Send the invitation").performClick()
         rule.runOnIdle {
             @Suppress("DEPRECATION") val letter = shadowOf(app).nextStartedActivity.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!.getStringExtra(Intent.EXTRA_TEXT)!!
-            assertTrue(letter, "K7M4-XQ2P" in letter && "The Shahs" in letter)
+            assertTrue(letter, "K7M4-XQ2P" in letter && "The Shahs" in letter && "/join#K7M4XQ2P" in letter)
         }
     }
 
@@ -119,10 +118,8 @@ class FamilyFlowTest {
         scenario.recreate()
         sees("We sent a six-digit code to priya@example.com.")
         type(0, "111111")
-        tap("Carry on")
         sees(Trouble.CODE.words)
         rule.onNode(hasSetTextAction()).performTextReplacement("424242")
-        tap("Carry on")
         sees("You’ll be its first guardian")
     }
 
@@ -130,11 +127,10 @@ class FamilyFlowTest {
     fun joiningAsksBeforeAnythingIsShared() {
         server.invited = Invitation("The Shahs", Role.MEMBER, listOf("Priya", "Dev"))
         openFamily()
-        tap("I have a code")
+        tap("I have an invitation")
         tap("Continue with Google")
         sees("You’ll see whose family it is before you join")
-        type(0, "k7m4-xq2p")
-        type(1, "Sam")
+        type(0, "k7m4-xq2p")   // the name came with Google
         tap("Carry on")
         sees("Priya and Dev would like to know when a high-risk message reaches this phone.")
         assertFalse("nobody has joined yet", server.calls.any { it.startsWith("join") })
@@ -176,10 +172,66 @@ class FamilyFlowTest {
     }
 
     @Test
+    fun anOpenedInvitationLeadsStraightToTheFamily() {
+        server.invited = Invitation("The Shahs", Role.MEMBER, listOf("Priya"))
+        open("${BuildConfig.INVITE_URL}#K7M4XQ2P")
+        tap("Continue with Google")
+        sees("You’re invited!")
+        tap("Carry on")
+        sees("Join The Shahs?")
+        assertFalse("opening it joins nothing", server.calls.any { it.startsWith("join") })
+        tap("Join and share alerts")
+        sees("Priya is your guardian.")
+        assertTrue(server.calls.toString(), "join K7M4-XQ2P as Sam" in server.calls && "share true" in server.calls)
+    }
+
+    @Test
+    fun anInvitationWaitsUntilTheAppIsSetUp() {
+        app.graph.settings.onboarded = false
+        open("keynilo://join/K7M4XQ2P")
+        sees("Your invitation is waiting")
+        assertTrue(app.graph.settings.familyWanted)
+        assertEquals(emptyList<String>(), account.calls + server.calls)
+    }
+
+    @Test
+    fun anInvitationDoesNotMoveSomebodyWhoHasAFamily() {
+        inFamily(Shahs.sam)
+        open("${BuildConfig.INVITE_URL}#AAAA2222")
+        sees("You’re in The Shahs already")
+        assertFalse(server.calls.any { it.startsWith("look") || it.startsWith("join") })
+    }
+
+    @Test
+    fun onlyRealInvitationsCount() {
+        for (link in listOf("https://example.com/join#K7M4XQ2P", "${BuildConfig.INVITE_URL}#K7M4", "${BuildConfig.INVITE_URL}#K7M4XQ2P&x", "keynilo://join/", "")) assertEquals(link, null, Invite.codeIn(link))
+        assertEquals("K7M4XQ2P", Invite.codeIn(Shahs.invite.link))
+    }
+
+    @Test
+    fun theInviterSeesWhoJoined() {
+        inFamily(Shahs.priya)
+        launchInFamily("You’re a guardian here.")
+        tap("Invite somebody")
+        rule.onNodeWithText("Another guardian").performClick()
+        sees("K7M4-XQ2P")
+        assertTrue("invite guardian" in server.calls)
+        server.open = emptyList()
+        server.family = server.family!!.let { it.copy(members = it.members + Member("9", "Aunt Mia", Role.GUARDIAN)) }
+        rule.waitUntil(PATIENCE) {
+            shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+            there("Aunt Mia joined The Shahs")
+        }
+        assertFalse(there("Send the invitation"))
+    }
+
+    private fun open(link: String) = ActivityScenario.launch<MainActivity>(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link)).setPackage(app.packageName))
+
+    @Test
     fun aWrongCodeIsSaidOnThePage() {
         account.arrive()
         openFamily()
-        tap("I have a code")
+        tap("I have an invitation")
         type(0, "AAAA2222")
         type(1, "Sam")
         tap("Carry on")

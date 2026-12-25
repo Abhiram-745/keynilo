@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.safetykeyboard.connect.Given
 import app.safetykeyboard.connect.HomeWidget
 import app.safetykeyboard.data.Appearance
+import app.safetykeyboard.family.Invite
 import app.safetykeyboard.ui.AppRoot
 import app.safetykeyboard.ui.Request
 import app.safetykeyboard.ui.components.Tab
@@ -102,6 +103,7 @@ class MainActivity : ComponentActivity() {
             is Given.Picture -> Request.CheckImage(given.uri)
             is Given.Nothing -> Request.OpenCheck
         }
+        intent.dataString?.let { link -> return Invite.codeIn(link)?.let { Request.JoinFamily(it) } }
         intent.getStringExtra(EXTRA_ALERT)?.let { return Request.OpenAlert(it.take(64)) }
         if (intent.getBooleanExtra(EXTRA_FAMILY, false)) return Request.OpenFamily
         if (intent.getBooleanExtra(EXTRA_CHECK, false)) return Request.OpenCheck

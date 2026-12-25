@@ -156,6 +156,9 @@ sealed interface Request {
     data class CheckText(val text: String) : Request
     data class CheckImage(val uri: android.net.Uri) : Request
     data object OpenFamily : Request
+
+    /** From an invitation. */
+    data class JoinFamily(val code: String) : Request
     data object OpenCheck : Request
     data object AskSomeone : Request
     data object OpenConnections : Request
@@ -338,12 +341,21 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
         if (Build.VERSION.SDK_INT >= 33 && setup.notifications && choices.checkIncoming) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
+    val familyFlow = rememberFamilyFlow({ graph.families }, { graph.guardianFeed })
     LaunchedEffect(request) {
         when (request) {
             null -> return@LaunchedEffect
             is Request.OpenAlert -> go("${Routes.ALERT}/${android.net.Uri.encode(request.id)}")
             is Request.OpenTab -> if (settings.onboarded) show(request.tab)
             is Request.OpenFamily -> if (familiesOffered) go(FamilyRoutes.HOME)
+            is Request.JoinFamily -> if (familiesOffered) {
+                familyFlow.value.invited(request.code)
+                if (settings.onboarded) go(FamilyRoutes.HOME)
+                else {   // setting up comes first, and ends at the family
+                    settings.familyWanted = true
+                    confirmations.show("Set up Keynilo first. Your invitation is waiting")
+                }
+            }
             is Request.OpenCheck -> {
                 nav.popBackStack(Routes.CHECK, inclusive = true)
                 checkMessage()
@@ -366,7 +378,6 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
         onHandled()
     }
 
-    val familyFlow = rememberFamilyFlow({ graph.families }, { graph.guardianFeed })
     val entry by nav.currentBackStackEntryAsState()
     CompositionLocalProvider(LocalConfirmations provides confirmations) {
         SharedTransitionScope { overlay ->

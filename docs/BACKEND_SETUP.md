@@ -129,7 +129,7 @@ curl -s "https://rzvkemlbpcllrzvsbnnu.supabase.co/rest/v1/families?select=id" -H
 ### Try it with two phones
 
 1. **Guardian:** *People > Family alerts > Create a family*, sign in, then *Invite somebody > A member*.
-2. **Member:** *People > Family alerts > I have a code*, sign in with another address, *Join and share alerts*. Turn on
+2. **Member:** open the invitation (or scan its QR code), sign in with another address, *Join and share alerts*. Turn on
    *Check notifications* and download the smarter checker: without it, scams only get a mild warning, and guardians hear
    about high risks only.
 3. Send the member a chat message from a third phone: "Hi mum, new number. Can you send £300 today please?"

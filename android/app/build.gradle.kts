@@ -47,6 +47,9 @@ android {
         buildConfigField("String", "SUPABASE_URL", "\"${prop("supabase.url")}\"")
         buildConfigField("String", "SUPABASE_KEY", "\"${prop("supabase.anon.key")}\"")
         buildConfigField("String", "NTFY_URL", "\"${prop("ntfy.server.url")}\"")
+        buildConfigField("String", "INVITE_URL", "\"${prop("family.invite.url")}\"")
+        manifestPlaceholders["inviteHost"] = uri(prop("family.invite.url")).host
+        manifestPlaceholders["invitePath"] = uri(prop("family.invite.url")).path
         buildConfigField("String", "FIREBASE_PROJECT", "\"${prop("firebase.project")}\"")
         buildConfigField("String", "FIREBASE_APP", "\"${prop("firebase.app")}\"")
         buildConfigField("String", "FIREBASE_KEY", "\"${prop("firebase.key")}\"")

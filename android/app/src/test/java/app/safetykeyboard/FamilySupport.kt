@@ -51,13 +51,13 @@ class FakeAccount : Account {
     override suspend fun withGoogle(): Boolean {
         calls += "google"
         email = "sam@example.com"
-        arrive()
+        arrive("Sam")
         return true
     }
 
-    fun arrive() {
+    fun arrive(name: String? = null) {
         known = true
-        user.value = User("user_1", email)
+        user.value = User("user_1", email, name)
     }
 
     override suspend fun token(fresh: Boolean) = if (user.value == null) throw FamilyException(Trouble.SIGNED_OUT) else "token"
