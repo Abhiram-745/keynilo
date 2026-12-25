@@ -17,6 +17,7 @@ Plain HTML, CSS and JavaScript. There is nothing to install or build.
 | `get.js` | Makes the download button start the newest APK at once on Android. On other devices it leads to `install.html` |
 | `img/art-*` | The people. All but `art-spot` were made for this page |
 | `img/art-lens`, `art-parcel`, `art-chat` | Change with the picked message in "We spot the signs". The grandfather (`art-lens`) also stands in for messages without a picture |
+| `img/art-nan`, `art-train`, `art-letter` | The pink, blue and coral cards. The table under the letter is drawn wider than the original, so it runs from edge to edge |
 | `img/balloon`, `wild-flowers` | Stand on the line between two sections (`.bridge` in `style.css`) |
 | `img/bubble`, `trap`, `table`, `pasta`, `art-selfie` | Not used at the moment |
 | `alive.js` | Makes the people act: they type, blink, look around, breathe, and one tosses her parcel. A shader bends each flat picture around a few pins. A new picture needs its eyes and pins in `cast`, in its own pixels, and `data-alive` in `index.html` |
