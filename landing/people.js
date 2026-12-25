@@ -28,27 +28,27 @@ const cast = new Map(), seen = new Set()
 let frame = 0
 async function enter(actor) {
   const [lottie, file] = await Promise.all([load(), fetch(`people/${actor.name}.json`).then((r) => r.json())])
-  const { box, img } = actor, w = +img.getAttribute('width'), h = +img.getAttribute('height')
+  const { img } = actor, w = +img.getAttribute('width'), h = +img.getAttribute('height')
   const canvas = document.createElement('canvas')
   canvas.setAttribute('aria-hidden', 'true')
   Object.assign(canvas.style, { left: `${-PAD / w * 100}%`, top: `${-PAD / h * 100}%`, width: `${file.w / w * 100}%`, height: `${file.h / h * 100}%` })
-  actor.canvas = canvas
-  actor.pen = canvas.getContext('2d')
-  actor.file = file
-  actor.play = lottie.loadAnimation({ renderer: 'canvas', loop: false, autoplay: false, animationData: file, rendererSettings: { context: actor.pen, clearCanvas: true } })
+  Object.assign(actor, { canvas, file, lottie, pen: canvas.getContext('2d') })
   size(actor)
-  draw(actor, performance.now())
-  box.append(canvas)
-  box.classList.add('on')
 }
+/* The player sizes its own helper canvases only when it starts, so another size means a new start. */
 function size(actor) {
   if (!actor.canvas) return
-  const wide = Math.min(actor.file.w, Math.round(actor.box.clientWidth * actor.file.w / +actor.img.getAttribute('width') * Math.min(2, devicePixelRatio)))
-  if (!wide || wide === actor.canvas.width) return
-  actor.canvas.width = wide
-  actor.canvas.height = Math.round(wide * actor.file.h / actor.file.w)
-  actor.play.resize(actor.canvas.width, actor.canvas.height)
-  actor.at = -1
+  const { canvas, file, lottie, pen } = actor
+  const wide = Math.min(file.w, Math.round(actor.box.clientWidth * file.w / +actor.img.getAttribute('width') * Math.min(2, devicePixelRatio)))
+  if (!wide || Math.abs(wide - canvas.width) < 3 && actor.play) return
+  actor.play?.destroy()
+  canvas.width = wide
+  canvas.height = Math.round(wide * file.h / file.w)
+  actor.play = lottie.loadAnimation({ renderer: 'canvas', loop: false, autoplay: false, animationData: structuredClone(file), rendererSettings: { context: pen, clearCanvas: true } })
+  draw(actor, performance.now())
+  if (canvas.isConnected) return
+  actor.box.append(canvas)
+  actor.box.classList.add('on')
 }
 function draw(actor, now) {
   const { play, pen, canvas, file } = actor

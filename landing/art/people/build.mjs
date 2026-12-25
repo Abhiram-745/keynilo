@@ -2,7 +2,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 const out = new URL('../../people/', import.meta.url)
 mkdirSync(out, { recursive: true })
-for (const name of ['parcel', 'teen', 'gran']) {
+for (const name of ['parcel', 'teen', 'gran', 'chat', 'lens']) {
   const { default: scene } = await import(`./${name}.mjs`), text = JSON.stringify(scene.json())
   writeFileSync(new URL(`${name}.json`, out), text)
   console.log(name, `${Math.round(text.length / 1024)} KB`)
