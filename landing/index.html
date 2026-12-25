@@ -9,14 +9,17 @@
 <meta property="og:title" content="Chat safely. Stay you.">
 <meta property="og:description" content="An Android keyboard that gives you a gentle nudge when a message looks risky.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="/img/share.jpg">
+<meta property="og:image" content="https://keynilo.vercel.app/img/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage_grotesque_extrabold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/dm_sans_medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="plane.js">
+<link rel="preload" href="img/aeroplane.bin" as="fetch" crossorigin media="(prefers-reduced-motion: no-preference)">
 <link rel="stylesheet" href="style.css">
 <script>document.documentElement.classList.add('js')</script>
 <script src="main.js" defer></script>
+<script src="get.js" defer></script>
 <script src="flight.js" type="module"></script>
 </head>
 <body>
@@ -36,7 +39,7 @@
 
   <div class="flight" aria-hidden="true">
     <canvas class="smoke"></canvas>
-    <div class="plane"><canvas></canvas><img src="img/plane-still.webp" alt="" width="800" height="640"></div>
+    <div class="plane"><canvas></canvas><picture><source media="(max-width: 640px)" srcset="img/plane-tall.webp" width="560" height="560"><img src="img/plane-wide.webp" alt="" width="800" height="800" fetchpriority="high"></picture></div>
   </div>
 
   <div class="sky" aria-hidden="true">
@@ -66,11 +69,11 @@
         <div class="screen typing" data-chat="scam">
           <div class="island" data-state="open">
             <img class="lens" src="img/phone-camera.webp" alt="" width="60" height="60">
-            <img class="tiny" src="img/guardian-face.webp" alt="" width="160" height="160">
+            <img class="tiny" src="img/guardian/face.webp" alt="" width="160" height="160">
             <i class="spin"></i>
             <svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#9FE870"/><path d="m7 12.5 3.4 3.4L17 9" fill="none" stroke="#163300" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <div class="say">
-              <img class="face" src="img/guardian-face.webp" alt="" width="160" height="160">
+              <img class="face" src="img/guardian/face.webp" alt="" width="160" height="160">
               <p><small>Keynilo</small><b>Take a moment</b><span>Asks for your bank code</span></p>
               <em class="go">See why</em><em>Not now</em>
             </div>
@@ -132,9 +135,9 @@
       </div>
       <div class="guardian" aria-hidden="true">
         <div class="hop">
-          <picture class="watch"><source media="(prefers-reduced-motion: reduce)" srcset="img/guardian-watch-still.webp"><img src="img/guardian-watch.webp" alt="" width="660" height="730" loading="lazy"></picture>
-          <picture class="check"><source media="(prefers-reduced-motion: reduce)" srcset="img/guardian-check-still.webp"><img src="img/guardian-check.webp" alt="" width="660" height="730" loading="lazy"></picture>
-          <picture class="off"><source media="(prefers-reduced-motion: reduce)" srcset="img/guardian-off-still.webp"><img src="img/guardian-off.webp" alt="" width="660" height="730" loading="lazy"></picture>
+          <picture class="watch"><source media="(prefers-reduced-motion: reduce)" srcset="img/guardian/watch-still.webp"><img src="img/guardian/watch.webp" alt="" width="660" height="730" loading="lazy"></picture>
+          <picture class="check"><source media="(prefers-reduced-motion: reduce)" srcset="img/guardian/check-still.webp"><img src="img/guardian/check.webp" alt="" width="660" height="730" loading="lazy"></picture>
+          <picture class="off"><source media="(prefers-reduced-motion: reduce)" srcset="img/guardian/off-still.webp"><img src="img/guardian/off.webp" alt="" width="660" height="730" loading="lazy"></picture>
         </div>
       </div>
     </div>
@@ -182,7 +185,7 @@
             <h3>Flight mode</h3>
             <p class="off">Nothing in, nothing out</p>
             <p class="got">Your parcel is held. <mark>Pay £1.99 here</mark> <mark>before midnight.</mark></p>
-            <div class="found"><img src="img/guardian-face.webp" alt="" width="160" height="160" loading="lazy"><p><small>Checked on this phone</small><b>Possible scam</b>Asks you to pay through a link</p></div>
+            <div class="found"><img src="img/guardian/face.webp" alt="" width="160" height="160" loading="lazy"><p><small>Checked on this phone</small><b>Possible scam</b>Asks you to pay through a link</p></div>
           </div>
           <img class="frame" src="img/phone.webp" alt="" width="1350" height="2712" loading="lazy">
         </div>
@@ -190,7 +193,7 @@
           <div class="screen">
             <img class="lens" src="img/phone-camera.webp" alt="" width="60" height="60" loading="lazy">
             <p class="clock">14:32</p>
-            <div class="note"><img src="img/guardian-face.webp" alt="" width="160" height="160" loading="lazy"><p><small>Keynilo <span>now</span></small><b>Possible scam message detected</b>Sam · 14:32</p></div>
+            <div class="note"><img src="img/guardian/face.webp" alt="" width="160" height="160" loading="lazy"><p><small>Keynilo <span>now</span></small><b>Possible scam message detected</b>Sam · 14:32</p></div>
           </div>
           <img class="frame" src="img/phone.webp" alt="" width="1350" height="2712" loading="lazy">
         </div>
@@ -199,7 +202,7 @@
       </div>
       <div class="layer front" aria-hidden="true"><img src="img/night-front.webp" alt="" width="2400" height="800" loading="lazy"></div>
       <div class="buddy" aria-hidden="true">
-        <picture><source media="(prefers-reduced-motion: reduce)" srcset="img/guardian-night-still.webp"><img src="img/guardian-night.webp" alt="" width="560" height="568" loading="lazy"></picture>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="img/guardian/night-still.webp"><img src="img/guardian/night.webp" alt="" width="560" height="568" loading="lazy"></picture>
         <img class="tufts" src="img/night-tufts.webp" alt="" width="900" height="220" loading="lazy">
       </div>
     </div>
@@ -211,8 +214,8 @@
     <div class="wrap">
       <div>
         <h2 id="get-title" data-rise><span class="line"><span>Give it</span></span> <span class="line"><span>a go.</span></span></h2>
-        <a class="button dark" href="https://github.com/Abhiram-745/keynilo/releases/latest">Get the app<svg aria-hidden="true"><use href="#arrow"/></svg></a>
-        <p>Free, for Android 10 or newer. It’s an early build.</p>
+        <a class="button dark" data-get href="https://github.com/Abhiram-745/keynilo/releases/latest">Get the app<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <p>Free, for Android 10 or newer. It’s an early build. <a href="install.html">How to install it</a></p>
       </div>
       <div class="five">
         <img class="friends" src="img/art-celebrate.webp" alt="A teenager and his grandfather giving each other a high five" width="1055" height="700" loading="lazy">
@@ -226,8 +229,14 @@
   <div class="wrap">
     <a class="brand" href="#top"><svg aria-hidden="true"><use href="#logo"/></svg>Keynilo</a>
     <p>A helper, not a guarantee. It can miss risky messages and flag safe ones. In danger right now? Call 999.</p>
-    <a href="https://raw.githack.com/Abhiram-745/safety-keyboard-privacy/main/">Privacy policy</a>
-    <a href="https://github.com/Abhiram-745/keynilo">Source code</a>
+    <nav aria-label="More">
+      <a href="tour.html">Tour</a>
+      <a href="install.html">How to install</a>
+      <a href="privacy.html">Privacy policy</a>
+      <a href="terms.html">Terms and conditions</a>
+      <a href="https://github.com/Abhiram-745/keynilo/issues">Report a problem</a>
+      <a href="https://github.com/Abhiram-745/keynilo">Source code</a>
+    </nav>
   </div>
 </footer>
 </body>

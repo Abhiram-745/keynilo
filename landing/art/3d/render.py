@@ -1,8 +1,8 @@
-"""Renders the guardian and its aeroplane, frame by frame.
+"""Renders the guardian, frame by frame. (The aeroplane is drawn live in the page: see model.py.)
 
     pip install bpy scikit-image scipy pillow      (Python 3.13)
-    python render.py FRAMES [watch check off plane face]
-    python pack.py FRAMES ../../img
+    python render.py FRAMES [watch check off face]
+    python pack.py FRAMES ../../img/guardian
 """
 import math
 import os
@@ -33,14 +33,6 @@ def main(out, names):
     os.makedirs(out, exist_ok=True)
     for name in names:
         studio.empty_scene()
-        if name == "plane":
-            from plane import Plane
-            plane = Plane()
-            studio.studio(800, 640, look=(-.2, 0, .3), samples=32, far=12.5, up=1.2)
-            for i in range(COUNT):
-                plane.fly(i / COUNT, i * 52.5)
-                studio.shoot(f"{out}/{name}{i:02}.png")
-            continue
         g = Guardian(legs=name != "face")
         if name == "face":
             studio.studio(300, 300, look=(0, 0, .06), samples=64, far=10.5, up=.2, lens=128)
@@ -56,4 +48,4 @@ def main(out, names):
             studio.shoot(f"{out}/{name}{i:02}.png")
 
 
-main(sys.argv[1], sys.argv[2:] or ["face", "watch", "check", "off", "plane"])
+main(sys.argv[1], sys.argv[2:] or ["face", "watch", "check", "off"])

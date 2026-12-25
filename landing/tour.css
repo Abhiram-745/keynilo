@@ -17,6 +17,8 @@
 
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 .tour .flight { top: 0; height: calc(100% - var(--ground)); transition: filter 1s }
+.tour .plane { z-index: 1; width: 20.83vw; translate: 20.63vw 13.5vw }
+@media (prefers-reduced-motion: reduce) { .tour .plane { width: 17vw; translate: 67vw 9vw } }
 .late .flight { filter: brightness(.62) saturate(.85) hue-rotate(6deg) }
 .late .button.dark { background: var(--green); color: var(--forest) }
 

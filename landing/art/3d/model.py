@@ -1,10 +1,10 @@
 """Packs the aeroplane and its pilot into one small file that the page can turn round and light live.
 
-    python model.py ../../img/plane.bin [share of the triangles to keep, .02]
+    python model.py ../../img/aeroplane.bin [share of the triangles to keep, .02]
 
-The file is gzipped, and holds: the length of a JSON list (4 bytes), the list, then for each piece its points and which side of a
-painted line they are on (int16 x 4), directions (int8 x 4), colour and shade (uint8 x 4), the colour across
-the line (uint8 x 4) and triangles (uint16 x 3). y points up.
+The file is gzipped, and ../../plane.js reads it: the length of a JSON note (4 bytes), the note, the corners of the
+triangles, then one value after the other for all points: place, side of a painted line, direction, joint, colour, shade,
+colour across the line, and look. Each is stored as the change from the point before.
 """
 import gzip
 import json
@@ -42,14 +42,13 @@ def look(material):
 
 studio.empty_scene()
 plane = Plane()
-plane.fly(0, 0)
 g = plane.pilot
 g.pose("happy", left=0, right=0)
 plane.root.rotation_euler = (0, 0, 0)
 g.root.rotation_euler = (0, 0, 0)
 joints = {"plane": plane.root, "blades": plane.blades, "pilot": g.root, "left": g.arms[0], "right": g.arms[1], "eyeL": g.eyes[0], "eyeR": g.eyes[1]}
 names = {o: n for n, o in joints.items()}
-things = [o for o in bpy.data.objects if o.type == "MESH" and not o.hide_render and o is not plane.scarf and "circle" not in o.name.lower()]
+things = [o for o in bpy.data.objects if o.type == "MESH" and not o.hide_render and o is not plane.scarf]
 for o in things:
     slim(o)
 bpy.context.view_layer.update()
@@ -71,12 +70,18 @@ for o in things:
     turn = lambda M, v: v @ np.linalg.inv(M[:3, :3])  # rows times the inverse: right for directions, also when a part is stretched
     unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-9)
     a, z, how = look(o.data.materials[0])
+    own = np.repeat(a[None], n, 0)
+    if "paint" in m.attributes:
+        own = np.zeros(n * 4, "f")
+        m.attributes["paint"].data.foreach_get("color", own)
+        own = own.reshape(-1, 4)[:, :3]
+        z = z if "edge" in m.attributes else a
     t = np.zeros(n, "f")
     if "edge" in m.attributes:
         m.attributes["edge"].data.foreach_get("value", t)
     if np.linalg.det(here[:3, :3]) < 0:
         f = f[:, ::-1]
-    pieces.setdefault((joint, *how.items()), []).append((p @ here[:3, :3].T + here[:3, 3], unit(turn(here, d)), np.repeat(a[None], n, 0), f, p @ world[:3, :3].T + world[:3, 3], unit(turn(world, d)), np.repeat(z[None], n, 0), t))
+    pieces.setdefault((joint, *how.items()), []).append((p @ here[:3, :3].T + here[:3, 3], unit(turn(here, d)), own, f, p @ world[:3, :3].T + world[:3, 3], unit(turn(world, d)), np.repeat(z[None], n, 0), t))
     o.evaluated_get(deps).to_mesh_clear()
 
 # How much of the sky each point can see. It darkens the seams between the parts. The arms and the blades move, so they cast nothing.
@@ -98,26 +103,41 @@ def seen(p, d):
     return out
 
 
-info, data = [], []
-for (joint, *how), list_ in pieces.items():
+srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055)
+order, looks, rows, faces, at = list(joints), [], [], [], 0
+for (joint, *how), list_ in sorted(pieces.items(), key=lambda i: -dict(i[0][1:])["alpha"]):  # see-through parts come last
     how = dict(how)
-    p, d, c, w, wd, c2, t = (np.concatenate([q[i] for q in list_]) for i in (0, 1, 2, 4, 5, 6, 7))
-    f, at = [], 0
-    for q in list_:
-        f.append(q[3] + at); at += len(q[0])
-    f = np.concatenate(f)
-    shade = seen(w, wd) if how["alpha"] == 1 and joint not in ("blades",) else np.ones(len(p))
-    up = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1)
-    p, d = up(p), up(d)
-    size = float(np.abs(p).max())
-    srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055)
-    join = lambda v, extra, kind: np.concatenate([v, extra[:, None]], 1).round().astype(kind).tobytes()
-    none = np.zeros(len(p))
-    assert len(p) < 65536
-    blob = join(p / size * 32767, np.clip(t, -500, 500) * 64, "<i2") + join(d * 127, none, "i1") + join(srgb(c) * 255, shade * 255, "u1") + join(srgb(c2) * 255, none, "u1") + f.astype("<u2").tobytes()
-    blob += b"\0" * (-len(blob) % 4)
-    info.append(dict(joint=joint, points=len(p), faces=len(f), size=round(size, 5), **how))
-    data.append(blob)
+    looks.append([how[k] for k in ("rough", "coat", "glow", "alpha")])
+    for p, d, c, f, w, wd, c2, t in list_:
+        shade = seen(w, wd) if how["alpha"] == 1 and joint not in ("blades", "left", "right") else np.ones(len(p)) * .95
+        n = np.ones((len(p), 1))
+        rows.append(np.concatenate([p[:, :1], p[:, 2:], -p[:, 1:2], np.clip(t, -15, 15)[:, None], d[:, :1], d[:, 2:], -d[:, 1:2], n * order.index(joint), srgb(c), shade[:, None], srgb(c2), n * (len(looks) - 1)], 1))
+        faces.append(f + at)
+        at += len(p)
+    if how["alpha"] == 1:
+        solid = sum(map(len, faces))
+rows, faces = np.concatenate(rows), np.concatenate(faces)
+assert at < 65536
+
+# Triangles that lie close together go together, and points are numbered in the order of their first use: that packs well.
+def near(f):
+    c = rows[f][:, :, :3].mean(1)
+    q = ((c - c.min(0)) / np.ptp(c, 0).max() * 1023).astype(int)
+    key = sum(((q[:, k] >> bit) & 1) << (3 * bit + k) for bit in range(10) for k in range(3))
+    return f[np.lexsort((key, rows[f[:, 0], 7] * 100 + rows[f[:, 0], 15]))]
+faces = np.concatenate([near(faces[:solid]), near(faces[solid:])]).reshape(-1)
+used, first = np.unique(faces, return_index=True)
+used = used[np.argsort(first)]
+new = np.zeros(at, int)
+new[used] = np.arange(len(used))
+faces, rows = new[faces], rows[used]
+size = float(np.abs(rows[:, :3]).max())
+top = np.maximum.accumulate(np.concatenate([[-1], faces[:-1]]))
+step = lambda v: np.diff(v, prepend=0)
+wide = lambda v: (v.astype("<i2").view("u1")[0::2].tobytes() + v.astype("<i2").view("u1")[1::2].tobytes())
+data = [wide(top + 1 - faces)]
+data += [wide(step((rows[:, k] / size * 4095).round())) for k in range(3)] + [wide(step((rows[:, 3] * 64).round()))]
+data += [step((rows[:, k] * (100 if 4 <= k < 7 else 255 if 8 <= k < 15 else 1)).round()).astype(int).astype("u1").tobytes() for k in range(4, 16)]
 
 spots = {}
 for name, o in joints.items():
@@ -125,11 +145,8 @@ for name, o in joints.items():
     m = (joints[parent].matrix_world.inverted() if parent else Matrix()) @ o.matrix_world
     x, y, z = m.translation
     spots[name] = dict(on=parent, at=[round(x, 4), round(z, 4), round(-y, 4)], scale=round(m.to_scale().y, 4), flip=m.determinant() < 0)
-head = json.dumps(dict(joints=spots, pieces=info), separators=(",", ":")).encode()
-head += b" " * (-len(head) % 4)
+head = json.dumps(dict(joints=spots, looks=looks, points=len(rows), corners=len(faces), solid=solid * 3, size=round(size / 4095, 8)), separators=(",", ":")).encode()
 with gzip.GzipFile(out, "wb", 9, mtime=0) as file:
     file.write(struct.pack("<I", len(head)) + head + b"".join(data))
-print(sum(i["points"] for i in info), "points,", sum(i["faces"] for i in info), "triangles")
-for i in info:
-    print(i)
+print(len(rows), "points,", len(faces) // 3, "triangles")
 print(spots)

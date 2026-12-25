@@ -67,13 +67,11 @@ h1, h2 { font: 800 clamp(3.1rem, 8.6vw, 8.2rem)/.86 Bricolage, 'Arial Black', sa
 @keyframes drift { from { transform: translateX(-34px) } to { transform: translateX(34px) } }
 .flight { position: absolute; top: 56px; left: 0; width: 100%; height: 41vw; pointer-events: none }
 .smoke { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100% }
-.plane { position: absolute; z-index: 1; left: 0; top: 0; aspect-ratio: 1; margin: 0; will-change: translate }
-.plane canvas { width: 100%; height: 100%; translate: -50% -50%; opacity: 0; transition: opacity .5s }
-.up .plane canvas { opacity: 1 }
-.plane img { display: none }
-:is(.parked, html:not(.js)) .plane { left: auto; right: 2vw; top: 60%; width: 25vw; aspect-ratio: auto }
-:is(.parked, html:not(.js)) .plane img { display: block }
-:is(.parked, html:not(.js)) .plane canvas { display: none }
+.plane { position: absolute; z-index: 4; left: 0; top: 0; width: 25.83vw; aspect-ratio: 1; translate: 16.3vw 23.78vw; will-change: translate }
+.plane :is(canvas, img) { position: absolute; inset: 0; width: 100%; height: 100%; translate: -50% -50% }
+.plane canvas { visibility: hidden }
+.up .plane canvas { visibility: visible }
+.up .plane img { display: none }
 
 .hero .pitch { position: relative; z-index: 3; text-align: center; padding: clamp(18px, 3.2vh, 44px) var(--gutter) 0 }
 h1 { font-size: clamp(3.5rem, min(11.4vw, 17.5vh), 11rem) }
@@ -306,6 +304,7 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 .get .wrap > div:first-child { padding-block: clamp(56px, 7vw, 110px) }
 .get .button { margin-top: clamp(24px, 3vw, 40px) }
 .get .wrap > div { position: relative }
+.get p a { font-weight: 700; text-underline-offset: 4px; white-space: nowrap }
 .get p { text-wrap: balance; margin-top: 20px; max-width: 23em; color: var(--forest) }
 .five { position: relative; align-self: end }
 .get .front { bottom: calc(150px - .1667 * max(100vw, 1240px)); z-index: 1 }
@@ -320,7 +319,8 @@ footer { background: var(--forest); color: #d8e8cb; font-size: 1rem; padding-blo
 footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px }
 footer .brand { color: var(--green) }
 footer p { flex: 1 1 24em; line-height: 1.4 }
-footer a:not(.brand) { padding-block: 10px; text-underline-offset: 4px }
+footer nav { display: flex; flex-wrap: wrap; gap: 0 26px; width: 100% }
+footer nav a { padding-block: 10px; text-underline-offset: 4px }
 
 /* The hills part a little as you scroll. */
 @media (prefers-reduced-motion: no-preference) {
@@ -360,6 +360,7 @@ footer a:not(.brand) { padding-block: 10px; text-underline-offset: 4px }
 @media (max-width: 640px) {
   .hero .stage { height: 625px; margin-top: 36px }
   .flight { top: 56px; height: 66.7vw }
+  .plane { width: 47.18vw; translate: 32.94vw 35.61vw }
   .hero .sun { top: 400px; left: -50px }
   .hero .cloud.a { top: 390px; right: -60px }
   .cloud.b { left: 4vw; top: 78px }
