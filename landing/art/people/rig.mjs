@@ -1,6 +1,6 @@
 /* A small kit to draw a character in parts and write it as a Lottie file.
    Every part is drawn in the coordinates of the whole picture, so a joint is simply a point in it. */
-export const FPS = 60
+export const FPS = 60, PAD = 60
 const round = (n) => Math.round(n * 100) / 100
 
 /* A smooth line through points. A point with a third value is a corner. */
@@ -68,7 +68,11 @@ function keys(motion, frames, tolerance) {
 }
 
 export class Scene {
-  constructor(name, width, height, seconds) { Object.assign(this, { name, width, height, frames: Math.round(seconds * FPS), layers: [] }) }
+  /* from: where the top left corner of the still picture lies in the drawing. With it, the file has PAD more on every side, so that nothing gets cut off. */
+  constructor(name, width, height, seconds, from) {
+    const more = from ? 2 * PAD : 0
+    Object.assign(this, { name, width: width + more, height: height + more, frames: Math.round(seconds * FPS), layers: [], start: from ? from.map((n) => PAD - n) : [0, 0] })
+  }
   /* joint: the point it turns around. at: where that point goes (a shift), turn: degrees, size: [x, y] in per cent. In front of all parts before it. */
   /* within: another part's settings. Only what lies inside its shapes is seen, like something behind a window. */
   part(name, { joint = [0, 0], parent, at, turn, size, alpha, shapes = [], within }) {
@@ -77,13 +81,13 @@ export class Scene {
     return this
   }
   json() {
-    const { frames } = this, index = Object.fromEntries(this.layers.map(({ name }, k) => [name, this.layers.length - k]))
+    const { frames, start } = this, index = Object.fromEntries(this.layers.map(({ name }, k) => [name, this.layers.length - k]))
     const layers = this.layers.map(({ name, joint, parent, at, turn, size, alpha, shapes, matte }) => ({
       ddd: 0, ind: index[name], ty: shapes.length ? 4 : 3, nm: name, ...(parent && { parent: index[parent] }), sr: 1, ip: 0, op: frames, st: 0, bm: 0, ...matte,
       ks: {
         o: alpha ? keys(alpha, frames, .5) : { a: 0, k: 100 },
         r: turn ? keys(turn, frames, .04) : { a: 0, k: 0 },
-        p: at ? keys((t) => { const [x, y] = at(t); return [joint[0] + x, joint[1] + y] }, frames, .12) : { a: 0, k: joint },
+        p: at ? keys((t) => { const [x, y] = at(t), home = parent ? [0, 0] : start; return [joint[0] + x + home[0], joint[1] + y + home[1]] }, frames, .12) : { a: 0, k: parent ? joint : [joint[0] + start[0], joint[1] + start[1]] },
         a: { a: 0, k: joint },
         s: size ? keys(size, frames, .1) : { a: 0, k: [100, 100] },
       },
@@ -123,3 +127,14 @@ export function reach(shoulder, elbow, wrist, moved, target) {
   const deg = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI, near = (n) => ((n + 540) % 360) - 180
   return { upper: near(deg(moved, e) - deg(shoulder, elbow)), fore: near(deg(e, target) - deg(elbow, wrist)), elbow: [e[0] - elbow[0], e[1] - elbow[1]] }
 }
+
+/* Turns that carry the far end of a stiff arm along with a shift. */
+export const follow = (joint, end) => ([x, y]) => { const a = end[0] - joint[0], b = end[1] - joint[1]; return (a * y - b * x) / (a * a + b * b) * 180 / Math.PI }
+/* Typing: when each tap comes, and with which hand (0 or 1). press gives 0 to 1. */
+export function typing(bursts, every, seed = 1) {
+  const taps = [], chance = (n) => { const x = Math.sin((n + seed) * 127.1) * 43758.5453; return x - Math.floor(x) }
+  for (const [from, to] of bursts) for (let t = from, n = 0; t < to; n++) { taps.push([t, chance(taps.length) < .62 ? n % 2 : (n + 1) % 2]); t += every * (.8 + .5 * chance(taps.length + 50)) }
+  const len = Math.min(every * .55, .13)
+  return { taps, press: (t, hand) => Math.max(0, ...taps.filter(([, h]) => h === hand).map(([at]) => hump(t, at - len, at, at + .02, at + len * 1.5))), busy: (t) => Math.max(0, ...bursts.map(([a, b]) => hump(t, a - .3, a, b, b + .35))) }
+}
+export const blinking = (...times) => (t) => Math.max(0, ...times.map((at) => hump(t, at, at + .07, at + .09, at + .19)))
