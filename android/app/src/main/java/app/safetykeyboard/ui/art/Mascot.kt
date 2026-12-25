@@ -32,28 +32,31 @@ import kotlinx.coroutines.delay
  * landing/art/3d/app.py renders its parts on one 660 x 730 grid and prints these numbers.
  */
 internal enum class GuardianPart(@param:DrawableRes val image: Int, val box: IntRect) {
-    Cape(R.drawable.art_guardian_cape, IntRect(121, 227, 559, 557)),
+    Cape(R.drawable.art_guardian_cape, IntRect(112, 227, 571, 572)),
     /** The arm on the left and the legs. */
-    Limbs(R.drawable.art_guardian_limbs, IntRect(86, 321, 436, 638)),
+    Limbs(R.drawable.art_guardian_limbs, IntRect(89, 344, 443, 638)),
     /** The arm on the right, lifted to wave. */
-    Arm(R.drawable.art_guardian_arm, IntRect(451, 231, 625, 390)),
-    Body(R.drawable.art_guardian_body, IntRect(143, 171, 517, 553)),
+    Arm(R.drawable.art_guardian_arm, IntRect(460, 228, 632, 401)),
+    Body(R.drawable.art_guardian_body, IntRect(134, 178, 528, 542)),
     /** Closed eyes, to lay over the body's. */
-    Blink(R.drawable.art_guardian_blink, IntRect(205, 270, 470, 392)),
+    Blink(R.drawable.art_guardian_blink, IntRect(195, 265, 480, 425)),
+    Careful(R.drawable.art_guardian_careful, IntRect(185, 225, 490, 455)),
+    Looking(R.drawable.art_guardian_looking, IntRect(185, 225, 490, 455)),
     /** All of it, asleep. */
-    Asleep(R.drawable.art_guardian_asleep, IntRect(94, 171, 571, 638)),
+    Asleep(R.drawable.art_guardian_asleep, IntRect(99, 178, 571, 638)),
 }
 
-private val Whole = Rect(24f, 165f, 636f, 645f)
-private val Portrait = Rect(141f, 169f, 519f, 555f)
-private val Shoulder = Offset(493f, 359f)
+private val Whole = Rect(30f, 172f, 650f, 645f)
+private val Portrait = Rect(132f, 176f, 530f, 544f)
+private val Shoulder = Offset(499f, 376f)
 
-enum class Mood { On, Resting }
+/** On is cheerful, Careful is attentive, for a warning, and Looking has its eyes on something to its side, for a check. */
+enum class Mood { On, Careful, Looking, Resting }
 
 /**
  * [mood] Resting is for when protection is not fully on: asleep, arms down, and no tick, because nothing is being checked.
  * [whole] false shows only the shield with its face, for small places. That one is always awake.
- * When [alive], it lifts its hand, waves once and blinks now and then. Reduced motion turns that off.
+ * When [alive], it lifts its hand, waves once and, when cheerful, blinks now and then. Reduced motion turns that off.
  */
 @Composable
 fun Mascot(modifier: Modifier = Modifier, mood: Mood = Mood.On, alive: Boolean = true, whole: Boolean = true) {
@@ -78,10 +81,15 @@ fun Mascot(modifier: Modifier = Modifier, mood: Mood = Mood.On, alive: Boolean =
             }
         }
     }
+    val face = when (mood) {
+        Mood.Careful -> GuardianPart.Careful
+        Mood.Looking -> GuardianPart.Looking
+        else -> GuardianPart.Blink
+    }
     val parts = when {
         asleep -> listOf(GuardianPart.Asleep)
-        whole -> listOf(GuardianPart.Cape, GuardianPart.Limbs, GuardianPart.Arm, GuardianPart.Body, GuardianPart.Blink)
-        else -> listOf(GuardianPart.Body, GuardianPart.Blink)
+        whole -> listOf(GuardianPart.Cape, GuardianPart.Limbs, GuardianPart.Arm, GuardianPart.Body, face)
+        else -> listOf(GuardianPart.Body, face)
     }.map { it to key(it) { picture(it) } }
     val frame = if (whole) Whole else Portrait
     Canvas(modifier.aspectRatio(frame.width / frame.height)) {
