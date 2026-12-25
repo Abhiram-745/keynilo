@@ -178,11 +178,14 @@ class DeviceTest {
         shell("ime enable $KEYBOARD")
         // Our page is back, or already has Android's list of keyboards over it. The page only opens that when it is in front.
         val end = System.currentTimeMillis() + WAIT
-        while (!device.hasObject(By.text("Make it your keyboard")) && System.currentTimeMillis() < end) {
-            if (device.hasObject(By.pkg("android").text("Keynilo"))) device.pressBack()   // closes the list
-            Thread.sleep(500)
+        // Seen once is enough: the list can open right after that, and then the page is behind it again.
+        var back = false
+        while (!back && System.currentTimeMillis() < end) {
+            back = device.hasObject(By.text("Make it your keyboard"))
+            if (!back && device.hasObject(By.pkg("android").text("Keynilo"))) device.pressBack()   // closes the list
+            if (!back) Thread.sleep(500)
         }
-        find(By.text("Make it your keyboard"))
+        assertTrue("our page is not back, but this is: ${if (back) "" else onTheScreen()}", back)
     }
 
     @Test

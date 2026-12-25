@@ -14,10 +14,12 @@ import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.graph
 import app.safetykeyboard.island.Kind
+import app.safetykeyboard.keep.Keep
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -38,6 +40,8 @@ class MessageListenerService : NotificationListenerService() {
 
     /** After a restart, look at what arrived while nobody was listening. Never at anything from before the switch was turned on. */
     override fun onListenerConnected() {
+        connected.value = true
+        Keep.follow(this)
         graph.island.wake()
         val since = settings.listenedUntil
         if (!settings.checkIncoming || since == 0L) return
@@ -158,18 +162,23 @@ class MessageListenerService : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
+        connected.value = false
         // Android sometimes unbinds listeners to save memory. Ask to be connected again.
         requestRebind(ComponentName(this, MessageListenerService::class.java))
     }
 
     override fun onDestroy() {
+        connected.value = false
         scope.cancel()
         super.onDestroy()
     }
 
-    private companion object {
+    companion object {
+        /** Android hands us new notifications at this moment. */
+        val connected = MutableStateFlow(false)
+
         /** Android's banners stay for five seconds, and need a moment to leave. */
-        const val BANNER_MS = 5_600L
+        private const val BANNER_MS = 5_600L
     }
 }
 

@@ -112,6 +112,10 @@ class Settings private constructor(context: Context) {
     /** On a phone that has an island of its own, warnings go in that one. */
     var islandOfPhone by Flag("island_of_phone", usually = true)
 
+    /** The person has been to these switches of a Xiaomi phone, which does not always tell us how they stand. */
+    var sawAutostart by Flag("saw_autostart")
+    var sawBatterySaver by Flag("saw_battery_saver")
+
     /** How far the person has moved the island from where the phone says its camera is, in dp. */
     data class Nudge(val x: Int = 0, val y: Int = 0, val size: Int = 0) {
         fun within() = Nudge(x.coerceIn(-40, 40), y.coerceIn(-30, 30), size.coerceIn(-20, 30))

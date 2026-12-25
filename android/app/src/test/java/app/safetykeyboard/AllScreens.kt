@@ -32,7 +32,7 @@ import app.safetykeyboard.ui.theme.SafetyColor
 
 /** Every screen, and every state that has words of its own. LayoutTest measures them, and ContrastTest looks at their colours. */
 object AllScreens {
-    private val home = HomeData("Bartholomew", Protection.Unfinished, Sample.week, Sample.alerts, true, Sample.NOW, ModelState.Failed(Failure.NETWORK, 5), familyWaiting = true)
+    private val home = HomeData("Bartholomew", Protection.Unfinished, Sample.week, Sample.alerts, true, Sample.NOW, ModelState.Failed(Failure.NETWORK, 5), familyWaiting = true, mayStop = true)
     val choices = Settings.Snapshot(true, "Sam", true, true, Carefulness.CAREFUL, true, setOf("a"), 0, false, true, true, true, true)
     val setup = SetupStatus(true, false, false)
 
@@ -81,6 +81,8 @@ object AllScreens {
         "island, of the phone" to { IslandScreen(choices.copy(island = true), allowed = true, listening = true, IslandPageActions(), own = PhoneIsland.State.Open) },
         "island, of the phone, not allowed yet" to { IslandScreen(choices.copy(island = true), allowed = false, listening = true, IslandPageActions(), own = PhoneIsland.State.Closed) },
         "island, not allowed yet" to { IslandScreen(choices.copy(island = true), allowed = false, listening = true, IslandPageActions()) },
+        "keep it running" to { KeepScreen(KeepStatus(true, xiaomi = true, autostart = false, saver = false), {}) {} },
+        "keep it running, done" to { KeepScreen(KeepStatus(true), {}) {} },
         "privacy" to { AboutPrivacyScreen(true, true, {}, onPolicy = {}) {} },
         "home, offline" to { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(model = ModelState.Waiting(5_000_000, wifiOnly = true), offline = true), HomeActions()) } },
         "keyboard, words" to { Board { suggestions = listOf(Suggestion("tomoro", Suggestion.Kind.Typed), Suggestion("tomorrow", Suggestion.Kind.Fix), Suggestion("hi")) } },

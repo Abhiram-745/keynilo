@@ -76,8 +76,9 @@ class PrivacyTest {
         val app = ApplicationProvider.getApplicationContext<TestApp>()
         val asked = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!.map { it.removePrefix("android.permission.") }.toSet()
         val ours = setOf("INTERNET", "ACCESS_NETWORK_STATE", "RUN_USER_INITIATED_JOBS", "POST_NOTIFICATIONS", "VIBRATE", "SYSTEM_ALERT_WINDOW")
-        val inTheBackground = setOf("WAKE_LOCK", "RECEIVE_BOOT_COMPLETED")   // WorkManager, for families: a look every 15 minutes, also after a restart
-        assertEquals("libraries included", ours + inTheBackground + "com.google.android.c2dm.permission.RECEIVE" + "${app.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION", asked)
+        val afterClosing = setOf("FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS")   // keep/
+        val inTheBackground = setOf("WAKE_LOCK", "RECEIVE_BOOT_COMPLETED")   // a look every 15 minutes, also after a restart: keep/, and WorkManager for families
+        assertEquals("libraries included", ours + afterClosing + inTheBackground + "com.google.android.c2dm.permission.RECEIVE" + "${app.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION", asked)
         assertFalse("AccessibilityService" in manifest || "BIND_ACCESSIBILITY" in manifest)
         assertTrue("""android:allowBackup="false"""" in manifest)
         assertTrue("cleartextTrafficPermitted=\"false\"" in File("src/main/res/xml/network_security.xml").readText())
