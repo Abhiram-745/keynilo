@@ -2,6 +2,11 @@ package app.safetykeyboard
 
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
 import android.os.Looper
 import android.os.Process
 import android.provider.Settings.canDrawOverlays
@@ -37,15 +42,18 @@ import app.safetykeyboard.island.IslandBody
 import app.safetykeyboard.island.IslandScript
 import app.safetykeyboard.island.Kind
 import app.safetykeyboard.island.Note
+import app.safetykeyboard.island.PhoneIsland
 import app.safetykeyboard.island.Place
 import app.safetykeyboard.island.placeOf
 import app.safetykeyboard.listen.MessageListenerService
 import app.safetykeyboard.listen.NotificationFilter
+import app.safetykeyboard.listen.Warnings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -58,6 +66,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowSettings
+import org.robolectric.shadows.ShadowSystemProperties
 
 private val NOTE = Note.of(Sample.bank, "WhatsApp")
 
@@ -441,5 +450,104 @@ class IslandListenerTest {
     fun aCorrectionStaysWithinReason() {
         settings.islandNudge = Nudge(500, -500, 3)
         assertEquals(Nudge(40, -30, 3), settings.islandNudge)
+    }
+}
+
+/** A phone with an island of its own, as Xiaomi describes it. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35, 36])
+class PhoneIslandTest {
+    private val context = ApplicationProvider.getApplicationContext<TestApp>()
+    private val settings get() = context.graph.settings
+    private val island get() = context.graph.island
+    private val notes get() = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications
+
+    /** Answers like the phone does when an app asks if it may use the island. */
+    class Phone : ContentProvider() {
+        override fun call(method: String, arg: String?, extras: Bundle?) = Bundle().apply {
+            putBoolean("canShowFocus", method == "canShowFocus" && extras?.getString("package") == context!!.packageName && letsIn)
+        }
+        override fun onCreate() = true
+        override fun query(uri: Uri, a: Array<out String>?, b: String?, c: Array<out String>?, d: String?) = null
+        override fun getType(uri: Uri) = null
+        override fun insert(uri: Uri, values: ContentValues?) = null
+        override fun delete(uri: Uri, a: String?, b: Array<out String>?) = 0
+        override fun update(uri: Uri, values: ContentValues?, a: String?, b: Array<out String>?) = 0
+    }
+
+    private fun xiaomi(allows: Boolean) {
+        letsIn = allows
+        ShadowSystemProperties.override("persist.sys.feature.island", "true")
+        Robolectric.buildContentProvider(Phone::class.java).create("miui.statusbar.notification.public")
+        shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        settings.island = true
+        island.phone.look()
+    }
+
+    private fun warn(): Boolean = island.warn(Sample.bank, 0).also {
+        val end = System.currentTimeMillis() + 3_000
+        while (notes.isEmpty() && System.currentTimeMillis() < end) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+    }
+
+    @Test
+    fun otherPhonesHaveNone() {
+        assertEquals(PhoneIsland.State.None, island.phone.look())
+    }
+
+    @Test
+    fun aWarningOpensInThePhonesOwnIsland() {
+        ShadowSettings.setCanDrawOverlays(false)
+        xiaomi(allows = true)
+        assertEquals(PhoneIsland.State.Open, island.phone.state)
+        assertTrue("without the switch for drawing over apps", island.allowed)
+        assertTrue(warn())
+        val note = notes.single()
+        val said = JSONObject(note.extras.getString("miui.focus.param")!!).getJSONObject("param_v2")
+        assertEquals("Take a moment", said.getJSONObject("chatInfo").getString("title"))
+        // Every picture and button that it names has to be there.
+        val names = Regex("miui\\.focus\\.(pic|action)_\\w+").findAll(said.toString()).map { it.value }.toSet()
+        assertEquals(note.extras.getBundle("miui.focus.pics")!!.keySet() + note.extras.getBundle("miui.focus.actions")!!.keySet(), names)
+        val alert = Sample.bank
+        assertFalse("never the message or its sender", alert.text in said.toString() || alert.from in said.toString() || alert.text in note.extras.toString())
+    }
+
+    @Test
+    fun itLeavesWhenTheScreenGoesOff() {
+        xiaomi(allows = true)
+        warn()
+        assertEquals(1, notes.size)
+        context.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue(notes.isEmpty())
+    }
+
+    @Test
+    fun itLeavesWhenTheNoteIsDealtWith() {
+        xiaomi(allows = true)
+        warn()
+        island.phone.hide("another one")
+        assertEquals(1, notes.size)
+        Warnings.dismiss(context, Sample.bank)
+        assertTrue(notes.isEmpty())
+    }
+
+    @Test
+    fun whenThePhoneSaysNoOrThePersonDoesItIsNotUsed() {
+        ShadowSettings.setCanDrawOverlays(false)
+        xiaomi(allows = false)
+        assertEquals(PhoneIsland.State.Closed, island.phone.state)
+        assertFalse(island.allowed)
+        letsIn = true
+        island.phone.look()
+        assertTrue(island.allowed)
+        settings.islandOfPhone = false
+        assertFalse(island.allowed)
+    }
+
+    private companion object {
+        var letsIn = false
     }
 }

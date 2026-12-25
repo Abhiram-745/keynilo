@@ -20,6 +20,7 @@ import app.safetykeyboard.family.User
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
 import app.safetykeyboard.keyboard.Suggestion
+import app.safetykeyboard.island.PhoneIsland
 import app.safetykeyboard.listen.ChatApps
 import app.safetykeyboard.model.Connection
 import app.safetykeyboard.model.Failure
@@ -77,6 +78,8 @@ object AllScreens {
         "keyboard, numbers" to { Board { start(numbers = true, enter = "search", extra = "+") } },
         "around your phone" to { ConnectScreen({}, {}) {} },
         "island" to { IslandScreen(choices.copy(island = true), allowed = true, listening = true, IslandPageActions()) },
+        "island, of the phone" to { IslandScreen(choices.copy(island = true), allowed = true, listening = true, IslandPageActions(), own = PhoneIsland.State.Open) },
+        "island, of the phone, not allowed yet" to { IslandScreen(choices.copy(island = true), allowed = false, listening = true, IslandPageActions(), own = PhoneIsland.State.Closed) },
         "island, not allowed yet" to { IslandScreen(choices.copy(island = true), allowed = false, listening = true, IslandPageActions()) },
         "privacy" to { AboutPrivacyScreen(true, true, {}, onPolicy = {}) {} },
         "home, offline" to { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(model = ModelState.Waiting(5_000_000, wifiOnly = true), offline = true), HomeActions()) } },
