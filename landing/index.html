@@ -118,9 +118,8 @@
       </div>
       <div class="shown" data-show="bank">
         <span class="alive as-bank" data-alive="lens"><img src="img/art-lens.webp" alt="A grandfather looking at the message through a magnifying glass" width="878" height="835" loading="lazy"></span>
-        <img class="as-parcel" src="img/trap.webp" alt="" width="840" height="489" loading="lazy">
-        <span class="alive as-chat" data-alive="table"><img src="img/table.webp" alt="" width="817" height="583" loading="lazy"></span>
-        <img class="as-mum" src="img/pasta.webp" alt="" width="933" height="847" loading="lazy">
+        <span class="alive as-parcel" data-alive="parcel"><img src="img/art-parcel.webp" alt="" width="770" height="828" loading="lazy"></span>
+        <span class="alive as-chat" data-alive="chat"><img src="img/art-chat.webp" alt="" width="713" height="848" loading="lazy"></span>
       </div>
     </div>
   </section>
@@ -139,13 +138,17 @@
     </article>
   </section>
 
-  <section class="meet" aria-labelledby="meet-title" data-mood="watch">
-    <img class="cloud a" src="img/cloud-sky.webp" alt="" width="700" height="300" loading="lazy">
-    <img class="cloud b" src="img/cloud-sky.webp" alt="" width="700" height="300" loading="lazy">
-    <div class="wrap">
-      <div class="intro">
+  <div class="deck">
+    <i class="at"></i>
+    <article class="card meet" aria-labelledby="meet-title" data-mood="watch">
+      <div class="back" aria-hidden="true">
+        <img class="cloud a" src="img/cloud-sky.webp" alt="" width="700" height="300" loading="lazy">
+        <img class="cloud b" src="img/cloud-sky.webp" alt="" width="700" height="300" loading="lazy">
+        <img class="bank" src="img/cloud-bank.webp" alt="" width="2400" height="420" loading="lazy">
+      </div>
+      <div class="words">
         <h2 id="meet-title" data-rise><span class="line"><span>Meet your</span></span> <span class="line"><span>AI guardian.</span></span></h2>
-        <p>A small AI that lives on your phone. It even works in flight mode.</p>
+        <p>Like a friend reading over your shoulder, who only says something when it matters.</p>
         <div class="moods" role="group" aria-label="See what your guardian does">
           <button type="button" data-set="watch" aria-pressed="true">Keeps watch</button>
           <button type="button" data-set="check" aria-pressed="false">Checks messages</button>
@@ -154,42 +157,22 @@
         <p class="does">Stays quiet until you need it.</p>
       </div>
       <div class="guardian" aria-hidden="true">
-        <img class="bubble" src="img/bubble.webp" alt="" width="757" height="696" loading="lazy">
         <div class="hop">
           <picture class="watch"><source media="(prefers-reduced-motion: reduce)" srcset="img/guardian/watch-still.webp"><img src="img/guardian/watch.webp" alt="" width="660" height="730" loading="lazy"></picture>
           <picture class="check"><source media="(prefers-reduced-motion: reduce)" srcset="img/guardian/check-still.webp"><img src="img/guardian/check.webp" alt="" width="660" height="730" loading="lazy"></picture>
           <picture class="off"><source media="(prefers-reduced-motion: reduce)" srcset="img/guardian/off-still.webp"><img src="img/guardian/off.webp" alt="" width="660" height="730" loading="lazy"></picture>
         </div>
       </div>
-    </div>
-    <div class="bank" aria-hidden="true"><img src="img/cloud-bank.webp" alt="" width="2400" height="420" loading="lazy"></div>
-  </section>
+    </article>
 
-  <div class="bridge" aria-hidden="true"><div class="balloon"><img src="img/balloon.webp" alt="" width="649" height="1017" loading="lazy"></div></div>
-
-  <section class="night" id="privacy" aria-labelledby="privacy-title" data-mode="me">
-    <div class="heavens" aria-hidden="true">
-      <img class="lights" src="img/night-sky.webp" alt="" width="2400" height="1300" loading="lazy">
-      <img class="moon" src="img/moon.webp" alt="" width="260" height="260" loading="lazy">
-      <i class="shooting"></i>
-    </div>
-    <div class="pitch">
-      <h2 id="privacy-title" data-rise><span class="line"><span>The AI runs</span></span> <span class="line"><span>on your phone.</span></span></h2>
-      <p class="kept"><b>So your messages never leave it.</b> They stay private, even from us.</p>
-      <fieldset class="switch">
-        <legend>Who should know when one looks risky?</legend>
-        <label><input type="radio" name="mode" value="me" checked><span>Just me</span></label>
-        <label><input type="radio" name="mode" value="family"><span>Family mode</span></label>
-        <i aria-hidden="true"></i>
-      </fieldset>
-    </div>
-    <div class="stage">
-      <div class="layer far" aria-hidden="true"><img src="img/night-far.webp" alt="" width="2400" height="640" loading="lazy"></div>
-      <div class="cast">
-        <div class="slip" aria-live="polite">
-          <div data-for="me"><b>What leaves your phone</b><p>Messages <span>0</span></p><p>What you type <span>0</span></p><p>Accounts needed <span>0</span></p><p>Adverts <span>0</span></p><strong>Who’s told <span>Only you</span></strong></div>
-          <div data-for="family" hidden><b>What Mum gets</b><p>The kind of risk <span>Scam</span></p><p>Your first name <span>Sam</span></p><p>The time <span>14:32</span></p><p>Who wrote it <span>Never</span></p><strong>The message <span>Never</span></strong></div>
-        </div>
+    <i class="at" id="privacy"></i>
+    <article class="card private" aria-labelledby="privacy-title">
+      <div class="words">
+        <h2 id="privacy-title" data-rise><span class="line"><span>The AI runs</span></span> <span class="line"><span>on your phone.</span></span></h2>
+        <p><b>So your messages never leave it.</b> They stay private, even from us. It even works in flight mode.</p>
+      </div>
+      <div class="back">
+        <div class="slip"><div><b>What leaves your phone</b><p>Messages <span>0</span></p><p>What you type <span>0</span></p><p>Accounts needed <span>0</span></p><p>Adverts <span>0</span></p><strong>Who’s told <span>Only you</span></strong></div></div>
         <div class="phone mine" aria-hidden="true">
           <div class="screen">
             <img class="lens" src="img/phone-camera.webp" alt="" width="60" height="60" loading="lazy">
@@ -201,41 +184,44 @@
           </div>
           <img class="frame" src="img/phone.webp" alt="" width="1350" height="2712" loading="lazy">
         </div>
+      </div>
+    </article>
+
+    <i class="at"></i>
+    <article class="card family" aria-labelledby="family-title">
+      <div class="words">
+        <h2 id="family-title" data-rise><span class="line"><span><span data-who>Mum</span> gets</span></span> <span class="line"><span>a nudge.</span></span></h2>
+        <p>Only if you turn on family mode. They hear that something looks risky, never what it said.</p>
+        <form class="trust">
+          <label>I’m <input name="me" value="Sam" maxlength="12" autocomplete="off" spellcheck="false" aria-label="Your first name"></label>
+          <label>and I’d tell <select name="who" aria-label="Who you would tell"><option>Mum</option><option>Dad</option><option>Nan</option><option>Grandad</option><option>Big sis</option></select></label>
+        </form>
+      </div>
+      <div class="back">
         <div class="phone mum" aria-hidden="true">
           <div class="screen">
             <img class="lens" src="img/phone-camera.webp" alt="" width="60" height="60" loading="lazy">
             <p class="clock">14:32</p>
-            <div class="note"><img src="img/guardian/face.webp" alt="" width="160" height="160" loading="lazy"><p><small>Keynilo <span>now</span></small><b>Possible scam message detected</b>Sam · 14:32</p></div>
+            <div class="note"><img src="img/guardian/face.webp" alt="" width="160" height="160" loading="lazy"><p><small>Keynilo <span>now</span></small><b>Possible scam message detected</b><span data-me>Sam</span> · 14:32</p></div>
           </div>
           <img class="frame" src="img/phone.webp" alt="" width="1350" height="2712" loading="lazy">
         </div>
-        <span class="alive people" data-alive="home"><img src="img/art-home.webp" alt="" width="994" height="723" loading="lazy"></span>
+        <span class="alive people" data-alive="home"><img src="img/art-home.webp" alt="A mother, a father and their little boy in pyjamas" width="994" height="723" loading="lazy"></span>
       </div>
-      <div class="layer front" aria-hidden="true"><img src="img/night-front.webp" alt="" width="2400" height="800" loading="lazy"></div>
-      <div class="buddy" aria-hidden="true">
-        <picture><source media="(prefers-reduced-motion: reduce)" srcset="img/guardian/night-still.webp"><img src="img/guardian/night.webp" alt="" width="560" height="568" loading="lazy"></picture>
-        <img class="tufts" src="img/night-tufts.webp" alt="" width="900" height="220" loading="lazy">
-      </div>
-    </div>
-  </section>
+    </article>
 
-  <div class="bridge low" aria-hidden="true"><span class="alive wild" data-alive="wild"><img src="img/wild-flowers.webp" alt="" width="654" height="1038" loading="lazy"></span></div>
-
-  <section class="get" id="get" aria-labelledby="get-title">
-    <img class="cloud a" src="img/cloud-a.webp" alt="" width="700" height="300" loading="lazy">
-    <img class="cloud b" src="img/cloud-b.webp" alt="" width="460" height="200" loading="lazy">
-    <div class="wrap">
-      <div>
+    <i class="at" id="get"></i>
+    <article class="card get" aria-labelledby="get-title">
+      <div class="words">
         <h2 id="get-title" data-rise><span class="line"><span>Give it</span></span> <span class="line"><span>a go.</span></span></h2>
-        <a class="button dark" data-get href="https://github.com/Abhiram-745/keynilo/releases/latest">Get the app<svg aria-hidden="true"><use href="#arrow"/></svg></a>
         <p>Free, for Android 10 or newer. It’s an early build. <a href="install.html">How to install it</a></p>
+        <a class="button dark" data-get href="https://github.com/Abhiram-745/keynilo/releases/latest">Get the app<svg aria-hidden="true"><use href="#arrow"/></svg></a>
       </div>
-      <div class="five">
+      <div class="back">
         <span class="alive friends" data-alive="everyone"><img src="img/art-everyone.webp" alt="A teenager, his mother, his grandparents and their dog taking a selfie" width="1169" height="709" loading="lazy"></span>
       </div>
-    </div>
-    <div class="layer front" aria-hidden="true"><img src="img/day-front.webp" alt="" width="2400" height="520" loading="lazy"></div>
-  </section>
+    </article>
+  </div>
 </main>
 
 <footer>
