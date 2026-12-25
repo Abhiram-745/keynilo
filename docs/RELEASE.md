@@ -23,12 +23,12 @@ that came before it. On the setting Careful the model sees every message, on Bal
 | … 213 harmless ones, many close to the line | 7 got a card | 3 got a card | 7 got a card |
 
 It takes 986 MB in place of 808 MB, and about twice as long for a message (3.7 s in place of 1.9 s on two threads of a cloud
-computer). **How long it takes on a phone still has to be tried.** 
+computer). **How long it takes on a phone still has to be tried.**
 
 **Phones with less memory get Qwen3-0.6B** (397 MB, from the first round). `PhoneModel.kt` draws the line at 5 GB, so phones sold with
 6 GB get the large one. On Balanced it is nearly as good: 78 of 79, 331 of 467, 29 of 97 people in distress, 5 of 213 harmless ones
-with a card. On Careful it gets 387 of 467, and 17 harmless ones get a card in place of 7. It cannot write the paragraph on the
-family page, which then shows the app's own sentences. The small model of the second round was not good enough: it called
+with a card. On Careful it gets 387 of 467, and 17 harmless ones get a card in place of 7. Both write the
+paragraph on the family page well enough: 8 of 10 in `InsightsEngineTest`. The small model of the second round was not good enough: it called
 "I don't think I can keep going much longer" everyday chat. A new small model needs the same tests as a large one.
 
 Older numbers, for run 2. "Before" is the app as it was in pull request 1.
