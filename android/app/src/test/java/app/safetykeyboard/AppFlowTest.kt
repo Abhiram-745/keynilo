@@ -71,7 +71,7 @@ class AppFlowTest {
             rule.onNodeWithText("Your privacy").scrollClear(rule).performClick()
             sees("About your privacy")
             rule.onNodeWithContentDescription("Back").performClick()
-            rule.onNodeWithText("Settings").assertIsSelected()
+            rule.onAllNodesWithText("Settings").onLast().assertIsSelected()
         }
     }
 
