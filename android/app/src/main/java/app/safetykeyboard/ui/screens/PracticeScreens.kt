@@ -74,6 +74,7 @@ import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.CircleButton
 import app.safetykeyboard.ui.components.Confirmations
+import app.safetykeyboard.ui.components.DrawnTick
 import app.safetykeyboard.ui.components.DetailPage
 import app.safetykeyboard.ui.components.DisplayText
 import app.safetykeyboard.ui.components.Divider
@@ -301,7 +302,7 @@ fun CheckScreen(
             text = it.take(2_000)
         }, Modifier.onFocusChanged { writing = it.hasFocus }, singleLine = false, minHeight = 128.dp, options = KeyboardOptions(KeyboardCapitalization.Sentences))
         Spacer(Modifier.height(16.dp))
-        SafetyButton(if (busy) "Checking…" else "Check it", Modifier.fillMaxWidth(), enabled = text.isNotBlank() && !busy) {
+        SafetyButton(if (busy) "Checking" else "Check it", Modifier.fillMaxWidth(), enabled = text.isNotBlank() && !busy, busy = busy && image == null) {
             focus.clearFocus()   // the answer is worth more than the keyboard now
             start(null)
         }
@@ -316,16 +317,17 @@ fun CheckScreen(
                         alpha = arrive.value.coerceIn(0f, 1f)
                         translationY = (1f - arrive.value) * 16.dp.toPx()
                     },
-                ) { Answer(it, rulesOnly, onAsk) }
+                ) { Answer(it, rulesOnly, onAsk, picture = true) }
             }
         }
         if (checkImage != null) {
             Spacer(Modifier.height(12.dp))
             SafetyButton(
-                if (busy && image != null) "Reading screenshot…" else "Check a screenshot",
+                if (busy && image != null) "Reading screenshot" else "Check a screenshot",
                 Modifier.fillMaxWidth(),
                 ButtonKind.Secondary,
                 enabled = !busy,
+                busy = busy && image != null,
             ) {
                 focus.clearFocus()
                 pickImage.launch(
@@ -345,7 +347,7 @@ fun CheckScreen(
 }
 
 @Composable
-internal fun Answer(result: CheckResult, rulesOnly: Boolean, onAsk: () -> Unit, where: String = "above") {
+internal fun Answer(result: CheckResult, rulesOnly: Boolean, onAsk: () -> Unit, where: String = "above", picture: Boolean = false) {
     val safe = result.verdict.action == Action.ALLOW
     if (result.fromScreenshot && safe && result.text.isBlank()) {
         Text("Nothing could be checked. Try a clearer screenshot or paste the message $where.",
@@ -357,8 +359,9 @@ internal fun Answer(result: CheckResult, rulesOnly: Boolean, onAsk: () -> Unit, 
             .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         val category = Explain.category(result.verdict)
+        if (safe && picture) Picture(R.drawable.art_tea, 176.dp, Modifier.padding(bottom = 16.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            AdviceIcon(category.icon)
+            if (safe) DrawnTick(true, 44.dp, arrive = true, fill = SafetyColor.Green, ink = SafetyColor.Forest) else AdviceIcon(category.icon)
             DisplayText(if (safe && result.fromScreenshot && !result.visionUsed) "QR code only" else if (safe) "No warning signs" else category.title, Modifier.weight(1f).semantics { heading() }, style = SafetyType.titleLarge, color = SafetyColor.Title)
         }
         Spacer(Modifier.height(16.dp))

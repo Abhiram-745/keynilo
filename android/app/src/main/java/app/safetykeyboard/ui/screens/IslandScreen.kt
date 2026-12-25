@@ -7,7 +7,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,7 +36,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Density
@@ -61,6 +59,7 @@ import app.safetykeyboard.island.Kind
 import app.safetykeyboard.island.Island
 import app.safetykeyboard.island.PhoneIsland
 import app.safetykeyboard.island.Place
+import app.safetykeyboard.ui.art.Alive
 import app.safetykeyboard.ui.art.Mascot
 import app.safetykeyboard.ui.art.Mood
 import app.safetykeyboard.ui.art.SafetyIcons
@@ -192,7 +191,7 @@ fun IslandPreview(phone: Place = SAMPLE) {
         Modifier.fillMaxWidth().height(280.dp).clip(SafetyShape.Hero).clearAndSetSemantics { contentDescription = "The island opens at the top of a phone and says: Take a moment" },
         Alignment.TopCenter,
     ) {
-        Image(painterResource(if (dark) R.drawable.art_lake else R.drawable.art_meadow), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        Alive(if (dark) R.drawable.art_lake else R.drawable.art_meadow, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         // This phone, with the camera where it really is. The picture is narrower than the screen, so everything on it is as much smaller.
         val real = if (phone.hole == null) SAMPLE else phone
         val hole = real.hole!!

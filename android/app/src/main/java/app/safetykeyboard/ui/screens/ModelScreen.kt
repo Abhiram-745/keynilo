@@ -4,7 +4,6 @@ import android.text.format.Formatter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
@@ -27,7 +26,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -41,6 +39,7 @@ import app.safetykeyboard.R
 import app.safetykeyboard.model.Connection
 import app.safetykeyboard.model.Failure
 import app.safetykeyboard.model.ModelState
+import app.safetykeyboard.ui.art.Alive
 import app.safetykeyboard.ui.components.BackButton
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.DisplayText
@@ -164,7 +163,7 @@ private fun ProgressPicture(progress: Float, offline: Boolean, diameter: Dp) {
             drawArc(track, 0f, 360f, false, at, box, style = Stroke(width))
             if (shown > 0f) drawArc(done, -90f, 360f * shown, false, at, box, style = Stroke(width, cap = StrokeCap.Round))
         }
-        if (offline) Image(painterResource(R.drawable.art_train), null, Modifier.size(diameter * .86f).clip(CircleShape), contentScale = ContentScale.Crop)
-        else Image(painterResource(R.drawable.art_books), null, Modifier.width(diameter * .7f))
+        if (offline) Alive(R.drawable.art_train, Modifier.size(diameter * .86f).clip(CircleShape), contentScale = ContentScale.Crop)
+        else Alive(R.drawable.art_books, Modifier.width(diameter * .7f))
     }
 }

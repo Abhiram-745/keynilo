@@ -132,9 +132,15 @@ class ScreenshotTest {
     @Test fun s07_warningLarger() = shoot("07 Keyboard warning, larger text", larger = true) { PracticeScreen("Mum", {}, startDelay = 0) }
     @Test fun s08_people() = shoot("08 Trusted people") { MainTabs(Tab.People, {}) { PeopleScreen(Sample.people, {}, null, {}) {} } }
     @Test fun s09_help() = shoot("09 Get help") { MainTabs(Tab.Help, {}) { HelpScreen {} } }
-    @Test fun s10_settings() = shoot("10 Settings") { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), on, 1, ModelState.Unsupported, SettingsActions()) } }
+    @Test fun s10_settings() = shoot("10 Settings") { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), on, SettingsActions()) } }
 
     // Not in the design, but in the same style.
+    @Test fun s10a_checking() = shoot("10a Checking") { CheckingScreen(choices(), on, 1, ModelState.Ready, SettingsActions(), {}, vision = ModelState.NotDownloaded) }
+    @Test fun s10b_typing() = shoot("10b Typing") { TypingScreen(choices(), 12, SettingsActions(), {}) }
+    @Test fun s10c_look() = shoot("10c Look and language") { LookScreen(choices(), SettingsActions(), {}) }
+    @Test fun s10d_setup() = shoot("10d Settings, not finished") { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), SetupStatus(true, false, false), SettingsActions()) } }
+    @Test fun s04a_turnedOn() = shoot("04a Turned on") { TurnOnScreen(SetupStatus(true, true, true), {}, {}, {}, {}) }
+    @Test @Config(qualifiers = "+night") fun d_s04a_turnedOn() = shoot("dark 04a Turned on") { TurnOnScreen(SetupStatus(true, true, true), {}, {}, {}, {}) }
     @Test fun e_homeEmpty() = shoot("extra Home, new") {
         MainTabs(Tab.Home, {}) {
             HomeScreen(home.copy(name = "", protection = Protection.Unfinished, alerts = emptyList(), unseen = false, model = ModelState.Paused(300_000_000), week = Sample.week.map { it.copy(checked = 0) }), HomeActions())
@@ -163,7 +169,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = SMALL) fun h_home() = shoot("huge 05 Home", fontScale = 2f) { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
     @Test @Config(qualifiers = SMALL) fun h_alert() = shoot("huge 06 Alert detail", fontScale = 2f) { AlertDetailScreen(Sample.bank, marks(), AlertActions()) }
     @Test @Config(qualifiers = SMALL) fun h_warning() = shoot("huge 07 Keyboard warning", fontScale = 2f) { PracticeScreen("Mum", {}, startDelay = 0) }
-    @Test @Config(qualifiers = SMALL) fun h_settings() = shoot("huge 10 Settings", fontScale = 2f) { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), on, 1, ModelState.Unsupported, SettingsActions()) } }
+    @Test @Config(qualifiers = SMALL) fun h_settings() = shoot("huge 10 Settings", fontScale = 2f) { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), on, SettingsActions()) } }
     @Test @Config(qualifiers = "w800dp-h1280dp-hdpi") fun t_home() = shoot("tablet 05 Home") { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
     @Test @Config(qualifiers = "w800dp-h1280dp-hdpi") fun t_welcome() = shoot("tablet 01 Welcome") { WelcomeScreen({}, {}) }
 
@@ -281,7 +287,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "+night") fun d_s07_warning() = shoot("dark 07 Keyboard warning") { PracticeScreen("Mum", {}, startDelay = 0) }
     @Test @Config(qualifiers = "+night") fun d_s08_people() = shoot("dark 08 Trusted people") { MainTabs(Tab.People, {}) { PeopleScreen(Sample.people, {}, null, {}) {} } }
     @Test @Config(qualifiers = "+night") fun d_s09_help() = shoot("dark 09 Get help") { MainTabs(Tab.Help, {}) { HelpScreen {} } }
-    @Test @Config(qualifiers = "+night") fun d_s10_settings() = shoot("dark 10 Settings") { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), on, 1, ModelState.Unsupported, SettingsActions()) } }
+    @Test @Config(qualifiers = "+night") fun d_s10_settings() = shoot("dark 10 Settings") { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), on, SettingsActions()) } }
     @Test @Config(qualifiers = "+night") fun d_e_model() = shoot("dark extra Smarter checker") { ModelScreen(ModelState.Downloading(520_000_000), 807_690_944, Connection.WIFI, true, ModelActions()) }
     @Test @Config(qualifiers = "+night") fun d_e_alertChat() = shoot("dark extra Unkind message") { AlertDetailScreen(Sample.chat, emptyList(), AlertActions()) }
     @Test @Config(qualifiers = "+night") fun d_e_privacy() = shoot("dark extra About your privacy") { AboutPrivacyScreen(true, true, {}) {} }

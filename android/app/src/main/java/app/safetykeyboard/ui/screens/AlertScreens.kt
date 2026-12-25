@@ -1,9 +1,12 @@
 package app.safetykeyboard.ui.screens
 
+import app.safetykeyboard.detect.Verdict
+import app.safetykeyboard.detect.Policy
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -96,17 +99,14 @@ fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions
     Column(Modifier.fillMaxSize().background(SafetyColor.Page), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.weight(1f)) {
             ScrollPage(top = 8.dp, bottom = 0.dp, overNavigation = !pinned) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Column {
-                        BackButton(onClick = actions.back)
-                        Spacer(Modifier.height(16.dp))
-                        RiskChip(category.icon, category.title)
-                    }
-                    // Only a calm "hold on", so not for somebody in a crisis, and not where the words need the room.
-                    if (pinned && !crisis) BoxWithConstraints(Modifier.weight(1f).padding(start = 8.dp)) {
-                        if (maxWidth > 72.dp) Picture(R.drawable.art_wait, 100.dp, align = Alignment.CenterEnd)
-                    }
+                // Calm company, so not for somebody in a crisis, and not where the words need the room.
+                val tall = LocalWindowInfo.current.containerDpSize.height >= 760.dp
+                Box(Modifier.fillMaxWidth()) {
+                    if (pinned && !crisis) Picture(company(alert.verdict), if (tall) 164.dp else 104.dp)
+                    BackButton(onClick = actions.back)
                 }
+                Spacer(Modifier.height(16.dp))
+                RiskChip(category.icon, category.title)
                 Spacer(Modifier.height(12.dp))
                 RevealHeadline(listOf(Explain.headline(alert.verdict)), SafetyType.displayMedium, reveal = false)
                 Spacer(Modifier.height(8.dp))
@@ -142,6 +142,15 @@ fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions
             Box(Modifier.widthIn(max = ReadingWidth).fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp)) { AlertButtons(alert, crisis, help, actions) }
         }
     }
+}
+
+/** Whoever is on the page has just had a message like this one too. */
+@DrawableRes
+private fun company(verdict: Verdict) = when {
+    Explain.aboutMoney(verdict) -> R.drawable.art_handbag
+    verdict.label == Label.HARASSMENT -> R.drawable.art_comfort
+    verdict.reasons.any { it in Policy.HIDING } -> R.drawable.art_show
+    else -> R.drawable.art_wait
 }
 
 @Composable

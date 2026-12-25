@@ -1,6 +1,5 @@
 package app.safetykeyboard.ui.screens
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,11 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
@@ -29,6 +25,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.R
+import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.art.Spot
 import app.safetykeyboard.ui.art.SpotIcon
@@ -47,6 +44,8 @@ import app.safetykeyboard.ui.theme.rememberEntrance
 @Composable
 fun ConnectScreen(onBack: () -> Unit, onWidgets: () -> Unit, onTile: () -> Unit) =
     DetailPage("Around your phone", onBack, "Check a message from wherever you are. The answer slides up, and you stay where you were.") {
+        Picture(R.drawable.art_bus, 208.dp)
+        Spacer(Modifier.height(24.dp))
         SelectedText()
         Section("Add to your phone", card = true)
         RowCard(rows = listOf(
@@ -66,10 +65,9 @@ private fun SelectedText() {
     val dark = LocalPalette.current.dark
     val pop = rememberEntrance(260)
     Box(
-        Modifier.fillMaxWidth().heightIn(min = 196.dp).clip(SafetyShape.Hero)
+        Modifier.fillMaxWidth().heightIn(min = 164.dp).background(SafetyColor.Card, SafetyShape.Hero)
             .clearAndSetSemantics { contentDescription = "Some words in a chat are selected. The menu over them says: Check this message" },
     ) {
-        Image(painterResource(if (dark) R.drawable.art_lake else R.drawable.art_meadow), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
         // A picture of a phone: its words do not grow with the text size of the real one.
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1f)) {
             Column(Modifier.align(Alignment.Center).padding(20.dp)) {
