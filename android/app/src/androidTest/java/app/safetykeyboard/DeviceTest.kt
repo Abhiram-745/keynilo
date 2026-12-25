@@ -176,6 +176,12 @@ class DeviceTest {
         tap(By.text("Open keyboard settings"))
         assertTrue("Android's settings open", device.wait(Until.gone(By.pkg(app.packageName)), WAIT))
         shell("ime enable $KEYBOARD")
+        // Our page is back, or already has Android's list of keyboards over it. The page only opens that when it is in front.
+        val end = System.currentTimeMillis() + WAIT
+        while (!device.hasObject(By.text("Make it your keyboard")) && System.currentTimeMillis() < end) {
+            if (device.hasObject(By.pkg("android").text("Keynilo"))) device.pressBack()   // closes the list
+            Thread.sleep(500)
+        }
         find(By.text("Make it your keyboard"))
     }
 
