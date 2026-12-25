@@ -29,9 +29,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.safetykeyboard.R
 import app.safetykeyboard.family.RiskKind
 import app.safetykeyboard.insights.Insights
 import app.safetykeyboard.insights.PersonInsight
+import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.Avatar
 import app.safetykeyboard.ui.components.DetailPage
@@ -59,12 +61,13 @@ enum class Writer(val says: String) {
 
 /**
  * For guardians: what the alerts show when they are put side by side. [paragraph] is what the AI made of the notes, if it did.
- * The numbers lead on this page, so there are no pictures but the ones that say which kind of risk it is.
+ * The numbers lead on this page, so apart from the icons there is a picture only while there are none.
  */
 @Composable
 fun InsightsScreen(insights: Insights, paragraph: String?, writer: Writer, onBack: () -> Unit, onModel: (() -> Unit)? = null) =
     DetailPage("Family insights", onBack, "What the alerts of the last four weeks have in common.") {
         ThisWeek(insights, paragraph ?: insights.notes.joinToString(" "), writer)
+        if (insights.total == 0) Picture(R.drawable.art_board, 208.dp, Modifier.padding(top = 24.dp))
         if (onModel != null && insights.thisWeek > 0) {
             Spacer(Modifier.height(12.dp))
             RowCard(rows = listOf { LinkRow("Get the AI summary", "It comes with the smarter checker, and works on this phone", onClick = onModel) })

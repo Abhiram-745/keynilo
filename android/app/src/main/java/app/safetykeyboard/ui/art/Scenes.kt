@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -235,6 +236,17 @@ fun TurnOnScene(modifier: Modifier = Modifier) = Scene(327.5.dp, 157.5.dp, modif
 }
 
 private const val KNOB_TRAVEL = 66.4f
+
+/** One of the painted scenes, [height] tall or as wide as the page. It rises into place once, and says nothing that the words don't. */
+@Composable
+fun Picture(@DrawableRes id: Int, height: Dp, modifier: Modifier = Modifier, align: Alignment = Alignment.Center) = Box(modifier.fillMaxWidth(), align) {
+    PopIn(60, from = {
+        transformOrigin = TransformOrigin(.5f, 1f)
+        translationY = size.height * .12f * it
+        scaleX = 1f - .06f * it
+        scaleY = scaleX
+    }) { Image(painterResource(id), contentDescription = null, Modifier.heightIn(max = height)) }
+}
 
 /** Clip along the meeting palms. The two silhouettes swing from the shoulders, then lock together. */
 @Composable

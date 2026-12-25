@@ -4,6 +4,7 @@ import android.text.format.Formatter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
@@ -13,33 +14,36 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.safetykeyboard.R
 import app.safetykeyboard.model.Connection
 import app.safetykeyboard.model.Failure
 import app.safetykeyboard.model.ModelState
-import app.safetykeyboard.ui.art.Mascot
-import app.safetykeyboard.ui.art.Mood
-import app.safetykeyboard.ui.components.DisplayText
 import app.safetykeyboard.ui.components.BackButton
 import app.safetykeyboard.ui.components.ButtonKind
+import app.safetykeyboard.ui.components.DisplayText
 import app.safetykeyboard.ui.components.SafetyButton
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyType
@@ -93,7 +97,7 @@ fun ModelScreen(
     SetupPage(
         top = { BackButton(onClick = actions.back) },
         artHeight = 256.dp,
-        art = { modifier -> BoxWithConstraints(modifier.padding(vertical = 24.dp), Alignment.Center) { ProgressMascot(state, done.toFloat() / total, minOf(maxHeight, 208.dp)) } },
+        art = { modifier -> BoxWithConstraints(modifier.padding(vertical = 24.dp), Alignment.Center) { ProgressPicture(done.toFloat() / total, offline && state is ModelState.Waiting, minOf(maxHeight, 224.dp)) } },
         buttons = {
             when (state) {
                 is ModelState.Downloading, is ModelState.Waiting, is ModelState.Verifying -> {
@@ -140,9 +144,9 @@ private fun why(failure: Failure, needed: String) = when (failure) {
     Failure.SERVER -> "The download isn’t available right now. Please try again later."
 }
 
-/** A ring around the mascot, which sleeps until the download is there. */
+/** A ring around somebody who puts books on a shelf, or sits on a train without a connection. */
 @Composable
-private fun ProgressMascot(state: ModelState, progress: Float, diameter: Dp) {
+private fun ProgressPicture(progress: Float, offline: Boolean, diameter: Dp) {
     val shown by animateFloatAsState(progress.coerceIn(0f, 1f), tween(400), label = "progress")
     Box(
         Modifier.size(diameter).semantics {
@@ -160,6 +164,7 @@ private fun ProgressMascot(state: ModelState, progress: Float, diameter: Dp) {
             drawArc(track, 0f, 360f, false, at, box, style = Stroke(width))
             if (shown > 0f) drawArc(done, -90f, 360f * shown, false, at, box, style = Stroke(width, cap = StrokeCap.Round))
         }
-        Mascot(Modifier.width(diameter * .7f), if (state is ModelState.Ready) Mood.On else Mood.Resting)
+        if (offline) Image(painterResource(R.drawable.art_train), null, Modifier.size(diameter * .86f).clip(CircleShape), contentScale = ContentScale.Crop)
+        else Image(painterResource(R.drawable.art_books), null, Modifier.width(diameter * .7f))
     }
 }

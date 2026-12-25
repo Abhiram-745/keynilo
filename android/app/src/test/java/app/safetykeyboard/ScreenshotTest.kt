@@ -141,6 +141,7 @@ class ScreenshotTest {
     @Test fun e_check() = shoot("extra Check a message") {
         CheckScreen(Sample.BANK, {}, {}) { text, _ -> CheckResult(Sample.bank.verdict, text, marks()) }
     }
+    @Test fun e_checkEmpty() = shoot("extra Check a message, empty") { CheckScreen("", {}, {}, checkImage = { error("not here") }) { text, _ -> CheckResult(Verdict.SAFE, text, emptyList()) } }
     @Test @Config(qualifiers = "+night") fun d_e_icons() = shoot("dark extra Icons") { IconSheet() }
     @Test fun e_homeOff() = shoot("extra Home, off") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(protection = Protection.Off), HomeActions()) } }
     @Test fun e_homePartly() = shoot("extra Home, partly on") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(protection = Protection.Partly), HomeActions()) } }
@@ -178,6 +179,13 @@ class ScreenshotTest {
     @Test fun f_inviteWho() = shoot("family 2d Who is it for") { Column(Modifier.background(SafetyColor.Page).padding(24.dp)) { InviteContent(null, false, null, {}, {}, {}) } }
     @Test fun f_join() = shoot("family 2e Invited") { JoinScreen("Sam", "K7M4XQ2P", false, null, {}) { _, _ -> } }
     @Test @Config(qualifiers = "+night") fun d_signIn() = shoot("dark family 2 Sign in") { SignInScreen(false, null, {}, {}) {} }
+    @Test fun f_code() = shoot("family 2f Check your email") { CodeScreen("priya@example.com", false, null, {}, {}) {} }
+    @Test fun f_guardianQuiet() = shoot("family 5b A guardian, all quiet") { FamilyScreen(Shahs.seenBy(Shahs.priya), emptyList(), "priya@example.com", Sample.NOW, instant = true, mayNotify = true, null, FamilyActions()) }
+    @Test @Config(qualifiers = "+night") fun d_about() = shoot("dark family 1 About") { FamilyIntroScreen({}, {}, {}) {} }
+    @Test @Config(qualifiers = "+night") fun d_create() = shoot("dark family 2b Create") { CreateFamilyScreen("Priya", false, null, {}) { _, _ -> } }
+    @Test @Config(qualifiers = "+night") fun d_code() = shoot("dark family 2f Check your email") { CodeScreen("priya@example.com", false, null, {}, {}) {} }
+    @Test @Config(qualifiers = "+night") fun d_consent() = shoot("dark family 3 May guardians be told") { FamilyConsentScreen("The Shahs", listOf("Priya", "Dev"), "Sam", Role.MEMBER, joining = true, false, null, {}) {} }
+    @Test @Config(qualifiers = "+night") fun d_insightsQuiet() = shoot("dark family 7b Insights, nothing yet") { InsightsScreen(Insights.of(Shahs.seenBy(Shahs.priya), emptyList(), Sample.NOW), null, Writer.Notes, {}) }
     @Test fun f_consent() = shoot("family 3 May guardians be told") { FamilyConsentScreen("The Shahs", listOf("Priya", "Dev"), "Sam", Role.MEMBER, joining = true, false, null, {}) {} }
     @Test fun f_member() = shoot("family 4 A member") { FamilyScreen(Shahs.seenBy(Shahs.sam), emptyList(), "sam@example.com", Sample.NOW, instant = false, mayNotify = true, null, FamilyActions()) }
     @Test fun f_guardian() = shoot("family 5 A guardian") { FamilyScreen(Shahs.seenBy(Shahs.priya), Shahs.alerts, "priya@example.com", Sample.NOW, instant = true, mayNotify = true, null, FamilyActions(), invites = listOf(Shahs.invite)) }

@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import app.safetykeyboard.R
 import app.safetykeyboard.advice.Advice
 import app.safetykeyboard.advice.Explain
 import app.safetykeyboard.advice.Help
@@ -39,6 +40,7 @@ import app.safetykeyboard.data.Alert
 import app.safetykeyboard.data.AlertState
 import app.safetykeyboard.detect.Label
 import app.safetykeyboard.listen.ChatApps
+import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.art.Spot
 import app.safetykeyboard.ui.art.SpotIcon
@@ -93,9 +95,15 @@ fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions
     Column(Modifier.fillMaxSize().background(SafetyColor.Page), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.weight(1f)) {
             ScrollPage(top = 8.dp, bottom = 0.dp, overNavigation = !pinned) {
-                BackButton(onClick = actions.back)
-                Spacer(Modifier.height(16.dp))
-                RiskChip(category.icon, category.title)
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Column {
+                        BackButton(onClick = actions.back)
+                        Spacer(Modifier.height(16.dp))
+                        RiskChip(category.icon, category.title)
+                    }
+                    // Only a calm "hold on", so not for somebody in a crisis, and not where the words need the room.
+                    if (pinned && !crisis) Picture(R.drawable.art_wait, 100.dp, Modifier.weight(1f).padding(start = 8.dp), Alignment.CenterEnd)
+                }
                 Spacer(Modifier.height(12.dp))
                 RevealHeadline(listOf(Explain.headline(alert.verdict)), SafetyType.displayMedium, reveal = false)
                 Spacer(Modifier.height(8.dp))

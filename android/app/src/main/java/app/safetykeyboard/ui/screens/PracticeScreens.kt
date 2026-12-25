@@ -67,7 +67,9 @@ import app.safetykeyboard.keyboard.Emoji
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
 import app.safetykeyboard.keyboard.Keys
+import app.safetykeyboard.R
 import app.safetykeyboard.ui.art.AdviceIcon
+import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.CircleButton
@@ -337,6 +339,8 @@ fun CheckScreen(
                 SafetyButton("Add screenshot reader (546 MB)", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onVisionModel)
             }
         }
+        // Last on the page, so that nothing moves away from under a finger when it goes.
+        if (text.isBlank() && !busy && result == null) Picture(R.drawable.art_letter, 184.dp, Modifier.padding(top = 32.dp))
     }
 }
 
