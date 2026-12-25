@@ -96,7 +96,7 @@ object AllScreens {
         "family, sign in" to { SignInScreen(false, Trouble.EMAIL, {}, {}) {} },
         "family, code" to { CodeScreen("bartholomew.fotheringay@example.com", false, Trouble.CODE, {}, {}) {} },
         "family, create" to { CreateFamilyScreen("Sam", false, Trouble.OFFLINE, {}) { _, _ -> } },
-        "family, join" to { JoinScreen("", false, Trouble.INVITE, {}) { _, _ -> } },
+        "family, join" to { JoinScreen("", "K7M4XQ2P", false, Trouble.INVITE, {}) { _, _ -> } },
         "family, may guardians be told" to { Consent(Role.MEMBER, joining = true) },
         "family, turn on" to { Consent(Role.MEMBER, joining = false) },
         "family, a new guardian" to { Consent(Role.GUARDIAN, joining = true) },

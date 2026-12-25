@@ -42,3 +42,7 @@
 .lost img { width: min(100%, 300px) }
 .lost > div { flex: 1 1 16em }
 .lost .button { margin-top: 20px }
+
+/* join.html: the code of an invitation, to read off or to type in */
+.read .code { font: 800 2.4rem/1.2 Bricolage, sans-serif; letter-spacing: .04em; }
+.read [hidden] { display: none; }

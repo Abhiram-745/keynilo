@@ -170,6 +170,11 @@ class ScreenshotTest {
 
     @Test fun f_intro() = shoot("family 1 About") { FamilyIntroScreen(null, {}, {}, {}, {}, {}) {} }
     @Test fun f_signIn() = shoot("family 2 Sign in") { SignInScreen(false, null, {}, {}) {} }
+    @Test fun f_create() = shoot("family 2b Create") { CreateFamilyScreen("Priya", false, null, {}) { _, _ -> } }
+    @Test fun f_invite() = shoot("family 2c Invitation") { Column(Modifier.background(SafetyColor.Page).padding(24.dp)) { InviteContent(Shahs.invite, false, null, {}, {}, {}) } }
+    @Test fun f_inviteWho() = shoot("family 2d Who is it for") { Column(Modifier.background(SafetyColor.Page).padding(24.dp)) { InviteContent(null, false, null, {}, {}, {}) } }
+    @Test fun f_join() = shoot("family 2e Invited") { JoinScreen("Sam", "K7M4XQ2P", false, null, {}) { _, _ -> } }
+    @Test @Config(qualifiers = "+night") fun d_signIn() = shoot("dark family 2 Sign in") { SignInScreen(false, null, {}, {}) {} }
     @Test fun f_consent() = shoot("family 3 May guardians be told") { FamilyConsentScreen("The Shahs", listOf("Priya", "Dev"), "Sam", Role.MEMBER, joining = true, false, null, {}) {} }
     @Test fun f_member() = shoot("family 4 A member") { FamilyScreen(Shahs.seenBy(Shahs.sam), emptyList(), "sam@example.com", Sample.NOW, instant = false, mayNotify = true, null, FamilyActions()) }
     @Test fun f_guardian() = shoot("family 5 A guardian") { FamilyScreen(Shahs.seenBy(Shahs.priya), Shahs.alerts, "priya@example.com", Sample.NOW, instant = true, mayNotify = true, null, FamilyActions(), invites = listOf(Shahs.invite)) }
