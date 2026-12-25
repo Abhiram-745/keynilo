@@ -20,6 +20,7 @@ import app.safetykeyboard.family.User
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
 import app.safetykeyboard.keyboard.Suggestion
+import app.safetykeyboard.island.PhoneIsland
 import app.safetykeyboard.listen.ChatApps
 import app.safetykeyboard.model.Connection
 import app.safetykeyboard.model.Failure
@@ -31,7 +32,7 @@ import app.safetykeyboard.ui.theme.SafetyColor
 
 /** Every screen, and every state that has words of its own. LayoutTest measures them, and ContrastTest looks at their colours. */
 object AllScreens {
-    private val home = HomeData("Bartholomew", Protection.Unfinished, Sample.week, Sample.alerts, true, Sample.NOW, ModelState.Failed(Failure.NETWORK, 5), familyWaiting = true)
+    private val home = HomeData("Bartholomew", Protection.Unfinished, Sample.week, Sample.alerts, true, Sample.NOW, ModelState.Failed(Failure.NETWORK, 5), familyWaiting = true, mayStop = true)
     val choices = Settings.Snapshot(true, "Sam", true, true, Carefulness.CAREFUL, true, setOf("a"), 0, false, true, true, true, true)
     val setup = SetupStatus(true, false, false)
 
@@ -77,7 +78,11 @@ object AllScreens {
         "keyboard, numbers" to { Board { start(numbers = true, enter = "search", extra = "+") } },
         "around your phone" to { ConnectScreen({}, {}) {} },
         "island" to { IslandScreen(choices.copy(island = true), allowed = true, listening = true, IslandPageActions()) },
+        "island, of the phone" to { IslandScreen(choices.copy(island = true), allowed = true, listening = true, IslandPageActions(), own = PhoneIsland.State.Open) },
+        "island, of the phone, not allowed yet" to { IslandScreen(choices.copy(island = true), allowed = false, listening = true, IslandPageActions(), own = PhoneIsland.State.Closed) },
         "island, not allowed yet" to { IslandScreen(choices.copy(island = true), allowed = false, listening = true, IslandPageActions()) },
+        "keep it running" to { KeepScreen(KeepStatus(true, xiaomi = true, autostart = false, saver = false), {}) {} },
+        "keep it running, done" to { KeepScreen(KeepStatus(true), {}) {} },
         "privacy" to { AboutPrivacyScreen(true, true, {}, onPolicy = {}) {} },
         "home, offline" to { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(model = ModelState.Waiting(5_000_000, wifiOnly = true), offline = true), HomeActions()) } },
         "keyboard, words" to { Board { suggestions = listOf(Suggestion("tomoro", Suggestion.Kind.Typed), Suggestion("tomorrow", Suggestion.Kind.Fix), Suggestion("hi")) } },
@@ -91,7 +96,7 @@ object AllScreens {
         "family, sign in" to { SignInScreen(false, Trouble.EMAIL, {}, {}) {} },
         "family, code" to { CodeScreen("bartholomew.fotheringay@example.com", false, Trouble.CODE, {}, {}) {} },
         "family, create" to { CreateFamilyScreen("Sam", false, Trouble.OFFLINE, {}) { _, _ -> } },
-        "family, join" to { JoinScreen("", false, Trouble.INVITE, {}) { _, _ -> } },
+        "family, join" to { JoinScreen("", "K7M4XQ2P", false, Trouble.INVITE, {}) { _, _ -> } },
         "family, may guardians be told" to { Consent(Role.MEMBER, joining = true) },
         "family, turn on" to { Consent(Role.MEMBER, joining = false) },
         "family, a new guardian" to { Consent(Role.GUARDIAN, joining = true) },

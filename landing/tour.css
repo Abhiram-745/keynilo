@@ -1,0 +1,111 @@
+/* The tour: a phone in the meadow, from morning to night. */
+.tour { --ground: 132px; --tall: clamp(430px, 100svh - 268px, 800px); position: relative; overflow: clip; display: flex; flex-direction: column; min-height: max(100svh, 700px); background: var(--green); color: var(--forest); transition: color .8s }
+.tour.late { color: #fff }
+.day, .evening { position: absolute; inset: 0 }
+.evening { opacity: 0; transition: opacity 1.2s; background: linear-gradient(#0a1440, #123a6b) }
+.late .evening { opacity: 1 }
+.evening .lights { height: 100% }
+.day .sun { position: absolute; width: clamp(150px, 19vw, 300px); right: 4vw; top: 13vh; transition: translate 1.4s var(--glide); animation: turn 80s linear infinite }
+.late .day .sun { translate: 0 70vh }
+.day .cloud.a { width: clamp(170px, 23vw, 370px); right: auto; left: 27vw; top: 12vh }
+.day .cloud.b { left: auto; right: 21vw; top: 38vh }
+.evening .moon { left: auto; right: 9vw; top: 13vh; translate: 0 50vh; transition: translate 1.4s var(--glide); animation: none }
+.late .evening .moon { translate: 0 0 }
+.day .far { bottom: calc(var(--ground) + 105px - .11 * max(100vw, 1240px)) }
+.day .mid { bottom: calc(var(--ground) + 130px - .24 * max(100vw, 1240px)) }
+.evening .far { bottom: calc(var(--ground) + 105px - .11 * max(100vw, 1240px)) }
+
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.tour .flight { top: 0; height: calc(100% - var(--ground)); transition: filter 1s }
+.tour .plane { z-index: 1; width: 20.83vw; translate: 20.63vw 13.5vw }
+@media (prefers-reduced-motion: reduce) { .tour .plane { width: 17vw; translate: 67vw 9vw } }
+.late .flight { filter: brightness(.62) saturate(.85) hue-rotate(6deg) }
+.late .button.dark { background: var(--green); color: var(--forest) }
+
+.show { position: relative; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: clamp(28px, 4.5vw, 80px); padding: 6px var(--gutter) 34px }
+.tell { position: relative; z-index: 3; align-self: start; padding-top: clamp(16px, 9vh, 120px) }
+.acts { display: grid; align-items: end }
+.acts > div { grid-area: 1 / 1; opacity: 0; transform: translateY(26px); transition: opacity .3s, transform .3s }
+.acts > .on { opacity: 1; transform: none; transition: opacity .5s .2s, transform .9s .2s var(--glide) }
+.tour h2 { font-size: clamp(3rem, 5.6vw, 6.2rem); line-height: .88; color: inherit; text-wrap: balance }
+.acts p { margin-top: clamp(14px, 1.6vw, 24px); max-width: 21em; font-size: clamp(1.13rem, 1.5vw, 1.4rem); line-height: 1.35; text-wrap: balance }
+.tell .button { margin-top: clamp(22px, 2.4vw, 34px) }
+
+.tour .phone { position: relative; left: auto; top: auto; z-index: 6; margin: 0; width: calc(var(--tall) * .4621); aspect-ratio: 720 / 1558 }
+.tour .phone::after { content: ''; position: absolute; z-index: -1; left: -14%; right: -14%; bottom: -7.5%; height: 7%; border-radius: 50%; background: radial-gradient(closest-side, #06210fb3, #06210f00) }
+.tour .screen { background: #fff }
+.tour .screen::after { display: none }
+.screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s }
+.screen video.on { opacity: 1; z-index: 1 }
+.tap { position: absolute; z-index: 3; inset: 0; border: 0; background: none; border-radius: 11.8cqw; cursor: pointer }
+
+/* Someone comes up from behind the hill for each part. */
+.friend { position: relative; z-index: 3; align-self: end; height: calc(var(--tall) * .62); margin: 0 calc(var(--gutter) * -.4) -46px 0; clip-path: inset(-200px -200px 0 -200px) }
+.friend > * { position: absolute; left: 0; right: 0; bottom: 0; margin-inline: auto; width: min(100%, var(--tall) * .5); transform: translateY(110%) scale(.92); transform-origin: 50% 100%; transition: transform .45s cubic-bezier(.5, 0, .9, .6) }
+.friend > .on { transform: none; transition: transform 1s .3s var(--spring) }
+.friend > :nth-child(3) { width: min(112%, var(--tall) * .72) }
+.friend > :nth-child(5), .friend > :nth-child(7) { width: min(92%, var(--tall) * .46); bottom: 6px }
+.friend picture img { width: 100% }
+.late .friend { z-index: 5; clip-path: none }
+.lit::before { content: ''; position: absolute; left: -40%; right: -70%; bottom: -16%; height: 95%; background: radial-gradient(closest-side at 50% 58%, #ffc24a7a, #ffb03b38 45%, #ffb03b00); mix-blend-mode: screen }
+.lit::after { content: ''; position: absolute; left: 24%; right: 26%; bottom: 5%; height: 7%; border-radius: 50%; background: radial-gradient(closest-side, #020c08d9, #020c0800) }
+.lit picture { position: relative; z-index: 1 }
+.lit .tufts { bottom: 2.5% }
+
+.ground { position: relative; z-index: 4; min-height: var(--ground); padding: 92px var(--gutter) 18px; background: var(--meadow); color: #fff; transition: background 1.2s }
+.late .ground { background: #0d3526 }
+.ground .layer { bottom: calc(100% + 84px - .217 * max(100vw, 1240px)) }
+.ground::before { content: ''; position: absolute; z-index: 1; inset: -30px 0 0; background: linear-gradient(#14502b00, var(--meadow) 60px); transition: opacity 1.2s }
+.ground::after { content: ''; position: absolute; inset: -30px 0 0; background: linear-gradient(#0d352600, #0d3526 60px); opacity: 0; transition: opacity 1.2s }
+.late .ground::before { opacity: 0 }
+.late .ground::after { opacity: 1 }
+.ground .layer .late { position: absolute; left: 0; bottom: auto; top: -66%; scale: -1 1; opacity: 0; transition: opacity 1.2s }
+.late .ground .layer .late { opacity: 1 }
+.ground .layer img { transition: opacity 1.2s }
+.late .ground .layer img:first-child { opacity: 0 }
+.reel { position: absolute; z-index: 7; inset: auto var(--gutter) 46px; display: flex; align-items: center; gap: clamp(16px, 2vw, 30px); }
+.play { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border: 0; border-radius: 50%; background: var(--green); color: var(--forest); cursor: pointer; transition: transform .5s var(--spring) }
+.play:hover { transform: scale(1.08) }
+.play:active { transform: scale(.94) }
+.play svg { width: 28px; fill: currentColor }
+.play .wait, .playing .play .go { display: none }
+.playing .play .wait { display: block }
+.reel ol { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(6px, 1vw, 16px); list-style: none }
+.reel li button { --done: 0; position: relative; width: 100%; padding: 22px 0 10px; border: 0; background: none; color: #cfe3c6; font: 700 1.05rem/1.2 'DM Sans', sans-serif; text-align: left; cursor: pointer; transition: color .2s }
+.reel li button::before, .reel li button::after { content: ''; position: absolute; left: 0; top: 8px; width: 100%; height: 6px; border-radius: 6px; background: #ffffff3d }
+.reel li button::after { background: var(--green); clip-path: inset(0 calc(100% - 100% * var(--done)) 0 0 round 6px) }
+.reel li button:hover, .reel [aria-current] { color: #fff }
+.honest { position: relative; z-index: 1; font-size: .95rem; color: #cfe3c6 }
+
+@media (max-width: 1020px) {
+  .show { grid-template-columns: minmax(0, 1fr) auto }
+  .friend { display: none }
+}
+@media (max-width: 860px) {
+  .tour { --ground: 64px; --tall: clamp(440px, 100svh - 376px, 780px); min-height: 0 }
+  .tour .flight { display: none }
+  .bar { padding-block: 16px }
+  .reel { position: relative; inset: auto; z-index: 3; width: 100%; padding-inline: var(--gutter); gap: 14px }
+  .play { width: 48px; height: 48px; background: var(--forest); color: var(--green) }
+  .play svg { width: 24px }
+  .late .play { background: var(--green); color: var(--forest) }
+  .reel ol { gap: 5px }
+  .reel li button { height: 48px; padding: 0; font-size: 0 }
+  .reel li button::before, .reel li button::after { top: 21px }
+  .reel li button::before { background: #16330033 }
+  .reel li button::after { background: var(--forest) }
+  .late .reel li button::before { background: #ffffff3d }
+  .late .reel li button::after { background: var(--green) }
+  .show { display: flex; flex-direction: column; gap: 22px; padding: 10px var(--gutter) 0; text-align: center }
+  .tell { align-self: auto; padding-top: 0 }
+  .tour h2 { font-size: clamp(2.2rem, 10.6vw, 4.6rem) }
+  .acts { align-items: start }
+  .acts p { margin: 10px auto 0 }
+  .tell .button { display: none }
+  .day .sun { top: 38vh; right: -40px }
+  .day .cloud.a { left: -50px; top: 42vh }
+  .evening .moon { right: 6vw; top: 34vh; width: 60px }
+  .ground { padding-top: 44px; text-align: center }
+  .honest { font-size: .84rem; line-height: 1.35 }
+  .friend { display: block; position: absolute; z-index: 5; right: -6px; bottom: 0; width: 41%; height: 220px; margin: 0 }
+}

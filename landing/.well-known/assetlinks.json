@@ -1,0 +1,4 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": { "namespace": "android_app", "package_name": "app.safetykeyboard", "sha256_cert_fingerprints": ["52:17:55:E7:CC:B2:0C:C2:50:85:32:CC:CA:7C:66:06:A1:F9:62:89:8D:8A:E8:41:19:01:0B:79:90:4C:91:69"] }
+}]

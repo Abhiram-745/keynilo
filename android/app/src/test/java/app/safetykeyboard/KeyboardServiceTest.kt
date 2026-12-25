@@ -9,6 +9,8 @@ import android.view.View
 import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.ExtractedText
+import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
 import androidx.test.core.app.ApplicationProvider
 import app.safetykeyboard.data.Carefulness
@@ -66,6 +68,11 @@ class KeyboardServiceTest {
 
         private val content = Editable.Factory.getInstance().newEditable("").also { Selection.setSelection(it, 0) }
         override fun getEditable() = content
+        override fun getExtractedText(request: ExtractedTextRequest, flags: Int) = ExtractedText().apply {
+            text = content
+            selectionStart = Selection.getSelectionStart(content)
+            selectionEnd = Selection.getSelectionEnd(content)
+        }
         val text get() = content.toString()
         override fun performEditorAction(actionCode: Int): Boolean {
             sent += text
@@ -512,6 +519,41 @@ class KeyboardServiceTest {
         app.graph.settings.learnWords = false
         app.graph.settings.agreeToKeyboard()
         assertFalse("a no stays a no", app.graph.settings.learnWords)
+    }
+
+    /** Holding space or sliding along it is not typing. Whatever the press did has to go, and nothing else. */
+    @Test
+    fun aHeldSpaceLeavesTheTextAsItWas() {
+        notes()
+        // An ordinary space, the full stop that two of them make, and a word that space mends.
+        for (text in listOf("hello", "hello ", "see you tomorow")) {
+            box.editable.clear()
+            keyboard.say(text)
+            val before = box.text
+            keyboard.type(" ")
+            assertFalse(before == box.text)
+            keyboard.takeBackSpace()
+            assertEquals(before, box.text)
+        }
+        keyboard.type(" ")
+        assertTrue("the word is still mended when they do go on", box.text.lowercase().endsWith("tomorrow "))
+    }
+
+    @Test
+    fun theCursorMovesByWholeLettersAndStopsAtTheEnds() {
+        open()
+        keyboard.say("ab")
+        keyboard.type("👍🏽")
+        fun at() = Selection.getSelectionStart(box.editable)
+        keyboard.moveCursor(right = true)
+        assertEquals("nothing comes after the end", 6, at())
+        keyboard.moveCursor(right = false)
+        assertEquals("a picture is one step", 2, at())
+        keyboard.moveCursor(right = true)
+        assertEquals(6, at())
+        repeat(9) { keyboard.moveCursor(right = false) }
+        assertEquals(0, at())
+        assertEquals("ab👍🏽", box.text)
     }
 
     /** The check reads what is in the box, so a mended or tapped word is checked like any other. */

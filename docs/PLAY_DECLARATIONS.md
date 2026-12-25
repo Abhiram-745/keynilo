@@ -99,7 +99,9 @@ Never describe the app as a way to see somebody's messages, or to watch them wit
 | `INTERNET`, `ACCESS_NETWORK_STATE` | The model download, and families for those who want one. `PrivacyTest` fails if another file opens a connection |
 | `RUN_USER_INITIATED_JOBS` | Lets that download carry on in the background |
 | `POST_NOTIFICATIONS` | The heads-up about a risky message, the download's progress, and family alerts for guardians |
-| `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` | Come with Android's WorkManager. A guardian's phone looks for alerts every 15 minutes, also after a restart |
+| `WAKE_LOCK`, `RECEIVE_BOOT_COMPLETED` | Going on after a restart: checking new messages, and a guardian's phone that looks for alerts every 15 minutes |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Checking new messages goes on after the app is closed, with a quiet notification that says so. Only while *Check notifications* is on |
+| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Asks the person, on the page *Keep it running*, to let that go on in the background |
 | `VIBRATE` | A small tap on each key |
 | `SYSTEM_ALERT_WINDOW` | The island at the top of the screen, which shows checks and warnings over other apps. Off until the person turns it on in the app and in Android's settings. It shows no message text and no sender |
 | `BIND_NOTIFICATION_LISTENER_SERVICE`, `BIND_INPUT_METHOD` | Held by Android, so that only the system can start the two services |

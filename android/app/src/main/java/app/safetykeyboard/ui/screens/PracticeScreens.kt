@@ -42,6 +42,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -125,7 +126,9 @@ fun PracticeScreen(trusted: String, onBack: () -> Unit, startDelay: Long = 700) 
 
     // The chat is scenery. Its words may grow, but not so much that they push the warning and the keys off the screen.
     val density = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) { Column(Modifier.fillMaxSize().background(SafetyColor.Page)) {
+    // On a short phone with large text the warning needs every bit of room, for its reason and its first button.
+    val short = density.fontScale > 1.3f && LocalWindowInfo.current.containerDpSize.height < 640.dp
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(if (short) 1f else 1.3f))) { Column(Modifier.fillMaxSize().background(SafetyColor.Page)) {
         Row(Modifier.statusBarsPadding().fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.pressable(CircleShape, onClick = onBack).size(48.dp).semantics { contentDescription = "Back" }, Alignment.Center) {
                 Icon(SafetyIcons.Back, null, Modifier.size(24.dp), SafetyColor.Title)
@@ -300,6 +303,20 @@ fun CheckScreen(
             focus.clearFocus()   // the answer is worth more than the keyboard now
             start(null)
         }
+        // Above the screenshot buttons. The page moves up to show the answer, and a finger on its way to the text box would hit them.
+        result?.let {
+            key(it) {
+                val arrive = rememberEntrance(0, SafetyMotion.slide())
+                // Not while someone is in the text box: with the keyboard open, that would push the box off the screen.
+                LaunchedEffect(Unit) { if (!writing) view.bringIntoView() }
+                Column(
+                    Modifier.bringIntoViewRequester(view).padding(top = 24.dp).graphicsLayer {
+                        alpha = arrive.value.coerceIn(0f, 1f)
+                        translationY = (1f - arrive.value) * 16.dp.toPx()
+                    },
+                ) { Answer(it, rulesOnly, onAsk) }
+            }
+        }
         if (checkImage != null) {
             Spacer(Modifier.height(12.dp))
             SafetyButton(
@@ -318,19 +335,6 @@ fun CheckScreen(
             if (visionOffered && !visionReady) {
                 Spacer(Modifier.height(8.dp))
                 SafetyButton("Add screenshot reader (546 MB)", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onVisionModel)
-            }
-        }
-        result?.let {
-            key(it) {
-                val arrive = rememberEntrance(0, SafetyMotion.slide())
-                // Not while someone is in the text box: with the keyboard open, that would push the box off the screen.
-                LaunchedEffect(Unit) { if (!writing) view.bringIntoView() }
-                Column(
-                    Modifier.bringIntoViewRequester(view).padding(top = 24.dp).graphicsLayer {
-                        alpha = arrive.value.coerceIn(0f, 1f)
-                        translationY = (1f - arrive.value) * 16.dp.toPx()
-                    },
-                ) { Answer(it, rulesOnly, onAsk) }
             }
         }
     }

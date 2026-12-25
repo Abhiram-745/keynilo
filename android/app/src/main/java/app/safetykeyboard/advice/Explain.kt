@@ -37,6 +37,8 @@ object Explain {
         else -> Category("Looks fine", SafetyIcons.ShieldCheck)
     }
 
+    fun aboutMoney(v: Verdict) = !v.isCrisis && (v.label == Label.FINANCIAL || LINK in v.reasons)
+
     /** The big words on the alert screen. */
     fun headline(v: Verdict): String = when {
         v.isCrisis -> "They may need you"

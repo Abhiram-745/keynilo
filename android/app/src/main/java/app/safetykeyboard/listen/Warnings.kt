@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
 import app.safetykeyboard.MainActivity
@@ -15,6 +16,7 @@ import app.safetykeyboard.R
 import app.safetykeyboard.advice.Advice
 import app.safetykeyboard.connect.NoteReceiver
 import app.safetykeyboard.data.Alert
+import app.safetykeyboard.graph
 
 /** Our own "take a moment" notification. It never repeats the message text or the sender's name. */
 object Warnings {
@@ -65,13 +67,17 @@ object Warnings {
 
     /** Only when the note is about this alert. By now it may be about a newer one from the same app. */
     fun dismiss(context: Context, alert: Alert) {
+        context.graph.island.phone.hide(alert.id)
         val manager = context.getSystemService(NotificationManager::class.java)
         val shown = manager.activeNotifications.firstOrNull { it.tag == null && it.id == alert.app.hashCode() } ?: return
         if (shown.notification.extras.getString(MainActivity.EXTRA_ALERT) == alert.id) manager.cancel(shown.id)
     }
 
+    internal fun face(context: Context): Icon = Icon.createWithResource(context, R.drawable.art_guardian_body)
+
     internal fun base(context: Context, channel: String = CHANNEL): Notification.Builder = Notification.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_shield_check)
+        .setLargeIcon(face(context))
         .setColor(context.getColor(R.color.forest))
         .setCategory(Notification.CATEGORY_RECOMMENDATION)
 }

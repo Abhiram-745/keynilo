@@ -12,8 +12,11 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
@@ -42,12 +45,14 @@ import app.safetykeyboard.ui.screens.FamilyWaitScreen
 import app.safetykeyboard.ui.screens.InstantScreen
 import app.safetykeyboard.ui.screens.InviteContent
 import app.safetykeyboard.ui.screens.JoinScreen
+import app.safetykeyboard.ui.screens.LONGEST_NAME
 import app.safetykeyboard.ui.screens.SignInScreen
 import app.safetykeyboard.ui.screens.SureContent
 import app.safetykeyboard.ui.screens.invitation
 import app.safetykeyboard.ui.screens.removal
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -100,7 +105,23 @@ class FamilyFlow(val families: Families, val feed: GuardianFeed, private val sco
     var next = saved.getOrElse(0) { FamilyRoutes.HOME }
     var email = saved.getOrElse(1) { "" }
     var name = ""
-    var code = ""
+    var code = saved.getOrElse(2) { "" }
+
+    /** An invitation was opened, and the page about families has not dealt with it yet. */
+    var opened by mutableStateOf(code.isNotEmpty())
+
+    /** The server has said whether there is a family. */
+    var looked by mutableStateOf(false)
+        private set
+
+    /** The family is new, and the next thing is to fill it. */
+    var fresh by mutableStateOf(false)
+
+    fun invited(code: String) {
+        this.code = code
+        opened = true
+    }
+
     var invitation: Invitation? = null
     var invite by mutableStateOf<Invite?>(null)
 
@@ -127,6 +148,7 @@ class FamilyFlow(val families: Families, val feed: GuardianFeed, private val sco
         scope.launch(Dispatchers.Main.immediate) {
             try {
                 families.refresh()
+                looked = true
             } catch (e: FamilyException) {
                 if (!busy) trouble = e.trouble
             }
@@ -139,7 +161,7 @@ class FamilyFlow(val families: Families, val feed: GuardianFeed, private val sco
 fun rememberFamilyFlow(families: () -> Families, feed: () -> GuardianFeed): Lazy<FamilyFlow> {
     val scope = rememberCoroutineScope()
     fun flow(saved: List<String> = emptyList()) = lazy { FamilyFlow(families(), feed(), scope, saved) }
-    return rememberSaveable(saver = listSaver({ if (it.isInitialized()) listOf(it.value.next, it.value.email) else emptyList() }, { flow(it) })) { flow() }
+    return rememberSaveable(saver = listSaver({ if (it.isInitialized()) listOf(it.value.next, it.value.email, if (it.value.opened) it.value.code else "") else emptyList() }, { flow(it) })) { flow() }
 }
 
 /** Every page about families. [myName] is what this person called themselves, if they did. */
@@ -172,6 +194,7 @@ fun NavGraphBuilder.familyPages(
         else if (next != FamilyRoutes.HOME) go(next)
         else confirmations.show("You’re signed in, but in no family yet")
     }
+    fun FamilyFlow.myName() = myName.ifBlank { families.account.user.value?.name.orEmpty() }.take(LONGEST_NAME)
     fun FamilyFlow.after(route: String) {
         next = route
         if (families.account.user.value != null) go(route) else go(FamilyRoutes.SIGN_IN)
@@ -196,6 +219,43 @@ fun NavGraphBuilder.familyPages(
             onPauseOrDispose {}
         }
         val family = saved.firstOrNull()
+        LaunchedEffect(flow.opened, family == null, flow.looked, flow.trouble) {
+            if (flow.opened && family != null) {
+                flow.opened = false
+                flow.code = ""
+                confirmations.show("You’re in ${family.name} already. Leave it before you join another")
+            } else if (flow.opened && (flow.looked || !families.account.known || flow.trouble == Trouble.SIGNED_OUT)) {   // otherwise we are still finding out
+                flow.opened = false
+                flow.after(FamilyRoutes.JOIN)
+            }
+        }
+        if (flow.fresh && family != null) LaunchedEffect(Unit) {
+            flow.fresh = false
+            flow.invite = null
+            sheet = Sure.Invite
+        }
+        // Two people with their phones next to each other: as soon as one has joined, the other one sees it.
+        flow.invite?.takeIf { sheet == Sure.Invite }?.let { invite ->
+            val lifecycle = LocalLifecycleOwner.current.lifecycle
+            LaunchedEffect(invite) {
+                val before = family?.members.orEmpty().map { it.id }.toSet()
+                lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    while (sheet == Sure.Invite) {
+                        delay(LOOK_AGAIN_MS)
+                        val now = try {
+                            families.refresh()
+                        } catch (_: FamilyException) {
+                            continue   // the next look may get through
+                        }
+                        val joined = now?.members.orEmpty().filter { it.id !in before }
+                        if (joined.isNotEmpty() && families.invites.value.none { it.code == invite.code }) {
+                            sheet = null
+                            confirmations.show("${joined.joinToString(" and ") { it.name }} joined ${now?.name}")
+                        }
+                    }
+                }
+            }
+        }
         val onPage = flow.trouble.takeIf { sheet == null }
         when {
             family != null -> {
@@ -269,17 +329,18 @@ fun NavGraphBuilder.familyPages(
     }
     composable(FamilyRoutes.CREATE) {
         val flow = lazyFlow.value
-        CreateFamilyScreen(myName, flow.busy, flow.trouble, onBack) { family, me ->
+        CreateFamilyScreen(flow.myName(), flow.busy, flow.trouble, onBack) { family, me ->
             flow.start {
                 flow.families.create(family, me)
+                flow.fresh = true
                 home()
-                confirmations.show("$family is ready. Invite somebody")
+                confirmations.show("$family is ready")
             }
         }
     }
     composable(FamilyRoutes.JOIN) {
         val flow = lazyFlow.value
-        JoinScreen(myName, flow.busy, flow.trouble, onBack) { code, me ->
+        JoinScreen(flow.myName(), flow.code, flow.busy, flow.trouble, onBack) { code, me ->
             flow.start {
                 flow.invitation = flow.families.look(code)
                 flow.code = code
@@ -303,6 +364,7 @@ fun NavGraphBuilder.familyPages(
         ) { yes ->
             if (invitation != null) flow.start {
                 flow.families.join(flow.code, flow.name, yes)
+                flow.code = ""
                 home()
                 confirmations.show("You’re in ${invitation.family}")
             } else if (yes) flow.start {
@@ -333,6 +395,7 @@ fun NavGraphBuilder.familyPages(
 }
 
 private const val ANSWER_MS = 10_000L
+private const val LOOK_AGAIN_MS = 4_000L
 
 @Composable
 private fun FamilySheets(sheet: Sure?, family: Family?, flow: FamilyFlow, onOpen: (Intent) -> Unit, confirmations: Confirmations, onClose: () -> Unit) {

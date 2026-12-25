@@ -63,7 +63,7 @@ class ClerkAccount(context: Context, private val key: String) : Account {
 
     /** Takes over what Clerk knows about who is signed in. */
     private fun look() {
-        val now = Clerk.user?.let { User(it.id, it.primaryEmailAddress?.emailAddress) }
+        val now = Clerk.user?.let { User(it.id, it.primaryEmailAddress?.emailAddress, it.firstName?.trim()?.ifEmpty { null }) }
         prefs.edit { putBoolean("known", now != null) }
         state.value = now
     }

@@ -2,8 +2,8 @@ package app.safetykeyboard.family
 
 import kotlinx.coroutines.flow.StateFlow
 
-/** Somebody who has signed in. */
-data class User(val id: String, val email: String?)
+/** Somebody who has signed in. [name] is their first name, if they came with Google and Google told. */
+data class User(val id: String, val email: String?, val name: String? = null)
 
 /**
  * Signing in, which only families need. Nothing in here runs until somebody opens the family pages: the keyboard, the checks

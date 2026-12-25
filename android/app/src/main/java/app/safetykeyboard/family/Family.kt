@@ -1,8 +1,10 @@
 package app.safetykeyboard.family
 
+import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.data.Vault
 import app.safetykeyboard.data.VaultList
 import java.io.IOException
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import org.json.JSONArray
 import org.json.JSONException
@@ -46,6 +48,17 @@ data class Family(val name: String, val topic: String, val me: String, val membe
 data class Invite(val code: String, val role: Role, val until: Long) {
     /** In two halves, which is easier to read out. */
     val spoken: String get() = code.chunked(4).joinToString("-")
+
+    /** Opens the app with the code filled in, or a page that says how to get the app. A browser keeps what comes after the # to itself, so the website never learns the code. */
+    val link: String get() = "${BuildConfig.INVITE_URL}#$code"
+
+    companion object {
+        private val shape = Regex("[2-9A-HJ-NP-Z]{8}")
+
+        /** The code out of such a link. Any app can hand us one, so everything else is refused. The page itself uses the short kind, from its button. */
+        fun codeIn(link: String): String? =
+            listOf("${BuildConfig.INVITE_URL}#", "keynilo://join/").firstOrNull(link::startsWith)?.let { link.removePrefix(it).uppercase(Locale.ROOT) }?.takeIf(shape::matches)
+    }
 }
 
 /** Whose family a code belongs to, for somebody who has not said yes to it yet. */

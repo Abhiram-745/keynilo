@@ -24,6 +24,12 @@ interface Keys {
     fun shield()
     fun switchKeyboard()
 
+    /** Space acts as soon as it is touched. When it turns out to be held or slid along, this brings back what was there before. */
+    fun takeBackSpace() = delete()
+
+    /** One place to the left or to the right, for a finger that slides along the space bar. */
+    fun moveCursor(right: Boolean) = Unit
+
     /** A word in the strip was tapped, or held down. */
     fun pick(suggestion: Suggestion) = Unit
     fun hold(suggestion: Suggestion) = Unit

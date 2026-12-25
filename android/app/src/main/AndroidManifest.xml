@@ -12,10 +12,14 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Only for the island (island/), and only once the person has allowed it in Android's settings. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <!-- Libraries bring these along: fingerprints for signing in, and work that shows a notification of its own. We use neither. -->
+    <!-- Checking messages has to go on after the app is closed, after a restart and after an update (keep/). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Libraries bring these along: fingerprints for signing in. We use neither. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
     <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
     <!-- The chat apps we offer to watch. Listed one by one, so we never see everything on the phone. -->
     <queries>
@@ -39,6 +43,8 @@
         <package android:name="com.google.android.gm" />
         <package android:name="com.microsoft.office.outlook" />
         <package android:name="com.samsung.android.email.provider" />
+        <!-- Xiaomi: may we use the island that the phone already has? -->
+        <provider android:authorities="miui.statusbar.notification.public" />
     </queries>
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
@@ -76,6 +82,20 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.NOTIFICATION_PREFERENCES" />
+            </intent-filter>
+            <!-- An invitation to a family. The website says that this link is ours, so Android opens the app and not the browser. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${inviteHost}" android:path="${invitePath}" />
+            </intent-filter>
+            <!-- The button on that page, for phones that stay in the browser. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="keynilo" android:host="join" />
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
@@ -158,6 +178,28 @@
                 android:name="android.service.notification.default_filter_types"
                 android:value="conversations|alerting" />
         </service>
+
+        <!-- Tells Android that we are at work, so that it does not close us with the app. Only while notifications are checked. -->
+        <service
+            android:name=".keep.WatchService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Checks incoming messages for scams and bullying on the phone, all day, at the person's request" />
+        </service>
+        <service
+            android:name=".keep.WatchJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver
+            android:name=".keep.StartReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- The keyboard that checks what the person is about to send. -->
         <service

@@ -41,6 +41,7 @@ import app.safetykeyboard.island.IslandActions
 import app.safetykeyboard.island.IslandBody
 import app.safetykeyboard.island.Kind
 import app.safetykeyboard.island.Note
+import app.safetykeyboard.island.PhoneIsland
 import app.safetykeyboard.island.Place
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
@@ -169,6 +170,11 @@ class ScreenshotTest {
 
     @Test fun f_intro() = shoot("family 1 About") { FamilyIntroScreen(null, {}, {}, {}, {}, {}) {} }
     @Test fun f_signIn() = shoot("family 2 Sign in") { SignInScreen(false, null, {}, {}) {} }
+    @Test fun f_create() = shoot("family 2b Create") { CreateFamilyScreen("Priya", false, null, {}) { _, _ -> } }
+    @Test fun f_invite() = shoot("family 2c Invitation") { Column(Modifier.background(SafetyColor.Page).padding(24.dp)) { InviteContent(Shahs.invite, false, null, {}, {}, {}) } }
+    @Test fun f_inviteWho() = shoot("family 2d Who is it for") { Column(Modifier.background(SafetyColor.Page).padding(24.dp)) { InviteContent(null, false, null, {}, {}, {}) } }
+    @Test fun f_join() = shoot("family 2e Invited") { JoinScreen("Sam", "K7M4XQ2P", false, null, {}) { _, _ -> } }
+    @Test @Config(qualifiers = "+night") fun d_signIn() = shoot("dark family 2 Sign in") { SignInScreen(false, null, {}, {}) {} }
     @Test fun f_consent() = shoot("family 3 May guardians be told") { FamilyConsentScreen("The Shahs", listOf("Priya", "Dev"), "Sam", Role.MEMBER, joining = true, false, null, {}) {} }
     @Test fun f_member() = shoot("family 4 A member") { FamilyScreen(Shahs.seenBy(Shahs.sam), emptyList(), "sam@example.com", Sample.NOW, instant = false, mayNotify = true, null, FamilyActions()) }
     @Test fun f_guardian() = shoot("family 5 A guardian") { FamilyScreen(Shahs.seenBy(Shahs.priya), Shahs.alerts, "priya@example.com", Sample.NOW, instant = true, mayNotify = true, null, FamilyActions(), invites = listOf(Shahs.invite)) }
@@ -268,6 +274,8 @@ class ScreenshotTest {
     }
     @Test fun i_page() = shoot("island 1 Its page") { IslandScreen(choices().copy(island = true), allowed = true, listening = true, IslandPageActions()) }
     @Test fun i_ask() = shoot("island 2 Before Android allows it") { IslandScreen(choices().copy(island = true), allowed = false, listening = true, IslandPageActions()) }
+    @Test fun i_ofPhone() = shoot("island 11 The phone's own") { IslandScreen(choices().copy(island = true), allowed = true, listening = true, IslandPageActions(), own = PhoneIsland.State.Open) }
+    @Test fun i_ofPhoneClosed() = shoot("island 12 The phone's own, not allowed yet") { IslandScreen(choices().copy(island = true), allowed = false, listening = true, IslandPageActions(), own = PhoneIsland.State.Closed) }
     @Test fun i_checking() = shoot("island 3 Checking", content = island(Face.Checking(Kind.Mail)))
     @Test fun i_fine() = shoot("island 4 Fine", content = island(Face.Fine(Kind.Mail)))
     @Test fun i_noticed() = shoot("island 5 Noticed", content = island(Face.Noticed(note)))
@@ -293,6 +301,11 @@ class ScreenshotTest {
     }
     @Test @Config(qualifiers = SMALL) fun h_speaking() = shoot("huge island Speaking", fontScale = 2f, content = island(Face.Speaking(note), Place(320.dp, 24.dp)))
     @Test @Config(qualifiers = "+night") fun d_i_page() = shoot("dark island 1 Its page") { IslandScreen(choices().copy(island = true), allowed = true, listening = true, IslandPageActions()) }
+
+    @Test fun k_xiaomi() = shoot("keep 1 Xiaomi") { KeepScreen(KeepStatus(true, xiaomi = true, autostart = false, saver = false), {}) {} }
+    @Test fun k_done() = shoot("keep 2 Done") { KeepScreen(KeepStatus(true), {}) {} }
+    @Test @Config(qualifiers = "+night") fun d_k_xiaomi() = shoot("dark keep 1 Xiaomi") { KeepScreen(KeepStatus(true, xiaomi = true, autostart = false, saver = false), {}) {} }
+    @Test fun k_home() = shoot("keep 3 Home") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(mayStop = true), HomeActions()) } }
 
     /** The quick check over somebody's chat, which is still there behind the shade. */
     private fun quick(given: Given, answer: Verdict?): @Composable () -> Unit = {

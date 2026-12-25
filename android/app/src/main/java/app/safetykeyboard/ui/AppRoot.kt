@@ -1,8 +1,11 @@
 package app.safetykeyboard.ui
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.animation.AnimatedContent
@@ -67,6 +70,9 @@ import app.safetykeyboard.data.Settings
 import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.graph
+import app.safetykeyboard.island.PhoneIsland
+import app.safetykeyboard.keep.Keep
+import app.safetykeyboard.keep.Phone
 import app.safetykeyboard.listen.ChatApps
 import app.safetykeyboard.listen.Warnings
 import app.safetykeyboard.model.Connection
@@ -96,6 +102,7 @@ import app.safetykeyboard.ui.screens.AskSheetContent
 import app.safetykeyboard.ui.screens.BlockSheetContent
 import app.safetykeyboard.ui.screens.CheckResult
 import app.safetykeyboard.ui.screens.CheckScreen
+import app.safetykeyboard.ui.screens.ComeBack
 import app.safetykeyboard.ui.screens.ConnectScreen
 import app.safetykeyboard.ui.screens.ConsentContent
 import app.safetykeyboard.ui.screens.Disclosure
@@ -107,6 +114,8 @@ import app.safetykeyboard.ui.screens.HomeScreen
 import app.safetykeyboard.ui.screens.HowScreen
 import app.safetykeyboard.ui.screens.IslandPageActions
 import app.safetykeyboard.ui.screens.IslandScreen
+import app.safetykeyboard.ui.screens.KeepScreen
+import app.safetykeyboard.ui.screens.Keeping
 import app.safetykeyboard.ui.screens.LicenceScreen
 import app.safetykeyboard.ui.screens.LicencesScreen
 import app.safetykeyboard.ui.screens.ModelActions
@@ -125,6 +134,7 @@ import app.safetykeyboard.ui.screens.TurnOnScreen
 import app.safetykeyboard.ui.screens.WelcomeScreen
 import app.safetykeyboard.ui.screens.askToDrawOverApps
 import app.safetykeyboard.ui.screens.rememberIslandAllowed
+import app.safetykeyboard.ui.screens.rememberKeepStatus
 import app.safetykeyboard.ui.screens.rememberSetupStatus
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyColor
@@ -151,6 +161,9 @@ sealed interface Request {
     data class CheckText(val text: String) : Request
     data class CheckImage(val uri: android.net.Uri) : Request
     data object OpenFamily : Request
+
+    /** From an invitation. */
+    data class JoinFamily(val code: String) : Request
     data object OpenCheck : Request
     data object AskSomeone : Request
     data object OpenConnections : Request
@@ -219,6 +232,7 @@ private object Routes {
     const val CHECK = "check"
     const val ISLAND = "island"
     const val CONNECT = "connect"
+    const val KEEP = "keep"
     private val setup = setOf(WELCOME, HOW, PROMISE, TURN_ON, ALL_SET)
 
     fun isSetup(entry: NavBackStackEntry) = entry.destination.route in setup
@@ -227,6 +241,7 @@ private object Routes {
 @Composable
 fun AppRoot(request: Request?, onHandled: () -> Unit) {
     val context = LocalContext.current
+    val activity = LocalActivity.current as? ComponentActivity
     val graph = context.graph
     val settings = graph.settings
     val choices by settings.snapshot.collectAsStateWithLifecycle()
@@ -241,6 +256,9 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     val connection by graph.model.connection.collectAsStateWithLifecycle(remember { graph.model.connectionNow() })
     val offline = connection == Connection.OFFLINE
     val setup = rememberSetupStatus()
+    val keep = rememberKeepStatus(settings)
+    val listening = choices.checkIncoming && setup.notifications
+    LaunchedEffect(listening) { Keep.follow(context) }
     val nav = rememberNavController()
     val confirmations = remember { Confirmations() }
     val still = LocalReducedMotion.current
@@ -305,16 +323,23 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
             if (!context.askToDrawOverApps()) confirmations.show("This phone has no switch for that")
         }
     }
+    fun openNotificationAccess() {
+        activity?.let { ComeBack.once(it, step = 2) }
+        SetupIntents.notificationAccess(activity ?: context)
+    }
     fun step(index: Int) = when (index) {
-        0 -> turnOnKeyboard { SetupIntents.keyboardList(context) }
+        0 -> turnOnKeyboard {
+            activity?.let { ComeBack.once(it, step = 0) }
+            SetupIntents.keyboardList(activity ?: context)
+        }
         1 -> SetupIntents.keyboardPicker(context)
         else -> turnOnNotifications {
             // Android greys the switch out for apps that were not installed from a store. Say so if the first try did not work.
             if (triedNotifications && Build.VERSION.SDK_INT >= 33 && !SetupIntents.fromStore(context)) {
-                sheet = Sheet.Restricted { SetupIntents.notificationAccess(context) }
+                sheet = Sheet.Restricted(::openNotificationAccess)
             } else {
                 triedNotifications = true
-                SetupIntents.notificationAccess(context)
+                openNotificationAccess()
             }
         }
     }
@@ -325,12 +350,21 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
         if (Build.VERSION.SDK_INT >= 33 && setup.notifications && choices.checkIncoming) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
+    val familyFlow = rememberFamilyFlow({ graph.families }, { graph.guardianFeed })
     LaunchedEffect(request) {
         when (request) {
             null -> return@LaunchedEffect
             is Request.OpenAlert -> go("${Routes.ALERT}/${android.net.Uri.encode(request.id)}")
             is Request.OpenTab -> if (settings.onboarded) show(request.tab)
             is Request.OpenFamily -> if (familiesOffered) go(FamilyRoutes.HOME)
+            is Request.JoinFamily -> if (familiesOffered) {
+                familyFlow.value.invited(request.code)
+                if (settings.onboarded) go(FamilyRoutes.HOME)
+                else {   // setting up comes first, and ends at the family
+                    settings.familyWanted = true
+                    confirmations.show("Set up Keynilo first. Your invitation is waiting")
+                }
+            }
             is Request.OpenCheck -> {
                 nav.popBackStack(Routes.CHECK, inclusive = true)
                 checkMessage()
@@ -353,7 +387,6 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
         onHandled()
     }
 
-    val familyFlow = rememberFamilyFlow({ graph.families }, { graph.guardianFeed })
     val entry by nav.currentBackStackEntryAsState()
     CompositionLocalProvider(LocalConfirmations provides confirmations) {
         SharedTransitionScope { overlay ->
@@ -427,12 +460,12 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         MainTabs(tab, { tab = it }, arriving) { current ->
                             when (current) {
                                 Tab.Home -> HomeScreen(
-                                    HomeData(choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model, offline, familyWaiting),
+                                    HomeData(choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model, offline, familyWaiting, mayStop = listening && keep.next != null),
                                     HomeActions(
                                         name = { sheet = Sheet.Name }, bell = { go(Routes.ALERTS) },
                                         protection = { if (setup.done) tab = Tab.Settings else go(Routes.TURN_ON) },
                                         check = ::checkMessage, family = { sheet = Sheet.FamilyMode }, help = { tab = Tab.Help }, privacy = { go(Routes.PRIVACY) },
-                                        model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") },
+                                        model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") }, keep = { go(Routes.KEEP) },
                                     ),
                                     privacyKey = { PrivacyKey(page) },
                                 )
@@ -455,9 +488,9 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                                         appearance = { settings.appearance = it }, largerText = { settings.largerText = it }, language = { sheet = Sheet.Language },
                                         privacy = { go(Routes.PRIVACY) }, clearHistory = { sheet = Sheet.ClearHistory },
                                         suggestWords = { settings.suggestWords = it }, fixTypos = { settings.fixTypos = it }, glideTyping = { settings.glideTyping = it }, learnWords = { settings.learnWords = it },
-                                        clearWords = { sheet = Sheet.ClearWords }, island = { go(Routes.ISLAND) }, connect = { go(Routes.CONNECT) }, licences = { go(Routes.LICENCES) },
+                                        clearWords = { sheet = Sheet.ClearWords }, island = { go(Routes.ISLAND) }, connect = { go(Routes.CONNECT) }, keep = { go(Routes.KEEP) }, licences = { go(Routes.LICENCES) },
                                     ),
-                                    offline, learned.size, vision,
+                                    offline, learned.size, vision, mayStop = keep.next != null,
                                 )
                             }
                         }
@@ -514,17 +547,29 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                             onTile = { CheckTile.offer(context) { confirmations.show(it) } },
                         )
                     }
+                    composable(Routes.KEEP) {
+                        KeepScreen(keep, ::back) { step ->
+                            val opened = when (step) {
+                                Keeping.Unlimited -> Phone.askForUnlimited(context)
+                                Keeping.Autostart -> Phone.openAutostart(context).also { if (it) settings.sawAutostart = true }
+                                Keeping.Saver -> Phone.openBatterySaver(context).also { if (it) settings.sawBatterySaver = true }
+                            }
+                            if (!opened) confirmations.show("This phone has no switch for that")
+                        }
+                    }
                     composable(Routes.ISLAND) {
-                        val allowed = rememberIslandAllowed()
+                        val (allowed, own) = rememberIslandAllowed()
                         IslandScreen(choices, allowed, choices.checkIncoming && setup.notifications, IslandPageActions(
                             back = ::back,
                             island = { on ->
                                 settings.island = on
-                                if (!on) graph.island.hide() else if (!allowed) allowIsland()
+                                if (!on) graph.island.hide() else if (!allowed && (own == PhoneIsland.State.None || !settings.islandOfPhone)) allowIsland()
                             },
                             rests = { settings.islandRests = it }, nudge = { settings.islandNudge = it }, everyCheck = { settings.islandChecks = it }, everyApp = { settings.checkEverything = it }, allow = ::allowIsland,
+                            ofPhone = { settings.islandOfPhone = it; graph.island.hide() },
+                            letIn = { context.open(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)) },
                             notifications = { turnOnNotifications { if (!setup.notifications) step(2) } }, example = { graph.island.example() },
-                        ), remember(LocalConfiguration.current, choices.islandNudge) { graph.island.place })
+                        ), remember(LocalConfiguration.current, choices.islandNudge) { graph.island.place }, own)
                     }
                     composable(Routes.PRACTICE) { PracticeScreen(people.firstOrNull()?.name?.substringBefore(' ')?.take(10) ?: "Mum", ::back) }
                     composable(Routes.CHECK) {

@@ -6,6 +6,7 @@ import android.text.TextUtils
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.runtime.Composable
@@ -105,6 +106,11 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
 
     /** The last thing that happened was a glide. The strip shows how else to read it, and Delete takes back the whole word. */
     private var slid: Slid? = null
+
+    private class Spacing(val before: String, val now: String)
+
+    /** What the last press of space did: added a space, mended a word, or made a full stop out of two. */
+    private var spacing: Spacing? = null
 
     /** The cursor is inside a word or something is selected. No suggestions then. */
     private var inside = false
@@ -410,7 +416,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         val text = draft()
         if (text.isBlank()) return show(null)
         pending?.cancel()
-        show(Card(Nudge("Checking…", "Your draft stays on this phone.", SafetyIcons.SparkShield, false, false), emptyList()), ABOUT)
+        show(Card(Nudge("Checking…", "Your draft stays on this phone.", SafetyIcons.ShieldCheck, false, false), emptyList()), ABOUT)
         pending = scope.launch {
             val result = SafetyPipeline.ready(this@SafetyKeyboardService).check(text, Direction.OUTGOING)
             if (draft() != text || shownFor != ABOUT) return@launch
@@ -435,7 +441,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         if (shownFor == ABOUT) return show(null)
         val text = when {
             privateField -> "This box is private, so nothing you type here is checked."
-            checkThisField -> "Checks run on this phone as you type. Swipe across letters to type a word. Tap ?123 for symbols."
+            checkThisField -> "Checks run on this phone as you type. Swipe across letters to type a word. Slide along space to move the cursor."
             settings.checkOutgoing && settings.watches(app) -> "Checks pause in search, number and address boxes."
             settings.checkOutgoing && settings.checkAllMessages -> "Checks are skipped for this app in Settings."
             settings.checkOutgoing -> "This app isn’t on your list, so nothing you type here is checked."
@@ -479,6 +485,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
             suggests && text.length == 1 && (text == " " || text in CLOSERS) -> endWord(ic, before, text)
             else -> ic.replace(before, 0, text)
         }
+        spacing = if (text == " " && !privateField) Spacing(before, now) else null
         capitals(now)
         suggest(now)
         if (shownFor == CLEARED || shownFor == ABOUT || shownFor == FORGET) show(null)
@@ -643,6 +650,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         address = null
         spaced = false
         slid = null
+        spacing = null
         inside = false
     }
 
@@ -666,6 +674,36 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         }
         suggest()
         checkSoon()
+    }
+
+    /** Not the same as Delete: that one would also undo a mended word for good, or leave the full stop that two spaces made. */
+    override fun takeBackSpace() {
+        val last = spacing ?: return delete()
+        spacing = null
+        val ic = currentInputConnection ?: return
+        val before = ic.getTextBeforeCursor(CAPITAL_LOOK, 0)?.toString().orEmpty()
+        if (before != last.now.takeLast(CAPITAL_LOOK)) return delete()
+        val same = last.before.commonPrefixWith(last.now).length
+        mended = null
+        slid = null
+        val now = ic.replace(before, last.now.length - same, last.before.substring(same))
+        capitals(now)
+        suggest(now)
+        checkSoon()
+    }
+
+    /** By whole letters and whole emojis. At the end of the text it stays there, and never jumps to the next box. */
+    override fun moveCursor(right: Boolean) {
+        if (wantsKeyPresses()) return sendDownUpKeyEvents(if (right) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT)
+        val ic = currentInputConnection ?: return
+        val step = if (right) Emoji.firstLength(ic.getTextAfterCursor(CAPITAL_LOOK, 0) ?: "") else Emoji.lastLength(ic.getTextBeforeCursor(CAPITAL_LOOK, 0) ?: "")
+        if (step == 0) return
+        val text = ic.getExtractedText(ExtractedTextRequest(), 0) ?: return   // a few boxes do not say where the cursor is
+        val at = text.startOffset + if (right) text.selectionEnd + step else text.selectionStart - step
+        mended = null
+        slid = null
+        spaced = false
+        ic.setSelection(at, at)
     }
 
     override fun deleteWord() {

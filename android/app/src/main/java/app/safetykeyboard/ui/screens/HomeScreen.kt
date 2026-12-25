@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.safetykeyboard.ui.art.Mascot
 import app.safetykeyboard.advice.Explain
 import app.safetykeyboard.data.Alert
 import app.safetykeyboard.data.AlertState
@@ -54,7 +55,6 @@ import app.safetykeyboard.data.StatsStore
 import app.safetykeyboard.model.ModelState
 import app.safetykeyboard.ui.art.AdviceIcon
 import app.safetykeyboard.ui.art.ProtectionLandscape
-import app.safetykeyboard.ui.art.QuietScene
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.art.SkyLight
 import app.safetykeyboard.ui.art.Spot
@@ -103,6 +103,8 @@ data class HomeData(
     val offline: Boolean = false,
     /** Family mode was chosen while setting up, and there is no family yet. */
     val familyWaiting: Boolean = false,
+    /** This phone may still stop us when the app is closed. */
+    val mayStop: Boolean = false,
 ) {
     val flagged: Int get() = alerts.count { now - it.time < 7 * 86_400_000L }
 }
@@ -117,6 +119,7 @@ class HomeActions(
     val privacy: () -> Unit = {},
     val model: () -> Unit = {},
     val alert: (Alert) -> Unit = {},
+    val keep: () -> Unit = {},
 )
 
 @Composable
@@ -160,6 +163,12 @@ fun HomeScreen(
         QuickAction(2, Modifier.weight(1f), actions.privacy, privacyKey)
     }
     Spacer(Modifier.height(12.dp))
+    if (data.mayStop) {
+        RowCard(rows = listOf {
+            LinkRow("Keep it running", "Your phone may stop Keynilo when you close it", leading = { SpotIcon(Spot.Clock) }, onClick = actions.keep)
+        })
+        Spacer(Modifier.height(12.dp))
+    }
     if (data.model !is ModelState.Unsupported && data.model !is ModelState.Ready) {
         ModelRow(data.model, data.offline, actions.model)
         Spacer(Modifier.height(12.dp))
@@ -351,7 +360,7 @@ fun NothingYet(title: String = "All quiet", text: String = "If a message looks r
         Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(horizontal = 24.dp, vertical = 28.dp).semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        QuietScene(on = SafetyColor.Card)
+        Mascot(Modifier.height(104.dp))
         Spacer(Modifier.height(16.dp))
         DisplayText(title, style = SafetyType.titleLarge, color = SafetyColor.Title)
         Spacer(Modifier.height(4.dp))

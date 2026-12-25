@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.min
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -58,7 +59,10 @@ import app.safetykeyboard.island.IslandActions
 import app.safetykeyboard.island.IslandBody
 import app.safetykeyboard.island.Kind
 import app.safetykeyboard.island.Island
+import app.safetykeyboard.island.PhoneIsland
 import app.safetykeyboard.island.Place
+import app.safetykeyboard.ui.art.Mascot
+import app.safetykeyboard.ui.art.Mood
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.CircleButton
@@ -75,7 +79,9 @@ import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetyTheme
 import app.safetykeyboard.ui.theme.SafetyType
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 class IslandPageActions(
     val back: () -> Unit = {},
@@ -85,24 +91,35 @@ class IslandPageActions(
     val everyCheck: (Boolean) -> Unit = {},
     val everyApp: (Boolean) -> Unit = {},
     val allow: () -> Unit = {},
+    val ofPhone: (Boolean) -> Unit = {},
+    val letIn: () -> Unit = {},
     val notifications: () -> Unit = {},
     val example: () -> Unit = {},
 )
 
-/** [allowed] is Android's own switch for it, and [listening] whether messages are being checked at all. */
+/** [allowed] is Android's own switch for it, [own] the island that the phone has itself, and [listening] whether messages are being checked at all. */
 @Composable
-fun IslandScreen(choices: Settings.Snapshot, allowed: Boolean, listening: Boolean, actions: IslandPageActions, phone: Place = SAMPLE) =
+fun IslandScreen(choices: Settings.Snapshot, allowed: Boolean, listening: Boolean, actions: IslandPageActions, phone: Place = SAMPLE, own: PhoneIsland.State = PhoneIsland.State.None) =
     DetailPage("Island", actions.back, "A small helper at the top of your screen. It shows when a message is being checked, and speaks up if one looks off.") {
         val on = choices.island && allowed
-        IslandPreview(phone)
+        val ofPhone = choices.islandOfPhone && own == PhoneIsland.State.Open
+        val rests = phone.canRest && own == PhoneIsland.State.None
+        // The phone draws its own, so there is no telling what that looks like.
+        if (ofPhone) Mascot(Modifier.align(Alignment.CenterHorizontally).height(150.dp), Mood.Careful) else IslandPreview(phone)
         Spacer(Modifier.height(20.dp))
         RowCard(rows = buildList {
             add { SwitchRow("Show the island", "Over any app you’re using", on, onChange = actions.island) }
-            if (on && phone.canRest) add { SwitchRow("Keep it around the camera", "Also when there’s nothing to say", choices.islandRests, onChange = actions.rests) }
-            if (on) add { SwitchRow("Show every check", "A quick tick when a message looks fine", choices.islandChecks, onChange = actions.everyCheck) }
+            if (choices.island && own != PhoneIsland.State.None) add { SwitchRow("Use this phone’s island", "Only for warnings. Turn it off to see Keynilo’s own", choices.islandOfPhone, onChange = actions.ofPhone) }
+            if (on && rests) add { SwitchRow("Keep it around the camera", "Also when there’s nothing to say", choices.islandRests, onChange = actions.rests) }
+            if (on && !ofPhone) add { SwitchRow("Show every check", "A quick tick when a message looks fine", choices.islandChecks, onChange = actions.everyCheck) }
             if (choices.checkAllMessages) add { SwitchRow("Check every app", "Alerts from any app, not only chats and email", choices.checkEverything, onChange = actions.everyApp) }
         })
-        if (choices.island && !allowed) {
+        if (choices.island && choices.islandOfPhone && own == PhoneIsland.State.Closed) {
+            Spacer(Modifier.height(20.dp))
+            Text("Your phone has to let Keynilo in. In its notification settings, turn on “Focus notifications” or “HyperIsland”. No such switch? Turn off “Use this phone’s island”, and Keynilo shows its own.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+            Spacer(Modifier.height(16.dp))
+            SafetyButton("Open notification settings", Modifier.fillMaxWidth(), onClick = actions.letIn)
+        } else if (choices.island && !allowed) {
             Spacer(Modifier.height(20.dp))
             Text("One more switch, in Android. Find Keynilo in the list and turn on “Allow display over other apps”.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
             Spacer(Modifier.height(16.dp))
@@ -117,7 +134,7 @@ fun IslandScreen(choices: Settings.Snapshot, allowed: Boolean, listening: Boolea
             SafetyButton("Try it", Modifier.fillMaxWidth(), onClick = actions.example)
         }
 
-        if (on && phone.canRest && choices.islandRests) LineUp(choices.islandNudge, actions.nudge)
+        if (on && rests && choices.islandRests) LineUp(choices.islandNudge, actions.nudge)
 
         Section("Good to know")
         InfoRow(SafetyIcons.Lock, "It stays on this phone", "Everything is checked here. The island never shows the message or who sent it.")
@@ -162,8 +179,8 @@ fun IslandPreview(phone: Place = SAMPLE) {
     if (!still) LaunchedEffect(Unit) {
         while (true) {
             for ((next, ms) in listOf(
-                Face.Hidden to 900L, Face.Checking(Kind.Chat) to 1_500L, Face.Fine(Kind.Chat) to 1_400L, Face.Hidden to 1_200L,
-                Face.Checking(Kind.Mail) to 1_400L, Face.Noticed(Island.EXAMPLE) to 900L, Face.Speaking(Island.EXAMPLE) to 4_200L, Face.Waiting(Island.EXAMPLE) to 1_800L,
+                Face.Hidden to 500L, Face.Checking(Kind.Mail) to 1_300L, Face.Noticed(Island.EXAMPLE) to 700L, Face.Speaking(Island.EXAMPLE) to 4_200L,
+                Face.Waiting(Island.EXAMPLE) to 1_600L, Face.Hidden to 700L, Face.Checking(Kind.Chat) to 1_300L, Face.Fine(Kind.Chat) to 1_200L,
             )) {
                 face = next
                 delay(ms)
@@ -176,13 +193,15 @@ fun IslandPreview(phone: Place = SAMPLE) {
         Alignment.TopCenter,
     ) {
         Image(painterResource(if (dark) R.drawable.art_lake else R.drawable.art_meadow), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        // This phone, with the camera where it really is. The picture is a little narrower than the screen.
+        // This phone, with the camera where it really is. The picture is narrower than the screen, so everything on it is as much smaller.
         val real = if (phone.hole == null) SAMPLE else phone
         val hole = real.hole!!
-        val side = if (real.fit == Fit.Corner) (if (real.left) hole.x else maxWidth - (real.width - hole.x)) else maxWidth / 2
-        val place = real.copy(width = maxWidth, bar = max(real.bar, 40.dp), hole = hole.copy(x = side))
+        val scale = (maxWidth / min(real.width, 412.dp)).coerceAtMost(1f)
+        val width = maxWidth / scale
+        val side = if (real.fit == Fit.Corner) (if (real.left) hole.x else width - (real.width - hole.x)) else width / 2
+        val place = real.copy(width = width, bar = max(real.bar, 40.dp), hole = hole.copy(x = side))
         // A picture of a phone: its words do not grow with the text size of the real one.
-        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1f)) {
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density * scale, 1f)) {
             Row(Modifier.fillMaxWidth().height(hole.y * 2).padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
                 AnimatedVisibility(face !is Face.Speaking && !(place.fit == Fit.Corner && place.left), enter = fadeIn(), exit = fadeOut()) {   // the open island covers it
                     Text("9:41", style = SafetyType.titleSmall, color = if (dark) SafetyColor.White else SafetyColor.Forest)
@@ -211,15 +230,16 @@ internal fun Lens(place: Place) = Canvas(Modifier.fillMaxSize()) {
 
 /** Android does not tell when this changes, so look again twice a second while the page is open. */
 @Composable
-fun rememberIslandAllowed(): Boolean {
+fun rememberIslandAllowed(): Pair<Boolean, PhoneIsland.State> {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val island = context.graph.island
-    val allowed by produceState(island.allowed, owner) {
+    val allowed by produceState(island.allowed to island.phone.state, owner) {
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                if (island.allowed != value) island.wake()
-                value = island.allowed
+                val now = withContext(Dispatchers.IO) { island.phone.look().let { island.allowed to it } }
+                if (now != value) island.wake()
+                value = now
                 delay(500)
             }
         }

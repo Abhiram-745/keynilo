@@ -20,6 +20,7 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
 import app.safetykeyboard.connect.CheckCopiedActivity
 import app.safetykeyboard.keyboard.Spoken
 import app.safetykeyboard.data.Appearance
@@ -164,6 +165,27 @@ class DeviceTest {
     private fun tab(name: String): UiObject2 {
         find(By.text(name))
         return device.findObjects(By.text(name)).maxBy { it.visibleBounds.top }
+    }
+
+    /** Android may refuse to let an app come to the front, so this has to be seen on real Android. */
+    @Test
+    fun theAppComesBackFromAndroidsSettings() {
+        shell("ime disable $KEYBOARD")
+        open()
+        tap(By.text("Tap to finish setting up"))
+        tap(By.text("Open keyboard settings"))
+        assertTrue("Android's settings open", device.wait(Until.gone(By.pkg(app.packageName)), WAIT))
+        shell("ime enable $KEYBOARD")
+        // Our page is back, or already has Android's list of keyboards over it. The page only opens that when it is in front.
+        val end = System.currentTimeMillis() + WAIT
+        // Seen once is enough: the list can open right after that, and then the page is behind it again.
+        var back = false
+        while (!back && System.currentTimeMillis() < end) {
+            back = device.hasObject(By.text("Make it your keyboard"))
+            if (!back && device.hasObject(By.pkg("android").text("Keynilo"))) device.pressBack()   // closes the list
+            if (!back) Thread.sleep(500)
+        }
+        assertTrue("our page is not back, but this is: ${if (back) "" else onTheScreen()}", back)
     }
 
     @Test

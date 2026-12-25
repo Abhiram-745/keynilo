@@ -57,6 +57,7 @@ class SettingsActions(
     val clearWords: () -> Unit = {},
     val island: () -> Unit = {},
     val connect: () -> Unit = {},
+    val keep: () -> Unit = {},
 )
 
 /** 10 */
@@ -70,6 +71,7 @@ fun SettingsScreen(
     offline: Boolean = false,
     learned: Int = 0,
     vision: ModelState = ModelState.Unsupported,
+    mayStop: Boolean = false,
 ) =
     ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
         PageTop("Settings")
@@ -79,6 +81,7 @@ fun SettingsScreen(
             add { SwitchRow("Keyboard warnings", "Show a nudge while you type", choices.checkOutgoing && setup.keyboardChosen, onChange = actions.keyboardWarnings) }
             add { SwitchRow("Check notifications", "Check chat and email previews", choices.checkIncoming && setup.notifications, onChange = actions.checkNotifications) }
             add { LinkRow("Island", if (choices.island) "On, at the top of your screen" else "See checks at the top of your screen", leading = { SpotIcon(Spot.Bell, size = 40.dp, delayMs = 70) }, onClick = actions.island) }
+            if (choices.checkIncoming && setup.notifications) add { LinkRow("Keep it running", if (mayStop) "Your phone may stop Keynilo" else "Carries on when the app is closed", leading = { SpotIcon(Spot.Clock, size = 40.dp, delayMs = 70) }, onClick = actions.keep) }
             add { LinkRow("Around your phone", "Check messages from any app", leading = { SpotIcon(Spot.Device, size = 40.dp, delayMs = 70) }, onClick = actions.connect) }
             add { LinkRow("See an example warning", "Try it before you need it", leading = { SpotIcon(Spot.Shield, size = 40.dp, delayMs = 70) }, onClick = actions.example) }
         })
