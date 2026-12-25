@@ -59,7 +59,7 @@ import app.safetykeyboard.data.StatsStore
 import app.safetykeyboard.model.ModelState
 import app.safetykeyboard.model.PhoneModel
 import app.safetykeyboard.ui.art.AdviceIcon
-import app.safetykeyboard.ui.art.Hill
+import androidx.compose.foundation.layout.heightIn
 import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.ProtectionLandscape
 import app.safetykeyboard.ui.art.SafetyIcons
@@ -200,18 +200,13 @@ private fun ProtectionCard(protection: Protection, help: String, onClick: () -> 
     val pressed by source.collectIsPressedAsState()
     val colour by animateFloatAsState(protection.colour, if (still) snap() else tween(600), label = "colour")
     val depth by animateFloatAsState(if (pressed && !still) 1f else 0f, SafetyMotion.toggle(), label = "valley depth")
-    val calm = protection == Protection.On || protection == Protection.Partly
-    val alive = protection.colour == 1f && calm
+    val alive = protection.colour == 1f
     Box(
         Modifier.pressable(SafetyShape.Hero, source = source, label = if (on) "Review protection settings" else null, onClick = onClick)
             .fillMaxWidth().clip(SafetyShape.Hero).semantics(mergeDescendants = true) {},
     ) {
         ProtectionLandscape(Modifier.matchParentSize().drained { colour }, alive = alive) { depth }
-        // They have their tea out there, by day or under the stars. When nobody is on watch, the picnic is packed up.
-        val people = if (!calm) R.drawable.art_basket else if (dark) R.drawable.art_lantern else R.drawable.art_picnic
-        if (dark) Hill(Modifier.matchParentSize().drained { colour })
-        Picture(people, 138.dp, Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).drained { colour }, active = alive)
-        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 16.dp, bottom = 146.dp)) {
+        Column(Modifier.fillMaxWidth().heightIn(min = 208.dp).padding(start = 24.dp, end = 16.dp, top = 20.dp, bottom = 26.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     RevealHeadline(protection.lines, SafetyType.headlineLarge, color = title, reveal = false)
@@ -221,7 +216,7 @@ private fun ProtectionCard(protection: Protection, help: String, onClick: () -> 
                     SkyLight(dark, Modifier.matchParentSize().drained { colour }, alive = alive) { depth }
                 }
             }
-            if (wide) Text(help, Modifier.padding(top = 8.dp), style = SafetyType.bodyLarge, color = body)
+            if (wide) Text(help, Modifier.fillMaxWidth(.72f).padding(top = 8.dp), style = SafetyType.bodyLarge, color = body)
         }
     }
 }
