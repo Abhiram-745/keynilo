@@ -17,7 +17,8 @@ Plain HTML, CSS and JavaScript. There is nothing to install or build.
 | `get.js` | Makes the download button start the newest APK at once on Android. On other devices it leads to `install.html` |
 | `img/art-*` | The people. All but `art-spot` were made for this page |
 | `img/art-lens`, `art-parcel`, `art-chat` | Change with the picked message in "We spot the signs". The grandfather (`art-lens`) also stands in for messages without a picture |
-| `img/balloon`, `bubble`, `trap`, `table`, `pasta`, `wild-flowers`, `art-selfie` | Not used at the moment |
+| `img/balloon`, `wild-flowers` | Stand on the line between two sections (`.bridge` in `style.css`) |
+| `img/bubble`, `trap`, `table`, `pasta`, `art-selfie` | Not used at the moment |
 | `alive.js` | Makes the people blink, breathe and look around: a shader bends each flat picture around a few pins. A new picture needs its eyes and pins in `cast`, in its own pixels, and `data-alive` in `index.html` |
 | `img/spot-*` | Icons copied from the app (`android/app/src/main/res/drawable-nodpi`) |
 | `img/guardian/` | The guardian, modelled and rendered in Blender by the scripts in `art/3d` (how to run them is at the top of `render.py`; `night.py` makes the one with the lantern, and `app.py` the parts for the Android app). Each loop has a `-still` picture for people who ask their device for less motion |
