@@ -1,6 +1,7 @@
 package app.safetykeyboard
 
 import androidx.activity.ComponentActivity
+import android.util.SizeF
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +31,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import app.safetykeyboard.connect.Given
+import app.safetykeyboard.connect.ButtonsWidget
 import app.safetykeyboard.connect.HomeWidget
+import app.safetykeyboard.connect.Tip
+import app.safetykeyboard.connect.TipWidget
+import app.safetykeyboard.connect.WeekWidget
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.detect.Verdict
@@ -54,6 +59,7 @@ import app.safetykeyboard.ui.MainTabs
 import app.safetykeyboard.ui.components.SheetBody
 import app.safetykeyboard.ui.components.Tab
 import app.safetykeyboard.ui.screens.*
+import app.safetykeyboard.ui.screens.WidgetsScreen
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetyTheme
@@ -141,6 +147,7 @@ class ScreenshotTest {
     @Test fun e_check() = shoot("extra Check a message") {
         CheckScreen(Sample.BANK, {}, {}) { text, _ -> CheckResult(Sample.bank.verdict, text, marks()) }
     }
+    @Test fun e_checkEmpty() = shoot("extra Check a message, empty") { CheckScreen("", {}, {}, checkImage = { error("not here") }) { text, _ -> CheckResult(Verdict.SAFE, text, emptyList()) } }
     @Test @Config(qualifiers = "+night") fun d_e_icons() = shoot("dark extra Icons") { IconSheet() }
     @Test fun e_homeOff() = shoot("extra Home, off") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(protection = Protection.Off), HomeActions()) } }
     @Test fun e_homePartly() = shoot("extra Home, partly on") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(protection = Protection.Partly), HomeActions()) } }
@@ -178,6 +185,13 @@ class ScreenshotTest {
     @Test fun f_inviteWho() = shoot("family 2d Who is it for") { Column(Modifier.background(SafetyColor.Page).padding(24.dp)) { InviteContent(null, false, null, {}, {}, {}) } }
     @Test fun f_join() = shoot("family 2e Invited") { JoinScreen("Sam", "K7M4XQ2P", false, null, {}) { _, _ -> } }
     @Test @Config(qualifiers = "+night") fun d_signIn() = shoot("dark family 2 Sign in") { SignInScreen(false, null, {}, {}) {} }
+    @Test fun f_code() = shoot("family 2f Check your email") { CodeScreen("priya@example.com", false, null, {}, {}) {} }
+    @Test fun f_guardianQuiet() = shoot("family 5b A guardian, all quiet") { FamilyScreen(Shahs.seenBy(Shahs.priya), emptyList(), "priya@example.com", Sample.NOW, instant = true, mayNotify = true, null, FamilyActions()) }
+    @Test @Config(qualifiers = "+night") fun d_about() = shoot("dark family 1 About") { FamilyIntroScreen(null, {}, {}, {}, {}, {}) {} }
+    @Test @Config(qualifiers = "+night") fun d_create() = shoot("dark family 2b Create") { CreateFamilyScreen("Priya", false, null, {}) { _, _ -> } }
+    @Test @Config(qualifiers = "+night") fun d_code() = shoot("dark family 2f Check your email") { CodeScreen("priya@example.com", false, null, {}, {}) {} }
+    @Test @Config(qualifiers = "+night") fun d_consent() = shoot("dark family 3 May guardians be told") { FamilyConsentScreen("The Shahs", listOf("Priya", "Dev"), "Sam", Role.MEMBER, joining = true, false, null, {}) {} }
+    @Test @Config(qualifiers = "+night") fun d_insightsQuiet() = shoot("dark family 7b Insights, nothing yet") { InsightsScreen(Insights.of(Shahs.seenBy(Shahs.priya), emptyList(), Sample.NOW), null, Writer.Notes, {}) }
     @Test fun f_consent() = shoot("family 3 May guardians be told") { FamilyConsentScreen("The Shahs", listOf("Priya", "Dev"), "Sam", Role.MEMBER, joining = true, false, null, {}) {} }
     @Test fun f_member() = shoot("family 4 A member") { FamilyScreen(Shahs.seenBy(Shahs.sam), emptyList(), "sam@example.com", Sample.NOW, instant = false, mayNotify = true, null, FamilyActions()) }
     @Test fun f_guardian() = shoot("family 5 A guardian") { FamilyScreen(Shahs.seenBy(Shahs.priya), Shahs.alerts, "priya@example.com", Sample.NOW, instant = true, mayNotify = true, null, FamilyActions(), invites = listOf(Shahs.invite)) }
@@ -337,17 +351,57 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w390dp-h1100dp-night-xhdpi") fun d_c_page() = shoot("dark connect 5 Around your phone") { ConnectScreen({}, {}) {} }
     @Test @Config(qualifiers = SMALL) fun h_c_page() = shoot("huge connect 5 Around your phone", fontScale = 2f) { ConnectScreen({}, {}) {} }
 
-    /** Both sizes of the widget, drawn by Android's own views as a launcher does. */
-    private val widgets: @Composable () -> Unit = {
-        Column(Modifier.fillMaxSize().background(Color(0xFF7D8F9C)).padding(20.dp), Arrangement.spacedBy(20.dp)) {
-            for ((state, checked) in listOf(Protection.On to 286, Protection.Off to 0)) for (small in listOf(false, true)) AndroidView(
-                { HomeWidget.views(it, state, checked, small).apply(it, android.widget.FrameLayout(it)).apply { clipToOutline = true } },
-                Modifier.size(if (small) 160.dp else 340.dp, 150.dp),
-            )
-        }
+    /** A widget as a launcher draws it: with Android's own views, and round corners. */
+    @Composable
+    private fun Card(wide: Int, high: Int, views: (android.content.Context, SizeF) -> android.widget.RemoteViews) = AndroidView(
+        { views(it, SizeF(wide.toFloat(), high.toFloat())).apply(it, android.widget.FrameLayout(it)).apply { clipToOutline = true } }, Modifier.size(wide.dp, high.dp),
+    )
+
+    private fun board(content: @Composable () -> Unit): @Composable () -> Unit = {
+        Column(Modifier.fillMaxSize().background(Color(0xFF7D8F9C)).padding(16.dp), Arrangement.spacedBy(12.dp)) { content() }
     }
-    @Test fun w_widget() = shoot("connect 6 Widget", content = widgets)
-    @Test @Config(qualifiers = "+night") fun d_w_widget() = shoot("dark connect 6 Widget", content = widgets)
+    private val wide = board {
+        Card(358, 150) { c, s -> HomeWidget.views(c, s, Protection.On, 286) }
+        Card(358, 150) { c, s -> ButtonsWidget.views(c, s) }
+        Card(358, 150) { c, s -> WeekWidget.views(c, s, Sample.week) }
+        Card(358, 150) { c, s -> TipWidget.views(c, s, Tip.Parcel) }
+    }
+    private val small = board {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Card(173, 173) { c, s -> HomeWidget.views(c, s, Protection.On, 286) }
+            Card(173, 173) { c, s -> ButtonsWidget.views(c, s) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Card(173, 173) { c, s -> WeekWidget.views(c, s, Sample.week) }
+            Card(173, 173) { c, s -> TipWidget.views(c, s, Tip.Code) }
+        }
+        Card(358, 150) { c, s -> HomeWidget.views(c, s, Protection.Off, 0) }
+        Card(358, 150) { c, s -> HomeWidget.views(c, s, Protection.Unfinished, 0) }
+    }
+    private val tall = board {
+        Card(358, 260) { c, s -> HomeWidget.views(c, s, Protection.On, 286) }
+        Card(358, 260) { c, s -> WeekWidget.views(c, s, Sample.week) }
+        Card(358, 260) { c, s -> TipWidget.views(c, s, Tip.NewNumber) }
+    }
+    private val rest = board {
+        Card(358, 120) { c, s -> WeekWidget.views(c, s, Sample.week.map { it.copy(checked = 0) }) }
+        Card(358, 240) { c, s -> ButtonsWidget.views(c, s) }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Card(173, 120) { c, s -> TipWidget.views(c, s, Tip.SafeAccount) }
+            Card(173, 120) { c, s -> HomeWidget.views(c, s, Protection.Partly, 9) }
+        }
+        Card(280, 120) { c, s -> TipWidget.views(c, s, Tip.SafeAccount) }
+    }
+    @Test fun w_wide() = shoot("connect 6 Widgets", content = wide)
+    @Test @Config(qualifiers = "+night") fun d_w_wide() = shoot("dark connect 6 Widgets", content = wide)
+    @Test fun w_small() = shoot("connect 7 Widgets, small", content = small)
+    @Test @Config(qualifiers = "+night") fun d_w_small() = shoot("dark connect 7 Widgets, small", content = small)
+    @Test fun w_tall() = shoot("connect 8 Widgets, tall", content = tall)
+    @Test @Config(qualifiers = "+night") fun d_w_tall() = shoot("dark connect 8 Widgets, tall", content = tall)
+    @Test fun w_rest() = shoot("connect 9 Widgets, other sizes", content = rest)
+    @Test @Config(sdk = [30], fontScale = 1.5f) fun h_w_wide() = shoot("large connect 6 Widgets, Android 11", content = wide)
+    @Test @Config(qualifiers = "w390dp-h1500dp-xhdpi") fun w_page() = shoot("connect 10 Widgets page") { WidgetsScreen({}) {} }
+    @Test @Config(qualifiers = "w390dp-h1500dp-night-xhdpi") fun d_w_page() = shoot("dark connect 10 Widgets page") { WidgetsScreen({}) {} }
 
     private fun marks() = app.safetykeyboard.detect.SafetyPipeline.get(rule.activity).highlights(Sample.BANK)
 }

@@ -6,7 +6,7 @@ import android.content.ComponentName
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
-import app.safetykeyboard.connect.HomeWidget
+import app.safetykeyboard.connect.SafetyWidget
 import app.safetykeyboard.data.Alert
 import app.safetykeyboard.detect.Action
 import app.safetykeyboard.detect.Direction
@@ -115,7 +115,7 @@ class MessageListenerService : NotificationListenerService() {
             if (watching && !flagged) graph.island.fine()
         }
         graph.stats.addChecked()
-        HomeWidget.refresh(this)
+        SafetyWidget.refresh(this)
         if (!flagged) return   // a safe message is forgotten here
         val now = System.currentTimeMillis()
         val alert = Alert(app, message.from, message.text, verdict, now)

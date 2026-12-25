@@ -18,6 +18,7 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0 }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100% }
 body { background: #fff; color: var(--ink); font: 500 18px/1.5 'DM Sans', system-ui, sans-serif; overflow-x: clip; -webkit-font-smoothing: antialiased }
+main { overflow-x: clip }
 img, svg { display: block; max-width: 100% }
 img { height: auto }
 a { color: inherit }
@@ -52,7 +53,7 @@ h1, h2 { font: 800 clamp(3.1rem, 8.6vw, 8.2rem)/.86 Bricolage, 'Arial Black', sa
 
 /* People that move, see alive.js. The canvas covers the picture once it runs. */
 .alive { display: block }
-.alive:not(.teen, .gran, .people) { position: relative }
+.alive:not(.teen, .gran, .people, .wild, .as-bank, .as-chat) { position: relative }
 .alive img { width: 100% }
 .alive canvas { position: absolute; max-width: none; pointer-events: none }
 .alive.on img { opacity: 0 }
@@ -184,7 +185,13 @@ h1 { font-size: clamp(3.5rem, min(11.4vw, 17.5vh), 11rem) }
 .spot { position: relative; z-index: 5; background: #fff; padding-block: clamp(72px, 9vw, 140px) clamp(64px, 8vw, 120px) }
 .spot .wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(24px, 5vw, 80px); align-items: end }
 .spot h2 { grid-column: 1; font-size: clamp(3.1rem, 8.4vw, 7.5rem) }
-.grandad { grid-column: 2; grid-row: 1 / 4; align-self: center; width: 100%; transform-origin: 50% 100% }
+.shown { position: relative; grid-column: 2; grid-row: 1 / 4; align-self: center; width: 100%; aspect-ratio: 878 / 835; transform-origin: 50% 100% }
+/* Every message has its own picture. */
+.shown > :is(img, .alive) { position: absolute; left: 0; bottom: 0; width: 100%; opacity: 0; transform: translateY(12%) scale(.8) rotate(-5deg); transform-origin: 50% 100%; transition: transform .3s var(--glide), opacity .15s }
+.shown > :is(.as-parcel, .as-chat) { bottom: 14% }
+[data-show=bank] .as-bank, [data-show=parcel] .as-parcel, [data-show=chat] .as-chat, [data-show=mum] .as-mum { opacity: 1; transform: none; transition: transform .8s .1s var(--spring), opacity .2s .1s }
+[data-show=parcel] .as-parcel { animation: tremble 3.6s 1.2s infinite }
+@keyframes tremble { 0%, 12%, 100% { rotate: 0deg } 2%, 6%, 10% { rotate: -.7deg } 4%, 8% { rotate: .7deg } }
 .picks { grid-column: 1; display: flex; gap: clamp(18px, 3vw, 44px); margin: clamp(28px, 3.4vw, 48px) 0 34px }
 .picks button { display: grid; justify-items: center; gap: 10px; min-width: 74px; border: 0; background: none; color: var(--forest); font: 700 1.06rem 'DM Sans', sans-serif; cursor: pointer }
 .picks img { width: 66px; height: 66px; object-fit: contain; transition: transform .5s var(--spring) }
@@ -207,7 +214,16 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 @keyframes sweep { from { background-size: 0 100% } }
 
 /* Meet your guardian */
-.meet { position: relative; overflow: clip; background: #a5e0f5; border-radius: 50% 50% 0 0 / clamp(40px, 8vw, 130px) clamp(40px, 8vw, 130px) 0 0 }
+/* Things that reach from one section into the next. A bridge has no height: it stands on the line between the two. */
+.bridge { position: relative; z-index: 8; height: 0; pointer-events: none }
+.bridge.low { z-index: 6 }
+.balloon { position: absolute; left: 50%; bottom: clamp(-150px, -10vw, -88px); width: clamp(112px, 18.5vw, 270px); translate: -56% }
+.balloon img { animation: float 9s ease-in-out infinite }
+.balloon::after { content: ''; position: absolute; left: 26%; right: 26%; top: 68%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, #ffcf6b8c, #ffb03b33 50%, #ffb03b00); mix-blend-mode: screen; animation: float 9s ease-in-out infinite, glow 2.4s ease-in-out infinite }
+@keyframes float { 50% { transform: translate(8px, -16px) rotate(1.6deg) } }
+.wild { position: absolute; right: max(-6.5vw, 50% - 900px); bottom: calc(-1 * clamp(40px, 8vw, 130px) - 12px); width: clamp(170px, 27vw, 430px) }
+
+.meet { position: relative; overflow-x: clip; background: #a5e0f5; border-radius: 50% 50% 0 0 / clamp(40px, 8vw, 130px) clamp(40px, 8vw, 130px) 0 0 }
 .meet .wrap { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px clamp(16px, 4vw, 60px); align-items: center; padding-block: clamp(110px, 12vw, 180px) clamp(120px, 14vw, 230px) }
 .meet h2 { font-size: clamp(3rem, 6.5vw, 6.2rem) }
 .does, .intro > p { text-wrap: balance }
@@ -217,12 +233,15 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 .moods button:hover { opacity: .8 }
 .moods [aria-pressed=true] { opacity: 1; transform: translateX(10px) }
 .does { margin-top: 14px; min-height: 3em; max-width: 25em; font-size: 1.13rem; color: var(--forest) }
-.meet .cloud.a { width: clamp(150px, 21vw, 320px); top: 13%; right: -5vw }
+.meet .cloud.a { width: clamp(150px, 21vw, 320px); top: 47%; right: -9vw }
 .meet .cloud.b { width: clamp(90px, 11vw, 170px); top: 17%; left: 49% }
 .bank { position: absolute; z-index: 1; bottom: -1px; left: 50%; width: max(100%, 1240px); translate: -50% }
 .bank img { width: 100%; max-width: none }
 .guardian { position: relative; width: min(118%, 600px); aspect-ratio: 660 / 730; justify-self: center; cursor: pointer; margin: -40px -9% clamp(-150px, -9vw, -50px); perspective: 900px }
 .guardian::before { content: ''; position: absolute; left: 21%; right: 21%; bottom: 10%; height: 6.5%; border-radius: 50%; background: radial-gradient(closest-side, #2b7fa38c, #2b7fa300) }
+/* What the guardian says. It sticks out of the sky, and makes room for the yellow warning. */
+.bubble { position: absolute; z-index: 1; left: 51%; bottom: 82%; width: 49%; transform-origin: 14% 100%; animation: bob 8s ease-in-out infinite; transition: scale .6s var(--spring) }
+[data-mood=off] .bubble { scale: 0 }
 .guardian .hop { position: absolute; inset: 0; transform-origin: 50% 87%; rotate: y var(--turn, 0deg); transition: rotate .3s ease-out }
 .guardian picture { position: absolute; inset: 0; opacity: 0; transition: opacity .18s }
 [data-mood=watch] .watch, [data-mood=check] .check, [data-mood=off] .off { opacity: 1 }
@@ -326,14 +345,14 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 .get p a { font-weight: 700; text-underline-offset: 4px; white-space: nowrap }
 .get p { text-wrap: balance; margin-top: 20px; max-width: 23em; color: var(--forest) }
 /* The arm that holds the phone reaches the edge of the window. */
-.five { position: relative; align-self: end; --edge: calc(var(--gutter) + max(0px, (100vw - 1320px) / 2)); width: min(100% + var(--edge), 860px); justify-self: end; margin: 0 calc(-1 * var(--edge)) 4px 0 }
+.five { position: relative; align-self: end; width: min(108%, 780px); justify-self: end; margin-right: -4% }
 .get .front { bottom: calc(150px - .1667 * max(100vw, 1240px)); z-index: 1 }
 .get .wrap { padding-bottom: 92px }
 .get .cloud.a { width: clamp(150px, 20vw, 310px); top: 26%; right: -3vw }
 .get .cloud.b { top: 21%; left: 42% }
 .friends { position: relative; width: 100%; transform-origin: 50% 100% }
-.js .friends, .js .grandad { transform: translateY(34%) scale(.9); opacity: 0; transition: transform 1s var(--spring), opacity .25s }
-.js .friends.in, .js .grandad.in { transform: none; opacity: 1 }
+.js .friends, .js .shown { transform: translateY(34%) scale(.9); opacity: 0; transition: transform 1s var(--spring), opacity .25s }
+.js .friends.in, .js .shown.in { transform: none; opacity: 1 }
 
 footer { background: var(--forest); color: #d8e8cb; font-size: 1rem; padding-block: 34px }
 footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px }
@@ -348,6 +367,8 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
     .hero .far, .hero .mid, .hero .cast { animation: sink linear both; animation-timeline: scroll(); animation-range: 0 900px }
     .hero .far { --by: 150px } .hero .mid { --by: 80px } .hero .cast { --by: 40px }
     .night .far, .moon { animation: lift linear both; animation-timeline: view() }
+    .balloon { animation: rise-up linear both; animation-timeline: view() }
+    @keyframes rise-up { from { transform: translateY(30px) } to { transform: translateY(-90px) } }
     @keyframes sink { to { translate: 0 var(--by) } }
     @keyframes lift { from { translate: 0 70px } to { translate: 0 -50px } }
   }
@@ -361,10 +382,11 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .meet .cloud { display: none }
   .flight { top: 31vw }
   .hero .cloud.a { top: 62vw }
-  .guardian { width: min(100%, 420px); margin: -30px auto -46px }
+  .guardian { width: min(100%, 420px); margin: 56px auto -46px }
+  .bubble { width: 38%; left: 60%; bottom: 85% }
   .does { min-height: 0 }
   .spot .wrap, .pair, .get .wrap { grid-template-columns: minmax(0, 1fr) }
-  .grandad { grid-column: 1; grid-row: 2; width: min(78%, 360px); margin: 26px auto -4px }
+  .shown { grid-column: 1; grid-row: 2; width: min(78%, 360px); margin: 26px auto -4px }
   .picks { justify-content: space-between; gap: 8px }
   .picks button { min-width: 0; font-size: 1rem }
   .picks img { width: 58px; height: 58px }
@@ -374,10 +396,12 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .pair h2 { font-size: clamp(2.8rem, 13vw, 5.6rem) }
   h1 { font-size: clamp(3.4rem, 16.4vw, 8rem) }
   .get .wrap > div:first-child { padding-bottom: 0 }
-  .five { width: min(100% + var(--edge), 620px); margin-bottom: 20px }
+  .five { width: min(100% + 16px, 620px); justify-self: center; margin: 0 -8px 40px }
+  .balloon { left: auto; right: max(8px, 4vw - 8px); translate: none }
   .get .cloud { display: none }
 }
 @media (max-width: 640px) {
+  .get .front { left: calc(50% + 230px) } /* where the hill is level */
   .hero .stage { height: 625px; margin-top: 36px }
   .flight { top: 56px; height: 66.7vw }
   .plane { width: 47.18vw; translate: 32.94vw 35.61vw }
@@ -392,6 +416,7 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .hero .cloud.b { top: 100px; left: auto; right: 6vw; width: 110px }
   .night .stage { height: 845px; margin-top: 20px }
   .moon { left: 6%; top: 44px; width: 54px }
+  .wild { right: -62px }
   .buddy { left: -5%; width: 158px }
 }
 
@@ -405,5 +430,5 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto }
   *, *::before, *::after { animation: none !important; transition: none !important }
-  .js [data-rise] .line > span, .js .friends, .js .grandad { transform: none; opacity: 1 }
+  .js [data-rise] .line > span, .js .friends, .js .shown { transform: none; opacity: 1 }
 }
