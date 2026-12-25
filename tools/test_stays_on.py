@@ -2,8 +2,8 @@
 
     python3 tools/test_stays_on.py app-debug.apk
 
-Runs on a connected emulator with an image that allows "adb root". The app is opened once, at the start. After that a scam
-arrives four times: with the app swiped away, with its process killed, after an update, and after a restart of the phone.
+Runs on a connected emulator with an image that has "su", such as google_apis. The app is opened once, at the start. After that a scam
+arrives each time: with the app swiped away, with its process killed, after an update, and after a restart of the phone.
 """
 import re
 import subprocess
@@ -67,15 +67,15 @@ def message_is_checked(when):
     end = time.time() + 120
     while checked() == before and time.time() < end:
         text = f"Hi mum my phone broke, this is my new number. Can you send {sent}{int(time.time()) % 1000} pounds today?"
-        adb("shell", "sh", stdin=f"cmd notification post -S messaging --conversation 'Unknown' --message 'Unknown:{text}' stays{sent} x\n")
+        said = adb("shell", "sh", check=False, stdin=f"cmd notification post -S messaging --conversation 'Unknown' --message 'Unknown:{text}' stays{sent} x 2>&1\n")
         time.sleep(8)
     if checked() == before:
-        fail(f"FAILED: a message was not checked {when}")
+        fail(f"FAILED: a message was not checked {when}. Android said: {said}")
     print(f"ok: a message is checked {when}", flush=True)
 
 
 api = int(shell("getprop ro.build.version.sdk"))
-adb("root", check=False)
+adb("unroot", check=False)   # as root, Android takes our test messages for those of a package that does not exist
 time.sleep(3)
 adb("wait-for-device")
 adb("uninstall", APP, check=False)
@@ -106,7 +106,7 @@ wait("the service goes on after the app was swiped away", watching)
 message_is_checked("after the app was swiped away")
 
 old = pid()
-shell(f"kill -9 {old}")
+shell(f"su 0 kill -9 {old}")
 wait("the app comes back after its process was killed", lambda: pid() not in ("", old))
 message_is_checked("after its process was killed")
 
