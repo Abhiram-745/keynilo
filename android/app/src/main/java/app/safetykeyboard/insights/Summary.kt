@@ -17,8 +17,11 @@ Paragraph: There were 5 alerts this week, down from 8 the week before. 3 of the 
 Notes: There was 1 alert this week, up from none the week before. It was about Asha. It was a possible threat or bullying. It came in the evening.
 Paragraph: There was 1 alert this week, up from none the week before. It was about Asha, it was a possible threat or bullying, and it came in the evening."""
 
-    /** One line of anything. Which words are fine is for [holds] to say, since the names differ in every family. */
-    const val GRAMMAR = "root ::= [^\\n]+"
+    /**
+     * One line that starts as the notes do. The smallest models would answer with JSON otherwise, because that is what they learned for
+     * the checks. Which words are fine is for [holds] to say, since the names differ in every family.
+     */
+    const val GRAMMAR = "root ::= \"There \" [^\\n{}]+"
 
     const val MAX_TOKENS = 160
 

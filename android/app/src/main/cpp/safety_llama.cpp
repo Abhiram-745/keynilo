@@ -141,11 +141,16 @@ Java_app_safetykeyboard_detect_NativeLlama_load(
     e->n_batch = 256;
     e->n_ctx = n_ctx;
 
-    // The Llama 3 layout from schema.md. The system prompt is processed once, here.
-    const auto prefix = tokenize(e->vocab,
-        "<|start_header_id|>system<|end_header_id|>\n\n" + bytes_to_string(env, j_system) + "<|eot_id|>", true, true);
-    e->before = tokenize(e->vocab, "<|start_header_id|>user<|end_header_id|>\n\n", false, true);
-    e->after = tokenize(e->vocab, "<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n", false, true);
+    // Each family of models marks the turns in its own way, see schema.md. Only Qwen knows <|im_start|> as one token.
+    // The system prompt is processed once, here.
+    const bool chatml = tokenize(e->vocab, "<|im_start|>", false, true).size() == 1;
+    const std::string system = bytes_to_string(env, j_system);
+    const auto prefix = chatml
+        ? tokenize(e->vocab, "<|im_start|>system\n" + system + "<|im_end|>\n", false, true)
+        : tokenize(e->vocab, "<|start_header_id|>system<|end_header_id|>\n\n" + system + "<|eot_id|>", true, true);
+    e->before = tokenize(e->vocab, chatml ? "<|im_start|>user\n" : "<|start_header_id|>user<|end_header_id|>\n\n", false, true);
+    e->after = tokenize(e->vocab, chatml ? "<|im_end|>\n<|im_start|>assistant\n"
+                                         : "<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n", false, true);
     if (!decode(*e, prefix, 0)) { LOGE("could not process the system prompt"); delete e; return 0; }
     e->n_prefix = (int) prefix.size();
     return reinterpret_cast<jlong>(e);

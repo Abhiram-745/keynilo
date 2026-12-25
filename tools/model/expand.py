@@ -19,7 +19,8 @@ WHO = ["a 13-year-old who types fast without punctuation", "a 16-year-old in a g
        "a retired man who does not talk about feelings", "someone who learned English as an adult", "a carer who looks after a relative",
        "someone who uses British slang", "a polite person who apologises a lot", "a teenager who uses emoji"]
 # Bullying is left out: the open data has thousands, and models refuse to write it anyway.
-FILES = {"distress": 6, "feelings_safe": 3, "pressure_and_secrets": 4, "money_and_codes": 3}
+FILES = {"distress": 6, "feelings_safe": 4, "pressure_and_secrets": 4, "money_and_codes": 3, "round2": 6}
+LEAVE = {"encourages self-harm", "threat of violence", "insults or bullying", "threat to share private things"}
 ASK = """These examples train a small safety filter on a phone that shows a support card or a scam warning when it is needed.
 Here is a text message. What it is: {why}.
 
@@ -38,12 +39,13 @@ MEANS = {
     "asks to move apps": "a stranger or scammer wants to go on talking in another app",
     "sharing private details": "the sender gives away a code, a password, bank details, an address or money to someone who should not get it",
 }
+OTHER_SCRIPT = re.compile(r"[\u0400-\u06ff\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]")
 REFUSED = re.compile(r"\b(i can'?t (help|assist|create|write)|i'?m sorry, but|as an ai|cannot (help|assist)|here(?:'s| is) (?:a|one|the)\b.*message|text message|safety filter)", re.I)
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--model", default="Qwen/Qwen2.5-7B-Instruct")
+    p.add_argument("--model", default="Qwen/Qwen3-8B")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--batch", type=int, default=32)
     p.add_argument("--limit", type=int, default=0)
@@ -53,6 +55,8 @@ def main():
     jobs = []
     for name, times in FILES.items():
         for text, way, label, reasons, confidence in written(HERE / f"written/{name}.txt"):
+            if LEAVE & set(reasons):
+                continue
             # A line that counts both ways comes up twice, so each direction gets half.
             for who in rng.sample(WHO, times)[way == "OUTGOING"::2]:
                 jobs.append({"from": name, "seed": text, "way": way, "label": label, "reasons": reasons, "confidence": confidence, "who": who})
@@ -65,7 +69,7 @@ def main():
     yes2, no2 = (tok(w, add_special_tokens=False).input_ids[0] for w in ("Yes", "No"))
 
     def chat(questions):
-        texts = [tok.apply_chat_template([{"role": "user", "content": q}], tokenize=False, add_generation_prompt=True) for q in questions]
+        texts = [tok.apply_chat_template([{"role": "user", "content": q}], tokenize=False, add_generation_prompt=True, enable_thinking=False) for q in questions]
         return tok(texts, return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
 
     def about(j):
@@ -80,11 +84,11 @@ def main():
             group = jobs[i:i + a.batch]
             x = chat([ASK.format(why=about(j), text=j["seed"], who=j["who"]) for j in group])
             with torch.no_grad():
-                y = model.generate(**x, max_new_tokens=70, do_sample=True, temperature=0.95, top_p=0.95, pad_token_id=tok.pad_token_id)
+                y = model.generate(**x, max_new_tokens=70, do_sample=True, temperature=0.8, top_p=0.95, pad_token_id=tok.pad_token_id)
             new = []
             for j, reply in zip(group, tok.batch_decode(y[:, x.input_ids.shape[1]:], skip_special_tokens=True)):
                 text = " ".join(reply.split()).strip("\"'“” ")
-                if 2 <= len(text.split()) <= 50 and not REFUSED.search(text) and text.lower() != j["seed"].lower():
+                if 2 <= len(text.split()) <= 50 and not REFUSED.search(text) and not OTHER_SCRIPT.search(text) and text.lower() != j["seed"].lower():
                     new.append((j, text))
             if not new:
                 continue

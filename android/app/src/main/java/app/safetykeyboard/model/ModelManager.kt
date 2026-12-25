@@ -42,7 +42,7 @@ sealed interface ModelState {
     val done: Long get() = 0
     val busy: Boolean get() = this is Waiting || this is Downloading || this is Verifying
 
-    fun percent(total: Long = BuildConfig.MODEL_BYTES): Int = (done * 100 / total).toInt().coerceIn(0, 100)
+    fun percent(total: Long): Int = (done * 100 / total).toInt().coerceIn(0, 100)
 }
 
 /** What a download would use right now. A network without working internet, such as a hotel login page, is [OFFLINE]. */
@@ -59,7 +59,7 @@ class ModelManager internal constructor(
     private val possible: Boolean = offered(context),
     source: ModelDownloader? = null,
 ) {
-    val spec = ModelSpec(BuildConfig.MODEL_URL, BuildConfig.MODEL_SHA256, BuildConfig.MODEL_BYTES)
+    val spec = PhoneModel.of(context)
     private val target = SafetyPipeline.modelFile(context)
     private val downloader = source ?: ModelDownloader(
         spec, target,
@@ -82,7 +82,7 @@ class ModelManager internal constructor(
     private fun waiting(again: Boolean = false) = ModelState.Waiting(downloader.saved, !settings.mobileDataAllowed, again)
 
     init {
-        // A model from an older version of the app is of no use any more, and it takes up 800 MB.
+        // A model from an older version of the app is of no use any more, and it takes up close to 1 GB.
         io.launch {
             context.filesDir.listFiles { f -> f.name.startsWith("model") && ".gguf" in f.name && f != target && f != downloader.part }?.forEach { it.delete() }
         }
@@ -193,7 +193,7 @@ class ModelManager internal constructor(
         const val JOB_ID = 1
 
         /**
-         * Only offer 800 MB that will be used. A phone without the needed CPU instructions or with too little memory cannot
+         * Only offer 1 GB that will be used. A phone without the needed CPU instructions or with too little memory cannot
          * run the model, and a release built with the untuned test model would not listen to it. Debug builds offer it either way, so
          * that the download and the engine can be tested.
          */
