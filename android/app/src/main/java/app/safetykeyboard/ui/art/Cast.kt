@@ -174,13 +174,6 @@ internal val cast: Map<Int, Part> = mapOf(
             Pin(222f, 324f, 70f, 50f, -5f, 0f, every = 5f, way = Way.Pat),
         ),
     ),
-    R.drawable.art_lamp to Part(
-        eyes(372f, 322f, 6.5f, 9.5f, 421f, 330f, 7f, 10f),
-        listOf(
-            head(433f, 295f, 140f, 145f, 428f, 420f, -1.8f, 5.8f),
-            Pin(143f, 350f, 80f, 75f, -5f, 0f, every = 4.6f, way = Way.Pat),
-        ),
-    ),
     R.drawable.art_meadow to Part(fills = true, pins = listOf(
         Pin(1090f, 200f, 330f, 170f, 16f, 0f, every = 17f), Pin(1085f, 545f, 170f, 150f, 1085f, 660f, 4f, 4.2f), Pin(1096f, 385f, 42f, 110f, 1096f, 450f, 2.5f, 5f),
         Pin(430f, 560f, 330f, 70f, 7f, 0f, every = 5f),

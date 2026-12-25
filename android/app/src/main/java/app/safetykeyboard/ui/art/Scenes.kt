@@ -156,15 +156,7 @@ fun PrivacyScene(modifier: Modifier = Modifier) = Scene(270.dp, 222.dp, modifier
 
 /** All three steps are done: the finger presses, and the light comes on. */
 @Composable
-fun LightsOnScene(modifier: Modifier = Modifier) = Scene(198.dp, 219.7.dp, modifier, Alignment.BottomCenter) {
-    val light = rememberEntrance(620, tween(700))
-    Layer(R.drawable.art_lamp_glow, Modifier.graphicsLayer {
-        // A bulb stutters once before it stays on.
-        val t = light.value
-        alpha = if (t < .18f) t * 4f else if (t < .32f) .15f else t
-    })
-    Living(R.drawable.art_lamp)
-}
+fun LightsOnScene(modifier: Modifier = Modifier) = Scene(198.dp, 219.7.dp, modifier, Alignment.BottomCenter) { Acting(Actor.Lamp, Modifier.fillMaxSize()) }
 
 /**
  * 04. A finger pushes the knob across and green flows after it. Sparks fly, a ripple runs over the keys, and the hand lets go.
@@ -172,6 +164,7 @@ fun LightsOnScene(modifier: Modifier = Modifier) = Scene(198.dp, 219.7.dp, modif
  */
 @Composable
 fun TurnOnScene(modifier: Modifier = Modifier) = Scene(327.5.dp, 157.5.dp, modifier, Alignment.Center) { fit ->
+    Rehearse(Actor.Lamp)
     val still = LocalReducedMotion.current
     val px = with(LocalDensity.current) { 1.dp.toPx() } * fit
     val knob = remember { Animatable(if (still) 1f else 0f) }    // 0 is off, 1 is on
