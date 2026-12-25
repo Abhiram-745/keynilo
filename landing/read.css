@@ -1,0 +1,40 @@
+/* The pages to read: privacy, terms, and how to install. */
+.top { position: relative; overflow: clip; min-height: clamp(330px, 34vw, 480px); background: var(--green); color: var(--forest) }
+.top .wrap { position: relative; z-index: 3; max-width: calc(760px + 2 * var(--gutter)); padding-block: clamp(26px, 4vw, 60px) clamp(150px, 15vw, 210px) }
+.top h1 { font-size: clamp(2.7rem, 7.4vw, 6rem); line-height: .9 }
+.top p { margin-top: 18px; font-size: 1.13rem }
+.top .front { bottom: calc(96px - .217 * max(100vw, 1240px)); z-index: 2 }
+.top .guard { position: absolute; z-index: 1; right: max(3vw, calc(50vw - 690px)); bottom: 38px; width: clamp(150px, 20vw, 270px) }
+.top .cloud.a { width: clamp(130px, 18vw, 270px); left: -4vw; right: auto; top: 46% }
+.read { max-width: calc(760px + 2 * var(--gutter)); margin-inline: auto; padding: clamp(36px, 5vw, 72px) var(--gutter) clamp(56px, 7vw, 110px); font-weight: 400; line-height: 1.6 }
+.read > p:first-child { font-size: 1.28rem; line-height: 1.5; color: var(--forest) }
+.read h2 { margin: 2em 0 .5em; font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.08; letter-spacing: -.03em; text-transform: none; text-wrap: balance }
+.read p + p, .read ul, .read .table-wrap { margin-top: 1em }
+.read ul { padding-left: 1.2em }
+.read li + li { margin-top: .55em }
+.read li::marker { color: #2f8f3a }
+.read strong, .read b { font-weight: 700 }
+.read a:not(.button) { font-weight: 500; text-underline-offset: 4px; overflow-wrap: anywhere }
+.table-wrap { overflow-x: auto }
+.read table { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.45 }
+.read :is(th, td) { padding: 14px 16px 14px 0; border-top: 1px solid #d9e2d1; text-align: left; vertical-align: top }
+.read th { border-top: 0; color: var(--forest) }
+.steps { display: grid; gap: clamp(28px, 4vw, 44px); list-style: none; counter-reset: step }
+.steps > li { position: relative; margin: 0 !important; padding-left: clamp(64px, 9vw, 96px); counter-increment: step }
+.steps > li::before { content: counter(step); position: absolute; left: 0; top: -.16em; font: 800 clamp(3.4rem, 7vw, 5rem)/1 Bricolage, sans-serif; letter-spacing: -.05em; color: #5cc13c }
+.steps h2 { margin: 0 0 .25em }
+.steps .button { margin-top: 18px }
+@media (max-width: 640px) {
+  .read table, .read tbody, .read tr, .read td { display: block }
+  .read thead { display: none }
+  .read tr { padding: 14px 0; border-top: 1px solid #d9e2d1 }
+  .read td { padding: 0 0 4px; border: 0 }
+  .read td:first-child { font-weight: 700; color: var(--forest) }
+  .top .guard { bottom: 46px; right: 10px }
+}
+.read > p:first-child strong { font-weight: 500 }
+@media (max-width: 640px) {
+  .top { min-height: 380px }
+  .top .cloud.a { display: none }
+  .top p { max-width: 15em }
+}

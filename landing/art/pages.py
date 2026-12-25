@@ -1,0 +1,93 @@
+"""Writes the reading pages of the site: privacy.html and terms.html, out of docs/, and install.html.
+
+    python3 landing/art/pages.py      run it again after a change to docs/PRIVACY_POLICY.md or docs/TERMS.md
+
+The top of a page and its footer come from tour.html, so that a change there needs a new run too.
+"""
+import re
+import sys
+from pathlib import Path
+
+SITE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(SITE.parent / "tools"))
+from privacy_page import block  # noqa: E402
+
+TOUR = (SITE / "tour.html").read_text(encoding="utf-8")
+between = lambda a, b: TOUR[TOUR.index(a):TOUR.index(b) + len(b)]
+SYMBOLS, FOOTER = between('<svg width="0"', "</svg>\n\n").strip(), between("<footer>", "</footer>")
+INSTALL = """
+<ol class="steps">
+<li><h2>Download it</h2><p>Open this page on your Android phone and tap the button. If your browser asks whether to keep the file, keep it.</p><a class="button" data-get href="https://github.com/Abhiram-745/keynilo/releases/latest">Download Keynilo<svg aria-hidden="true"><use href="#arrow"/></svg></a></li>
+<li><h2>Open the file</h2><p>Android asks first, because Keynilo doesn’t come from an app store. Allow your browser to install apps, then tap <b>Install</b>.</p></li>
+<li><h2>Follow the app</h2><p>It shows you how to switch on the keyboard, and asks before it checks anything.</p></li>
+<li><h2>Let the AI download</h2><p>It’s about 808 MB, once, so stay on Wi-Fi. Until it’s there, simple built-in rules do the checking.</p></li>
+</ol>
+<h2>Android says “Restricted setting”?</h2>
+<p>That happens with apps that don’t come from a store. Open the app’s info page, tap the three dots, choose <b>Allow restricted settings</b> and try again.</p>
+<h2>Will it work on my phone?</h2>
+<p>You need Android 10 or newer and a 64-bit phone. The AI needs at least 4 GB of memory. On a phone with less, the built-in rules do the checking. There is no iPhone version.</p>
+<h2>Something not working?</h2>
+<p><a href="https://github.com/Abhiram-745/keynilo/issues">Tell us on GitHub</a>. Please leave out private messages, because everyone can read it.</p>
+"""
+
+
+def curly(text):
+    """Printed quotation marks, but not inside a tag."""
+    text = re.sub(r"(?<=\w)'", "’", text)
+    return re.sub(r'(<[^>]*>)|"([^"<>]*)"', lambda m: m[1] or f"“{m[2]}”", text)
+
+
+def page(name, title, about, lead, body):
+    (SITE / f"{name}.html").write_text(f"""<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keynilo: {title[0].lower() + title[1:]}</title>
+<meta name="description" content="{about}">
+<meta name="theme-color" content="#9FE870">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{about}">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://keynilo.vercel.app/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/bricolage_grotesque_extrabold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="read.css">
+<script src="get.js" defer></script>
+</head>
+<body>
+
+{SYMBOLS}
+
+<header class="top" id="top">
+  <nav class="bar" aria-label="Main">
+    <a class="brand" href="./"><svg aria-hidden="true"><use href="#logo"/></svg>Keynilo</a>
+    <a class="quiet" href="tour.html">Tour</a>
+    <a class="button small dark" href="./#get">Try it</a>
+  </nav>
+  <img class="cloud a" src="img/cloud-a.webp" alt="" width="700" height="300">
+  <img class="guard" src="img/guardian/watch-still.webp" alt="" width="660" height="730">
+  <div class="layer front" aria-hidden="true"><img src="img/day-front.webp" alt="" width="2400" height="520"></div>
+  <div class="wrap"><h1>{title}</h1>{lead}</div>
+</header>
+
+<main class="read">
+{body}
+</main>
+
+{FOOTER}
+</body>
+</html>
+""", encoding="utf-8")
+
+
+def document(file, name, about):
+    title, date, *rest = re.split(r"\n\s*\n", (SITE.parent / "docs" / file).read_text(encoding="utf-8").strip())
+    page(name, title.lstrip("# ").replace("Keynilo privacy", "Privacy"), about, block(date), curly("\n".join(map(block, rest))).replace("https://keynilo.vercel.app/privacy", "privacy.html"))
+
+
+document("PRIVACY_POLICY.md", "privacy", "What Keynilo looks at, what it keeps, and what family mode sends. Your messages never leave your phone.")
+document("TERMS.md", "terms", "The terms for using Keynilo, in plain words.")
+page("install", "Install Keynilo", "How to put Keynilo on your Android phone, step by step.", "<p>It takes four steps, on your Android phone.</p>", INSTALL)
