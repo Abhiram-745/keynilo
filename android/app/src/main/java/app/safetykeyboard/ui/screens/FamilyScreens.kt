@@ -20,9 +20,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import app.safetykeyboard.ui.art.Mascot
-import app.safetykeyboard.ui.art.Mood
 import app.safetykeyboard.BuildConfig
+import app.safetykeyboard.R
 import app.safetykeyboard.family.Family
 import app.safetykeyboard.family.FamilyAlert
 import app.safetykeyboard.family.Invite
@@ -31,7 +30,9 @@ import app.safetykeyboard.family.RiskKind
 import app.safetykeyboard.family.Role
 import app.safetykeyboard.family.Trouble
 import app.safetykeyboard.family.User
-import app.safetykeyboard.ui.art.FamilyScene
+import app.safetykeyboard.ui.art.Mascot
+import app.safetykeyboard.ui.art.Mood
+import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.Avatar
 import app.safetykeyboard.ui.components.ButtonKind
@@ -81,7 +82,7 @@ internal fun Problem(trouble: Trouble?) {
 @Composable
 fun FamilyIntroScreen(user: User?, onBack: () -> Unit, onCreate: () -> Unit, onJoin: () -> Unit, onSignIn: () -> Unit, onSignOut: () -> Unit, onDelete: () -> Unit) =
     DetailPage("Family alerts", onBack, "A guardian gets a short note when a high-risk message reaches somebody in the family.") {
-        FamilyScene(Modifier.fillMaxWidth().height(180.dp))
+        Picture(R.drawable.art_alerts, 196.dp)
         Spacer(Modifier.height(20.dp))
         SafetyButton("Create a family", Modifier.fillMaxWidth(), icon = SafetyIcons.Plus, onClick = onCreate)
         Spacer(Modifier.height(12.dp))
@@ -141,6 +142,8 @@ fun FamilyConsentScreen(
         if (joining) "Join $family?" else "Turn on alerts?", onBack,
         "${guardians.together()} would like to know when a high-risk message reaches this phone. It’s up to you.",
     ) {
+        Picture(R.drawable.art_join, 176.dp)
+        Spacer(Modifier.height(20.dp))
         AlertExample(name)
         Section("What they get")
         InfoRow(SafetyIcons.Bell, "The kind of risk, your name and the time", "Four kinds: a scam, a “keep this secret”, a threat or bullying, or a cry for help. At most one of each in ten minutes.")
@@ -213,7 +216,7 @@ fun FamilyScreen(
             })
             var all by rememberSaveable { mutableStateOf(false) }
             Section("Recent alerts", card = alerts.isEmpty(), link = if (alerts.size > FEW && !all) "See all" else null, onLink = { all = true })
-            if (alerts.isEmpty()) NothingYet("All quiet", "When a high-risk message reaches somebody who shares alerts, you’ll see it here.")
+            if (alerts.isEmpty()) NothingYet("All quiet", "When a high-risk message reaches somebody who shares alerts, you’ll see it here.", R.drawable.art_garden)
             else Rows(if (all) alerts else alerts.take(FEW), { it }) { FamilyAlertRow(it, now) }
             Spacer(Modifier.height(12.dp))
             Text("We can miss things, and we can be wrong. No alert doesn’t mean that all is well.", style = SafetyType.bodySmall, color = SafetyColor.Grey)

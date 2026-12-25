@@ -1,5 +1,6 @@
 package app.safetykeyboard.ui.screens
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -47,13 +48,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.safetykeyboard.ui.art.Mascot
+import app.safetykeyboard.R
 import app.safetykeyboard.advice.Explain
 import app.safetykeyboard.data.Alert
 import app.safetykeyboard.data.AlertState
 import app.safetykeyboard.data.StatsStore
 import app.safetykeyboard.model.ModelState
 import app.safetykeyboard.ui.art.AdviceIcon
+import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.ProtectionLandscape
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.art.SkyLight
@@ -355,12 +357,12 @@ fun AlertRow(alert: Alert, now: Long, onClick: () -> Unit) {
 
 /** What a list shows until there is something in it. */
 @Composable
-fun NothingYet(title: String = "All quiet", text: String = "If a message looks risky, you’ll find it here.") {
+fun NothingYet(title: String = "All quiet", text: String = "If a message looks risky, you’ll find it here.", @DrawableRes picture: Int = R.drawable.art_quiet) {
     Column(
         Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(horizontal = 24.dp, vertical = 28.dp).semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Mascot(Modifier.height(104.dp))
+        Picture(picture, 132.dp)
         Spacer(Modifier.height(16.dp))
         DisplayText(title, style = SafetyType.titleLarge, color = SafetyColor.Title)
         Spacer(Modifier.height(4.dp))
