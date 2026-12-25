@@ -13,7 +13,7 @@ the model decides about them. The rules alone work until the download is finishe
 What we know about it, measured in December 2026 with the app's own engine, rules and model together. Run 2 is the Llama model
 that came before it. On the setting Careful the model sees every message, on Balanced only those that the rules pick out.
 
-| Messages | Run 2 | Now, Balanced | Now, Careful |
+| Messages | Run 2, Balanced | Now, Balanced | Now, Careful |
 | --- | --- | --- | --- |
 | `model_check.txt`: 79 examples of what matters most | 77 right | 77 right | 77 right |
 | `unseen_check.txt`: 467 messages that no rule was written for | 320 right | 334 right | **410 right** |
