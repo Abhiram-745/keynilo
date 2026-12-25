@@ -255,5 +255,5 @@ new IntersectionObserver(([{ isIntersecting }], watcher) => {
 const night = $('.night')
 $$('[name=mode]').forEach((radio) => radio.addEventListener('change', () => {
   night.dataset.mode = radio.value
-  $$('.sign [data-for]').forEach((line) => { line.hidden = line.dataset.for !== radio.value })
+  $$('.slip [data-for]').forEach((line) => { line.hidden = line.dataset.for !== radio.value })
 }))
