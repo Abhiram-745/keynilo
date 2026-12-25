@@ -78,6 +78,26 @@ smile = stroke([(x, -.25 + 3 * x * x) for x in (-.13, -.09, -.045, 0, .045, .09,
 draw = lambda shape: child(g.put("asleep", shape, .03, dark), g.body)
 lids = [draw(e) for e in eyes]
 save("blink", shot("blink", face + lids, props + [right, *g.eyes]), (195, 265, 480, 425))
+grin = [o for parts in g.moods.values() for o in parts]
+FACE = (185, 225, 490, 455)
+
+
+def look(name, *shapes, aside=0.0):
+    """A face for the app to lay over the body's: [shapes] in place of the grin and its brows, and the eyes turned [aside]."""
+    own = [child(g.put(name, s, .03, dark), g.body) for s in shapes]
+    for eye in g.eyes:
+        eye.location.x += aside
+    save(name, shot(name, face + own, props + [right, *lids, *grin]), FACE)
+    for eye in g.eyes:
+        eye.location.x -= aside
+    for o in own:
+        o.hide_render = True
+
+
+arc = lambda x, z, half, bend: stroke([(x + half * t, z + bend * t * t) for t in (-1, -.6, -.25, .25, .6, 1)], .05)
+brows = lambda z: [arc(side * .39, z, .11, -.035) for side in (-1, 1)]
+look("careful", arc(0, -.25, .1, .025), *brows(.6))
+look("looking", arc(.05, -.25, .075, .03), *brows(.55), aside=.075)
 draw(smile)
 g.pose("asleep", left=12, right=12, turn=TURN)
 save("asleep", shot("asleep", [g.root], props + [*g.eyes, *(o for o in face if o.name.startswith("tick"))]))

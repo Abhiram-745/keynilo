@@ -119,6 +119,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.safetykeyboard.ui.art.Mascot
+import app.safetykeyboard.ui.art.Mood
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.DisplayText
@@ -216,7 +217,7 @@ fun WarningCard(card: Card, modifier: Modifier = Modifier) {
                 Text(nudge.text, style = SafetyType.bodyLarge, color = SafetyColor.White)
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (nudge.icon == SafetyIcons.ShieldCheck) Mascot(Modifier.height(44.dp), whole = false)
+                    if (nudge.icon == SafetyIcons.ShieldCheck) Mascot(Modifier.height(44.dp), Mood.Careful, whole = false)
                     else Box(
                         Modifier.size(40.dp).background(if (nudge.gentle) SafetyColor.Warn else SafetyColor.Green, SafetyShape.Pill),
                         Alignment.Center,
