@@ -23,8 +23,13 @@ that came before it. On the setting Careful the model sees every message, on Bal
 | … 213 harmless ones, many close to the line | 7 got a card | 3 got a card | 7 got a card |
 
 It takes 986 MB in place of 808 MB, and about twice as long for a message (3.7 s in place of 1.9 s on two threads of a cloud
-computer). **How long it takes on a phone still has to be tried.** Qwen3-0.6B, less than half the size, was trained too. It was
-not good enough: it called "I don't think I can keep going much longer" everyday chat.
+computer). **How long it takes on a phone still has to be tried.** 
+
+**Phones with less memory get Qwen3-0.6B** (397 MB, from the first round). `PhoneModel.kt` draws the line at 5 GB, so phones sold with
+6 GB get the large one. On Balanced it is nearly as good: 78 of 79, 331 of 467, 29 of 97 people in distress, 5 of 213 harmless ones
+with a card. On Careful it gets 387 of 467, and 17 harmless ones get a card in place of 7. It cannot write the paragraph on the
+family page, which then shows the app's own sentences. The small model of the second round was not good enough: it called
+"I don't think I can keep going much longer" everyday chat. A new small model needs the same tests as a large one.
 
 Older numbers, for run 2. "Before" is the app as it was in pull request 1.
 
@@ -69,7 +74,7 @@ For a new model:
       the table above, and must not give more cards to harmless messages.
 - [ ] Name its base model under *Settings > Licences*, and keep to that licence.
 - [ ] Host it on an HTTPS address that needs no login and supports resuming (HTTP Range).
-- [ ] Set the URL, SHA-256 and size together in `android/gradle.properties`. An update of the app then deletes the
+- [ ] Set the URL, SHA-256 and size together in `android/gradle.properties`, for the large and the small model. An update of the app then deletes the
       old file and offers the new one.
 - [ ] Download it on a phone. Pause, resume, and switch to flight mode half way through.
 

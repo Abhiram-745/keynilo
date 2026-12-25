@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -54,6 +55,7 @@ import app.safetykeyboard.data.Alert
 import app.safetykeyboard.data.AlertState
 import app.safetykeyboard.data.StatsStore
 import app.safetykeyboard.model.ModelState
+import app.safetykeyboard.model.PhoneModel
 import app.safetykeyboard.ui.art.AdviceIcon
 import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.ProtectionLandscape
@@ -307,17 +309,18 @@ private val BAR_MAX: Dp = 78.dp
 
 @Composable
 private fun ModelRow(state: ModelState, offline: Boolean, onClick: () -> Unit) {
+    val total = PhoneModel.of(LocalContext.current).bytes
     val (title, help) = when (state) {
-        is ModelState.Downloading -> "Getting the smarter checker" to "${state.percent()}% done. Built-in rules are checking until then"
+        is ModelState.Downloading -> "Getting the smarter checker" to "${state.percent(total)}% done. Built-in rules are checking until then"
         is ModelState.Waiting -> "Smarter checker waiting" to
             (if (offline) "You’re offline. " else "") + if (state.wifiOnly) "It will carry on when you’re on Wi‑Fi" else "It will carry on when you’re online"
         is ModelState.Verifying -> "Checking the download" to "Nearly done"
-        is ModelState.Paused -> "Smarter checker paused" to "${state.percent()}% done. Tap to carry on"
+        is ModelState.Paused -> "Smarter checker paused" to "${state.percent(total)}% done. Tap to carry on"
         is ModelState.Failed -> "The download stopped" to "Built-in rules are still checking. Tap to try again"
         else -> "Add the smarter checker" to if (offline) "Built-in rules are checking. You can add it when you’re online" else "Built-in rules are checking for now"
     }
     RowCard(rows = listOf {
-        LinkRow(title, help, leading = { DownloadChip(if (state is ModelState.Verifying) 1f else state.percent() / 100f) }, onClick = onClick)
+        LinkRow(title, help, leading = { DownloadChip(if (state is ModelState.Verifying) 1f else state.percent(total) / 100f) }, onClick = onClick)
     })
 }
 

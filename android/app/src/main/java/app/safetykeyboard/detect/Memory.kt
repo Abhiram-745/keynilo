@@ -17,21 +17,23 @@ enum class Room {
     companion object {
         private const val MB = 1_000_000L
 
-        /** What the engine keeps for itself, measured with run 2: 126 MB, or 521 MB with the second copy. Qwen2.5-1.5B takes about 170 MB more for its copy. */
+        /** What the engine keeps for itself, measured with run 2: 126 MB. A second copy takes up to six tenths of the size of the file. */
         private const val LEAN = 150 * MB
-        private const val COPY = 750 * MB
 
         /** A phone sold with 4 GB says a bit under that. With 3 GB the model would never have room, so it is not offered. */
         private const val SMALLEST = 3_300 * MB
 
         fun possible(context: Context): Boolean = memory(context).let { it.totalMem >= SMALLEST } && !manager(context).isLowRamDevice
 
+        /** The memory that the phone was made with. */
+        fun total(context: Context): Long = memory(context).totalMem
+
         fun now(context: Context, model: Long): Room = memory(context).let { of(it.availMem - it.threshold, it.lowMemory, model) }
 
         /** [spare] is what is free before Android starts to close other apps. That must not happen on our account. */
         internal fun of(spare: Long, low: Boolean, model: Long): Room = when {
             low || spare < model + LEAN -> None
-            spare < model + COPY -> Lean
+            spare < model + LEAN + model * 6 / 10 -> Lean
             else -> Plenty
         }
 

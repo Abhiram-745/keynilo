@@ -63,7 +63,7 @@ class ModelDownloadJob : JobService() {
     }
 
     private fun percent(state: ModelState): Int = when (state) {
-        is ModelState.Downloading -> state.percent()
+        is ModelState.Downloading -> state.percent(graph.model.spec.bytes)
         is ModelState.Verifying -> 100
         else -> 0
     }

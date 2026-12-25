@@ -1,6 +1,7 @@
 package app.safetykeyboard.ui.screens
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.ui.platform.LocalContext
 import app.safetykeyboard.ui.art.Spot
 import app.safetykeyboard.ui.art.SpotIcon
 import androidx.compose.animation.core.tween
@@ -20,6 +21,7 @@ import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.listen.ChatApp
 import app.safetykeyboard.model.ModelState
+import app.safetykeyboard.model.PhoneModel
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.Divider
 import app.safetykeyboard.ui.components.LinkRow
@@ -97,7 +99,7 @@ fun SettingsScreen(
             add { LinkRow("Apps to check", scopeText, leading = { SpotIcon(Spot.Mail, size = 40.dp, delayMs = 70) }, onClick = actions.apps) }
             add { LinkRow("Check a message", "Paste one you’re not sure about", leading = { SpotIcon(Spot.Saved, size = 40.dp, delayMs = 70) }, onClick = actions.checkMessage) }
             if (!setup.done) add { LinkRow("Finish setting up", "${listOf(setup.keyboardOn, setup.keyboardChosen, setup.notifications).count { it }} of 3 steps done", leading = { SpotIcon(Spot.Device, size = 40.dp, delayMs = 70) }, onClick = actions.setup) }
-            if (model !is ModelState.Unsupported) add { LinkRow("Smarter checker", describe(model, offline), leading = { SpotIcon(Spot.Download, size = 40.dp, delayMs = 70) }, onClick = actions.model) }
+            if (model !is ModelState.Unsupported) add { LinkRow("Smarter checker", describe(model, offline, PhoneModel.of(LocalContext.current).bytes), leading = { SpotIcon(Spot.Download, size = 40.dp, delayMs = 70) }, onClick = actions.model) }
             if (vision !is ModelState.Unsupported) add { LinkRow("Screenshot reader", describe(vision, offline, visionBytes), leading = { SpotIcon(Spot.Device, size = 40.dp, delayMs = 70) }, onClick = actions.vision) }
         })
 
@@ -133,7 +135,7 @@ fun SettingsScreen(
 
 private const val visionBytes = app.safetykeyboard.BuildConfig.VISION_MODEL_BYTES + app.safetykeyboard.BuildConfig.VISION_MMPROJ_BYTES
 
-private fun describe(model: ModelState, offline: Boolean, total: Long = app.safetykeyboard.BuildConfig.MODEL_BYTES) = when (model) {
+private fun describe(model: ModelState, offline: Boolean, total: Long) = when (model) {
     is ModelState.Ready -> "Ready, on this phone"
     is ModelState.Downloading -> "Downloading, ${model.percent(total)}% done"
     is ModelState.Verifying -> "Nearly done"

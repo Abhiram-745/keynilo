@@ -42,7 +42,7 @@ sealed interface ModelState {
     val done: Long get() = 0
     val busy: Boolean get() = this is Waiting || this is Downloading || this is Verifying
 
-    fun percent(total: Long = BuildConfig.MODEL_BYTES): Int = (done * 100 / total).toInt().coerceIn(0, 100)
+    fun percent(total: Long): Int = (done * 100 / total).toInt().coerceIn(0, 100)
 }
 
 /** What a download would use right now. A network without working internet, such as a hotel login page, is [OFFLINE]. */
@@ -59,7 +59,7 @@ class ModelManager internal constructor(
     private val possible: Boolean = offered(context),
     source: ModelDownloader? = null,
 ) {
-    val spec = ModelSpec(BuildConfig.MODEL_URL, BuildConfig.MODEL_SHA256, BuildConfig.MODEL_BYTES)
+    val spec = PhoneModel.of(context)
     private val target = SafetyPipeline.modelFile(context)
     private val downloader = source ?: ModelDownloader(
         spec, target,

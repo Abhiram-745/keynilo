@@ -17,15 +17,15 @@ few minutes first.
 | | |
 |---|---|
 | `Qwen/Qwen2.5-1.5B-Instruct` | **In the app now**, from the second round. 986 MB |
-| `Qwen/Qwen3-0.6B` | Trained next to it, to see what size costs. 397 MB, faster, and it misses more |
+| `Qwen/Qwen3-0.6B` | **On phones with less memory**, from the first round. 397 MB and faster. The second round made it worse |
 
 On the 1,496 messages of the test set, the model alone:
 
-| | Run 2 (Llama 1B) | 1.5B, round 1 | 1.5B, round 2 | 0.6B, round 2 |
-|---|---|---|---|---|
-| Risky messages noticed | 82.0% | 88.8% | 89.9% | 87.5% |
-| Harmless ones flagged | 11.4% | 4.3% | 4.2% | 6.5% |
-| Exactly right | 81.6% | 91.2% | 91.7% | 89.0% |
+| | Run 2 (Llama 1B) | 1.5B, round 1 | 1.5B, round 2 | 0.6B, round 1 | 0.6B, round 2 |
+|---|---|---|---|---|---|
+| Risky messages noticed | 82.0% | 88.8% | 89.9% | 87.9% | 87.5% |
+| Harmless ones flagged | 11.4% | 4.3% | 4.2% | 6.7% | 6.5% |
+| Exactly right | 81.6% | 91.2% | 91.7% | 88.9% | 89.0% |
 
 It still notices fewer scam texts than run 2 did: 217 of 250, not 230.
 

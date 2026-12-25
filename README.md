@@ -5,7 +5,7 @@ make it a new app that no longer updates the old one.
 
 **[Download Keynilo for Android](https://github.com/Abhiram-745/keynilo/releases/latest)**
 
-A privacy-first safety AI keyboard for teenagers and older adults. A fine-tuned Qwen2.5-1.5B (GGUF Q4_K_M, about 986 MB) runs on the phone through llama.cpp. It flags messages as `safe`, `urgency_or_fear`, `financial_or_credential_ask`, `impersonation_or_secrecy` or `harassment_or_self_harm`. Incoming messages are read through NotificationListenerService and drafts through the app's own IME keyboard. A regex pre-filter runs first, and there is no AccessibilityService. UK support line: Samaritans 116 123.
+A privacy-first safety AI keyboard for teenagers and older adults. A fine-tuned Qwen2.5-1.5B (GGUF Q4_K_M, about 986 MB), or Qwen3-0.6B (397 MB) on phones with less memory, runs on the phone through llama.cpp. It flags messages as `safe`, `urgency_or_fear`, `financial_or_credential_ask`, `impersonation_or_secrecy` or `harassment_or_self_harm`. Incoming messages are read through NotificationListenerService and drafts through the app's own IME keyboard. A regex pre-filter runs first, and there is no AccessibilityService. UK support line: Samaritans 116 123.
 
 ## Layout
 

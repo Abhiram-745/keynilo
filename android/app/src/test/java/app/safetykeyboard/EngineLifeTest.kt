@@ -173,6 +173,7 @@ class EngineLifeTest {
         assertEquals(Room.None, Room.of(1_100_000_000, low = false, model))
         assertEquals(Room.Lean, Room.of(1_200_000_000, low = false, model))
         assertEquals(Room.Plenty, Room.of(1_800_000_000, low = false, model))
+        assertEquals("the small one fits where the large one does not", Room.Lean, Room.of(600_000_000, low = false, 396_710_464L))
         assertEquals("Android says that it is short", Room.None, Room.of(4_000_000_000, low = true, model))
     }
 
