@@ -106,8 +106,8 @@ h1 { font-size: clamp(3.5rem, min(11.4vw, 17.5vh), 11rem) }
 .phone { position: absolute; left: 50%; top: 22px; width: clamp(240px, 24vw, 300px); aspect-ratio: 1170 / 2532; margin-left: calc(clamp(240px, 24vw, 300px) / -2); container-type: inline-size; border-radius: 16cqw; animation: pop 1.1s .5s var(--spring) backwards }
 .phone::before { content: ''; position: absolute; inset: 0 -3cqw; border-radius: 15cqw; box-shadow: 0 6cqw 14cqw 2cqw #0c3a1c80, 0 2cqw 5cqw #0c3a1c59 }
 .frame { position: absolute; z-index: 2; left: -7.6923cqw; top: -7.6923cqw; width: 115.3846cqw; max-width: none; pointer-events: none }
-.screen { position: relative; height: 100%; border-radius: 13.85cqw; overflow: hidden; overflow: clip; background: #fff; color: var(--ink); font-size: 4.36cqw; line-height: 1.35; font-weight: 400 }
-.screen::after { content: ''; position: absolute; z-index: 3; inset: 0; pointer-events: none; background: linear-gradient(118deg, #fff0 58%, #ffffff14 78%, #ffffff05) }
+.screen { position: relative; height: 100%; border-radius: 11.8cqw; overflow: hidden; overflow: clip; background: #fff; color: var(--ink); font-size: 4.36cqw; line-height: 1.35; font-weight: 400 }
+.screen::after { content: ''; position: absolute; z-index: 3; inset: 0; pointer-events: none; background: linear-gradient(118deg, #fff0 52%, #ffffff12 52.6%, #ffffff08 70%, #fff0 70.6% 75%, #ffffff0a 75.6%, #fff0 84%) }
 .screen svg { fill: none; stroke: var(--forest); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round }
 .lens { position: absolute; z-index: 1; left: 50%; top: 3.85cqw; width: 5.13cqw; max-width: none; margin-left: -2.565cqw }
 .status { position: absolute; top: 3.9cqw; inset-inline: 8.6cqw 7.4cqw; display: flex; justify-content: space-between; align-items: center; font-size: 3.7cqw }
@@ -173,96 +173,48 @@ h1 { font-size: clamp(3.5rem, min(11.4vw, 17.5vh), 11rem) }
 .say .go { background: var(--green); color: var(--forest) }
 .say .shut svg { width: 5.4cqw; stroke: #fff; stroke-width: 2.4 }
 
-/* We spot the signs: messages stream past the guardian. The left half of the strip shows them checked, the right half as they came. */
-.spot { position: relative; z-index: 5; --dip: clamp(40px, 8vw, 130px); margin-block: -1px calc(-1 * var(--dip)); background: #14512c; padding-block: clamp(26px, 4vw, 64px) calc(var(--dip) + clamp(30px, 4vw, 70px)); text-align: center }
-.spot h2 { color: var(--green) }
-.under { max-width: 22em; margin: clamp(16px, 2vw, 26px) auto 0; padding-inline: var(--gutter); font-size: clamp(1.13rem, 1.6vw, 1.4rem); line-height: 1.4; text-wrap: balance; color: #e2f3d6 }
-.stream { --lap: 70s; --at: 50%; position: relative; height: clamp(330px, 32vw, 470px); margin-top: clamp(14px, 2vw, 30px); overflow-x: clip }
-.raw, .seen { position: absolute; inset: 0; display: grid; align-content: center; gap: clamp(32px, 3.2vw, 48px) }
-.raw { clip-path: inset(-20px 0 -40px var(--at)) }
-.seen { clip-path: inset(-20px calc(100% - var(--at)) -40px 0) }
-.stream ul { display: flex; width: max-content; list-style: none; animation: stream var(--lap) linear infinite }
-.stream ul:nth-child(2) { --lap: 88s; animation-delay: -31s }
-.stream ul:nth-child(3) { --lap: 76s; animation-delay: -12s }
-@keyframes stream { to { transform: translateX(-50%) } }
-.stream li { position: relative; flex: none; padding-right: clamp(18px, 2.2vw, 34px) }
-.stream span { display: block; padding: .72em 1.15em; border-radius: 1.4em 1.4em 1.4em .4em; background: #2a6a42; font-size: clamp(1.13rem, 1.75vw, 1.6rem); line-height: 1.3; letter-spacing: -.01em; white-space: nowrap; color: #dcefd5 }
-.seen span { background: #fff; color: var(--ink) }
-.seen .risky span { background: var(--yellow) }
-.stream b { position: absolute; left: .4em; top: 100%; padding-top: 5px; font-size: clamp(.95rem, 1.15vw, 1.06rem); line-height: 1.2; white-space: nowrap; color: var(--yellow) }
-.seen i { position: absolute; right: clamp(8px, 1.2vw, 20px); top: -10px; width: 28px; height: 28px; border-radius: 50%; background: var(--green) }
-.seen i::after { content: ''; position: absolute; left: 10px; top: 6px; width: 7px; height: 12px; border: solid var(--forest); border-width: 0 3px 3px 0; rotate: 42deg }
-.reader { position: absolute; z-index: 1; left: var(--at); top: 50%; width: clamp(330px, 37vw, 540px); translate: -52% -51%; filter: drop-shadow(0 14px 22px #06210f80) }
-
-/* You stay in charge: a phone to try */
-.charge { --dip: clamp(40px, 8vw, 130px); position: relative; z-index: 5; margin-bottom: calc(-1 * var(--dip)); padding-bottom: var(--dip); overflow: clip; border-radius: 50% 50% 0 0 / var(--dip) var(--dip) 0 0; background: var(--yellow); color: var(--forest) }
-.charge .wrap { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: clamp(24px, 4vw, 70px) }
-.offer { align-self: end; padding-top: clamp(90px, 11vw, 170px) }
-.charge h2 { font-size: clamp(3rem, 6.5vw, 6.2rem) }
-.offer > p { max-width: 24em; text-wrap: balance; margin-top: 22px; font-size: clamp(1.13rem, 1.6vw, 1.4rem); line-height: 1.4 }
-.picks { display: flex; gap: clamp(18px, 3vw, 44px); margin-top: clamp(24px, 2.6vw, 38px) }
-.picks button { display: grid; justify-items: center; gap: 10px; min-width: 84px; border: 0; background: none; color: var(--forest); font: 700 1.06rem 'DM Sans', sans-serif; cursor: pointer }
+/* We spot the signs */
+.spot { position: relative; z-index: 5; background: #fff; padding-block: clamp(72px, 9vw, 140px) clamp(64px, 8vw, 120px) }
+.spot .wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(24px, 5vw, 80px); align-items: end }
+.spot h2 { grid-column: 1; font-size: clamp(3.1rem, 8.4vw, 7.5rem) }
+.grandad { grid-column: 2; grid-row: 1 / 4; align-self: center; width: 100%; transform-origin: 50% 100% }
+.picks { grid-column: 1; display: flex; gap: clamp(18px, 3vw, 44px); margin: clamp(28px, 3.4vw, 48px) 0 34px }
+.picks button { display: grid; justify-items: center; gap: 10px; min-width: 74px; border: 0; background: none; color: var(--forest); font: 700 1.06rem 'DM Sans', sans-serif; cursor: pointer }
 .picks img { width: 66px; height: 66px; object-fit: contain; transition: transform .5s var(--spring) }
-.picks button::after { content: ''; width: 100%; height: 5px; margin-top: -4px; border-radius: 5px; background: var(--forest); scale: 0 1; transition: scale .5s var(--spring) }
+.picks button::after { content: ''; width: 100%; height: 5px; margin-top: -4px; border-radius: 5px; background: var(--green); scale: 0 1; transition: scale .5s var(--spring) }
 .picks button:hover img { transform: translateY(-5px) rotate(-6deg) }
 .picks [aria-pressed=true] img { transform: scale(1.14) }
 .picks [aria-pressed=true]::after { scale: 1 }
-.chooser { width: clamp(250px, 27vw, 400px); margin-top: clamp(20px, 2.4vw, 36px) }
-.charge .cloud.a { top: 11%; right: -5vw; width: clamp(130px, 19vw, 300px) }
-.charge .cloud.b { top: 15%; left: 46% }
-.trial { position: relative; z-index: 2; --w: min(clamp(276px, 25vw, 340px), 100vw - 76px); display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: end; padding-top: clamp(48px, 7vw, 110px) }
-.keeper { position: relative; z-index: 1; width: calc(var(--w) + 90px); max-width: 100%; height: 206px }
-.keeper picture { position: absolute; left: -26px; bottom: -13px; width: 238px; opacity: 0; transition: opacity .18s }
-.keeper.boing picture { animation: hop .75s; transform-origin: 50% 87% }
-.keeper p { position: absolute; left: 188px; right: 0; bottom: 100px; width: fit-content; padding: 14px 18px; border-radius: 22px 22px 22px 5px; background: #fff; font-size: 1.05rem; line-height: 1.32; transform-origin: 0 100% }
-.keeper.boing p { animation: message .6s var(--spring) }
-.phone.live { position: relative; left: auto; top: auto; width: var(--w); margin: 0 0 calc(var(--w) * -.14); animation: none }
-.live::before { box-shadow: 0 6cqw 14cqw 2cqw #6b51004d, 0 2cqw 5cqw #6b510040 }
-.live button { cursor: pointer }
-.live .chat { transition: opacity .25s, translate .7s var(--spring) }
-.live .island[data-state=open] ~ .chat, .live.typing .chat { translate: 0 23cqw }
-.live.typing .replies { opacity: 0; visibility: hidden }
-.chat p { animation: message .5s var(--spring) }
-.replies { position: absolute; z-index: 1; inset-inline: 4.1cqw; bottom: 91cqw; display: grid; justify-items: end; gap: 2.4cqw; transition: opacity .25s }
-.replies button { min-height: 13cqw; padding: 2.6cqw 4.6cqw; border: max(1.5px, .55cqw) solid var(--forest); border-radius: 6.8cqw 6.8cqw 2cqw 6.8cqw; background: #fff; color: var(--forest); font: 700 4.5cqw/1.3 'DM Sans', sans-serif; transition: transform .5s var(--spring), background .2s; animation: arrive .5s var(--glide) backwards }
-.replies button + button { animation-delay: .1s }
-.replies button:hover { background: var(--green); transform: scale(1.04) }
-.hold button { flex: auto; min-height: 12.4cqw; border: max(1px, .5cqw) solid var(--forest); border-radius: 9cqw; background: none; font: 700 4cqw/1.35 'DM Sans', sans-serif; color: var(--forest) }
-.hold button:first-child { background: var(--forest); color: var(--green) }
-.sheet { position: absolute; z-index: 2; inset: auto 0 0; padding: 7cqw 6cqw 34cqw; border-radius: 8.2cqw 8.2cqw 0 0; background: #fff; box-shadow: 0 0 0 100cqh #0e130a80; transform: translateY(102%); visibility: hidden; transition: transform .6s var(--glide), box-shadow .3s, visibility 0s .6s }
-.sheet:not(.on) { box-shadow: none }
-.sheet.on { transform: none; visibility: visible; transition-delay: 0s }
-.sheet > b { font: 800 7.4cqw/1.1 Bricolage, sans-serif; letter-spacing: -.03em; color: var(--forest) }
-.sheet ul { list-style: none; display: grid; gap: 4.6cqw; margin: 5cqw 0 6cqw }
-.sheet li { display: flex; gap: 3.6cqw; align-items: flex-start; color: var(--grey); font-size: 4.2cqw }
-.sheet li b { display: block; color: var(--ink); font-size: 4.7cqw }
-.sheet img { flex: none; width: 13cqw; height: 13cqw; object-fit: contain }
-.sheet button { width: 100%; min-height: 14cqw; border: 0; border-radius: 9cqw; background: var(--green); color: var(--forest); font: 700 4.6cqw 'DM Sans', sans-serif }
+.from { margin: 0 0 10px 8px; font-size: 1rem; color: var(--grey) }
+.check { grid-column: 1; min-height: 25rem }
+blockquote { padding: clamp(24px, 2.6vw, 38px) clamp(24px, 3vw, 44px); border-radius: 36px 36px 36px 8px; background: var(--mint); font-size: clamp(1.5rem, 2.6vw, 2.35rem); line-height: 1.32; letter-spacing: -.02em; transform-origin: 0 100% }
 mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radius: .22em; background: linear-gradient(var(--yellow) 0 0) 0 / 100% 100% no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone }
-.chat mark { animation: sweep .5s calc(.2s + var(--i, 0) * .22s) var(--glide) backwards }
+#reasons { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 20px 32px; padding: 26px 8px 0 }
+#reasons li { display: flex; gap: 16px; color: var(--grey); font-size: 1.03rem; line-height: 1.4 }
+#reasons img { width: 52px; height: 52px; object-fit: contain; flex: none }
+#reasons b { display: block; color: var(--ink); font-size: 1.13rem }
+.fresh blockquote { animation: message .6s var(--spring) }
+.fresh mark { animation: sweep .5s calc(.35s + var(--i, 0) * .22s) var(--glide) backwards }
+.fresh li { animation: arrive .6s calc(.6s + var(--i, 0) * .14s) var(--glide) backwards }
 @keyframes message { from { transform: scale(.9) rotate(-1.5deg) } }
-@keyframes arrive { from { opacity: 0; transform: translateY(16px) } }
 @keyframes sweep { from { background-size: 0 100% } }
 
 /* Meet your guardian */
-.meet { position: relative; z-index: 6; overflow: clip; background: #a5e0f5; border-radius: 50% 50% 0 0 / clamp(40px, 8vw, 130px) clamp(40px, 8vw, 130px) 0 0 }
-.meet .wrap { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px clamp(16px, 4vw, 60px); align-items: center; padding-block: clamp(110px, 12vw, 180px) clamp(150px, 16.5vw, 260px) }
+.meet { position: relative; overflow: clip; background: #a5e0f5; border-radius: 50% 50% 0 0 / clamp(40px, 8vw, 130px) clamp(40px, 8vw, 130px) 0 0 }
+.meet .wrap { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px clamp(16px, 4vw, 60px); align-items: center; padding-block: clamp(110px, 12vw, 180px) clamp(120px, 14vw, 230px) }
 .meet h2 { font-size: clamp(3rem, 6.5vw, 6.2rem) }
 .does, .intro > p { text-wrap: balance }
 .intro > p:not(.does) { margin-top: 24px; max-width: 24em; font-size: clamp(1.13rem, 1.6vw, 1.4rem); line-height: 1.4; color: var(--forest) }
-.asks { display: grid; justify-items: start; gap: 10px; margin-top: clamp(24px, 3vw, 40px) }
-.asks button { padding: .5em 1em .55em; border: 0; border-radius: 1.1em 1.1em 1.1em .3em; background: #ffffff8c; color: var(--forest); font: 800 clamp(1.25rem, 1.75vw, 1.6rem)/1.15 Bricolage, sans-serif; letter-spacing: -.025em; text-align: left; cursor: pointer; transform-origin: 0 50%; transition: background .25s, color .25s, transform .5s var(--spring) }
-.asks button:hover { background: #fff; transform: scale(1.03) }
-.asks [aria-pressed=true] { background: var(--forest); color: var(--green); transform: translateX(14px) }
-.beside { position: relative; display: grid; justify-items: center }
-.does { position: relative; z-index: 2; display: grid; align-items: center; width: min(100%, 370px); min-height: 7.2em; padding: 20px 26px; border-radius: 30px; background: #fff; color: var(--forest); font-size: clamp(1.13rem, 1.5vw, 1.28rem); line-height: 1.36 }
-.does::after { content: ''; position: absolute; left: 50%; top: calc(100% - 1px); width: 30px; height: 24px; background: #fff; clip-path: path('M0 0H30C22 4 17 12 15 24C13 14 8 5 0 0Z') }
-.does.fresh { animation: message .6s var(--spring) }
+.moods { display: grid; justify-items: start; gap: 2px; margin-top: clamp(24px, 3vw, 40px) }
+.moods button { padding: 4px 0; border: 0; background: none; color: var(--forest); font: 800 clamp(1.7rem, 2.7vw, 2.5rem)/1.1 Bricolage, sans-serif; letter-spacing: -.035em; opacity: .5; cursor: pointer; transform-origin: 0 50%; transition: opacity .3s, transform .5s var(--spring) }
+.moods button:hover { opacity: .8 }
+.moods [aria-pressed=true] { opacity: 1; transform: translateX(10px) }
+.does { margin-top: 14px; min-height: 3em; max-width: 25em; font-size: 1.13rem; color: var(--forest) }
 .meet .cloud.a { width: clamp(150px, 21vw, 320px); top: 13%; right: -5vw }
 .meet .cloud.b { width: clamp(90px, 11vw, 170px); top: 17%; left: 49% }
 .bank { position: absolute; z-index: 1; bottom: -1px; left: 50%; width: max(100%, 1240px); translate: -50% }
 .bank img { width: 100%; max-width: none }
-.guardian { position: relative; width: min(106%, 600px); aspect-ratio: 660 / 730; justify-self: center; cursor: pointer; margin: clamp(-90px, -5vw, -50px) -9% clamp(-150px, -9vw, -50px); perspective: 900px }
+.guardian { position: relative; width: min(118%, 600px); aspect-ratio: 660 / 730; justify-self: center; cursor: pointer; margin: -40px -9% clamp(-150px, -9vw, -50px); perspective: 900px }
 .guardian::before { content: ''; position: absolute; left: 21%; right: 21%; bottom: 10%; height: 6.5%; border-radius: 50%; background: radial-gradient(closest-side, #2b7fa38c, #2b7fa300) }
 .guardian .hop { position: absolute; inset: 0; transform-origin: 50% 87%; rotate: y var(--turn, 0deg); transition: rotate .3s ease-out }
 .guardian picture { position: absolute; inset: 0; opacity: 0; transition: opacity .18s }
@@ -272,17 +224,20 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 @keyframes hop { 0%, 100% { transform: none } 18% { transform: scale(1.08, .88) } 48% { transform: translateY(-52px) scale(.95, 1.06) } 76% { transform: scale(1.07, .91) } 90% { transform: scale(.98, 1.03) } }
 @keyframes under { 48% { transform: scale(.65); opacity: .6 } }
 
-/* Not alone: the number is the picture, and they sit on it */
-.help { position: relative; overflow: clip; background: linear-gradient(#fff, #d9f3ff 45%, #bfeaf9); color: var(--forest); text-align: center; padding-top: clamp(4px, 1vw, 16px); margin-bottom: calc(-1 * clamp(40px, 8vw, 130px)) }
-.help .cloud.a { width: clamp(150px, 21vw, 320px); top: 36%; right: auto; left: -4vw }
-.help .wrap { position: relative }
-.help h2 { font-size: clamp(2.9rem, 7.2vw, 7rem) }
-.help p { max-width: 25em; margin: 20px auto 0; font-size: clamp(1.13rem, 1.6vw, 1.4rem); line-height: 1.4; text-wrap: balance }
-.sofa { position: relative; display: grid; justify-items: center; margin-top: clamp(18px, 3vw, 44px); padding-bottom: clamp(100px, 15vw, 230px); isolation: isolate }
-.sofa .front { z-index: 2; bottom: calc(clamp(100px, 15vw, 230px) + clamp(46px, 5.6vw, 88px) - .2167 * max(100vw, 1240px)) }
-.sofa > img { position: relative; z-index: 1; width: min(92%, 700px); margin-bottom: clamp(-34px, -2.2vw, -12px) }
-.sofa a { display: block; font: 800 clamp(5.6rem, 29vw, 30rem)/.74 Bricolage, sans-serif; letter-spacing: -.06em; white-space: nowrap; color: #1f7a34; text-decoration: none; padding: .04em .06em .1em 0; transition: color .3s, transform .8s var(--spring); transform-origin: 50% 0 }
-.sofa a:hover { color: var(--forest) }
+/* In charge, and not alone */
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding-bottom: clamp(80px, 9vw, 140px) }
+.pair article { position: relative; overflow: hidden; display: flex; flex-direction: column; border-radius: clamp(32px, 4vw, 56px); padding: clamp(32px, 4.2vw, 60px) clamp(26px, 4vw, 56px) 0 }
+.pair h2 { font-size: clamp(2.9rem, 5.1vw, 5.1rem) }
+.pair p { margin-top: 20px; max-width: 24em; font-size: clamp(1.1rem, 1.5vw, 1.28rem); line-height: 1.42 }
+.pair img { margin: auto auto 0; transition: transform .8s var(--spring); transform-origin: 50% 100% }
+.pair article:hover img { transform: scale(1.03) }
+.charge { background: var(--yellow) }
+.charge img { width: min(84%, 470px); padding-top: 28px; margin-bottom: clamp(24px, 3vw, 40px) }
+.help { background: var(--forest); color: #e8f3df }
+.help h2 { color: var(--green) }
+.call { align-self: start; margin-top: 22px; padding: 14px 26px 16px; border-radius: 99px; background: var(--green); color: var(--forest); font: 800 clamp(2rem, 3.2vw, 2.9rem)/1 Bricolage, sans-serif; letter-spacing: -.03em; text-decoration: none; transition: transform .5s var(--spring) }
+.call:hover { transform: scale(1.05) }
+.help img { width: calc(100% + 2 * clamp(10px, 2.4vw, 36px)); max-width: none; margin-inline: calc(-1 * clamp(10px, 2.4vw, 36px)); padding-top: 44px }
 
 /* Night */
 .night { position: relative; z-index: 6; overflow: clip; background: #0a1440; color: #fff; border-radius: 50% 50% 0 0 / clamp(40px, 8vw, 130px) clamp(40px, 8vw, 130px) 0 0 }
@@ -305,73 +260,47 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 .switch::before { content: ''; position: absolute; inset: auto -6px -6px; height: 72px; border-radius: 99px; background: #061033b8; box-shadow: inset 0 0 0 1.5px #ffffff2e }
 .switch > i { position: absolute; left: 0; bottom: 0; width: 50%; height: 60px; border-radius: 99px; background: var(--green); transition: transform .6s var(--spring) }
 [data-mode=family] .switch > i { transform: translateX(100%) }
-.night .stage { height: clamp(780px, 62vw, 930px); margin-top: 0 }
+.night .stage { height: clamp(790px, 71vw, 1080px); margin-top: 24px }
 .night { --crest: clamp(165px, 19vw, 300px) }
 .night .far { bottom: calc(var(--crest) - 70px) }
 .night .front { bottom: calc(var(--crest) - .182 * max(100vw, 1240px)); z-index: 4 }
 .night .cast { position: absolute; z-index: 3; inset: 0; overflow: clip; overflow-clip-margin: 200px }
+.people { position: absolute; z-index: 3; left: 50%; bottom: calc(var(--crest) - clamp(40px, 5.4vw, 84px)); width: clamp(330px, 46vw, 640px); translate: -50%; transform: translateY(130%); transition: transform .9s var(--spring) }
+[data-mode=family] .people { transform: none }
 .buddy { position: absolute; z-index: 5; width: clamp(165px, 20vw, 310px); left: calc(50% - clamp(225px, 39vw, 680px)); bottom: calc(var(--crest) - clamp(92px, 10.6vw, 185px)) }
 .buddy::before { content: ''; position: absolute; left: -40%; right: -85%; bottom: -26%; height: 95%; background: radial-gradient(closest-side at 50% 58%, #ffc24a7a, #ffb03b38 45%, #ffb03b00); mix-blend-mode: screen; animation: glow 3s ease-in-out infinite }
 .buddy::after { content: ''; position: absolute; left: 24%; right: 26%; bottom: 10%; height: 7%; border-radius: 50%; background: radial-gradient(closest-side, #020c08d9, #020c0800) }
 .buddy picture { position: relative; z-index: 1; display: block }
 .tufts { position: absolute; z-index: 2; left: 5%; bottom: 7.5%; width: 84%; max-width: none }
 @keyframes glow { 40% { opacity: .82 } 60% { opacity: .95 } 75% { opacity: .85 } }
-.sam { position: absolute; z-index: 3; left: calc(50% + clamp(190px, 19.5vw, 300px)); bottom: calc(var(--crest) - clamp(44px, 5.4vw, 84px)); width: clamp(190px, 21vw, 300px); translate: -50%; transform-origin: 50% 100%; transition: transform .9s var(--spring) }
-/* A signpost in the grass says what leaves the phone. It stands behind the guardian, whose lantern lights it. */
-.sign { position: absolute; z-index: 4; left: calc(50% - clamp(215px, 43.5vw, 660px)); bottom: calc(var(--crest) + clamp(70px, 12vw, 190px)); width: clamp(300px, 28vw, 400px) }
-.sign::before, .sign::after { content: ''; position: absolute; z-index: -1; top: 60%; bottom: calc(-1 * clamp(110px, 17vw, 270px)); width: 15px; border-radius: 0 0 4px 4px; background: linear-gradient(90deg, #3b2513, #7a5230 35%, #5a3a20 70%, #2c1b0e) }
-.sign::before { left: 15% } .sign::after { right: 15% }
-.sign > div { padding: 22px 22px 20px; border-radius: 26px; background: linear-gradient(165deg, #fffdf6, #f6efd9); color: var(--ink); box-shadow: 0 0 0 7px #7a5230, 0 0 0 8.5px #4b2f18, 0 24px 44px #02081f8c; line-height: 1.25; animation: turnup .7s var(--spring) backwards; transform-origin: 50% 100% }
-.sign > [hidden] { display: none }
-@keyframes turnup { from { transform: rotateX(70deg) scale(.94); opacity: .2 } }
-.sign h3 { display: flex; align-items: center; gap: 9px; font: 800 1.32rem/1.1 Bricolage, sans-serif; letter-spacing: -.03em; color: var(--forest) }
-.sign h3 svg { flex: none; width: 24px; height: 24px; color: #2f8f3a }
-.sign ul { display: grid; gap: 8px; margin-top: 15px; list-style: none; text-align: center }
-.four { grid-template-columns: repeat(4, 1fr) }
-.three { grid-template-columns: 1fr 1fr 1.1fr }
-.sign li { padding: 12px 2px 11px; border-radius: 16px; background: #e5f6d6; font-size: .84rem; color: #3c4a35 }
-.sign li svg { width: 22px; height: 22px; margin: 0 auto 6px; color: #2f8f3a }
-.sign li b { display: block; font: 800 1.75rem/1 Bricolage, sans-serif; letter-spacing: -.04em; color: var(--forest); margin-bottom: 3px }
-.three li b { font-size: 1.5rem }
-.foot { margin-top: 14px; font-size: 1rem; color: #3c4a35; text-align: center }
-.sign .kept-here { margin-top: 18px; font-size: 1.1rem }
-.hush { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 1rem }
-.hush i { width: var(--w); height: 13px; border-radius: 5px; background: var(--forest) }
+/* A receipt for what leaves the phone. The phone prints it. */
+.slip { --tooth: 11px; position: absolute; z-index: 1; left: 50%; bottom: calc(var(--crest) + clamp(290px, 33vw, 480px) - 30px); width: clamp(236px, 23vw, 312px); translate: -50%; clip-path: inset(-20px -20px 0) }
+.slip > div { padding: 26px 24px 44px; background: #fffdf4; color: var(--ink); font-size: 1.05rem; line-height: 1.3; -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) 51% repeat-x, linear-gradient(#000 0 0) bottom / 100% 50% no-repeat; mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) 51% repeat-x, linear-gradient(#000 0 0) bottom / 100% 50% no-repeat; animation: print 1s steps(11) backwards }
+.slip > [hidden] { display: none }
+@keyframes print { from { transform: translateY(100%) } }
+.slip b { display: block; margin-bottom: 10px; font: 800 1.32rem/1.1 Bricolage, sans-serif; letter-spacing: -.03em; color: var(--forest) }
+.slip :is(p, strong) { display: flex; justify-content: space-between; padding: 6px 0; border-top: 2px dotted #1633003d }
+.slip span { font-weight: 700 }
+.slip strong { margin-top: 2px; padding-top: 10px; border-top: 2px solid var(--forest); color: var(--forest) }
 /* The check, on a phone that is cut off from everything. */
-.mine .screen { background: radial-gradient(120% 50% at 50% 0, #21402b, #0b150c 75%); color: #fff }
-.mine .status { color: #fff }
-.mine .status span { display: flex; align-items: center; gap: 1.6cqw }
-.mine .status svg { width: 5.2cqw; height: 5.2cqw; stroke: none; fill: #fff }
-.mine .status .cell { width: 6cqw }
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 2.6cqw; padding: 15cqw 4.6cqw 0; list-style: none }
-.tiles li { display: flex; align-items: center; gap: 2.6cqw; padding: 3.6cqw 3.4cqw; border-radius: 7cqw; background: #ffffff1a; font-size: 3.5cqw; line-height: 1.25; color: #c3d2bb }
-.tiles b { display: block; font-size: 4cqw; color: #fff; white-space: nowrap }
-.tiles svg { flex: none; width: 6.4cqw; height: 6.4cqw; stroke: none; color: #fff }
-.tiles .on { background: var(--green); color: #2b4a16 }
-.tiles .on :is(b, svg) { color: var(--forest) }
-.got { margin: 6cqw 13cqw 0 4.6cqw; font-size: 4.7cqw; line-height: 1.5 }
-.got small { display: block; margin: 0 0 1.4cqw 2cqw; font-size: 3.7cqw; color: #a9bba0 }
-.got p { padding: 3.6cqw 4.6cqw; border-radius: 6.2cqw 6.2cqw 6.2cqw 2cqw; background: #2a3a27 }
-.got mark { white-space: nowrap; padding: .3cqw 1cqw; margin: 0; border-radius: 1.6cqw; color: var(--ink) }
-.found { margin: 4cqw 4.6cqw 0; padding: 4cqw; border-radius: 8cqw; background: #fff; color: var(--grey); font-size: 4cqw; line-height: 1.35 }
-.found > div { display: flex; align-items: center; gap: 3cqw }
-.found > div img { flex: none; width: 15cqw; height: 15cqw }
-.found b { display: block; font: 800 6.4cqw/1.15 Bricolage, sans-serif; letter-spacing: -.03em; color: var(--forest) }
-.found ul { display: grid; gap: 2.4cqw; margin-top: 3.4cqw; padding-top: 3.4cqw; border-top: 1px solid #e3e8de; list-style: none }
-.found li { display: flex; align-items: center; gap: 3cqw; color: var(--ink); font-weight: 500 }
-.found li img { width: 8cqw; height: 8cqw; object-fit: contain }
-/* Someone's phone, with a family photo on it, and the alert. */
-.phone:is(.mum, .mine) { z-index: 2; top: auto; bottom: calc(var(--crest) + clamp(470px, 40vw, 590px)); translate: 0 100%; width: clamp(256px, 26vw, 350px); margin-left: calc(clamp(256px, 26vw, 350px) / -2); animation: none; transform: translateY(150%); transition: transform .9s var(--spring) }
+.mine .screen { background: #0c1709; color: #fff }
+.mine .status { color: #fff; font-weight: 700 }
+.mine .status svg { width: 5.6cqw; fill: var(--green); stroke: none }
+.mine h3 { padding: 17cqw 6cqw 0; font: 800 10cqw/1 Bricolage, sans-serif; letter-spacing: -.04em; color: var(--green) }
+.cut { padding: 1.6cqw 6cqw 0; font-size: 4.6cqw; color: #b9cbb0 }
+.got { margin: 8cqw 14cqw 0 5cqw; padding: 3.6cqw 4.6cqw; border-radius: 6.2cqw 6.2cqw 6.2cqw 2cqw; background: #26351f; font-size: 4.9cqw; line-height: 1.5 }
+.got mark { white-space: nowrap; padding: .3cqw 1cqw; border-radius: 1.6cqw; background: var(--yellow); color: var(--ink); -webkit-box-decoration-break: clone; box-decoration-break: clone }
+.found { display: flex; align-items: center; gap: 3cqw; margin: 4cqw 5cqw 0; padding: 3.6cqw 4cqw 3.8cqw 3cqw; border-radius: 7cqw; background: #f7fbf2; color: var(--grey); font-size: 4.1cqw; line-height: 1.35 }
+.found img { flex: none; width: 16cqw; height: 16cqw }
+.found small { display: block; font-size: 3.8cqw; font-weight: 700; color: #2f6b1c }
+.found b { display: block; font: 800 6cqw/1.15 Bricolage, sans-serif; letter-spacing: -.03em; color: var(--forest) }
+/* Someone's phone comes up behind the family, with the alert on it. */
+.phone:is(.mum, .mine) { z-index: 2; top: auto; bottom: calc(var(--crest) + clamp(290px, 33vw, 480px)); translate: 0 100%; width: clamp(256px, 26vw, 350px); margin-left: calc(clamp(256px, 26vw, 350px) / -2); animation: none; transform: translateY(clamp(420px, 44vw, 660px)); transition: transform .9s var(--spring) }
 [data-mode=family] .phone.mum, [data-mode=me] .phone.mine { transform: none; transition-delay: .12s }
 :is(.mum, .mine)::before { box-shadow: 0 0 22cqw 4cqw #7fc4ff40 }
-.mum .screen { background: linear-gradient(#6fc3ee, #bfe9fb 50%, #4f9f45 72%); color: var(--forest) }
-.mum .status b { font-weight: 500 }
-.mum { --photo: 38cqw }
-.wall { position: absolute; left: -90cqw; bottom: calc(var(--photo) - 6cqw); width: 330cqw; max-width: none }
-.photo { position: absolute; left: 50%; bottom: var(--photo); width: 128cqw; max-width: none; translate: -50% }
-.clock { padding-top: 16cqw; text-align: center; font: 500 26cqw/1 'DM Sans', sans-serif; letter-spacing: -.07em }
-.clock small { display: block; margin-bottom: 1cqw; font-size: 4.4cqw; line-height: 1.3; letter-spacing: 0 }
-.note { display: flex; align-items: center; gap: 2.6cqw; position: relative; margin: 5cqw 3.6cqw 0; padding: 3.6cqw 3.6cqw 3.8cqw 2.6cqw; border-radius: 7.4cqw; background: #fffffff2; box-shadow: 0 1.4cqw 6cqw #0f3d2a33; color: var(--grey); font-size: 3.9cqw; line-height: 1.35; opacity: 0; transform: translateY(-9cqw) scale(.9); transition: transform .3s, opacity .2s }
+.mum .screen { background: linear-gradient(#10286b, #1d5b86 34%, #2f8f7e 62%, #0f3d2a); color: #fff }
+.clock { padding-top: 11.5cqw; text-align: center; font: 800 17cqw/1 Bricolage, sans-serif; letter-spacing: -.04em }
+.note { display: flex; align-items: center; gap: 2.6cqw; margin: 5cqw 3.6cqw 0; padding: 3.2cqw 3.6cqw 3.4cqw 2.4cqw; border-radius: 7cqw; background: #f7fbf2; color: var(--grey); font-size: 3.9cqw; line-height: 1.35; opacity: 0; transform: translateY(-9cqw) scale(.9); transition: transform .3s, opacity .2s }
 .note img { flex: none; width: 15.4cqw; height: 15.4cqw }
 .note small { display: block; font-size: 3.4cqw; color: #2f6b1c; font-weight: 700 }
 .note small span { font-weight: 400; color: #6c7568 }
@@ -392,8 +321,8 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 .get .cloud.a { width: clamp(150px, 20vw, 310px); top: 26%; right: -3vw }
 .get .cloud.b { top: 21%; left: 42% }
 .friends { position: relative; width: 100%; transform-origin: 50% 100% }
-.js .friends { transform: translateY(34%) scale(.9); opacity: 0; transition: transform 1s var(--spring), opacity .25s }
-.js .friends.in { transform: none; opacity: 1 }
+.js .friends, .js .grandad { transform: translateY(34%) scale(.9); opacity: 0; transition: transform 1s var(--spring), opacity .25s }
+.js .friends.in, .js .grandad.in { transform: none; opacity: 1 }
 
 footer { background: var(--forest); color: #d8e8cb; font-size: 1rem; padding-block: 34px }
 footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px }
@@ -413,18 +342,6 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   }
 }
 
-@media (max-width: 1100px) {
-  .night .stage { height: 826px; margin-top: 0 }
-  .night { --crest: 150px }
-  .sign { left: 50%; bottom: 188px; width: min(100vw - 48px, 350px); translate: -50% }
-  .sign::before, .sign::after { bottom: -76px }
-  .sign > div { padding: 18px 18px 17px }
-  .sign ul { margin-top: 12px }
-  .sign .kept-here { margin-top: 14px }
-  .hush { margin-top: 7px }
-  .phone:is(.mum, .mine) { --wide: min(316px, 100vw - 56px); bottom: 802px; width: var(--wide); margin-left: calc(var(--wide) / -2) }
-  .phone.mum { --photo: 66cqw }
-}
 @media (max-width: 1240px) {
   .flight { top: 40px }
 }
@@ -434,27 +351,16 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .flight { top: 31vw }
   .hero .cloud.a { top: 62vw }
   .guardian { width: min(100%, 420px); margin: -30px auto -46px }
-  .charge .wrap, .get .wrap { grid-template-columns: minmax(0, 1fr) }
-  h2, .charge h2 { font-size: clamp(3rem, 15vw, 6.4rem) }
+  .does { min-height: 0 }
+  .spot .wrap, .pair, .get .wrap { grid-template-columns: minmax(0, 1fr) }
+  .grandad { grid-column: 1; grid-row: 2; width: min(78%, 360px); margin: 26px auto -4px }
+  .picks { justify-content: space-between; gap: 8px }
+  .picks button { min-width: 0; font-size: 1rem }
+  .picks img { width: 58px; height: 58px }
+  .check { min-height: 0 }
+  h2, .spot h2 { font-size: clamp(3rem, 15vw, 6.4rem) }
   .night h2 { font-size: clamp(2.6rem, 12vw, 6rem) }
-  .help h2 { font-size: clamp(2.6rem, 12vw, 6rem) }
-  .offer, .intro, .get .wrap { text-align: center }
-  .offer { display: grid; justify-items: center }
-  .offer > p, .intro > p, .get p { margin-inline: auto }
-  .chooser { order: 1; width: min(57vw, 330px); margin-top: 12px }
-  .charge .cloud.a { top: 262px; right: -8vw }
-  .charge .cloud.b { top: 330px; left: -9vw }
-  .trial { padding-top: 34px }
-  .phone.live { margin-bottom: calc(var(--w) * -.32) }
-  .sheet { padding-bottom: 50cqw }
-  .bank { bottom: -34px }
-  .help { padding-top: 0 }
-  .picks { order: 2; margin-top: 22px }
-  .asks { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 22px }
-  .asks button { padding: .6em .8em .65em; font-size: 1.05rem }
-  .asks [aria-pressed=true] { transform: none }
-  .does { min-height: 0; width: min(100%, 400px); text-align: center }
-  .beside { margin-top: 26px }
+  .pair h2 { font-size: clamp(2.8rem, 13vw, 5.6rem) }
   h1 { font-size: clamp(3.4rem, 16.4vw, 8rem) }
   .get .wrap > div:first-child { padding-bottom: 0 }
   .five { width: min(100%, 520px); margin-inline: auto }
@@ -473,20 +379,12 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .bar .quiet[href*=privacy] { display: none }
   .hero .pitch { padding-top: 172px }
   .hero .cloud.b { top: 100px; left: auto; right: 6vw; width: 110px }
-  .sam { display: none }
+  .night .stage { height: 790px; margin-top: 20px }
   .moon { left: 6%; top: 44px; width: 54px }
   .buddy { left: -5%; width: 158px }
-  .stream { --at: 71%; height: 250px }
-  .reader { width: 232px; translate: -50% -51% }
-  .stream span { font-size: 1.06rem }
-  .sofa a { font-size: 34vw }
 }
 
 @media (max-width: 370px) {
-  .keeper { height: 160px }
-  .keeper picture { width: 176px; left: -22px; bottom: -9px }
-  .keeper p { left: 134px; bottom: 74px; padding: 11px 14px; font-size: .95rem }
-  .inbox b { font-size: 1.06rem }
   .bar .quiet { display: none }
   .meet h2 { font-size: 2.6rem }
   .buddy { width: 132px }
@@ -496,5 +394,5 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto }
   *, *::before, *::after { animation: none !important; transition: none !important }
-  .js [data-rise] .line > span, .js .friends { transform: none; opacity: 1 }
+  .js [data-rise] .line > span, .js .friends, .js .grandad { transform: none; opacity: 1 }
 }
