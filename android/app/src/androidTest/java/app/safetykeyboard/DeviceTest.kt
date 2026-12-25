@@ -492,6 +492,33 @@ class DeviceTest {
         if (Build.VERSION.SDK_INT >= 34) assertTrue("a camera in the middle was among them: $names", kinds.keys.any { it.startsWith(phones) })
     }
 
+    /** An experiment, not to be merged: how often is the switch missed, and what makes Android look again? */
+    @Test
+    fun aaExperiment() {
+        assumeTrue(Build.VERSION.SDK_INT >= 31)
+        val shapes = "com.android.internal.display.cutout.emulation"
+        fun overlays() = shell("cmd overlay list android").lines().map { it.trim() }.filter { "emulation" in it }
+        val own = overlays().filter { it.startsWith("[x]") }.map { it.substringAfter("] ") }
+        val names = listOf("hole", "corner", "double", "tall").map { "$shapes.$it" }.filter { n -> overlays().any { it.endsWith(n) } }
+        fun now(): String { val c = app.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).cutout; return "${c?.boundingRectTop?.toShortString()}/${c?.boundingRectBottom?.toShortString()}" }
+        val said = mutableListOf<String>()
+        try {
+            for (name in own) shell("cmd overlay disable $name")
+            Thread.sleep(2_000)
+            for (round in 1..8) for (name in names) {
+                shell("cmd overlay enable $name"); Thread.sleep(2_500)
+                val first = now()
+                device.sleep(); Thread.sleep(1_000); device.wakeUp(); shell("wm dismiss-keyguard"); Thread.sleep(1_500)
+                said += "${name.substringAfterLast('.')} $first -> ${now()}"
+                shell("cmd overlay disable $name"); Thread.sleep(1_000)
+            }
+        } finally {
+            for (name in own) shell("cmd overlay enable $name")
+            Thread.sleep(2_000)
+        }
+        throw AssertionError("EXPERIMENT " + said.groupingBy { it }.eachCount())
+    }
+
     /** All the way round the camera, a little outside of it, there is nothing but the island. */
     private fun assertBlackAround(kind: String, place: Place) {
         val density = app.resources.displayMetrics.density
