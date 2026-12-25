@@ -51,7 +51,7 @@ h1, h2 { font: 800 clamp(3.1rem, 8.6vw, 8.2rem)/.86 Bricolage, 'Arial Black', sa
 .layer { position: absolute; left: 50%; width: max(100%, 1240px); transform: translateX(-50%); pointer-events: none }
 .layer img { width: 100%; max-width: none }
 
-/* People that move, see alive.js. The canvas covers the picture once it runs. */
+/* People that move, see people.js. The canvas covers the picture once it runs. */
 .alive { display: block }
 .alive:not(.teen, .gran, .people, .wild, .shown > *) { position: relative }
 .alive img { width: 100% }
