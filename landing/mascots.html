@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meet Nilo and Pip | Keynilo mascots</title>
+<meta name="description" content="Meet Keynilo’s mascots, Nilo the tortoise and Pip the hedgehog. Download their transparent PNGs.">
+<link rel="icon" href="/img/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<style>
+body { background:var(--mint); color:var(--forest) }
+nav, main { max-width:1320px; margin:auto }
+h1 { font-size:clamp(2.8rem,7.8vw,7rem); text-align:center; margin:clamp(26px,4vw,64px) 0 }
+.duo { display:grid; grid-template-columns:1fr 1fr; gap:22px; padding-bottom:48px }
+article { background:var(--green); border-radius:36px; padding:clamp(22px,3vw,42px); text-align:center }
+article + article { background:#ffe997 }
+figure { position:relative; isolation:isolate }
+figure::before { content:""; position:absolute; inset:85% 14% 0; background:radial-gradient(ellipse,#16330042,transparent 70%); z-index:-1 }
+figure img { width:min(88%,42vh,420px); margin:auto }
+h2 { font-size:clamp(3rem,5vw,5rem); margin-top:20px }
+p { margin:10px auto 22px; line-height:1.35; max-width:32ch }
+@media(max-width:720px) {
+.duo { grid-template-columns:1fr }
+.bar { gap:8px }
+.bar .brand { font-size:1.3rem }
+.bar .button { padding:0 14px }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="28 23 55 59"><path fill-rule="evenodd" d="M43 30H60Q60 43 77 44V53Q77 69 56 80Q54 81 52 80L43 74L32 77Q29 78 30 74L33 64Q29 59 29 51V44Q29 30 43 30ZM39 53Q41 50 44 52L50 58L62 46Q65 43 68 46Q70 49 67 52L53 66Q50 69 47 66L39 58Q37 56 39 53Z"/><path d="M72 24Q73 33 82 34Q73 35 72 44Q71 35 62 34Q71 33 72 24Z"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 4v14M5.5 12 12 18.5 18.5 12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<nav class="bar" aria-label="Main">
+  <a class="brand" href="/"><svg aria-hidden="true"><use href="#logo"/></svg>Keynilo</a>
+  <a class="button small dark" href="/">Back to home</a>
+</nav>
+<main class="wrap">
+  <h1>Meet Nilo &amp; Pip</h1>
+  <div class="duo">
+    <article>
+      <figure><img src="/nilo-3d.png" width="1254" height="1254" alt="Nilo the tortoise waves, showing the lime pause key on his shell."></figure>
+      <h2>Nilo</h2>
+      <p>Feeling rushed? Take a cue from Nilo and pause before you reply.</p>
+      <a class="button dark small" href="/nilo-3d.png" download aria-label="Download Nilo as a transparent PNG">Download PNG <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+    </article>
+    <article>
+      <figure><img src="/pip-3d.png" width="1254" height="1254" alt="Pip the hedgehog hugs a glowing shield between soft green quills."></figure>
+      <h2>Pip</h2>
+      <p>Pip holds on tight to that shield. Keep your login codes just as close.</p>
+      <a class="button dark small" href="/pip-3d.png" download aria-label="Download Pip as a transparent PNG">Download PNG <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+    </article>
+  </div>
+</main>
+</body>
+</html>
