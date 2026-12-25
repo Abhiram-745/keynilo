@@ -14,6 +14,7 @@ import androidx.annotation.DrawableRes
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withRotation
+import androidx.core.graphics.withTranslation
 import app.safetykeyboard.MainActivity
 import app.safetykeyboard.R
 import app.safetykeyboard.data.StatsStore
@@ -97,12 +98,11 @@ class WeekWidget : SafetyWidget() {
                     val r = head / 2 * (.8f + .2f * day.checked / most)
                     val flower = ResourcesCompat.getDrawable(context.resources, FLOWERS[day.date.dayOfWeek.value % FLOWERS.size], null)
                     canvas.withRotation(sway * 4, x, top) {
-                        save()
-                        translate(x - r, top - r)
-                        scale(2 * r / SHARP, 2 * r / SHARP)
-                        flower?.setBounds(0, 0, SHARP, SHARP)
-                        flower?.draw(this)
-                        restore()
+                        withTranslation(x - r, top - r) {
+                            scale(2 * r / SHARP, 2 * r / SHARP)
+                            flower?.setBounds(0, 0, SHARP, SHARP)
+                            flower?.draw(this)
+                        }
                     }
                 }
                 val name = day.date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.UK)
