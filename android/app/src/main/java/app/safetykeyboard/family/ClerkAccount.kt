@@ -6,6 +6,7 @@ import androidx.core.content.edit
 import com.clerk.api.Clerk
 import com.clerk.api.ClerkConfigurationOptions
 import com.clerk.api.auth.types.VerificationType
+import com.clerk.api.network.model.client.Client
 import com.clerk.api.network.model.error.ClerkErrorResponse
 import com.clerk.api.network.serialization.ClerkResult
 import com.clerk.api.session.GetTokenOptions
@@ -89,10 +90,15 @@ class ClerkAccount(context: Context, private val key: String) : Account {
         // Clerk remembers which of the two it was, in case Android closed the app while somebody read their email.
         val new = signUp ?: if (signIn == null) Clerk.auth.currentSignUp else null
         val back = signIn ?: Clerk.auth.currentSignIn
-        when {
-            new != null -> complete(new.verifyCode(code, VerificationType.EMAIL).orThrow())
-            back != null -> back.verifyCode(code).orThrow()
-            else -> throw FamilyException(Trouble.OLD_CODE)
+        try {
+            when {
+                new != null -> complete(new.verifyCode(code, VerificationType.EMAIL).orThrow())
+                back != null -> back.verifyCode(code).orThrow()
+                else -> throw FamilyException(Trouble.OLD_CODE)
+            }
+        } catch (e: FamilyException) {
+            // The answer can get lost although the code was right. Then the next try is refused, because it was used already.
+            if (e.trouble == Trouble.CODE || e.trouble == Trouble.TOO_OFTEN || Client.get() is ClerkResult.Failure || Clerk.user == null) throw e
         }
         arrived()
     }
@@ -110,7 +116,10 @@ class ClerkAccount(context: Context, private val key: String) : Account {
     override suspend fun token(fresh: Boolean): String {
         wake()
         if (Clerk.session == null) throw FamilyException(Trouble.SIGNED_OUT)
-        return Clerk.auth.getToken(GetTokenOptions(skipCache = fresh)).orThrow()
+        val answer = Clerk.auth.getToken(GetTokenOptions(skipCache = fresh))
+        // Being signed in runs out, and Clerk has more than one way to say so.
+        if (answer is ClerkResult.Failure && answer.code in 400..499 && answer.code != 429) throw FamilyException(Trouble.SIGNED_OUT, answer.throwable)
+        return answer.orThrow()
     }
 
     override suspend fun signOut() {
@@ -150,6 +159,9 @@ class ClerkAccount(context: Context, private val key: String) : Account {
     private fun trouble(failure: ClerkResult.Failure<ClerkErrorResponse>): FamilyException {
         val code = failure.error?.errors?.firstOrNull()?.code.orEmpty()
         val trouble = when {
+            // An instance for development may send so many emails, and have so many accounts. docs/BACKEND_SETUP.md, part 5.
+            code.startsWith("dev_") && "email" in code -> Trouble.NO_MAIL
+            FULL.containsMatchIn("$code ${failure.error?.errors?.firstOrNull()?.message}") -> Trouble.NO_ROOM
             failure.code == 429 || code == "too_many_requests" || code == "verification_failed" -> Trouble.TOO_OFTEN
             code == "form_code_incorrect" -> Trouble.CODE
             code == "verification_expired" -> Trouble.OLD_CODE
@@ -163,6 +175,9 @@ class ClerkAccount(context: Context, private val key: String) : Account {
 
     private companion object {
         const val WAIT_MS = 20_000L
+
+        /** Clerk's list of errors doesn't say which one the hundredth account runs into. */
+        val FULL = Regex("quota|(limit|maximum).*users?\\b|users?\\b.*(limit|maximum)", RegexOption.IGNORE_CASE)
 
         /** Clerk is one for the whole process. */
         @Volatile var started = false

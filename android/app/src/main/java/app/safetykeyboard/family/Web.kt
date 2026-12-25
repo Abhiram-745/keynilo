@@ -23,8 +23,8 @@ internal object Web {
         val c = URL(url).openConnection() as HttpURLConnection
         try {
             c.instanceFollowRedirects = false
-            c.connectTimeout = TIMEOUT_MS
-            c.readTimeout = TIMEOUT_MS
+            c.connectTimeout = CONNECT_MS
+            c.readTimeout = READ_MS
             c.useCaches = false
             c.setRequestProperty("User-Agent", "SafetyKeyboard")   // not the default, which names the phone model
             for ((name, value) in headers) c.setRequestProperty(name, value)
@@ -54,6 +54,7 @@ internal object Web {
         return out.toByteArray()
     }
 
-    private const val TIMEOUT_MS = 20_000
+    private const val CONNECT_MS = 10_000
+    private const val READ_MS = 20_000
     private const val MAX_BYTES = 500_000
 }

@@ -1,6 +1,7 @@
 package app.safetykeyboard.family
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.core.content.edit
 import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.graph
@@ -30,14 +31,17 @@ class GooglePush(context: Context) : Bell {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences("google_push", Context.MODE_PRIVATE)
 
+    /** A phone or a network without Google does not say so, it just never answers. Waiting for that once an hour is enough. */
+    @Volatile private var quietUntil = 0L
+
     override suspend fun number(): String? {
-        if (!start(app)) return null
+        if (SystemClock.elapsedRealtime() < quietUntil || !start(app)) return null
         prefs.edit { putBoolean(USED, true) }
         return withTimeoutOrNull(WAIT_MS) {
             suspendCancellableCoroutine { waiting ->
                 FirebaseMessaging.getInstance().token.addOnCompleteListener { waiting.resume(if (it.isSuccessful) it.result else null) }
             }
-        }
+        }.also { if (it == null) quietUntil = SystemClock.elapsedRealtime() + QUIET_MS }
     }
 
     override fun forget() {
@@ -47,7 +51,8 @@ class GooglePush(context: Context) : Bell {
 
     companion object {
         private const val USED = "used"
-        private const val WAIT_MS = 10_000L
+        private const val WAIT_MS = 4_000L
+        private const val QUIET_MS = 3_600_000L
 
         /** False in a build without a Firebase project. */
         @Synchronized
