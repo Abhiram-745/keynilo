@@ -93,6 +93,7 @@ class Island(private val context: Context, private val settings: Settings) {
             delay(hold)   // the banner of the message itself comes first
             // Meanwhile somebody may have locked the phone, or dealt with it.
             if (inSight) withContext(Dispatchers.IO) { phone.show(note) }
+            if (!inSight) phone.hide()   // or while it was on its way
         }
     }
 
