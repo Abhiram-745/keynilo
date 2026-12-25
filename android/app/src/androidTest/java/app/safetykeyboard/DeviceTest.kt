@@ -452,14 +452,16 @@ class DeviceTest {
             for (name in own) shell("cmd overlay disable $name")
             for ((name, fits) in kinds) {
                 val kind = name.substringAfterLast('.')
-                // Now and then Android misses the switch, and its own display goes on with the old camera or with none. So ask again.
-                for (attempt in 1..5) {
-                    shell("cmd overlay enable $name")
-                    Thread.sleep(3_000)   // the whole system draws itself again
-                    val settled = System.currentTimeMillis() + 6_000
-                    while (!fits(graph.island.place) && System.currentTimeMillis() < settled) Thread.sleep(500)
+                shell("cmd overlay enable $name")
+                Thread.sleep(3_000)   // the whole system draws itself again
+                // Android 12 looks at the camera too early about every other time, and goes on with the one before. Switching
+                // it off and on again keeps it one behind. It looks afresh when the screen comes on.
+                for (attempt in 1..3) {
                     if (fits(graph.island.place)) break
-                    shell("cmd overlay disable $name")
+                    device.sleep()
+                    Thread.sleep(1_000)
+                    device.wakeUp()
+                    shell("wm dismiss-keyguard")
                     Thread.sleep(2_000)
                 }
                 device.pressHome()

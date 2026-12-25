@@ -22,6 +22,7 @@
 <script src="get.js" defer></script>
 <script src="flight.js" type="module"></script>
 <script src="alive.js" type="module"></script>
+<script src="people.js" type="module"></script>
 </head>
 <body>
 
@@ -63,8 +64,8 @@
     <div class="layer mid" aria-hidden="true"><img src="img/day-mid.webp" alt="" width="2400" height="740"></div>
 
     <div class="cast">
-      <span class="alive teen" data-alive="teen"><img src="img/art-teen.webp" alt="A teenager smiling at his phone" width="854" height="1040"></span>
-      <span class="alive gran" data-alive="gran"><img src="img/art-gran.webp" alt="A grandmother reading a message on her phone" width="836" height="904"></span>
+      <span class="alive teen" data-person="teen"><img src="img/art-teen.webp" alt="A teenager smiling at his phone" width="854" height="1040"></span>
+      <span class="alive gran" data-person="gran"><img src="img/art-gran.webp" alt="A grandmother reading a message on her phone" width="836" height="904"></span>
 
       <div class="phone" role="img" aria-label="A stranger asks for a 6-digit bank code. Keynilo opens at the top of the phone and says: Take a moment. Asks for your bank code.">
         <div class="screen typing" data-chat="scam">
@@ -118,7 +119,7 @@
       </div>
       <div class="shown" data-show="bank">
         <span class="alive as-bank" data-alive="lens"><img src="img/art-lens.webp" alt="A grandfather looking at the message through a magnifying glass" width="878" height="835" loading="lazy"></span>
-        <span class="alive as-parcel" data-alive="parcel"><img src="img/art-parcel.webp" alt="" width="770" height="828" loading="lazy"></span>
+        <span class="alive as-parcel" data-person="parcel"><img src="img/art-parcel.webp" alt="" width="770" height="828" loading="lazy"></span>
         <span class="alive as-chat" data-alive="chat"><img src="img/art-chat.webp" alt="" width="713" height="848" loading="lazy"></span>
       </div>
     </div>
@@ -140,17 +141,17 @@
       <article class="nan">
         <h2 data-rise><span class="line"><span>Look out</span></span> <span class="line"><span>for Nan.</span></span></h2>
         <p>In family mode you hear when something risky reaches her. Never what it said.</p>
-        <span class="alive" data-alive="gran"><img src="img/art-gran.webp" alt="A grandmother reading a message on her phone" width="836" height="904" loading="lazy"></span>
+        <span class="alive"><img src="img/art-nan.webp" alt="A grandmother in her armchair with her granddaughter’s arms around her, looking at a phone together" width="840" height="800" loading="lazy"></span>
       </article>
       <article class="chats">
         <h2 data-rise><span class="line"><span>Wherever</span></span> <span class="line"><span>you chat.</span></span></h2>
         <p>Texts, email, social apps. Keynilo checks what comes in, right on your phone.</p>
-        <span class="alive" data-alive="chat"><img src="img/art-chat.webp" alt="A boy with headphones looking at his phone" width="713" height="848" loading="lazy"></span>
+        <span class="alive"><img src="img/art-train.webp" alt="A man in an orange hat on a train, chatting on his phone" width="840" height="800" loading="lazy"></span>
       </article>
       <article class="unsure">
         <h2 data-rise><span class="line"><span>Not sure?</span></span> <span class="line"><span>Just ask.</span></span></h2>
         <p>Share a message or a photo of a letter, and Keynilo tells you what looks off.</p>
-        <span class="alive" data-alive="lens"><img src="img/art-lens.webp" alt="A grandfather with a magnifying glass" width="878" height="835" loading="lazy"></span>
+        <span class="alive"><img src="img/art-letter.webp" alt="A woman in dungarees taking a photo of a letter on her table" width="1267" height="800" loading="lazy"></span>
       </article>
     </div>
     <div class="turn"><button type="button" aria-label="Cards before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><button type="button" aria-label="More cards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div>

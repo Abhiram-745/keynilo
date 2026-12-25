@@ -268,10 +268,10 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 .nan h2 { color: #56102f }
 .chats { background: #2b50e2; color: #e6edff }
 .chats h2 { color: #bfe4ff }
-.pair .chats .alive { width: 90%; margin-inline: auto }
+.pair :is(.nan, .chats) .alive { width: 108%; margin-inline: -4%; margin-bottom: -2px }
 .unsure { background: #ff8a6b; color: #431105 }
 .unsure h2 { color: #431105 }
-.pair :is(.nan, .unsure) .alive { width: 104%; margin-inline: -2%; margin-bottom: -3% }
+.pair .unsure .alive { width: 158%; margin-inline: -31% -27%; margin-bottom: -2px }
 
 /* Night: the same town, from the roofs down to the street */
 .night { position: relative; z-index: 6; overflow: clip; margin-top: -1px; background: #0a1440; color: #fff }
@@ -403,6 +403,8 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .check { min-height: 0 }
   h2, .spot h2 { font-size: clamp(3rem, 15vw, 6.4rem) }
   .night h2 { font-size: clamp(2.6rem, 12vw, 6rem) }
+  .pair :is(.nan, .chats) .alive { width: 120%; margin-inline: -10% }
+  .pair .unsure .alive { width: 186%; margin-inline: -46% -40% }
   .pair h2 { font-size: clamp(2.8rem, 13vw, 5.6rem) }
   h1 { font-size: clamp(3.4rem, 16.4vw, 8rem) }
   .get .wrap > div:first-child { padding-bottom: 0 }
