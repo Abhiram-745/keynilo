@@ -43,7 +43,7 @@ h1, h2 { font: 800 clamp(3.1rem, 8.6vw, 8.2rem)/.86 Bricolage, 'Arial Black', sa
 .button.small { min-height: 46px; padding: 0 22px; font-size: 1rem }
 
 .brand { display: inline-flex; align-items: center; gap: 9px; font: 800 1.6rem/1 Bricolage, sans-serif; letter-spacing: -.04em; text-decoration: none; color: inherit }
-.button.small { white-space: nowrap }
+.button.small, .switch label span { white-space: nowrap }
 .brand svg { flex: none; width: 30px; height: 32px; fill: currentColor }
 
 /* The landscapes: wide layers that stay centred and are never narrower than the picture needs. */
@@ -53,7 +53,7 @@ h1, h2 { font: 800 clamp(3.1rem, 8.6vw, 8.2rem)/.86 Bricolage, 'Arial Black', sa
 
 /* People that move, see alive.js. The canvas covers the picture once it runs. */
 .alive { display: block }
-.alive:not(.teen, .gran, .people, .friends, .shown > *) { position: relative }
+.alive:not(.teen, .gran, .people, .wild, .shown > *) { position: relative }
 .alive img { width: 100% }
 .alive canvas { position: absolute; max-width: none; pointer-events: none }
 .alive.on img { opacity: 0 }
@@ -212,6 +212,40 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 @keyframes message { from { transform: scale(.9) rotate(-1.5deg) } }
 @keyframes sweep { from { background-size: 0 100% } }
 
+/* Meet your guardian */
+/* Things that reach from one section into the next. A bridge has no height: it stands on the line between the two. */
+.bridge { position: relative; z-index: 8; height: 0; pointer-events: none }
+.bridge.low { z-index: 6 }
+.balloon { position: absolute; left: 50%; bottom: clamp(-150px, -10vw, -88px); width: clamp(112px, 18.5vw, 270px); translate: -56% }
+.balloon img { animation: float 9s ease-in-out infinite }
+.balloon::after { content: ''; position: absolute; left: 26%; right: 26%; top: 68%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, #ffcf6b8c, #ffb03b33 50%, #ffb03b00); mix-blend-mode: screen; animation: float 9s ease-in-out infinite, glow 2.4s ease-in-out infinite }
+@keyframes float { 50% { transform: translate(8px, -16px) rotate(1.6deg) } }
+.wild { position: absolute; right: max(-6.5vw, 50% - 900px); bottom: calc(-1 * clamp(40px, 8vw, 130px) - 12px); width: clamp(170px, 27vw, 430px) }
+
+.meet { position: relative; overflow: clip; background: #a5e0f5; border-radius: 50% 50% 0 0 / clamp(40px, 8vw, 130px) clamp(40px, 8vw, 130px) 0 0 }
+.meet .wrap { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px clamp(16px, 4vw, 60px); align-items: center; padding-block: clamp(110px, 12vw, 180px) clamp(120px, 14vw, 230px) }
+.meet h2 { font-size: clamp(3rem, 6.5vw, 6.2rem) }
+.does, .intro > p { text-wrap: balance }
+.intro > p:not(.does) { margin-top: 24px; max-width: 24em; font-size: clamp(1.13rem, 1.6vw, 1.4rem); line-height: 1.4; color: var(--forest) }
+.moods { display: grid; justify-items: start; gap: 2px; margin-top: clamp(24px, 3vw, 40px) }
+.moods button { padding: 4px 0; border: 0; background: none; color: var(--forest); font: 800 clamp(1.7rem, 2.7vw, 2.5rem)/1.1 Bricolage, sans-serif; letter-spacing: -.035em; opacity: .5; cursor: pointer; transform-origin: 0 50%; transition: opacity .3s, transform .5s var(--spring) }
+.moods button:hover { opacity: .8 }
+.moods [aria-pressed=true] { opacity: 1; transform: translateX(10px) }
+.does { margin-top: 14px; min-height: 3em; max-width: 25em; font-size: 1.13rem; color: var(--forest) }
+.meet .cloud.a { width: clamp(150px, 21vw, 320px); top: 13%; right: -5vw }
+.meet .cloud.b { width: clamp(90px, 11vw, 170px); top: 17%; left: 49% }
+.bank { position: absolute; z-index: 1; bottom: -1px; left: 50%; width: max(100%, 1240px); translate: -50% }
+.bank img { width: 100%; max-width: none }
+.guardian { position: relative; width: min(118%, 600px); aspect-ratio: 660 / 730; justify-self: center; cursor: pointer; margin: -40px -9% clamp(-150px, -9vw, -50px); perspective: 900px }
+.guardian::before { content: ''; position: absolute; left: 21%; right: 21%; bottom: 10%; height: 6.5%; border-radius: 50%; background: radial-gradient(closest-side, #2b7fa38c, #2b7fa300) }
+.guardian .hop { position: absolute; inset: 0; transform-origin: 50% 87%; rotate: y var(--turn, 0deg); transition: rotate .3s ease-out }
+.guardian picture { position: absolute; inset: 0; opacity: 0; transition: opacity .18s }
+[data-mood=watch] .watch, [data-mood=check] .check, [data-mood=off] .off { opacity: 1 }
+.guardian.boing .hop { animation: hop .75s }
+.guardian.boing::before { animation: under .75s }
+@keyframes hop { 0%, 100% { transform: none } 18% { transform: scale(1.08, .88) } 48% { transform: translateY(-52px) scale(.95, 1.06) } 76% { transform: scale(1.07, .91) } 90% { transform: scale(.98, 1.03) } }
+@keyframes under { 48% { transform: scale(.65); opacity: .6 } }
+
 /* In charge, and not alone */
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding-bottom: clamp(80px, 9vw, 140px) }
 .pair article { position: relative; overflow: hidden; display: flex; flex-direction: column; border-radius: clamp(32px, 4vw, 56px); padding: clamp(32px, 4.2vw, 60px) clamp(26px, 4vw, 56px) 0 }
@@ -230,116 +264,91 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 .call:hover { transform: scale(1.05) }
 .help .alive { width: 108%; margin-inline: -4% }
 
-/* The deck: big cards that stand up out of the page as they come in, then lean back under the next one.
-   main.js sets, for each card, --e (1 while it is still below the window, 0 once it has arrived),
-   --p (how many cards lie on top of it) and --mx, --my (where the pointer is, from -1 to 1). */
-.deck { --tall: clamp(560px, 100svh - 76px, 760px); max-width: 1320px; margin-inline: auto; padding: 0 var(--gutter) clamp(60px, 7vw, 110px) }
-.at { display: block; scroll-margin-top: 20px }
-.card { --e: 0; --p: 0; --mx: 0; --my: 0; position: relative; height: var(--tall); margin-bottom: 24px; border-radius: clamp(32px, 4vw, 56px); color: var(--forest) }
-.card:last-of-type { margin-bottom: 0 }
-.back { position: absolute; inset: 0; overflow: hidden; overflow: clip; border-radius: inherit }
-.words { position: relative; z-index: 3; width: 56%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 0 0 clamp(26px, 5vw, 72px); pointer-events: none }
-.words > * { pointer-events: auto }
-.card h2 { font-size: min(clamp(2.8rem, 5.4vw, 5rem), 13svh); white-space: nowrap; color: inherit }
-.words > p { max-width: 23em; margin-top: 24px; font-size: clamp(1.13rem, 1.6vw, 1.4rem); line-height: 1.4; text-wrap: balance }
-
-/* The guardian, on a cloud. It stands in front of its card and sticks out of the top. */
-.meet { background: #a5e0f5 }
-.meet .words > p:not(.does) { max-width: 19em }
-.words > .does { margin-top: 14px; min-height: 2.8em; font-size: 1.13rem }
-.moods { display: grid; justify-items: start; gap: 2px; margin-top: clamp(20px, 2.6vw, 34px) }
-.moods button { padding: 4px 0; border: 0; background: none; color: var(--forest); font: 800 clamp(1.7rem, 2.7vw, 2.4rem)/1.1 Bricolage, sans-serif; letter-spacing: -.035em; opacity: .5; cursor: pointer; transform-origin: 0 50%; transition: opacity .3s, transform .5s var(--spring) }
-.moods button:hover { opacity: .8 }
-.moods [aria-pressed=true] { opacity: 1; transform: translateX(10px) }
-.meet .cloud { animation: none }
-.meet .cloud.a { width: 25%; top: 17%; right: -7%; translate: calc(var(--mx) * -14px) calc(var(--my) * -10px + var(--e) * 60px) }
-.meet .cloud.b { width: 13%; top: 11%; left: 48%; translate: calc(var(--mx) * -7px) calc(var(--my) * -5px + var(--e) * 30px) }
-.bank { position: absolute; bottom: -4%; left: 50%; width: max(108%, 900px); max-width: none; translate: calc(-50% + var(--mx) * 12px) calc(var(--my) * 6px + var(--e) * 90px) }
-.meet .back::after { content: ''; position: absolute; inset: 76% 0 0; background: linear-gradient(#a5e0f500, #a5e0f5 88%) }
-.guardian { position: absolute; z-index: 2; right: -5%; bottom: 7%; height: min(112%, 58vw); aspect-ratio: 660 / 730; cursor: pointer; perspective: 900px; translate: calc(var(--mx) * 26px - min(var(--p), 1) * 12%) calc(var(--my) * 14px + var(--e) * 150px + var(--p) * 60px) }
-.guardian::before { content: ''; position: absolute; left: 21%; right: 21%; bottom: 10%; height: 6.5%; border-radius: 50%; background: radial-gradient(closest-side, #2b7fa38c, #2b7fa300) }
-.guardian .hop { position: absolute; inset: 0; transform-origin: 50% 87%; rotate: y var(--turn, 0deg); transition: rotate .3s ease-out }
-.guardian picture { position: absolute; inset: 0; opacity: 0; transition: opacity .18s }
-.guardian img { width: 100%; height: 100% }
-[data-mood=watch] .watch, [data-mood=check] .check, [data-mood=off] .off { opacity: 1 }
-.guardian.boing .hop { animation: hop .75s }
-.guardian.boing::before { animation: under .75s }
-@keyframes hop { 0%, 100% { transform: none } 18% { transform: scale(1.08, .88) } 48% { transform: translateY(-52px) scale(.95, 1.06) } 76% { transform: scale(1.07, .91) } 90% { transform: scale(.98, 1.03) } }
-@keyframes under { 48% { transform: scale(.65); opacity: .6 } }
-
-/* The phones in the deck stand on the bottom of their card. --rise is how much of them shows. */
-.phone:is(.mum, .mine) { --wide: clamp(212px, calc(var(--tall) * .37), 290px); top: auto; bottom: var(--rise); left: auto; right: var(--side); width: var(--wide); margin: 0; animation: none; transform: translateY(100%); translate: calc(var(--mx) * 18px) calc(var(--my) * 10px + var(--e) * 130px) }
-:is(.mum, .mine)::before { box-shadow: 0 0 22cqw 4cqw #7fc4ff40 }
-
-/* Private: the phone is cut off from everything, and prints a receipt for what leaves it. */
-.private { --side: 11%; --rise: calc(var(--tall) - 268px); background: #0a1440; color: #fff }
-.private .words > p { color: #d5e4f5 }
-.private .words b { display: block; color: var(--green) }
-.private .back::before { content: ''; position: absolute; right: -12%; bottom: -35%; width: 78%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, #2f63c9b3, #2f63c900) }
-.slip { --tooth: 11px; position: absolute; right: calc(var(--side) + clamp(212px, calc(var(--tall) * .37), 290px) / 2); bottom: calc(var(--rise) - 26px); width: 272px; margin-right: -136px; clip-path: inset(-20px -20px 0); translate: calc(var(--mx) * 18px) calc(var(--my) * 10px + var(--e) * 130px) }
-.slip > div { padding: 24px 24px 42px; background: #fffdf4; color: var(--ink); font-size: 1.05rem; line-height: 1.3; -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) 51% repeat-x, linear-gradient(#000 0 0) bottom / 100% 50% no-repeat; mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) 51% repeat-x, linear-gradient(#000 0 0) bottom / 100% 50% no-repeat }
-.js .slip > div { transform: translateY(100%) }
-.js .slip.in > div { transform: none; transition: transform 1.3s .25s steps(13) }
-.slip b { display: block; margin-bottom: 10px; font: 800 1.26rem/1.1 Bricolage, sans-serif; letter-spacing: -.035em; white-space: nowrap; color: var(--forest) }
-.slip :is(p, strong) { display: flex; justify-content: space-between; padding: 5px 0; border-top: 2px dotted #1633003d }
+/* Night */
+.night { position: relative; z-index: 6; overflow: clip; background: #0a1440; color: #fff; border-radius: 50% 50% 0 0 / clamp(40px, 8vw, 130px) clamp(40px, 8vw, 130px) 0 0 }
+.heavens { position: absolute; inset: 0 }
+.lights { position: absolute; left: 50%; top: 0; width: max(100%, 1500px); max-width: none; height: 100%; object-fit: cover; translate: -50% }
+.moon { position: absolute; width: clamp(64px, 9.5vw, 150px); left: 5%; top: clamp(70px, 14vw, 230px); animation: bob 9s ease-in-out infinite }
+.shooting { position: absolute; right: 12%; top: 13%; width: 150px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #fff, #fff0); rotate: -28deg; opacity: 0; animation: shoot 9s 2s infinite }
+@keyframes shoot { 0% { opacity: 0; transform: translateX(160px) } 2% { opacity: 1 } 8%, 100% { opacity: 0; transform: translateX(-340px) } }
+.night .pitch { position: relative; z-index: 5; padding: clamp(110px, 13vw, 210px) var(--gutter) 0; text-align: center }
+.night h2 { color: #fff }
+.kept { max-width: 24em; margin: clamp(18px, 1.8vw, 26px) auto 0; font-size: clamp(1.3rem, 1.9vw, 1.72rem); line-height: 1.35; text-wrap: balance; color: #d5e4f5 }
+.kept b { color: var(--green) }
+.switch { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; border: 0; margin-top: clamp(26px, 2.6vw, 38px) }
+.switch legend { width: 100%; padding-bottom: 14px; font-size: 1.13rem; color: #d5e4f5 }
+.switch label { position: relative; z-index: 1; cursor: pointer }
+.switch input { position: absolute; opacity: 0; inset: 0 }
+.switch label span { display: grid; place-items: center; min-width: 158px; min-height: 60px; padding: 0 20px; font-weight: 700; font-size: 1.1rem; transition: color .25s; border-radius: 99px }
+.switch input:checked + span { color: var(--forest) }
+.switch input:focus-visible + span { outline: 3px solid #fff; outline-offset: 4px }
+.switch::before { content: ''; position: absolute; inset: auto -6px -6px; height: 72px; border-radius: 99px; background: #061033b8; box-shadow: inset 0 0 0 1.5px #ffffff2e }
+.switch > i { position: absolute; left: 0; bottom: 0; width: 50%; height: 60px; border-radius: 99px; background: var(--green); transition: transform .6s var(--spring) }
+[data-mode=family] .switch > i { transform: translateX(100%) }
+.night .stage { height: clamp(845px, 73vw, 1095px); margin-top: 24px }
+.night { --crest: clamp(165px, 19vw, 300px); --rise: clamp(345px, 35vw, 490px) }
+.night .far { bottom: calc(var(--crest) - 70px) }
+.night .front { bottom: calc(var(--crest) - .182 * max(100vw, 1240px)); z-index: 4 }
+.night .cast { position: absolute; z-index: 3; inset: 0; overflow: clip; overflow-clip-margin: 200px }
+.people { position: absolute; z-index: 3; left: 50%; bottom: calc(var(--crest) - clamp(40px, 5.4vw, 84px)); width: clamp(300px, 32vw, 470px); translate: -50%; transform: translateY(130%); transition: transform .9s var(--spring) }
+[data-mode=family] .people { transform: none }
+.buddy { position: absolute; z-index: 5; width: clamp(165px, 20vw, 310px); left: calc(50% - clamp(225px, 39vw, 680px)); bottom: calc(var(--crest) - clamp(92px, 10.6vw, 185px)) }
+.buddy::before { content: ''; position: absolute; left: -40%; right: -85%; bottom: -26%; height: 95%; background: radial-gradient(closest-side at 50% 58%, #ffc24a7a, #ffb03b38 45%, #ffb03b00); mix-blend-mode: screen; animation: glow 3s ease-in-out infinite }
+.buddy::after { content: ''; position: absolute; left: 24%; right: 26%; bottom: 10%; height: 7%; border-radius: 50%; background: radial-gradient(closest-side, #020c08d9, #020c0800) }
+.buddy picture { position: relative; z-index: 1; display: block }
+.tufts { position: absolute; z-index: 2; left: 5%; bottom: 7.5%; width: 84%; max-width: none }
+@keyframes glow { 40% { opacity: .82 } 60% { opacity: .95 } 75% { opacity: .85 } }
+/* A receipt for what leaves the phone. The phone prints it. */
+.slip { --tooth: 11px; position: absolute; z-index: 1; left: 50%; bottom: calc(var(--crest) + var(--rise) - 30px); width: clamp(236px, 23vw, 312px); translate: -50%; clip-path: inset(-20px -20px 0) }
+.slip > div { padding: 26px 24px 44px; background: #fffdf4; color: var(--ink); font-size: 1.05rem; line-height: 1.3; -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) 51% repeat-x, linear-gradient(#000 0 0) bottom / 100% 50% no-repeat; mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) 51% repeat-x, linear-gradient(#000 0 0) bottom / 100% 50% no-repeat; animation: print 1s steps(11) backwards }
+.slip > [hidden] { display: none }
+@keyframes print { from { transform: translateY(100%) } }
+.slip b { display: block; margin-bottom: 10px; font: 800 1.32rem/1.1 Bricolage, sans-serif; letter-spacing: -.03em; color: var(--forest) }
+.slip :is(p, strong) { display: flex; justify-content: space-between; padding: 6px 0; border-top: 2px dotted #1633003d }
 .slip span { font-weight: 700 }
-.slip strong { margin-top: 2px; padding-top: 9px; border-top: 2px solid var(--forest); color: var(--forest) }
+.slip strong { margin-top: 2px; padding-top: 10px; border-top: 2px solid var(--forest); color: var(--forest) }
+/* The check, on a phone that is cut off from everything. */
 .mine .screen { background: #0c1709; color: #fff }
 .mine .status { color: #fff; font-weight: 700 }
 .mine .status svg { width: 5.6cqw; fill: var(--green); stroke: none }
-.mine h3 { padding: 14cqw 6cqw 0; font: 800 10cqw/1 Bricolage, sans-serif; letter-spacing: -.04em; color: var(--green) }
+.mine h3 { padding: 17cqw 6cqw 0; font: 800 10cqw/1 Bricolage, sans-serif; letter-spacing: -.04em; color: var(--green) }
 .cut { padding: 1.6cqw 6cqw 0; font-size: 4.6cqw; color: #b9cbb0 }
-.got { margin: 6cqw 14cqw 0 5cqw; padding: 3.6cqw 4.6cqw; border-radius: 6.2cqw 6.2cqw 6.2cqw 2cqw; background: #26351f; font-size: 4.9cqw; line-height: 1.5 }
+.got { margin: 8cqw 14cqw 0 5cqw; padding: 3.6cqw 4.6cqw; border-radius: 6.2cqw 6.2cqw 6.2cqw 2cqw; background: #26351f; font-size: 4.9cqw; line-height: 1.5 }
 .got mark { white-space: nowrap; padding: .3cqw 1cqw; border-radius: 1.6cqw; background: var(--yellow); color: var(--ink); -webkit-box-decoration-break: clone; box-decoration-break: clone }
 .found { display: flex; align-items: center; gap: 3cqw; margin: 4cqw 5cqw 0; padding: 3.6cqw 4cqw 3.8cqw 3cqw; border-radius: 7cqw; background: #f7fbf2; color: var(--grey); font-size: 4.1cqw; line-height: 1.35 }
 .found img { flex: none; width: 16cqw; height: 16cqw }
 .found small { display: block; font-size: 3.8cqw; font-weight: 700; color: #2f6b1c }
 .found b { display: block; font: 800 6cqw/1.15 Bricolage, sans-serif; letter-spacing: -.03em; color: var(--forest) }
-
-/* Family: you say who you are and who you would tell, and the card follows. */
-.family { --side: 13.5%; --rise: calc(var(--tall) * .44 + 172px); background: #ff8a6b }
-.trust { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 12px; margin-top: clamp(24px, 3vw, 38px); font-size: clamp(1.3rem, 2vw, 1.7rem); font-weight: 700; line-height: 1 }
-.trust label { display: inline-flex; align-items: center; gap: 12px }
-.trust :is(input, select) { height: 58px; border: 0; border-radius: 99px; background: #fff6e8; color: var(--forest); font: 800 clamp(1.4rem, 2.1vw, 1.8rem)/1 Bricolage, sans-serif; letter-spacing: -.03em; transition: box-shadow .2s }
-.trust input { width: 5.2em; padding: 0 .9em; field-sizing: content; min-width: 4.4em; max-width: 9em }
-.trust select { padding: 0 2em 0 .9em; appearance: none; background: #fff6e8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23163300' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E") right .7em center / .9em no-repeat; cursor: pointer }
-.trust :is(input, select):hover { box-shadow: 0 0 0 4px #fff6e866 }
-.trust :focus-visible { outline: 3px solid var(--forest); outline-offset: 3px }
-.people { position: absolute; z-index: 3; right: calc(var(--side) + clamp(212px, calc(var(--tall) * .37), 290px) / 2); bottom: -14px; width: calc(var(--tall) * .62); margin-right: calc(var(--tall) * -.31); translate: calc(var(--mx) * 30px) calc(var(--my) * 14px + var(--e) * 60px) }
-.family .phone::before { box-shadow: 0 6cqw 16cqw 2cqw #7a1f0a66 }
+/* Someone's phone comes up behind the family, with the alert on it. */
+.phone:is(.mum, .mine) { z-index: 2; top: auto; bottom: calc(var(--crest) + var(--rise)); translate: 0 100%; width: clamp(256px, 26vw, 350px); margin-left: calc(clamp(256px, 26vw, 350px) / -2); animation: none; transform: translateY(clamp(420px, 44vw, 660px)); transition: transform .9s var(--spring) }
+[data-mode=family] .phone.mum, [data-mode=me] .phone.mine { transform: none; transition-delay: .12s }
+:is(.mum, .mine)::before { box-shadow: 0 0 22cqw 4cqw #7fc4ff40 }
 .mum .screen { background: linear-gradient(#10286b, #1d5b86 34%, #2f8f7e 62%, #0f3d2a); color: #fff }
 .clock { padding-top: 11.5cqw; text-align: center; font: 800 17cqw/1 Bricolage, sans-serif; letter-spacing: -.04em }
-.note { display: flex; align-items: center; gap: 2.6cqw; margin: 5cqw 3.6cqw 0; padding: 3.2cqw 3.6cqw 3.4cqw 2.4cqw; border-radius: 7cqw; background: #f7fbf2; color: var(--grey); font-size: 3.9cqw; line-height: 1.35 }
+.note { display: flex; align-items: center; gap: 2.6cqw; margin: 5cqw 3.6cqw 0; padding: 3.2cqw 3.6cqw 3.4cqw 2.4cqw; border-radius: 7cqw; background: #f7fbf2; color: var(--grey); font-size: 3.9cqw; line-height: 1.35; opacity: 0; transform: translateY(-9cqw) scale(.9); transition: transform .3s, opacity .2s }
 .note img { flex: none; width: 15.4cqw; height: 15.4cqw }
 .note small { display: block; font-size: 3.4cqw; color: #2f6b1c; font-weight: 700 }
 .note small span { font-weight: 400; color: #6c7568 }
 .note b { display: block; font-size: 4.3cqw; letter-spacing: -.02em; white-space: nowrap; color: var(--ink) }
-.js .note { opacity: 0; transform: translateY(-9cqw) scale(.9) }
-.js .note.in { opacity: 1; transform: none; transition: transform .7s .35s var(--spring), opacity .25s .35s }
+[data-mode=family] .note { opacity: 1; transform: none; transition: transform .7s .65s var(--spring), opacity .25s .65s }
 
 /* Give it a go */
-.get { background: var(--green) }
-.get .words { justify-content: flex-start; padding-top: clamp(36px, 5vw, 72px) }
-.get h2 { font-size: min(clamp(4rem, 8.6vw, 8.2rem), 17svh) }
-.get .words > p { max-width: 19em }
+.get { position: relative; z-index: 7; margin-top: calc(var(--dip) * -1); padding-top: calc(var(--dip) * .4); background: var(--green); overflow: clip; --dip: clamp(40px, 8vw, 130px); border-radius: 50% 50% 0 0 / var(--dip) var(--dip) 0 0 }
+.get .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 32px; align-items: center }
+.get .wrap > div:first-child { z-index: 2; padding-block: clamp(56px, 7vw, 110px) 110px }
+.get .button { margin-top: clamp(24px, 3vw, 40px) }
+.get .wrap > div { position: relative }
 .get p a { font-weight: 700; text-underline-offset: 4px; white-space: nowrap }
-.get .button { margin-top: clamp(22px, 2.6vw, 34px) }
-.get .back { z-index: 2 }
-.get .words { z-index: 3 }
-.friends { position: absolute; right: 1%; bottom: -7%; width: min(66%, calc(var(--tall) * 1.12)); transform-origin: 50% 100%; translate: calc(var(--mx) * 22px) calc(var(--my) * 8px + var(--e) * 90px) }
+.get p { text-wrap: balance; margin-top: 20px; max-width: 23em; color: var(--forest) }
+/* The arm that holds the phone reaches the edge of the window. */
+.five { position: relative; align-self: end; width: min(108%, 780px); justify-self: end; margin-right: -4% }
+.get .front { bottom: calc(150px - .1667 * max(100vw, 1240px)); z-index: 1 }
+.get .wrap { padding-bottom: 92px }
+.get .cloud.a { width: clamp(150px, 20vw, 310px); top: 26%; right: -3vw }
+.get .cloud.b { top: 21%; left: 42% }
+.friends { position: relative; width: 100%; transform-origin: 50% 100% }
 .js .friends, .js .shown { transform: translateY(34%) scale(.9); opacity: 0; transition: transform 1s var(--spring), opacity .25s }
 .js .friends.in, .js .shown.in { transform: none; opacity: 1 }
-
-/* Only where the cards fit the window and movement is welcome. */
-@media (min-height: 600px) and (prefers-reduced-motion: no-preference) {
-  .js .card { position: sticky; top: min(20px + var(--i) * 10px, 100svh - var(--tall) - 12px); margin-bottom: 24svh; transform-origin: 50% calc(var(--e) * 100%); transform: perspective(1500px) rotateX(calc(var(--e) * 24deg - min(var(--p), 1) * 2deg - var(--my) * 1.6deg)) rotateY(calc(var(--mx) * 2.4deg)) scale(calc(1 - var(--p) * .045 - var(--e) * .1)); will-change: transform }
-  .js .card::after { content: ''; position: absolute; z-index: 9; inset: 0; border-radius: inherit; background: #0b1a05; opacity: calc(min(var(--p), 1) * .3); pointer-events: none }
-  .js .card:not(:first-of-type) { box-shadow: 0 -14px 60px -8px #0b1a0552 }
-  .js .card:last-of-type { margin-bottom: 0 }
-}
-@media (hover: hover) { .js .card { transition: --mx .3s ease-out, --my .3s ease-out } }
-@property --mx { syntax: '<number>'; inherits: true; initial-value: 0 }
-@property --my { syntax: '<number>'; inherits: true; initial-value: 0 }
 
 footer { background: var(--forest); color: #d8e8cb; font-size: 1rem; padding-block: 34px }
 footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px }
@@ -353,7 +362,11 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   @supports (animation-timeline: view()) {
     .hero .far, .hero .mid, .hero .cast { animation: sink linear both; animation-timeline: scroll(); animation-range: 0 900px }
     .hero .far { --by: 150px } .hero .mid { --by: 80px } .hero .cast { --by: 40px }
+    .night .far, .moon { animation: lift linear both; animation-timeline: view() }
+    .balloon { animation: rise-up linear both; animation-timeline: view() }
+    @keyframes rise-up { from { transform: translateY(30px) } to { transform: translateY(-90px) } }
     @keyframes sink { to { translate: 0 var(--by) } }
+    @keyframes lift { from { translate: 0 70px } to { translate: 0 -50px } }
   }
 }
 
@@ -361,45 +374,29 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .flight { top: 40px }
 }
 @media (max-width: 860px) {
+  .meet .wrap { grid-template-columns: minmax(0, 1fr); padding-top: 100px }
+  .meet .cloud { display: none }
   .flight { top: 31vw }
   .hero .cloud.a { top: 62vw }
-  .spot .wrap, .pair { grid-template-columns: minmax(0, 1fr) }
+  .guardian { width: min(100%, 420px); margin: -30px auto -46px }
+  .does { min-height: 0 }
+  .spot .wrap, .pair, .get .wrap { grid-template-columns: minmax(0, 1fr) }
   .shown { grid-column: 1; grid-row: 2; width: min(78%, 360px); margin: 26px auto -4px }
   .picks { justify-content: space-between; gap: 8px }
   .picks button { min-width: 0; font-size: 1rem }
   .picks img { width: 58px; height: 58px }
   .check { min-height: 0 }
   h2, .spot h2 { font-size: clamp(3rem, 15vw, 6.4rem) }
+  .night h2 { font-size: clamp(2.6rem, 12vw, 6rem) }
   .pair h2 { font-size: clamp(2.8rem, 13vw, 5.6rem) }
   h1 { font-size: clamp(3.4rem, 16.4vw, 8rem) }
-  /* The words on top, the picture below. */
-  .deck { --tall: clamp(672px, 100svh - 72px, 800px); padding-inline: 12px }
-  .words { width: auto; height: auto; padding: clamp(28px, 7.4vw, 56px) clamp(22px, 6vw, 48px) 0 }
-  .card h2 { font-size: clamp(2rem, 10.4vw, 5.2rem) }
-  .card.get h2 { font-size: clamp(3.6rem, 21vw, 9rem) }
-  .words > p { margin-top: 14px }
-  .moods { margin-top: 14px; gap: 0 }
-  .words > .does { margin-top: 8px }
-  .meet .cloud.b { display: none }
-  .meet .cloud.a { width: 38%; top: 52% }
-  .guardian { left: 50%; right: auto; bottom: 1%; height: 54%; margin-left: calc(var(--tall) * -.244) }
-  .card:is(.private, .family) { --side: calc(50% - clamp(212px, calc(var(--tall) * .37), 290px) / 2) }
-  .private { --rise: calc(var(--tall) - 476px) }
-  .private .back::before { width: 130%; right: -15% }
-  .family { --rise: calc(var(--tall) * .29 + 156px) }
-  .people { width: calc(var(--tall) * .41); margin-right: calc(var(--tall) * -.205) }
-  .trust { margin-top: 18px; gap: 8px 10px }
-  .trust :is(input, select) { height: 50px }
-  .friends { right: 0; bottom: -4%; width: 100% }
-}
-@media (min-width: 600px) and (max-width: 860px) {
-  .deck { --tall: clamp(700px, 100svh - 72px, 960px) }
-  .card h2 { font-size: 8.6vw }
-  .card.get h2 { font-size: 15vw }
-  .private { --rise: calc(var(--tall) - 520px) }
-  .friends { width: min(100%, calc(var(--tall) * .74)) }
+  .get .wrap > div:first-child { padding-bottom: 0 }
+  .five { width: min(100% + 16px, 620px); justify-self: center; margin: 0 -8px 40px }
+  .balloon { left: auto; right: max(8px, 4vw - 8px); translate: none }
+  .get .cloud { display: none }
 }
 @media (max-width: 640px) {
+  .get .front { left: calc(50% + 230px) } /* where the hill is level */
   .hero .stage { height: 625px; margin-top: 36px }
   .flight { top: 56px; height: 66.7vw }
   .plane { width: 47.18vw; translate: 32.94vw 35.61vw }
@@ -412,14 +409,21 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .bar .quiet[href*=privacy] { display: none }
   .hero .pitch { padding-top: 172px }
   .hero .cloud.b { top: 100px; left: auto; right: 6vw; width: 110px }
+  .night .stage { height: 845px; margin-top: 20px }
+  .moon { left: 6%; top: 44px; width: 54px }
+  .wild { right: -62px }
+  .buddy { left: -5%; width: 158px }
 }
 
 @media (max-width: 370px) {
   .bar .quiet { display: none }
+  .meet h2 { font-size: 2.6rem }
+  .buddy { width: 132px }
+  .switch label span { min-width: 132px; padding: 0 10px }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto }
   *, *::before, *::after { animation: none !important; transition: none !important }
-  .js [data-rise] .line > span, .js :is(.friends, .shown, .note), .js .slip > div { transform: none; opacity: 1 }
+  .js [data-rise] .line > span, .js .friends, .js .shown { transform: none; opacity: 1 }
 }
