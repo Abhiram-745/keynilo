@@ -81,6 +81,8 @@ class InsightsTest {
         assertEquals(good, Summary.checked(notes, good))
         val short = "There were 5 alerts this week, up from 1 the week before. 3 were about Sam, and 4 were possible scams. Most came at night."
         assertEquals("the total was said already", short, Summary.checked(notes, short))
+        val longer = good.replace("Most came", "Most of the alerts came")
+        assertEquals(longer, Summary.checked(notes, longer))
         assertEquals(good, Summary.checked(notes, " Paragraph: $good\n"))
     }
 

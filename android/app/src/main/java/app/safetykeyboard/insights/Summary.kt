@@ -44,7 +44,7 @@ Paragraph: There was 1 alert this week, up from none the week before. It was abo
     private fun words(text: String) = Regex("""[\p{L}\p{M}\p{N}]+""").findAll(text.lowercase()).map { it.value }.toList()
 
     /** Not "which" or "them": "5 were about Sam, 4 of them scams" says something else than "4 of the 6 were scams". */
-    private val JOINING = setOf("and", "with", "also", "while", "coming", "being")
+    private val JOINING = setOf("and", "with", "also", "while", "coming", "being", "of", "the")
 
     /** Words that may come and go. All others in the notes say something. */
     private val SMALL = JOINING + setOf("there", "were", "was", "it", "they", "the", "a", "of", "in", "at", "on", "came", "about", "alert", "alerts")
