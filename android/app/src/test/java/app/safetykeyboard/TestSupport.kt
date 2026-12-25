@@ -9,6 +9,8 @@ import android.view.WindowInsets
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -32,6 +34,7 @@ import app.safetykeyboard.detect.Verdict
 import app.safetykeyboard.family.Account
 import app.safetykeyboard.keyboard.GlidePath
 import app.safetykeyboard.keyboard.Keys
+import app.safetykeyboard.ui.art.Actor
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyTheme
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -112,6 +115,8 @@ object Sample {
 @Composable
 fun Frame(larger: Boolean = false, fontScale: Float = 1f, still: Boolean = true, content: @Composable () -> Unit) {
     val density = LocalDensity.current
+    val context = LocalContext.current
+    remember { Actor.entries.map { it.load(context) } }   // so that a picture of the screen never comes too early
     CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale), LocalReducedMotion provides still) {
         SafetyTheme(larger, content = content)
     }
