@@ -141,7 +141,7 @@ class FamilyFlowTest {
         rule.onNodeWithText("Share alerts").assertIsOff()
 
         rule.onNodeWithText("Share alerts").performClick()   // asks again, with everything that a guardian gets and does not get
-        sees("What they never get")
+        sees("What they never see")
         assertFalse(server.calls.any { it.startsWith("share") })
         rule.waitUntil(PATIENCE) { !there("Priya and Dev are your guardians.") }   // the page before has a switch of the same name
         tap("Share alerts")
@@ -281,7 +281,7 @@ class FamilyFlowTest {
         inFamily(Shahs.priya)
         server.past = Shahs.alerts
         launchInFamily("You’re a guardian here.")
-        sees("Possible scam message detected")
+        sees("Sam may have got a scam message")
         sees("No alert doesn’t mean that all is well")
         rule.onNodeWithText("Grandad Joe").performScrollTo().performClick()
         sees("Remove Grandad Joe?")
