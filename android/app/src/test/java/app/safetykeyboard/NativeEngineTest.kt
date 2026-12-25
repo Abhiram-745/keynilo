@@ -29,7 +29,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /**
- * The real engine with the real model, on a computer. It needs an 808 MB file, so it only runs when asked. Run it
+ * The real engine with the real model, on a computer. It needs a 986 MB file, so it only runs when asked. Run it
  * before every release with a new model:
  *
  *     ./gradlew testDebugUnitTest --tests '*NativeEngineTest' \

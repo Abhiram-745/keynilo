@@ -169,10 +169,10 @@ class EngineLifeTest {
 
     @Test
     fun theRoomFitsWhatWasMeasured() {
-        val model = 807_690_944L
-        assertEquals(Room.None, Room.of(900_000_000, low = false, model))
-        assertEquals(Room.Lean, Room.of(1_000_000_000, low = false, model))
-        assertEquals(Room.Plenty, Room.of(1_400_000_000, low = false, model))
+        val model = 986_054_688L
+        assertEquals(Room.None, Room.of(1_100_000_000, low = false, model))
+        assertEquals(Room.Lean, Room.of(1_200_000_000, low = false, model))
+        assertEquals(Room.Plenty, Room.of(1_800_000_000, low = false, model))
         assertEquals("Android says that it is short", Room.None, Room.of(4_000_000_000, low = true, model))
     }
 }

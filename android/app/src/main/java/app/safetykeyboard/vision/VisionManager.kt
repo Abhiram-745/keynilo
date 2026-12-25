@@ -104,7 +104,7 @@ object VisionOutput {
 
 /**
  * Manages the optional ~520 MiB screenshot vision helper (SmolVLM-500M-Instruct-Q8_0 + mmproj-Q8_0)
- * that fits alongside the main 808 MB Llama-3.2-1B model. Reuses [ModelDownloader] for HTTPS Range
+ * that fits alongside the main 986 MB Qwen2.5-1.5B model. Reuses [ModelDownloader] for HTTPS Range
  * resume and SHA-256 verification.
  */
 class VisionManager(

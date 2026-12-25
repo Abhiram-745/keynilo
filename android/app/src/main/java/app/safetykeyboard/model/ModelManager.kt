@@ -82,7 +82,7 @@ class ModelManager internal constructor(
     private fun waiting(again: Boolean = false) = ModelState.Waiting(downloader.saved, !settings.mobileDataAllowed, again)
 
     init {
-        // A model from an older version of the app is of no use any more, and it takes up 800 MB.
+        // A model from an older version of the app is of no use any more, and it takes up close to 1 GB.
         io.launch {
             context.filesDir.listFiles { f -> f.name.startsWith("model") && ".gguf" in f.name && f != target && f != downloader.part }?.forEach { it.delete() }
         }
@@ -193,7 +193,7 @@ class ModelManager internal constructor(
         const val JOB_ID = 1
 
         /**
-         * Only offer 800 MB that will be used. A phone without the needed CPU instructions or with too little memory cannot
+         * Only offer 1 GB that will be used. A phone without the needed CPU instructions or with too little memory cannot
          * run the model, and a release built with the untuned test model would not listen to it. Debug builds offer it either way, so
          * that the download and the engine can be tested.
          */

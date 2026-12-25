@@ -1,6 +1,6 @@
 # Training the on-phone model
 
-Fine-tunes a small Qwen model that gives the same answers in the same format as run 2, the Llama model in the app now, and
+Fine-tunes a small Qwen model that gives the same answers in the same format as run 2, the Llama model that the app had before, and
 measures both on the same messages.
 
 ## Run it on Kaggle
@@ -14,15 +14,25 @@ few minutes first.
 
 ## Which model
 
-| | Why |
+| | |
 |---|---|
-| `Qwen/Qwen3-0.6B` | First choice. About 400 MB on the phone in place of 808 MB |
-| `Qwen/Qwen2.5-1.5B-Instruct` | Trained next to it, to see what size buys. About 990 MB, so only if the small one is not good enough |
+| `Qwen/Qwen2.5-1.5B-Instruct` | **In the app now**, from the second round. 986 MB |
+| `Qwen/Qwen3-0.6B` | Trained next to it, to see what size costs. 397 MB, faster, and it misses more |
+
+On the 1,496 messages of the test set, the model alone:
+
+| | Run 2 (Llama 1B) | 1.5B, round 1 | 1.5B, round 2 | 0.6B, round 2 |
+|---|---|---|---|---|
+| Risky messages noticed | 82.0% | 88.8% | 89.9% | 87.5% |
+| Harmless ones flagged | 11.4% | 4.3% | 4.2% | 6.5% |
+| Exactly right | 81.6% | 91.2% | 91.7% | 89.0% |
+
+It still notices fewer scam texts than run 2 did: 217 of 250, not 230.
 
 Both are Apache 2.0. Qwen3.5-0.8B does not fit yet: the app's bridge keeps the system prompt in memory and forgets each message
 after it, and that model's memory cannot be cut back like that.
 
-A Qwen model needs the ChatML layout in `safety_llama.cpp`, which writes the Llama layout today. The system prompt, the grammar
+`safety_llama.cpp` sees from the model whether to write the ChatML layout of Qwen or the one of Llama. The system prompt, the grammar
 and the JSON stay the same.
 
 ## The messages

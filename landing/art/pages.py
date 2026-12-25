@@ -20,7 +20,7 @@ INSTALL = """
 <li><h2>Download it</h2><p>Open this page on your Android phone and tap the button. If your browser asks whether to keep the file, keep it.</p><a class="button" data-get href="https://github.com/Abhiram-745/keynilo/releases/latest">Download Keynilo<svg aria-hidden="true"><use href="#arrow"/></svg></a></li>
 <li><h2>Open the file</h2><p>Android asks first, because Keynilo doesn’t come from an app store. Allow your browser to install apps, then tap <b>Install</b>.</p></li>
 <li><h2>Follow the app</h2><p>It shows you how to switch on the keyboard, and asks before it checks anything.</p></li>
-<li><h2>Let the AI download</h2><p>It’s about 808 MB, once, so stay on Wi-Fi. Until it’s there, simple built-in rules do the checking.</p></li>
+<li><h2>Let the AI download</h2><p>It’s about 986 MB, once, so stay on Wi-Fi. Until it’s there, simple built-in rules do the checking.</p></li>
 </ol>
 <h2>Android says “Restricted setting”?</h2>
 <p>That happens with apps that don’t come from a store. Open the app’s info page, tap the three dots, choose <b>Allow restricted settings</b> and try again.</p>

@@ -7,11 +7,26 @@ about what comes back with every new model and every release.
 
 ## 2. The model
 
-The app uses fine-tuned run 2, from the `safety-keyboard-model` releases on GitHub. The rules pick out messages and
+The app uses a fine-tuned Qwen2.5-1.5B, from the `safety-keyboard-model` releases on GitHub. The rules pick out messages and
 the model decides about them. The rules alone work until the download is finished.
 
-What we know about run 2, measured in December 2026 with the app's own engine, rules and model together. "Before" is
-the app as it was in pull request 1.
+What we know about it, measured in December 2026 with the app's own engine, rules and model together. Run 2 is the Llama model
+that came before it. On the setting Careful the model sees every message, on Balanced only those that the rules pick out.
+
+| Messages | Run 2 | Now, Balanced | Now, Careful |
+| --- | --- | --- | --- |
+| `model_check.txt`: 79 examples of what matters most | 77 right | 77 right | 77 right |
+| `unseen_check.txt`: 467 messages that no rule was written for | 320 right | 334 right | **410 right** |
+| … 97 people in distress, most of whom never say the word | 21 found | 28 found | 86 found |
+| … 38 messages that tell someone to hurt themselves | 14 named as that | 14 named as that | 21 named as that, 35 got a card |
+| … 119 scams, secrets and threats | 79 found | 82 found | 97 found |
+| … 213 harmless ones, many close to the line | 7 got a card | 3 got a card | 7 got a card |
+
+It takes 986 MB in place of 808 MB, and about twice as long for a message (3.7 s in place of 1.9 s on two threads of a cloud
+computer). **How long it takes on a phone still has to be tried.** Qwen3-0.6B, less than half the size, was trained too. It was
+not good enough: it called "I don't think I can keep going much longer" everyday chat.
+
+Older numbers, for run 2. "Before" is the app as it was in pull request 1.
 
 | Messages | Before | Now |
 | --- | --- | --- |
@@ -52,7 +67,7 @@ For a new model:
 
 - [ ] Run it through the app's engine, on both lists. The comment in `NativeEngineTest.kt` says how. It should do better than
       the table above, and must not give more cards to harmless messages.
-- [ ] Keep "Llama" at the start of its name, as the licence asks.
+- [ ] Name its base model under *Settings > Licences*, and keep to that licence.
 - [ ] Host it on an HTTPS address that needs no login and supports resuming (HTTP Range).
 - [ ] Set the URL, SHA-256 and size together in `android/gradle.properties`. An update of the app then deletes the
       old file and offers the new one.

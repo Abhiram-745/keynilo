@@ -5,7 +5,7 @@
 | 1. Project setup | Done | Compose app, theme, fonts. The detection code moved in, and its tests still pass |
 | 2. UI | Done | Screens 01 to 10, liquid glass tab bar that can be dragged, iOS-style switches, light and dark, onboarding motion, mascot, icons and illustrations |
 | 3. Services | Done | Keyboard with the inline warning, suggestions and swipe typing, and the listener wired to Home and Alert detail |
-| 4. Model | Done | llama.cpp, fine-tuned run 2, download with resume and SHA-256, progress, rules until ready |
+| 4. Model | Done | llama.cpp, fine-tuned Qwen2.5-1.5B, download with resume and SHA-256, progress, rules until ready |
 | 5. Privacy | Done | Encrypted history, 30-day limit, delete, no backup, no message text in logs. The policy is public, and **its page needs the new text** |
 | 6. Quality | Partly | Tests, large text, dark theme, lint and emulator runs (Android 10 to 16) are in place. **TalkBack, speed and battery need a real phone** |
 | 7. Release | Ready to finish | CI signs the AAB with the upload key. Forms and checklist are here. **Needs a Play Console account** |
