@@ -31,6 +31,11 @@ object Shahs {
         FamilyAlert(RiskKind.SCAM, "Sam", Sample.NOW - 12 * 60_000), FamilyAlert(RiskKind.SECRECY, "Sam", Sample.NOW - 27 * 3_600_000),
         FamilyAlert(RiskKind.DISTRESS, "Grandad Joe", Sample.NOW - 75 * 3_600_000),
     )
+    /** Four weeks of a family that has something to talk about. */
+    val month = listOf(0 to "08:50", 1 to "19:10", 1 to "20:30", 2 to "21:15", 5 to "18:05").map { (days, clock) -> past(RiskKind.SCAM, joe.copy(shares = true), days, clock) } +
+        past(RiskKind.THREAT, sam, 3, "22:40") + past(RiskKind.SCAM, joe, 9, "11:20") + past(RiskKind.SECRECY, sam, 12, "20:05") + past(RiskKind.SCAM, joe, 17, "15:30") +
+        past(RiskKind.THREAT, sam, 18, "19:45") + past(RiskKind.SCAM, joe, 24, "10:15")
+    private fun past(kind: RiskKind, who: Member, days: Int, clock: String) = FamilyAlert(kind, who.name, Sample.NOW - days * 86_400_000L, clock = clock, member = who.id)
     val invite = Invite("K7M4XQ2P", Role.MEMBER, Sample.NOW + 7 * 86_400_000L)
 }
 
