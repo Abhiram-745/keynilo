@@ -26,7 +26,7 @@ class GuardianFeed(
                 remove(SINCE)
                 remove(KNOWN)
                 remove(SEEN)
-                remove(TOLD)   // the address stays: only the ntfy app can take that back
+                // The address stays: only the ntfy app can take that back.
             }
             prefs.contains(SINCE) -> Unit
             else -> prefs.edit {
@@ -87,20 +87,12 @@ class GuardianFeed(
         prefs.edit { putString(ADDRESS, where.value) }
     }
 
-    /** The address that the server does not know yet, and what to call once it does. Null when there is nothing to tell it. */
-    fun newAddress(): Pair<String?, () -> Unit>? {
-        val now = where.value
-        return if (now == prefs.getString(TOLD, null)) null else now to { prefs.edit { putString(TOLD, now) } }
-    }
-
     // ── Google's bell ─────────────────────────────────────────────────────────────────────────────────
 
     private val bell = MutableStateFlow(prefs.contains(BELL))
 
     /** The server knows how to ring here, so alerts come at once. */
     val rings: StateFlow<Boolean> = bell
-
-    fun knowsBell(number: String): Boolean = prefs.getString(BELL, null) == number
 
     fun bellTold(number: String?) {
         prefs.edit { if (number == null) remove(BELL) else putString(BELL, number) }
@@ -113,7 +105,6 @@ class GuardianFeed(
         const val SEEN = "seen"
         const val ADDRESS = "address"
         const val BELL = "bell"
-        const val TOLD = "address_told"
         const val MOST = 5
         const val CLOCKS_DIFFER = 300L
         const val OVERLAP_MS = 60_000L

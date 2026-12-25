@@ -145,17 +145,24 @@ always `424242`. This works on the development app of Clerk only.
 
 ## 5. Before you publish
 
-- **Clerk:** a development app stops at 100 users and sends email to at most 100 people a day. For the store, make a *production*
-  instance. [Clerk's list](https://clerk.com/docs/guides/development/deployment/production) says what it needs: a **domain of your
+- **Clerk:** a development app stops at 100 users and sends email to at most 100 people a day. Whoever comes after that reads that
+  family mode is full; the rest of the app needs no account. For more people, make a *production* instance. [Clerk's list](https://clerk.com/docs/guides/development/deployment/production) says what it needs: a **domain of your
   own**, for the DNS records, and your own **Google OAuth** credentials. Then:
   - put the new `pk_live_…` key into `clerk.publishable.key`;
   - under *Native applications*, switch the native API on, and allow the redirect `clerk://app.safetykeyboard.callback`;
   - do step 1 again, with the new domain.
+
+  Accounts don't move along, so everybody signs in once more and makes their family again. A domain costs about £10 a year, and
+  Clerk's free plan has production instances.
+- **Being signed in** ends after 7 days at Clerk, whatever people do. Alerts don't depend on it: every phone has a key of its own
+  (`public.phones`). *Sessions > Native sessions* in Clerk's dashboard can make it longer, which saves people a sign-in when they
+  want to change something. In production that takes a paid plan.
 - **ntfy:** only the second way, now that Google rings. ntfy.sh is free, but it counts messages per sending address, and the function shares its address with other
   Supabase projects. It said no to every alert in the live test of 24 December 2026. No alert is lost by that: guardians' phones
   look in the database every 15 minutes. For alerts at once, get [an account](https://ntfy.sh/#pricing) and set `NTFY_TOKEN`,
   or [run your own server](https://docs.ntfy.sh/install/) and change both addresses. The function's log says when ntfy refuses.
-- **Supabase:** a project on the free plan is paused after a week in which nobody uses it.
+- **Supabase:** a project on the free plan is paused after a week in which nobody uses it. One guardian's phone, which asks every 15
+  minutes, is enough use. Supabase writes an email before it pauses anything.
 - **Google Play:** read the part about family alerts in [PLAY_DECLARATIONS.md](PLAY_DECLARATIONS.md#family-alerts-and-googles-rules-on-monitoring). To
   publish without families first, leave `supabase.url=` empty. The family pages are gone then, and nothing else changes.
 
@@ -163,9 +170,9 @@ always `424242`. This works on the development app of Clerk only.
 
 1. A message arrives on the member's phone, and is checked there. Only a high risk goes on, and only if the member said yes
    to alerts.
-2. The phone sends the function two things, and proves who it is with its Clerk token: `{"kind":"scam","at":"2026-12-23T14:32:07Z"}`.
+2. The phone sends the function two things, and proves who it is with its own key, or with its Clerk token: `{"kind":"scam","at":"2026-12-23T14:32:07Z"}`.
    The function refuses a request that holds anything else.
-3. The database looks at the token, at whether this member shares alerts, and at the last alert. There is at most one of each
+3. The database looks at the key or the token, at whether this member shares alerts, and at the last alert. There is at most one of each
    kind in ten minutes. It keeps the kind, the time and whose phone it was.
 4. The function posts the title and "Sam · 14:32" to the family's own ntfy topic. The topic is 43 random characters. Only
    guardians can read it from the database, and it changes whenever somebody leaves. If ntfy refuses, the alert stays in the database.

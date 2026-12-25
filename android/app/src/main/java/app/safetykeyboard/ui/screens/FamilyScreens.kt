@@ -173,6 +173,7 @@ class FamilyActions(
     val person: (Member) -> Unit = {},
     val instant: () -> Unit = {},
     val notifications: () -> Unit = {},
+    val signIn: () -> Unit = {},
     val leave: () -> Unit = {},
     val signOut: () -> Unit = {},
     val delete: () -> Unit = {},
@@ -184,10 +185,14 @@ class FamilyActions(
  */
 @Composable
 fun FamilyScreen(
-    family: Family, alerts: List<FamilyAlert>, email: String?, now: Long, instant: Boolean, mayNotify: Boolean, trouble: Trouble?, actions: FamilyActions, smart: Boolean = true, invites: List<Invite> = emptyList(), rings: Boolean = false,
+    family: Family, alerts: List<FamilyAlert>, email: String?, now: Long, instant: Boolean, mayNotify: Boolean, trouble: Trouble?, actions: FamilyActions, smart: Boolean = true, invites: List<Invite> = emptyList(), rings: Boolean = false, signedOut: Boolean = false,
 ) =
     DetailPage(family.name, actions.back, if (family.guarding) "You’re a guardian here." else "${family.guardians.map { it.name }.together()} ${if (family.guardians.size == 1) "is your guardian" else "are your guardians"}.") {
-        Problem(trouble)
+        if (signedOut) {
+            RowCard(rows = listOf { LinkRow("Sign in again", "Alerts still work. To change something, we need to know that it’s you.", onClick = actions.signIn) })
+            Spacer(Modifier.height(12.dp))
+        }
+        Problem(trouble.takeUnless { signedOut && it == Trouble.SIGNED_OUT })
         if (family.guarding) {
             if (!mayNotify) {
                 RowCard(rows = listOf { LinkRow("Notifications are off", "Android keeps alerts from you. Tap to allow them.", onClick = actions.notifications) })
