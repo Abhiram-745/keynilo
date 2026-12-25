@@ -143,11 +143,11 @@ class LayoutTest {
     /** Rows lie under the glass bar, so by position alone a screen reader would jump between the two. */
     @Test
     fun theTabsAreReadAfterThePage() {
-        rule.setContent { Frame { MainTabs(Tab.Settings, {}) { SettingsScreen(choices, setup, 3, ModelState.Ready, SettingsActions()) } } }
+        rule.setContent { Frame { MainTabs(Tab.Settings, {}) { SettingsScreen(choices, setup, SettingsActions()) } } }
         fun group(node: SemanticsNode): SemanticsNode? = generateSequence(node) { it.parent }.firstOrNull { it.config.getOrElse(SemanticsProperties.IsTraversalGroup) { false } }
         fun turn(node: SemanticsNode?) = node?.config?.getOrElse(SemanticsProperties.TraversalIndex) { 0f }
         val tab = group(rule.onAllNodesWithText("Help").onFirst().fetchSemanticsNode())
-        val row = group(rule.onNodeWithText("Licences").fetchSemanticsNode())
+        val row = group(rule.onNodeWithText("Delete alert history").fetchSemanticsNode())
         assertTrue("two groups", tab != null && row != null && tab.id != row.id)
         assertTrue("the page comes first", turn(row)!! < turn(tab)!!)
     }
@@ -160,8 +160,8 @@ class LayoutTest {
 
     @Test
     fun theLastRowScrollsClearOfTheTabBar() {
-        rule.setContent { Frame { MainTabs(Tab.Settings, {}) { SettingsScreen(choices, setup, 3, ModelState.Unsupported, SettingsActions()) } } }
-        val row = rule.onNodeWithText("Licences").scrollClear(rule).fetchSemanticsNode().boundsInRoot
+        rule.setContent { Frame { MainTabs(Tab.Settings, {}) { SettingsScreen(choices, setup, SettingsActions()) } } }
+        val row = rule.onNodeWithText("Delete alert history").scrollClear(rule).fetchSemanticsNode().boundsInRoot
         val bar = rule.onAllNodesWithText("Home").onFirst().fetchSemanticsNode().boundsInRoot
         assertTrue("row ends at ${row.bottom}, bar starts at ${bar.top}", row.bottom <= bar.top)
     }

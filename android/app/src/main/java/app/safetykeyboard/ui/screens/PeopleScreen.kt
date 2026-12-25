@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -39,6 +40,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.data.Person
 import app.safetykeyboard.family.Family
+import app.safetykeyboard.R
+import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.PeopleScene
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.Avatar
@@ -149,6 +152,11 @@ fun ColumnScope.EditPersonContent(person: Person?, onSave: (Person) -> Unit, lik
         onSave(Person(name.trim(), relation, number.trim(), person?.id ?: java.util.UUID.randomUUID().toString()))
     }
     if (person == null) {
+        // On a small screen the boxes matter more.
+        if (LocalWindowInfo.current.containerDpSize.height >= 760.dp) {
+            Picture(R.drawable.art_book, 150.dp)
+            Spacer(Modifier.height(16.dp))
+        }
         SafetyButton("Choose from contacts", Modifier.fillMaxWidth(), ButtonKind.Secondary, SafetyIcons.Person) {
             runCatching { contacts.launch(Unit) }   // a phone with no contacts app still has the boxes below
         }

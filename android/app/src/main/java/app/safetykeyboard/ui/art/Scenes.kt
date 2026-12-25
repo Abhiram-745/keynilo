@@ -1,5 +1,22 @@
 package app.safetykeyboard.ui.art
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.coroutineScope
+import kotlin.math.sin
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Animatable
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -28,7 +45,6 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -43,7 +59,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.R
-import app.safetykeyboard.ui.theme.LocalPalette
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.PopIn
 import app.safetykeyboard.ui.theme.SafetyColor
@@ -67,6 +82,10 @@ fun Scene(width: Dp, height: Dp, modifier: Modifier = Modifier, align: Alignment
 private fun Layer(@DrawableRes id: Int, modifier: Modifier = Modifier) =
     Image(painterResource(id), contentDescription = null, modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
 
+@Composable
+private fun Living(@DrawableRes id: Int, modifier: Modifier = Modifier, active: Boolean = true) =
+    Alive(id, modifier.fillMaxSize(), active, ContentScale.FillBounds)
+
 /** One layer that pops in around [x], [y] (fractions of the canvas), such as a figure's feet or the middle of a shield. */
 @Composable
 private fun Pop(@DrawableRes id: Int, at: Int, x: Float, y: Float, from: GraphicsLayerScope.(Float) -> Unit) =
@@ -83,12 +102,12 @@ fun WelcomeScene(modifier: Modifier = Modifier) = Scene(360.dp, 306.dp, modifier
         transformOrigin = TransformOrigin(.5f, 1f)
         translationX = -size.width * .26f * it
         rotationZ = -7f * it
-    }) { Image(painterResource(R.drawable.art_teen), null, Modifier.fillMaxWidth()) }
+    }) { Alive(R.drawable.art_teen, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth) }
     PopIn(120, Modifier.align(Alignment.BottomEnd).width(186.dp * fit), from = {
         transformOrigin = TransformOrigin(.5f, 1f)
         translationX = size.width * .26f * it
         rotationZ = 7f * it
-    }) { Image(painterResource(R.drawable.art_gran), null, Modifier.fillMaxWidth()) }
+    }) { Alive(R.drawable.art_gran, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth) }
     Box(Modifier.align(Alignment.Center).offset((-3).dp * fit, (-42).dp * fit).size(104.dp * fit), Alignment.Center) {
         StarBurst(Modifier.matchParentSize(), 630)
         PopIn(405, Modifier.width(92.dp * fit), from = {
@@ -104,7 +123,7 @@ fun WelcomeScene(modifier: Modifier = Modifier) = Scene(360.dp, 306.dp, modifier
 @Composable
 fun ReadScene(modifier: Modifier = Modifier, active: Boolean = true) =
     Scene(324.dp, 307.8.dp, modifier, Alignment.BottomCenter) {
-        Layer(R.drawable.art_spot)
+        Living(R.drawable.art_spot, active = active)
         if (active) {
             val dots = rememberEntrance(210, tween(520))
             Canvas(Modifier.fillMaxSize()) {
@@ -119,7 +138,7 @@ fun ReadScene(modifier: Modifier = Modifier, active: Boolean = true) =
 @Composable
 fun NudgeScene(modifier: Modifier = Modifier, active: Boolean = true) =
     Scene(286.dp, 319.dp, modifier, Alignment.BottomCenter) {
-        Layer(R.drawable.art_nudge)
+        Living(R.drawable.art_nudge, active = active)
         if (active) {
             val incoming = rememberEntrance(80, tween(245))
             val reply = rememberEntrance(290, tween(290))
@@ -150,7 +169,7 @@ fun NudgeScene(modifier: Modifier = Modifier, active: Boolean = true) =
 @Composable
 fun ChooseScene(modifier: Modifier = Modifier, active: Boolean = true) =
     Scene(312.dp, 314.6.dp, modifier, Alignment.BottomCenter) {
-        Layer(R.drawable.art_choose)
+        Living(R.drawable.art_choose, active = active)
         if (!LocalReducedMotion.current) {
             val confirm = if (active) rememberEntrance(145, tween(355)) else null
             Canvas(Modifier.fillMaxSize()) {
@@ -180,58 +199,118 @@ fun PrivacyScene(modifier: Modifier = Modifier) = Scene(270.dp, 222.dp, modifier
         rotationZ = -15f * it
         rotationY = -44f * it
         translationX = -size.width * .18f * it
-    }) { SpotImage(Spot.Device, Modifier.fillMaxSize()) }
+    }) { SpotImage(Spot.Device, Modifier.fillMaxSize().adrift(1.6f, 6.5f)) }
     PopIn(200, Modifier.align(Alignment.TopEnd).size(154.dp * fit, 123.dp * fit), from = {
         transformOrigin = TransformOrigin(.18f, .83f)
         rotationZ = 6f + 12f * it
         scaleX = 1f - .8f * it
         scaleY = scaleX
-    }) { SpotImage(Spot.Chats, Modifier.fillMaxSize()) }
+    }) { SpotImage(Spot.Chats, Modifier.fillMaxSize().adrift(2.4f, 5.2f)) }
     PopIn(400, Modifier.align(Alignment.BottomEnd).offset(x = (-31).dp * fit, y = (-7).dp * fit).size(87.dp * fit), from = {
         transformOrigin = TransformOrigin(.72f, .27f)
         translationY = -size.height * .5f * it
         rotationZ = 10f - 78f * it
-    }) { SpotImage(Spot.Key, Modifier.fillMaxSize()) }
+    }) { SpotImage(Spot.Key, Modifier.fillMaxSize().adrift(6f, 4.3f)) }
 }
 
-/** A key from the Home screen lands beside the conversation. */
+/** All three steps are done: the finger presses, and the light comes on. */
 @Composable
-internal fun PrivateMessages(modifier: Modifier = Modifier, privacyKey: @Composable () -> Unit) {
-    val dark = LocalPalette.current.dark
-    Box(modifier) {
-        PopIn(40, Modifier.align(Alignment.TopStart).fillMaxSize(.80f), from = {
-            rotationZ = 12f * it
-            translationY = size.height * .2f * it
-        }) {
-            SpotImage(if (dark) Spot.Shield else Spot.Chats, Modifier.fillMaxSize())
-        }
-        Box(Modifier.align(Alignment.BottomEnd).fillMaxSize(.52f)) { privacyKey() }
-    }
+fun LightsOnScene(modifier: Modifier = Modifier) = Scene(198.dp, 219.7.dp, modifier, Alignment.BottomCenter) {
+    val light = rememberEntrance(620, tween(700))
+    Layer(R.drawable.art_lamp_glow, Modifier.graphicsLayer {
+        // A bulb stutters once before it stays on.
+        val t = light.value
+        alpha = if (t < .18f) t * 4f else if (t < .32f) .15f else t
+    })
+    Living(R.drawable.art_lamp)
 }
 
-/** 04. A finger pushes the knob across, grey turns to green, and there are sparks. */
+/**
+ * 04. A finger pushes the knob across and green flows after it. Sparks fly, a ripple runs over the keys, and the hand lets go.
+ * A while later it starts again. Tapping the picture flips the switch as well.
+ */
 @Composable
 fun TurnOnScene(modifier: Modifier = Modifier) = Scene(327.5.dp, 157.5.dp, modifier, Alignment.Center) { fit ->
-    val push = rememberEntrance(470)
+    val still = LocalReducedMotion.current
     val px = with(LocalDensity.current) { 1.dp.toPx() } * fit
-    val on = { push.value.coerceIn(0f, 1f) }
-    Layer(R.drawable.ill_turnon_track_off)
-    Layer(R.drawable.ill_turnon_track_on, Modifier.graphicsLayer { alpha = on() })
-    Layer(R.drawable.ill_turnon_knob, Modifier.graphicsLayer {
-        transformOrigin = TransformOrigin(.796f, .323f)
-        translationX = KNOB_TRAVEL * px * (push.value - 1f)
-        val pressure = on() * (1f - on())
-        scaleX = 1f + pressure * .68f
-        scaleY = 1f - pressure * .28f
-    })
-    Pop(R.drawable.ill_turnon_keyboard, 80, .7f, .8f) { translationY = size.height * .19f * it }
-    Pop(R.drawable.ill_turnon_hand, 120, .15f, .7f) {
-        translationX = (40 * (push.value - 1f) - 34 * it) * px
-        rotationZ = -9f * it + 8f * on() * (1 - on())
+    val knob = remember { Animatable(if (still) 1f else 0f) }    // 0 is off, 1 is on
+    val hand = remember { Animatable(if (still) 1f else 0f) }    // 0 is away, 1 touches the knob
+    val burst = remember { Animatable(if (still) 1f else 0f) }   // the sparks, and the ripple over the keys
+    var taps by remember { mutableIntStateOf(0) }
+    val haptics = LocalHapticFeedback.current
+    if (!still) LaunchedEffect(taps) {
+        suspend fun reach() = hand.animateTo(1f, tween(340, easing = SafetyMotion.Emphasised))
+        suspend fun leave() = hand.animateTo(0f, tween(460, easing = SafetyMotion.Emphasised))
+        suspend fun on() = coroutineScope {
+            burst.snapTo(0f)
+            launch {
+                delay(150)
+                burst.animateTo(1f, tween(900, easing = LinearEasing))
+            }
+            knob.animateTo(1f, spring(.62f, 300f))
+        }
+        if (taps == 0) delay(380) else if (knob.targetValue > .5f) {
+            reach()
+            knob.animateTo(0f, spring(.7f, 340f))
+        }
+        while (true) {
+            reach()
+            delay(120)
+            on()
+            leave()
+            delay(3_600)
+            reach()
+            knob.animateTo(0f, spring(.8f, 300f))
+            burst.snapTo(0f)
+            delay(500)
+        }
     }
-    Pop(R.drawable.ill_turnon_sparks, 700, .796f, .323f) {
-        scaleX = 1 - .7f * it
-        scaleY = scaleX
+    val on = { knob.value.coerceIn(0f, 1f) }
+    Box(Modifier.fillMaxSize().then(if (still) Modifier else Modifier.clickable(remember { MutableInteractionSource() }, null, onClickLabel = null) {
+        haptics.performHapticFeedback(HapticFeedbackType.ToggleOn)
+        taps++
+    }.clearAndSetSemantics {})) {
+        Layer(R.drawable.ill_turnon_track_off)
+        // Green spreads out from the knob.
+        Layer(R.drawable.ill_turnon_track_on, Modifier.drawWithContent {
+            val edge = size.width * (.572f + .345f * knob.value.coerceIn(0f, 1.05f))
+            if (knob.value > .01f) clipPath(Path().apply {
+                addRoundRect(androidx.compose.ui.geometry.RoundRect(size.width * .48f, 0f, edge, size.height, CornerRadius(size.height * .22f)))
+            }) { this@drawWithContent.drawContent() }
+        })
+        Layer(R.drawable.ill_turnon_knob, Modifier.graphicsLayer {
+            transformOrigin = TransformOrigin(.796f, .323f)
+            translationX = KNOB_TRAVEL * px * (knob.value - 1f)
+            val pressure = on() * (1f - on()) + .10f * hand.value * (1f - on())
+            scaleX = 1f + pressure * .68f
+            scaleY = 1f - pressure * .28f
+        })
+        Pop(R.drawable.ill_turnon_keyboard, 80, .7f, .8f) { translationY = size.height * .19f * it }
+        if (!still) Canvas(Modifier.fillMaxSize()) {
+            val t = burst.value
+            if (t <= 0f || t >= 1f) return@Canvas
+            scale(size.width / 1722f, size.height / 828f, Offset.Zero) {
+                // The keys light up one after the other, away from the switch.
+                for (row in 0..1) for (key in 0..4) {
+                    val glow = sin(((t - .1f - (4 - key) * .09f - row * .06f) / .38f).coerceIn(0f, 1f) * Math.PI.toFloat())
+                    if (glow > 0f) drawRoundRect(SafetyColor.Green, Offset(821f + key * 158.6f, 507f + row * 114f - 9f * glow), Size(138.6f, 92f), CornerRadius(34f), alpha = glow)
+                }
+            }
+        }
+        Layer(R.drawable.ill_turnon_hand, Modifier.graphicsLayer {
+            transformOrigin = TransformOrigin(.15f, .7f)
+            translationX = (40 * (on() - 1f) * hand.value - 46 * (1 - hand.value)) * px
+            translationY = 9 * (1 - hand.value) * px
+            rotationZ = -5f * (1 - hand.value) + 8f * on() * (1 - on())
+        })
+        Layer(R.drawable.ill_turnon_sparks, Modifier.graphicsLayer {
+            transformOrigin = TransformOrigin(.796f, .323f)
+            val t = if (still) .5f else burst.value
+            val out = (t / .3f).coerceAtMost(1f)
+            alpha = if (t <= 0f) 0f else on()
+            scaleX = .55f + .45f * out + .10f * sin(out * Math.PI.toFloat())
+            scaleY = scaleX
+        })
     }
 }
 
@@ -239,13 +318,13 @@ private const val KNOB_TRAVEL = 66.4f
 
 /** One of the painted scenes, [height] tall or as wide as the page. It rises into place once, and says nothing that the words don't. */
 @Composable
-fun Picture(@DrawableRes id: Int, height: Dp, modifier: Modifier = Modifier, align: Alignment = Alignment.Center) = Box(modifier.fillMaxWidth(), align) {
+fun Picture(@DrawableRes id: Int, height: Dp, modifier: Modifier = Modifier, align: Alignment = Alignment.Center, active: Boolean = true) = Box(modifier.fillMaxWidth(), align) {
     PopIn(60, from = {
         transformOrigin = TransformOrigin(.5f, 1f)
         translationY = size.height * .12f * it
         scaleX = 1f - .06f * it
         scaleY = scaleX
-    }) { Image(painterResource(id), contentDescription = null, Modifier.heightIn(max = height)) }
+    }) { Alive(id, Modifier.heightIn(max = height), active) }
 }
 
 /** Clip along the meeting palms. The two silhouettes swing from the shoulders, then lock together. */
@@ -253,7 +332,7 @@ fun Picture(@DrawableRes id: Int, height: Dp, modifier: Modifier = Modifier, ali
 fun AllSetScene(modifier: Modifier = Modifier) = Scene(346.dp, 335.dp, modifier) { fit ->
     val meet = rememberEntrance(55, SafetyMotion.slide())
     val picture = Modifier.align(Alignment.BottomCenter).size(346.dp * fit, 270.7.dp * fit)
-    Layer(R.drawable.art_celebrate, picture.drawWithCache {
+    Living(R.drawable.art_celebrate, picture.drawWithCache {
         val left = Path().apply {
             moveTo(0f, 0f)
             lineTo(size.width * .475f, 0f)
@@ -276,6 +355,7 @@ fun AllSetScene(modifier: Modifier = Modifier) = Scene(346.dp, 335.dp, modifier)
             }
         }
     })
+    Confetti(Modifier.matchParentSize(), 420)
     Box(Modifier.align(Alignment.TopCenter).offset((-7).dp * fit, 10.dp * fit).size(106.dp * fit), Alignment.Center) {
         StarBurst(Modifier.matchParentSize(), 360)
         PopIn(300, Modifier.width(65.dp * fit), from = {
@@ -283,14 +363,14 @@ fun AllSetScene(modifier: Modifier = Modifier) = Scene(346.dp, 335.dp, modifier)
             rotationZ = -6f + it * 23f
             scaleX = 1 - .72f * it
         scaleY = scaleX
-        }) { HighFiveHeart(Modifier.size(65.dp * fit)) }
+        }) { HighFiveHeart(Modifier.size(65.dp * fit).adrift(4f, 3.4f, .06f)) }
     }
 }
 
 /** Draw the ribbon across the three people in a single continuous stroke. */
 @Composable
 fun PeopleScene(modifier: Modifier = Modifier) = Scene(340.dp, 143.dp, modifier, Alignment.BottomCenter) {
-    Layer(R.drawable.art_people)
+    Living(R.drawable.art_people)
     val loop = rememberEntrance(140, tween(820, easing = SafetyMotion.Emphasised))
     val ribbon = remember {
         PathMeasure().apply {
@@ -329,7 +409,7 @@ fun FamilyScene(modifier: Modifier = Modifier) = Scene(340.dp, 222.dp, modifier)
 
 @Composable
 fun HelpScene(modifier: Modifier = Modifier) = Scene(340.dp, 165.dp, modifier, Alignment.BottomCenter) {
-    Layer(R.drawable.art_help)
+    Living(R.drawable.art_help)
     Pop(R.drawable.ill_help_heart, 190, .488f, .296f) {
         scaleX = 1 - .68f * it
         scaleY = scaleX

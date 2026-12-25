@@ -9,10 +9,8 @@ import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -77,8 +75,6 @@ import app.safetykeyboard.listen.ChatApps
 import app.safetykeyboard.listen.Warnings
 import app.safetykeyboard.model.Connection
 import app.safetykeyboard.model.ModelState
-import app.safetykeyboard.ui.art.Spot
-import app.safetykeyboard.ui.art.SpotImage
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.ConfirmationHost
 import app.safetykeyboard.ui.components.Confirmations
@@ -127,7 +123,10 @@ import app.safetykeyboard.ui.screens.PracticeScreen
 import app.safetykeyboard.ui.screens.PromiseScreen
 import app.safetykeyboard.ui.screens.Protection
 import app.safetykeyboard.ui.screens.SettingsActions
+import app.safetykeyboard.ui.screens.CheckingScreen
+import app.safetykeyboard.ui.screens.LookScreen
 import app.safetykeyboard.ui.screens.SettingsScreen
+import app.safetykeyboard.ui.screens.TypingScreen
 import app.safetykeyboard.ui.screens.SetupIntents
 import app.safetykeyboard.ui.screens.SetupStatus
 import app.safetykeyboard.ui.screens.TurnOnScreen
@@ -144,16 +143,6 @@ import app.safetykeyboard.ui.theme.SafetySpace
 import app.safetykeyboard.ui.theme.SafetyTransitions
 import app.safetykeyboard.ui.theme.SafetyType
 import kotlinx.coroutines.delay
-
-/** The same key travels from the quick action into the privacy card, in either direction. */
-@Composable
-internal fun SharedTransitionScope.PrivacyKey(page: AnimatedVisibilityScope) {
-    val transition = if (LocalReducedMotion.current) Modifier else Modifier.sharedElement(
-        rememberSharedContentState("privacy-key"), page,
-        boundsTransform = { _, _ -> SafetyMotion.slide() },
-    )
-    SpotImage(Spot.Key, transition.fillMaxSize())
-}
 
 /** What another part of the app, or another app, asked us to open. */
 sealed interface Request {
@@ -228,6 +217,9 @@ private object Routes {
     const val ALERTS = "alerts"
     const val ALERT = "alert"
     const val PRIVACY = "privacy"
+    const val CHECKING = "checking"
+    const val TYPING = "typing"
+    const val LOOK = "look"
     const val LICENCES = "licences"
     const val PRACTICE = "practice"
     const val CHECK = "check"
@@ -389,229 +381,229 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
         onHandled()
     }
 
+    val changes = SettingsActions(
+        carefulness = { settings.carefulness = it },
+        keyboardWarnings = { on ->
+            if (!on) settings.checkOutgoing = false else turnOnKeyboard { if (!setup.keyboardChosen) go(Routes.TURN_ON) }
+        },
+        checkNotifications = { on ->
+            if (!on) settings.checkIncoming = false else turnOnNotifications { if (!setup.notifications) step(2) }
+        },
+        apps = { sheet = Sheet.Apps("Save") {} },
+        example = { go(Routes.PRACTICE) },
+        checkMessage = ::checkMessage,
+        setup = { go(Routes.TURN_ON) }, model = { go(Routes.MODEL) }, vision = { go(Routes.VISION) },
+        appearance = { settings.appearance = it }, largerText = { settings.largerText = it }, language = { sheet = Sheet.Language },
+        privacy = { go(Routes.PRIVACY) }, clearHistory = { sheet = Sheet.ClearHistory },
+        suggestWords = { settings.suggestWords = it }, fixTypos = { settings.fixTypos = it }, glideTyping = { settings.glideTyping = it }, learnWords = { settings.learnWords = it },
+        clearWords = { sheet = Sheet.ClearWords }, island = { go(Routes.ISLAND) }, connect = { go(Routes.CONNECT) }, keep = { go(Routes.KEEP) }, checking = { go(Routes.CHECKING) }, typing = { go(Routes.TYPING) }, look = { go(Routes.LOOK) },
+    )
+
     val entry by nav.currentBackStackEntryAsState()
     CompositionLocalProvider(LocalConfirmations provides confirmations) {
-        SharedTransitionScope { overlay ->
-            Box(overlay.fillMaxSize().background(SafetyColor.Page)) {
-                NavHost(
-                    nav, startDestination = remember { if (settings.onboarded) Routes.MAIN else Routes.WELCOME },
-                    enterTransition = { if (still) EnterTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupIn else SafetyTransitions.detailIn },
-                    exitTransition = { if (still) ExitTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupOut else SafetyTransitions.behindOut },
-                    popEnterTransition = { if (still) EnterTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupIn else SafetyTransitions.behindIn },
-                    popExitTransition = { if (still) ExitTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupOut else SafetyTransitions.detailOut },
-                ) {
-                    composable(Routes.WELCOME) { WelcomeScreen(onStart = { go(Routes.HOW) }, onSkip = ::home) }
-                    composable(Routes.HOW) { HowScreen(::back, onDone = { go(Routes.PROMISE) }) }
-                    composable(Routes.PROMISE) {
-                        PromiseScreen(::back, onNext = {
-                            settings.familyWanted = it
-                            go(Routes.TURN_ON)
-                        }, familiesOffered, choices.familyWanted)
-                    }
-                    composable(Routes.TURN_ON) {
-                        // Back from Android's settings with the keyboard switched on: the list to pick it from is all that comes next.
-                        var wasOn by rememberSaveable { mutableStateOf(setup.keyboardOn) }
-                        LaunchedEffect(setup.keyboardOn) {
-                            val justOn = setup.keyboardOn && !wasOn
-                            wasOn = setup.keyboardOn
-                            if (justOn && !setup.keyboardChosen) {
-                                delay(400)   // Android only shows the list over a page that has settled
-                                SetupIntents.keyboardPicker(context)
-                            }
-                        }
-                        TurnOnScreen(setup, ::back, ::step, onLater = ::home, onDone = {
-                            settings.onboarded = true
-                            go(if (settingUp && model !is ModelState.Unsupported && model !is ModelState.Ready) Routes.MODEL else Routes.ALL_SET)
-                        })
-                    }
-                    composable(Routes.MODEL) {
-                        val leave = { if (settingUp) go(Routes.ALL_SET) else back() }
-                        ModelScreen(
-                            model, graph.model.spec.bytes, connection, settingUp,
-                            ModelActions(::back, { graph.model.start(it) }, graph.model::pause, graph.model::delete, leave),
-                        )
-                    }
-                    composable(Routes.VISION) {
-                        ModelScreen(
-                            vision, graph.vision.totalBytes, connection, settingUp = false,
-                            ModelActions(::back, { graph.vision.start(it) }, graph.vision::pause, graph.vision::delete, ::back),
-                            titleAdd = "Add screenshot reader",
-                            readyBody = "The screenshot reader is on this phone. It reads screenshots and checks QR codes offline.",
-                            fallbackHint = "QR codes are checked right away. Add this to read text and visual clues in screenshots too.",
-                        )
-                    }
-                    composable(Routes.ALL_SET) {
-                        AllSetScreen(onAddPerson = {
-                            tab = Tab.People
-                            home()
-                            sheet = Sheet.EditPerson(null)
-                        }, onHome = {
-                            tab = Tab.Home
-                            home()
-                        }, onFamily = if (familyWaiting) ({
-                            tab = Tab.Home
-                            home()
-                            go(FamilyRoutes.HOME)
-                        }) else null)
-                    }
-                    composable(Routes.MAIN) {
-                        val page = this
-                        val arriving = remember { settingUp }
-                        LaunchedEffect(Unit) { settingUp = false }
-                        BackHandler(tab != Tab.Home) { tab = Tab.Home }
-                        MainTabs(tab, { tab = it }, arriving) { current ->
-                            when (current) {
-                                Tab.Home -> HomeScreen(
-                                    HomeData(choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model, offline, familyWaiting, mayStop = listening && keep.next != null),
-                                    HomeActions(
-                                        name = { sheet = Sheet.Name }, bell = { go(Routes.ALERTS) },
-                                        protection = { if (setup.done) tab = Tab.Settings else go(Routes.TURN_ON) },
-                                        check = ::checkMessage, family = { sheet = Sheet.FamilyMode }, help = { tab = Tab.Help }, privacy = { go(Routes.PRIVACY) },
-                                        model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") }, keep = { go(Routes.KEEP) },
-                                    ),
-                                    privacyKey = { PrivacyKey(page) },
-                                )
-                                Tab.People -> PeopleScreen(people, { sheet = Sheet.EditPerson(null, it) }, family, if (familiesOffered) ({ go(FamilyRoutes.HOME) }) else null) { sheet = Sheet.OnePerson(it) }
-                                Tab.Help -> HelpScreen(::checkMessage, ::open)
-                                Tab.Settings -> SettingsScreen(
-                                    choices, setup, remember(choices.watchedApps) { ChatApps.installed(context).count { it.id in choices.watchedApps } }, model,
-                                    SettingsActions(
-                                        carefulness = { settings.carefulness = it },
-                                        keyboardWarnings = { on ->
-                                            if (!on) settings.checkOutgoing = false else turnOnKeyboard { if (!setup.keyboardChosen) go(Routes.TURN_ON) }
-                                        },
-                                        checkNotifications = { on ->
-                                            if (!on) settings.checkIncoming = false else turnOnNotifications { if (!setup.notifications) step(2) }
-                                        },
-                                        apps = { sheet = Sheet.Apps("Save") {} },
-                                        example = { go(Routes.PRACTICE) },
-                                        checkMessage = ::checkMessage,
-                                        setup = { go(Routes.TURN_ON) }, model = { go(Routes.MODEL) }, vision = { go(Routes.VISION) },
-                                        appearance = { settings.appearance = it }, largerText = { settings.largerText = it }, language = { sheet = Sheet.Language },
-                                        privacy = { go(Routes.PRIVACY) }, clearHistory = { sheet = Sheet.ClearHistory },
-                                        suggestWords = { settings.suggestWords = it }, fixTypos = { settings.fixTypos = it }, glideTyping = { settings.glideTyping = it }, learnWords = { settings.learnWords = it },
-                                        clearWords = { sheet = Sheet.ClearWords }, island = { go(Routes.ISLAND) }, connect = { go(Routes.CONNECT) }, keep = { go(Routes.KEEP) }, licences = { go(Routes.LICENCES) },
-                                    ),
-                                    offline, learned.size, vision, mayStop = keep.next != null,
-                                )
-                            }
+        Box(Modifier.fillMaxSize().background(SafetyColor.Page)) {
+            NavHost(
+                nav, startDestination = remember { if (settings.onboarded) Routes.MAIN else Routes.WELCOME },
+                enterTransition = { if (still) EnterTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupIn else SafetyTransitions.detailIn },
+                exitTransition = { if (still) ExitTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupOut else SafetyTransitions.behindOut },
+                popEnterTransition = { if (still) EnterTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupIn else SafetyTransitions.behindIn },
+                popExitTransition = { if (still) ExitTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupOut else SafetyTransitions.detailOut },
+            ) {
+                composable(Routes.WELCOME) { WelcomeScreen(onStart = { go(Routes.HOW) }, onSkip = ::home) }
+                composable(Routes.HOW) { HowScreen(::back, onDone = { go(Routes.PROMISE) }) }
+                composable(Routes.PROMISE) {
+                    PromiseScreen(::back, onNext = {
+                        settings.familyWanted = it
+                        go(Routes.TURN_ON)
+                    }, familiesOffered, choices.familyWanted)
+                }
+                composable(Routes.TURN_ON) {
+                    // Back from Android's settings with the keyboard switched on: the list to pick it from is all that comes next.
+                    var wasOn by rememberSaveable { mutableStateOf(setup.keyboardOn) }
+                    LaunchedEffect(setup.keyboardOn) {
+                        val justOn = setup.keyboardOn && !wasOn
+                        wasOn = setup.keyboardOn
+                        if (justOn && !setup.keyboardChosen) {
+                            delay(400)   // Android only shows the list over a page that has settled
+                            SetupIntents.keyboardPicker(context)
                         }
                     }
-                    if (familiesOffered) familyPages(nav, familyFlow, choices.name, now, model is ModelState.Ready || model is ModelState.Unsupported, if (model is ModelState.Ready) graph.summariser else null, confirmations, ::back, ::open, { go(Routes.MODEL) }) {
-                        if (Build.VERSION.SDK_INT >= 33) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                    composable(Routes.ALERTS) {
-                        LaunchedEffect(alerts) { settings.alertsSeen = System.currentTimeMillis() }
-                        AlertListScreen(alerts, now, ::back) { go("${Routes.ALERT}/${it.id}") }
-                    }
-                    composable("${Routes.ALERT}/{id}") { page ->
-                        val id = page.arguments?.getString("id")
-                        val loaded by produceState(false) {
-                            graph.alerts.loaded()
-                            value = true
-                        }
-                        val alert = alerts.firstOrNull { it.id == id }
-                        if (alert != null) {
-                            LaunchedEffect(alert.id) {
-                                Warnings.dismiss(context, alert)
-                                // The dot on the bell is about the newest alert, and this may be the one.
-                                if (alerts.none { it.time > alert.time } && alert.time > settings.alertsSeen) settings.alertsSeen = alert.time
-                            }
-                            val marks by produceState(emptyList(), alert.text, alert.from) {
-                                value = SafetyPipeline.ready(context).highlights(alert.text, app.safetykeyboard.detect.Direction.INCOMING, alert.from)
-                            }
-                            fun mark(state: AlertState, words: String) {
-                                graph.alerts.mark(alert.id, state)
-                                RiskStore.settle(alert.id)   // the keyboard need not bring it up again
-                                confirmations.show(words, "Undo") { graph.alerts.mark(alert.id, AlertState.OPEN) }
-                            }
-                            AlertDetailScreen(alert, marks, AlertActions(
-                                back = ::back, block = { sheet = Sheet.Block(alert) }, ask = ::askSomeone,
-                                fine = {
-                                    mark(AlertState.FINE, "OK, marked as fine")
-                                    back()
-                                },
-                                undo = { graph.alerts.mark(alert.id, AlertState.OPEN) }, call = { open(it.intent()) },
-                            ))
-                        } else if (loaded) {
-                            DetailPage("That alert is gone", ::back) { NothingYet("Nothing left to see", "Alerts stay for 30 days, unless you delete them first.") }
-                        }
-                    }
-                    composable(Routes.PRIVACY) {
-                        AboutPrivacyScreen(model !is ModelState.Unsupported, familiesOffered, ::back, PolicyPage.intent?.let { { open(it) } }, { open(PolicyPage.letter) }, privacyKey = { PrivacyKey(this) }) { go(Routes.LICENCES) }
-                    }
-                    composable(Routes.LICENCES) { LicencesScreen(::back) { go("${Routes.LICENCES}/$it") } }
-                    composable("${Routes.LICENCES}/{index}") { LicenceScreen(it.arguments?.getString("index")?.toIntOrNull() ?: 0, ::back) }
-                    composable(Routes.CONNECT) {
-                        ConnectScreen(
-                            ::back,
-                            onWidgets = { go(Routes.WIDGETS) },
-                            onTile = { CheckTile.offer(context) { confirmations.show(it) } },
-                        )
-                    }
-                    composable(Routes.WIDGETS) {
-                        WidgetsScreen(::back) { if (!SafetyWidget.offer(context, it)) confirmations.show("Hold your home screen, then pick Widgets") }
-                    }
-                    composable(Routes.KEEP) {
-                        KeepScreen(keep, ::back) { step ->
-                            val opened = when (step) {
-                                Keeping.Unlimited -> Phone.askForUnlimited(context)
-                                Keeping.Autostart -> Phone.openAutostart(context).also { if (it) settings.sawAutostart = true }
-                                Keeping.Saver -> Phone.openBatterySaver(context).also { if (it) settings.sawBatterySaver = true }
-                            }
-                            if (!opened) confirmations.show("This phone has no switch for that")
-                        }
-                    }
-                    composable(Routes.ISLAND) {
-                        val (allowed, own) = rememberIslandAllowed()
-                        IslandScreen(choices, allowed, choices.checkIncoming && setup.notifications, IslandPageActions(
-                            back = ::back,
-                            island = { on ->
-                                settings.island = on
-                                if (!on) graph.island.hide() else if (!allowed && (own == PhoneIsland.State.None || !settings.islandOfPhone)) allowIsland()
-                            },
-                            rests = { settings.islandRests = it }, nudge = { settings.islandNudge = it }, everyCheck = { settings.islandChecks = it }, everyApp = { settings.checkEverything = it }, allow = ::allowIsland,
-                            ofPhone = { settings.islandOfPhone = it; graph.island.hide() },
-                            letIn = { context.open(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)) },
-                            notifications = { turnOnNotifications { if (!setup.notifications) step(2) } }, example = { graph.island.example() },
-                        ), remember(LocalConfiguration.current, choices.islandNudge) { graph.island.place }, own)
-                    }
-                    composable(Routes.PRACTICE) { PracticeScreen(people.firstOrNull()?.name?.substringBefore(' ')?.take(10) ?: "Mum", ::back) }
-                    composable(Routes.CHECK) {
-                        CheckScreen(
-                            shared,
-                            ::back,
-                            ::askSomeone,
-                            rulesOnly = model !is ModelState.Unsupported && model !is ModelState.Ready,
-                            sharedImage = sharedImage,
-                            visionOffered = vision !is ModelState.Unsupported,
-                            visionReady = vision is ModelState.Ready,
-                            onVisionModel = { go(Routes.VISION) },
-                            checkImage = { uri ->
-                                val res = graph.vision.analyze(uri, context.contentResolver)
-                                CheckResult(
-                                    res.verdict,
-                                    res.extractedText,
-                                    res.marks,
-                                    qrPayload = res.qrPayload,
-                                    visualCue = res.visualCue,
-                                    fromScreenshot = true,
-                                    visionUsed = res.visionUsed,
-                                )
-                            },
-                        ) { text, direction ->
-                            val pipeline = SafetyPipeline.ready(context)
-                            val verdict = pipeline.check(text, direction)
-                            val raw: (suspend () -> String)? = if (BuildConfig.DEBUG && model is ModelState.Ready) ({
-                                pipeline.askModel(text, direction)?.let { "${it.label.id}, ${it.confidence}, ${it.reasons.joinToString()}" } ?: "no answer"
-                            }) else null
-                            CheckResult(verdict, text, pipeline.highlights(text, direction), raw, model is ModelState.Ready && pipeline.shortOfMemory)
+                    TurnOnScreen(setup, ::back, ::step, onLater = ::home, onDone = {
+                        settings.onboarded = true
+                        go(if (settingUp && model !is ModelState.Unsupported && model !is ModelState.Ready) Routes.MODEL else Routes.ALL_SET)
+                    })
+                }
+                composable(Routes.MODEL) {
+                    val leave = { if (settingUp) go(Routes.ALL_SET) else back() }
+                    ModelScreen(
+                        model, graph.model.spec.bytes, connection, settingUp,
+                        ModelActions(::back, { graph.model.start(it) }, graph.model::pause, graph.model::delete, leave),
+                    )
+                }
+                composable(Routes.VISION) {
+                    ModelScreen(
+                        vision, graph.vision.totalBytes, connection, settingUp = false,
+                        ModelActions(::back, { graph.vision.start(it) }, graph.vision::pause, graph.vision::delete, ::back),
+                        titleAdd = "Add screenshot reader",
+                        readyBody = "The screenshot reader is on this phone. It reads screenshots and checks QR codes offline.",
+                        fallbackHint = "QR codes are checked right away. Add this to read text and visual clues in screenshots too.",
+                    )
+                }
+                composable(Routes.ALL_SET) {
+                    AllSetScreen(onAddPerson = {
+                        tab = Tab.People
+                        home()
+                        sheet = Sheet.EditPerson(null)
+                    }, onHome = {
+                        tab = Tab.Home
+                        home()
+                    }, onFamily = if (familyWaiting) ({
+                        tab = Tab.Home
+                        home()
+                        go(FamilyRoutes.HOME)
+                    }) else null)
+                }
+                composable(Routes.MAIN) {
+                    val arriving = remember { settingUp }
+                    LaunchedEffect(Unit) { settingUp = false }
+                    BackHandler(tab != Tab.Home) { tab = Tab.Home }
+                    MainTabs(tab, { tab = it }, arriving) { current ->
+                        when (current) {
+                            Tab.Home -> HomeScreen(
+                                HomeData(choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model, offline, familyWaiting, mayStop = listening && keep.next != null),
+                                HomeActions(
+                                    name = { sheet = Sheet.Name }, bell = { go(Routes.ALERTS) },
+                                    protection = { if (setup.done) tab = Tab.Settings else go(Routes.TURN_ON) },
+                                    check = ::checkMessage, family = { sheet = Sheet.FamilyMode },
+                                    model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") }, keep = { go(Routes.KEEP) },
+                                ),
+                            )
+                            Tab.People -> PeopleScreen(people, { sheet = Sheet.EditPerson(null, it) }, family, if (familiesOffered) ({ go(FamilyRoutes.HOME) }) else null) { sheet = Sheet.OnePerson(it) }
+                            Tab.Help -> HelpScreen(::checkMessage, ::open)
+                            Tab.Settings -> SettingsScreen(choices, setup, changes, mayStop = keep.next != null)
                         }
                     }
                 }
-                val overTabs = entry?.destination?.route == Routes.MAIN
-                ConfirmationHost(confirmations, Modifier.align(Alignment.BottomCenter).aboveSystemGestures().padding(bottom = if (overTabs) SafetySpace.tabBar + 12.dp else 16.dp))
+                if (familiesOffered) familyPages(nav, familyFlow, choices.name, now, model is ModelState.Ready || model is ModelState.Unsupported, if (model is ModelState.Ready) graph.summariser else null, confirmations, ::back, ::open, { go(Routes.MODEL) }) {
+                    if (Build.VERSION.SDK_INT >= 33) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+                composable(Routes.ALERTS) {
+                    LaunchedEffect(alerts) { settings.alertsSeen = System.currentTimeMillis() }
+                    AlertListScreen(alerts, now, ::back) { go("${Routes.ALERT}/${it.id}") }
+                }
+                composable("${Routes.ALERT}/{id}") { page ->
+                    val id = page.arguments?.getString("id")
+                    val loaded by produceState(false) {
+                        graph.alerts.loaded()
+                        value = true
+                    }
+                    val alert = alerts.firstOrNull { it.id == id }
+                    if (alert != null) {
+                        LaunchedEffect(alert.id) {
+                            Warnings.dismiss(context, alert)
+                            // The dot on the bell is about the newest alert, and this may be the one.
+                            if (alerts.none { it.time > alert.time } && alert.time > settings.alertsSeen) settings.alertsSeen = alert.time
+                        }
+                        val marks by produceState(emptyList(), alert.text, alert.from) {
+                            value = SafetyPipeline.ready(context).highlights(alert.text, app.safetykeyboard.detect.Direction.INCOMING, alert.from)
+                        }
+                        fun mark(state: AlertState, words: String) {
+                            graph.alerts.mark(alert.id, state)
+                            RiskStore.settle(alert.id)   // the keyboard need not bring it up again
+                            confirmations.show(words, "Undo") { graph.alerts.mark(alert.id, AlertState.OPEN) }
+                        }
+                        AlertDetailScreen(alert, marks, AlertActions(
+                            back = ::back, block = { sheet = Sheet.Block(alert) }, ask = ::askSomeone,
+                            fine = {
+                                mark(AlertState.FINE, "OK, marked as fine")
+                                back()
+                            },
+                            undo = { graph.alerts.mark(alert.id, AlertState.OPEN) }, call = { open(it.intent()) },
+                        ))
+                    } else if (loaded) {
+                        DetailPage("That alert is gone", ::back) { NothingYet("Nothing left to see", "Alerts stay for 30 days, unless you delete them first.") }
+                    }
+                }
+                composable(Routes.CHECKING) {
+                    val watched = remember(choices.watchedApps) { ChatApps.installed(context).count { it.id in choices.watchedApps } }
+                    CheckingScreen(choices, setup, watched, model, changes, ::back, offline, vision)
+                }
+                composable(Routes.TYPING) { TypingScreen(choices, learned.size, changes, ::back) }
+                composable(Routes.LOOK) { LookScreen(choices, changes, ::back) }
+                composable(Routes.PRIVACY) {
+                    AboutPrivacyScreen(model !is ModelState.Unsupported, familiesOffered, ::back, PolicyPage.intent?.let { { open(it) } }, { open(PolicyPage.letter) }) { go(Routes.LICENCES) }
+                }
+                composable(Routes.LICENCES) { LicencesScreen(::back) { go("${Routes.LICENCES}/$it") } }
+                composable("${Routes.LICENCES}/{index}") { LicenceScreen(it.arguments?.getString("index")?.toIntOrNull() ?: 0, ::back) }
+                composable(Routes.CONNECT) {
+                    ConnectScreen(
+                        ::back,
+                        onWidgets = { go(Routes.WIDGETS) },
+                        onTile = { CheckTile.offer(context) { confirmations.show(it) } },
+                    )
+                }
+                composable(Routes.WIDGETS) {
+                    WidgetsScreen(::back) { if (!SafetyWidget.offer(context, it)) confirmations.show("Hold your home screen, then pick Widgets") }
+                }
+                composable(Routes.KEEP) {
+                    KeepScreen(keep, ::back) { step ->
+                        val opened = when (step) {
+                            Keeping.Unlimited -> Phone.askForUnlimited(context)
+                            Keeping.Autostart -> Phone.openAutostart(context).also { if (it) settings.sawAutostart = true }
+                            Keeping.Saver -> Phone.openBatterySaver(context).also { if (it) settings.sawBatterySaver = true }
+                        }
+                        if (!opened) confirmations.show("This phone has no switch for that")
+                    }
+                }
+                composable(Routes.ISLAND) {
+                    val (allowed, own) = rememberIslandAllowed()
+                    IslandScreen(choices, allowed, choices.checkIncoming && setup.notifications, IslandPageActions(
+                        back = ::back,
+                        island = { on ->
+                            settings.island = on
+                            if (!on) graph.island.hide() else if (!allowed && (own == PhoneIsland.State.None || !settings.islandOfPhone)) allowIsland()
+                        },
+                        rests = { settings.islandRests = it }, nudge = { settings.islandNudge = it }, everyCheck = { settings.islandChecks = it }, everyApp = { settings.checkEverything = it }, allow = ::allowIsland,
+                        ofPhone = { settings.islandOfPhone = it; graph.island.hide() },
+                        letIn = { context.open(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)) },
+                        notifications = { turnOnNotifications { if (!setup.notifications) step(2) } }, example = { graph.island.example() },
+                    ), remember(LocalConfiguration.current, choices.islandNudge) { graph.island.place }, own)
+                }
+                composable(Routes.PRACTICE) { PracticeScreen(people.firstOrNull()?.name?.substringBefore(' ')?.take(10) ?: "Mum", ::back) }
+                composable(Routes.CHECK) {
+                    CheckScreen(
+                        shared,
+                        ::back,
+                        ::askSomeone,
+                        rulesOnly = model !is ModelState.Unsupported && model !is ModelState.Ready,
+                        sharedImage = sharedImage,
+                        visionOffered = vision !is ModelState.Unsupported,
+                        visionReady = vision is ModelState.Ready,
+                        onVisionModel = { go(Routes.VISION) },
+                        checkImage = { uri ->
+                            val res = graph.vision.analyze(uri, context.contentResolver)
+                            CheckResult(
+                                res.verdict,
+                                res.extractedText,
+                                res.marks,
+                                qrPayload = res.qrPayload,
+                                visualCue = res.visualCue,
+                                fromScreenshot = true,
+                                visionUsed = res.visionUsed,
+                            )
+                        },
+                    ) { text, direction ->
+                        val pipeline = SafetyPipeline.ready(context)
+                        val verdict = pipeline.check(text, direction)
+                        val raw: (suspend () -> String)? = if (BuildConfig.DEBUG && model is ModelState.Ready) ({
+                            pipeline.askModel(text, direction)?.let { "${it.label.id}, ${it.confidence}, ${it.reasons.joinToString()}" } ?: "no answer"
+                        }) else null
+                        CheckResult(verdict, text, pipeline.highlights(text, direction), raw, model is ModelState.Ready && pipeline.shortOfMemory)
+                    }
+                }
             }
+            val overTabs = entry?.destination?.route == Routes.MAIN
+            ConfirmationHost(confirmations, Modifier.align(Alignment.BottomCenter).aboveSystemGestures().padding(bottom = if (overTabs) SafetySpace.tabBar + 12.dp else 16.dp))
         }
     }
 

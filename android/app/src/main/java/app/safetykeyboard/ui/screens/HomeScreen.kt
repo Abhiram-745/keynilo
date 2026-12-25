@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -57,20 +55,21 @@ import app.safetykeyboard.data.StatsStore
 import app.safetykeyboard.model.ModelState
 import app.safetykeyboard.model.PhoneModel
 import app.safetykeyboard.ui.art.AdviceIcon
+import app.safetykeyboard.ui.art.Hill
 import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.ProtectionLandscape
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.art.SkyLight
 import app.safetykeyboard.ui.art.Spot
 import app.safetykeyboard.ui.art.SpotIcon
-import app.safetykeyboard.ui.art.SpotImage
 import app.safetykeyboard.ui.art.drained
 import app.safetykeyboard.ui.components.DisplayText
-import app.safetykeyboard.ui.components.FitLabel
 import app.safetykeyboard.ui.components.IconChip
 import app.safetykeyboard.ui.components.LinkRow
 import app.safetykeyboard.ui.components.RevealHeadline
 import app.safetykeyboard.ui.components.RowCard
+import app.safetykeyboard.ui.components.SafetyButton
+import app.safetykeyboard.ui.components.counted
 import app.safetykeyboard.ui.components.Rows
 import app.safetykeyboard.ui.components.ScrollPage
 import app.safetykeyboard.ui.components.Section
@@ -119,19 +118,13 @@ class HomeActions(
     val protection: () -> Unit = {},
     val check: () -> Unit = {},
     val family: () -> Unit = {},
-    val help: () -> Unit = {},
-    val privacy: () -> Unit = {},
     val model: () -> Unit = {},
     val alert: (Alert) -> Unit = {},
     val keep: () -> Unit = {},
 )
 
 @Composable
-fun HomeScreen(
-    data: HomeData,
-    actions: HomeActions,
-    privacyKey: @Composable () -> Unit = { SpotImage(Spot.Key, Modifier.fillMaxSize()) },
-) = ScrollPage(top = 8.dp, bottom = SafetySpace.tabBarClearance) {
+fun HomeScreen(data: HomeData, actions: HomeActions) = ScrollPage(top = 8.dp, bottom = SafetySpace.tabBarClearance) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier.weight(1f).pressable(CircleShape, label = "Change your name", onClick = actions.name),
@@ -161,11 +154,7 @@ fun HomeScreen(
     Spacer(Modifier.height(18.dp))
     ProtectionCard(data.protection, actions.protection)
     Spacer(Modifier.height(12.dp))
-    Row(Modifier.fillMaxWidth()) {
-        QuickAction(0, Modifier.weight(1f), actions.check) { SpotImage(Spot.Chats, Modifier.fillMaxSize()) }
-        QuickAction(1, Modifier.weight(1f), actions.help) { SpotImage(Spot.Support, Modifier.fillMaxSize()) }
-        QuickAction(2, Modifier.weight(1f), actions.privacy, privacyKey)
-    }
+    SafetyButton("Check a message", Modifier.fillMaxWidth(), onClick = actions.check)
     Spacer(Modifier.height(12.dp))
     if (data.mayStop) {
         RowCard(rows = listOf {
@@ -201,51 +190,29 @@ private fun ProtectionCard(protection: Protection, onClick: () -> Unit) {
     val pressed by source.collectIsPressedAsState()
     val colour by animateFloatAsState(protection.colour, if (still) snap() else tween(600), label = "colour")
     val depth by animateFloatAsState(if (pressed && !still) 1f else 0f, SafetyMotion.toggle(), label = "valley depth")
+    val calm = protection == Protection.On || protection == Protection.Partly
+    val alive = protection.colour == 1f && calm
     Box(
         Modifier.pressable(SafetyShape.Hero, source = source, label = if (on) "Review protection settings" else null, onClick = onClick)
             .fillMaxWidth().clip(SafetyShape.Hero).semantics(mergeDescendants = true) {},
     ) {
-        ProtectionLandscape(Modifier.matchParentSize().drained { colour }) { depth }
-        Column(Modifier.fillMaxWidth().heightIn(min = 154.dp).padding(start = 22.dp, end = 16.dp, top = 14.dp, bottom = 26.dp)) {
+        ProtectionLandscape(Modifier.matchParentSize().drained { colour }, alive = alive) { depth }
+        // They have their tea out there, by day or under the stars. When nobody is on watch, the picnic is packed up.
+        val people = if (!calm) R.drawable.art_basket else if (dark) R.drawable.art_lantern else R.drawable.art_picnic
+        if (dark) Hill(Modifier.matchParentSize().drained { colour })
+        Picture(people, 138.dp, Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).drained { colour }, active = alive)
+        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 16.dp, bottom = 146.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    RevealHeadline(protection.lines, SafetyType.headlineMedium, color = title, reveal = false)
+                    RevealHeadline(protection.lines, SafetyType.headlineLarge, color = title, reveal = false)
                     if (!wide) Text(protection.help, Modifier.padding(top = 8.dp), style = SafetyType.bodySmall, color = body)
                 }
                 Box(Modifier.size(if (wide) 86.dp else 114.dp), Alignment.Center) {
-                    SkyLight(dark, Modifier.matchParentSize().drained { colour }) { depth }
+                    SkyLight(dark, Modifier.matchParentSize().drained { colour }, alive = alive) { depth }
                 }
             }
             if (wide) Text(protection.help, Modifier.padding(top = 8.dp), style = SafetyType.bodyLarge, color = body)
         }
-    }
-}
-
-private val quickActions = listOf("Check a text", "Get help", "Privacy")
-
-@Composable
-private fun QuickAction(index: Int, modifier: Modifier, onClick: () -> Unit, art: @Composable () -> Unit) {
-    val label = quickActions[index]
-    val still = LocalReducedMotion.current
-    val entry = rememberEntrance(100 + index * 55)
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val pressure by animateFloatAsState(if (pressed && !still) 1f else 0f, SafetyMotion.toggle(), label = "quick action")
-    Column(
-        modifier.pressable(SafetyShape.Card, source = source, onClick = onClick).padding(horizontal = 4.dp, vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(Modifier.size(48.dp).graphicsLayer {
-            val remaining = 1f - entry.value
-            rotationZ = (if (index == 1) 1f else -1f) * (14f * remaining + 9f * pressure)
-            rotationX = -24f * pressure
-            translationY = size.height * .32f * remaining
-            scaleX = 1f - .44f * remaining - .09f * pressure
-            scaleY = scaleX
-            alpha = (entry.value * 2f).coerceIn(0f, 1f)
-        }) { art() }
-        Spacer(Modifier.height(6.dp))
-        FitLabel(label, SafetyType.titleSmall, SafetyColor.Title, among = quickActions)
     }
 }
 
@@ -255,7 +222,7 @@ private fun WeekCard(week: List<StatsStore.Day>, flagged: Int) {
     Column(Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(20.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionTitle("This week", Modifier.weight(1f).alignByBaseline())
-            DisplayText("$total", Modifier.alignByBaseline(), style = SafetyType.headlineMedium, color = SafetyColor.Title)
+            DisplayText("${counted(total)}", Modifier.alignByBaseline(), style = SafetyType.headlineMedium, color = SafetyColor.Title)
         }
         Text(
             "Messages checked per\u00A0day" + if (flagged > 0) ". $flagged\u00A0looked\u00A0risky" else "",
