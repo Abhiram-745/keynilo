@@ -29,15 +29,15 @@ The look we want is **Wise (the consumer money app)**: friendly, calm, confident
 4. **02c How it works 3**: a grandparent choosing from three options. "You stay in charge". "Got it".
 5. **03 Privacy promise**: a house with a locked phone. "Your messages never leave your phone", then the question "Who should know when one looks risky?" with two cards: "Just me" (picked to begin with, everything stays on the phone) and "Family mode". The picture changes with the answer. "Carry on".
 6. **04 Turn on**: a hand switching on a toggle. "Turn on in 3 steps", with a numbered list: 1 Turn on the keyboard, 2 Make it your keyboard, 3 Allow notification access. "Open keyboard list" and "Do this later".
-7. **04b All set**: a teen and a grandparent high-fiving under a shield. "You're all set!". "Add someone I trust" and "Go to home". After family mode was picked: "Connect my family" and "Do this later".
+7. **04b All set**: a teen and a grandparent high-fiving under a shield. "You're all set!". Asks "What should we call you?", and the title greets them by that name. "Add someone I trust" and "Go to home". After family mode was picked: "Connect my family" and "Do this later".
 
 **Main app** (liquid glass tab bar: Home, People, Help, Settings)
-8. **05 Home**: avatar and "Hi Sam", a notification bell, a dark forest hero card "Protection is on · Checked on this phone" with the shield illustration, three quick actions (Check a text, Get help, Privacy), "Recent alerts" with "See all" and alert rows, and one "This week" bar chart (286) that also says how many looked risky. Until something was checked there is no chart.
+8. **05 Home**: avatar and "Hi Sam", a notification bell, a tall card "Protection is on · 42 messages checked today" with a picnic by day or a lantern by night, the people they trust with "Ask Mum", recent alerts, and the week. Nothing here asks them to check messages by hand: that is under Help and Settings > Checking.
 9. **06 Alert detail**: back button, "Take a moment", a yellow category chip "Money or password ask", "From +44 7700 900482 · not in your contacts", the quoted message, an explanation card ("Asks for your bank code. Real banks never ask you to send a code…"), then the buttons "Block sender", "Ask someone I trust" and "It's fine".
 10. **07 Keyboard warning**: the inline warning shown inside the keyboard while typing or before replying. It should be calm, short and easy to read at keyboard size. It offers advice and choices such as going back to the message, and a support card for crisis cases.
 11. **08 Trusted people**: "Trusted people", "Pick who to ask when something feels off. They only see what you send them.", the trusted-people illustration, a list of people (avatar initial, name, relation, number, chevron), and "Add a person".
 12. **09 Get help**: the get-help illustration (two people talking on a sofa), "You're not alone", "Unkind or upsetting messages are not your fault.", a dark forest card "Samaritans · free, day or night · 116 123" with "Call Samaritans", then "You don't have to reply", "Save it, then block the sender", "Tell someone you trust", and "In danger right now? Call 999."
-13. **10 Settings**: "Settings", "How careful should we be?" as a segmented control (Relaxed / Balanced / Careful) with a helper line, toggles for Keyboard warnings, Check notifications and Larger text, rows for Language (English (UK)), About your privacy and Delete alert history.
+13. **10 Settings**: the two switches, how careful to be, and one row each for Checking, Typing, Look and language, Island, Around your phone, Your privacy and Delete alert history.
 
 ## Design tokens
 

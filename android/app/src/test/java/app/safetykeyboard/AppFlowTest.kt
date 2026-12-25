@@ -151,11 +151,22 @@ class AppFlowTest {
     }
 
     @Test
-    fun aMessageCanBeCheckedFromHome() {
+    fun aMessageCanBeCheckedFromHelp() {
         settings.onboarded = true
         launch()
-        tap("Check a message")
-        sees("Check a message")
+        rule.onNodeWithText("Help").performClick()
+        rule.onNodeWithText("Check a message").scrollClear(rule).performClick()
+        rule.onNodeWithText("Paste a message").assertIsDisplayed()
+    }
+
+    @Test
+    fun homeOffersThePersonTheyChose() {
+        settings.onboarded = true
+        app.graph.people.save(Sample.people.first())
+        launch()
+        until { rule.onAllNodesWithText("Something feels off?").fetchSemanticsNodes().isNotEmpty() }
+        tap("Ask ${Sample.people.first().name.substringBefore(' ')}")
+        assertEquals("a text to them, for the person to send", Intent.ACTION_SENDTO, shadowOf(app).nextStartedActivity.action)
     }
 
     @Test

@@ -450,7 +450,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     )
                 }
                 composable(Routes.ALL_SET) {
-                    AllSetScreen(onAddPerson = {
+                    AllSetScreen(choices.name, { settings.name = it.trim() }, onAddPerson = {
                         tab = Tab.People
                         home()
                         sheet = Sheet.EditPerson(null)
@@ -470,11 +470,11 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     MainTabs(tab, { tab = it }, arriving) { current ->
                         when (current) {
                             Tab.Home -> HomeScreen(
-                                HomeData(choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model, offline, familyWaiting, mayStop = listening && keep.next != null),
+                                HomeData(choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model, offline, familyWaiting, mayStop = listening && keep.next != null, people = people),
                                 HomeActions(
                                     name = { sheet = Sheet.Name }, bell = { go(Routes.ALERTS) },
                                     protection = { if (setup.done) tab = Tab.Settings else go(Routes.TURN_ON) },
-                                    check = ::checkMessage, family = { sheet = Sheet.FamilyMode },
+                                    ask = ::askSomeone, addPerson = { sheet = Sheet.EditPerson(null) }, family = { sheet = Sheet.FamilyMode },
                                     model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") }, keep = { go(Routes.KEEP) },
                                 ),
                             )

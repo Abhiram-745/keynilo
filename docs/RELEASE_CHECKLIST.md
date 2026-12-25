@@ -132,7 +132,7 @@ listener write nothing about messages to the log.
 The words are in [PLAY_DECLARATIONS.md](PLAY_DECLARATIONS.md).
 
 - [ ] **Ads:** none.
-- [ ] **App access:** everything but families works without a login. Tell the reviewers how to see a warning: *Settings > Check a
+- [ ] **App access:** everything but families works without a login. Tell the reviewers how to see a warning: *Settings > Checking > Check a
       message*, and paste "Hi mum, new number, can you send £300 today?". For families they need an account. Signing in
       takes Google or a code from an email, so give them the address and password of a mailbox that you made for this.
 - [ ] **Target audience and content**, from step 1, and the **content rating** questionnaire.
