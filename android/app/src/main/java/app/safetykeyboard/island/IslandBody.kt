@@ -97,6 +97,7 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import app.safetykeyboard.advice.Explain
 import app.safetykeyboard.ui.art.Mascot
+import app.safetykeyboard.ui.art.Mood
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.SafetyButton
@@ -402,7 +403,7 @@ private fun Beside(face: Face, place: Place, page: AnimatedVisibilityScope) {
         Modifier.fillMaxSize().says(face).padding(horizontal = if (place.fit == Fit.Notch) 8.dp else 6.dp),
         Arrangement.SpaceBetween, Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(glyph).comingOut(page, 1), Alignment.Center) { Mascot(Modifier.height(glyph).reacting(face), alive = false, whole = false) }
+        Box(Modifier.size(glyph).comingOut(page, 1), Alignment.Center) { Mascot(Modifier.width(glyph).reacting(face), face.mood, alive = false, whole = false) }
         Box(Modifier.comingOut(page, -1)) { Status(face, glyph) }
     }
 }
@@ -418,6 +419,15 @@ private fun Modifier.comingOut(page: AnimatedVisibilityScope, side: Int): Modifi
         scaleY = scaleX
     }
 }
+
+/** It looks closely while it checks, and only smiles when there is nothing to worry about. */
+private val Face.mood get() = when (this) {
+    is Face.Checking -> Mood.Looking
+    is Face.Noticed -> note.mood
+    else -> Mood.On
+}
+
+private val Note.mood get() = if (calm) Mood.On else Mood.Careful
 
 /** A hop when all is well, and a shake of the head when it is not. */
 @Composable
@@ -448,7 +458,7 @@ private fun Below(face: Face, place: Place, actions: IslandActions) {
     val waits = face is Face.Waiting
     Box(Modifier.fillMaxSize().then(if (waits) Modifier.pressable(RectangleShape, label = "Open", onClick = actions.recall).semantics { contentDescription = "A message looked off" } else Modifier.says(face)), Alignment.BottomCenter) {
         Row(Modifier.height(44.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-            if (place.fit == Fit.WideNotch) Mascot(Modifier.height(26.dp), alive = false, whole = false)
+            if (place.fit == Fit.WideNotch) Mascot(Modifier.height(26.dp), face.mood, alive = false, whole = false)
             // There is only room for one thing in a corner. For a warning that is the guardian.
             if (place.fit == Fit.Corner && (face is Face.Noticed || waits)) Watching((face as? Face.Noticed)?.note ?: (face as Face.Waiting).note, 28.dp, Modifier.reacting(face)) else Status(face, 26.dp)
         }
@@ -591,7 +601,7 @@ private fun Guardian(note: Note, height: Dp, page: AnimatedVisibilityScope, modi
         scaleX = 1 - .3f * left
         scaleY = scaleX
     }) {
-        Mascot(Modifier.height(height))
+        Mascot(Modifier.height(height), note.mood)
         Box(
             Modifier.align(Alignment.TopEnd).offset((-3).dp, (-8).dp).graphicsLayer {
                 scaleX = sign.value
@@ -634,7 +644,7 @@ private fun Resting(note: Note, actions: IslandActions) = Box(
 /** The face of the guardian, with a dot because it has something to say. */
 @Composable
 private fun Watching(note: Note, height: Dp, modifier: Modifier = Modifier) = Box(modifier) {
-    Mascot(Modifier.height(height), whole = false)
+    Mascot(Modifier.height(height), note.mood, whole = false)
     Box(Modifier.align(Alignment.TopEnd).offset(5.dp, (-3).dp).size(13.dp).background(if (note.calm) SafetyColor.Green else SafetyColor.Yellow, CircleShape).border(2.dp, Color.Black, CircleShape))
 }
 
