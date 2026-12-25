@@ -239,8 +239,17 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 @keyframes under { 48% { transform: scale(.65); opacity: .6 } }
 
 /* In charge, and not alone */
-.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding-bottom: clamp(80px, 9vw, 140px) }
-.pair article { position: relative; overflow: hidden; display: flex; flex-direction: column; border-radius: clamp(32px, 4vw, 56px); padding: clamp(32px, 4.2vw, 60px) clamp(26px, 4vw, 56px) 0 }
+.cards { padding-bottom: clamp(70px, 8vw, 120px) }
+/* The row runs past the window on the right, and the page's own margin is where a card comes to rest. */
+.pair { --side: calc(var(--gutter) + max(0px, (100vw - 1320px) / 2)); display: grid; grid-auto-flow: column; grid-auto-columns: min(576px, (100vw - 2 * var(--gutter) - 24px) / 2); gap: 24px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--side); padding: 6px var(--side) 30px; scrollbar-width: none }
+.pair::-webkit-scrollbar { display: none }
+.pair:focus-visible { outline-offset: -4px }
+.turn { display: flex; justify-content: flex-end; gap: 12px; width: 100%; max-width: 1320px; margin-inline: auto; padding-inline: var(--gutter) }
+.turn button { display: grid; place-items: center; width: 60px; height: 60px; border: 0; border-radius: 50%; background: var(--forest); color: var(--green); cursor: pointer; transition: transform .5s var(--spring), opacity .25s }
+.turn svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
+.turn button:hover { transform: scale(1.08) }
+.turn button:disabled { opacity: .25; transform: none; cursor: default }
+.pair article { scroll-snap-align: start; position: relative; min-height: clamp(600px, 53vw, 760px); overflow: hidden; display: flex; flex-direction: column; border-radius: clamp(32px, 4vw, 56px); padding: clamp(32px, 4.2vw, 60px) clamp(26px, 4vw, 56px) 0 }
 .pair h2 { font-size: clamp(2.9rem, 5.1vw, 5.1rem) }
 .pair p { margin-top: 20px; max-width: 24em; font-size: clamp(1.1rem, 1.5vw, 1.28rem); line-height: 1.42 }
 .pair .alive { margin: auto auto 0; transition: transform .8s var(--spring); transform-origin: 50% 100% }
@@ -255,6 +264,14 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 .call { align-self: start; margin-top: 22px; padding: 14px 26px 16px; border-radius: 99px; background: var(--green); color: var(--forest); font: 800 clamp(2rem, 3.2vw, 2.9rem)/1 Bricolage, sans-serif; letter-spacing: -.03em; text-decoration: none; transition: transform .5s var(--spring) }
 .call:hover { transform: scale(1.05) }
 .help .alive { width: 108%; margin-inline: -4% }
+.nan { background: #ffb8d4; color: #56102f }
+.nan h2 { color: #56102f }
+.chats { background: #2b50e2; color: #e6edff }
+.chats h2 { color: #bfe4ff }
+.pair .chats .alive { width: 90%; margin-inline: auto }
+.unsure { background: #ff8a6b; color: #431105 }
+.unsure h2 { color: #431105 }
+.pair :is(.nan, .unsure) .alive { width: 104%; margin-inline: -2%; margin-bottom: -3% }
 
 /* Night: the same town, from the roofs down to the street */
 .night { position: relative; z-index: 6; overflow: clip; margin-top: -1px; background: #0a1440; color: #fff }
@@ -377,7 +394,8 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .does { min-height: 0 }
   .slip > div { padding-inline: 18px } .slip b { font-size: 1.12rem }
   .facade { top: auto; bottom: 116px; width: 150px; clip-path: inset(0 0 calc(100% - 190px) 0) } /* beside the receipt */
-  .spot .wrap, .pair, .get .wrap { grid-template-columns: minmax(0, 1fr) }
+  .pair { grid-auto-columns: min(100vw - 2 * var(--gutter) - 26px, 520px); gap: 14px; padding-bottom: 22px }
+  .spot .wrap, .get .wrap { grid-template-columns: minmax(0, 1fr) }
   .shown { grid-column: 1; grid-row: 2; width: min(78%, 360px); margin: 26px auto -4px }
   .picks { justify-content: space-between; gap: 8px }
   .picks button { min-width: 0; font-size: 1rem }

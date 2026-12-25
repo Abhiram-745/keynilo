@@ -164,6 +164,20 @@ function show(name) {
 }
 picks.forEach((button) => button.addEventListener('click', () => show(button.dataset.pick)))
 
+/* The arrows turn the cards one by one. */
+const row = $('.pair')
+const [back, on] = $$('.turn button')
+const step = () => row.children[1].offsetLeft - row.children[0].offsetLeft
+const ends = () => {
+  back.disabled = row.scrollLeft < 8
+  on.disabled = row.scrollLeft > row.scrollWidth - row.clientWidth - 8
+}
+back.addEventListener('click', () => row.scrollBy({ left: -step(), behavior: still.matches ? 'auto' : 'smooth' }))
+on.addEventListener('click', () => row.scrollBy({ left: step(), behavior: still.matches ? 'auto' : 'smooth' }))
+row.addEventListener('scroll', ends, { passive: true })
+addEventListener('resize', ends)
+ends()
+
 /* Just me, or family mode. */
 const night = $('.night')
 $$('[name=mode]').forEach((radio) => radio.addEventListener('change', () => {
