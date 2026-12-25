@@ -81,17 +81,17 @@ fun FamilyIntroScreen(user: User?, onBack: () -> Unit, onCreate: () -> Unit, onJ
         Spacer(Modifier.height(20.dp))
         SafetyButton("Create a family", Modifier.fillMaxWidth(), icon = SafetyIcons.Plus, onClick = onCreate)
         Spacer(Modifier.height(12.dp))
-        SafetyButton("I have a code", Modifier.fillMaxWidth(), ButtonKind.Secondary, SafetyIcons.Key, onClick = onJoin)
+        SafetyButton("I have an invitation", Modifier.fillMaxWidth(), ButtonKind.Secondary, SafetyIcons.Key, onClick = onJoin)
         if (user == null) {
             Spacer(Modifier.height(8.dp))
             Box(Modifier.fillMaxWidth(), Alignment.Center) { TextLink("I’m in a family already", onClick = onSignIn) }
             Spacer(Modifier.height(16.dp))
-            Text("This is the only part that needs an account. The keyboard and all the checks work without one.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
+            Text("You sign in with Google or your email. This is the only part that needs an account. The keyboard and all the checks work without one.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
         }
         Spacer(Modifier.height(24.dp))
         AlertExample("Sam")
         Section("How it works")
-        InfoRow(SafetyIcons.Key, "Everybody joins by choice", "A guardian makes a code. Whoever uses it decides for themselves whether to share alerts.")
+        InfoRow(SafetyIcons.Key, "Everybody joins by choice", "A guardian sends an invitation. Whoever opens it decides for themselves whether to share alerts.")
         Divider(picture = true)
         InfoRow(SafetyIcons.Lock, "Messages stay private", "Guardians never see what a message said, who sent it or which app it was in.")
         Divider(picture = true)

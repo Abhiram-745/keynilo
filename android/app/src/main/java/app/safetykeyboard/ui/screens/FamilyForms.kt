@@ -1,10 +1,12 @@
 package app.safetykeyboard.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,11 +20,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -38,18 +43,22 @@ import app.safetykeyboard.family.Invite
 import app.safetykeyboard.family.Member
 import app.safetykeyboard.family.Role
 import app.safetykeyboard.family.Trouble
+import app.safetykeyboard.ui.art.Mascot
+import app.safetykeyboard.ui.art.Mood
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.DetailPage
-import app.safetykeyboard.ui.components.DisplayText
+import app.safetykeyboard.ui.components.LinkRow
+import app.safetykeyboard.ui.components.RowCard
 import app.safetykeyboard.ui.components.SafetyButton
 import app.safetykeyboard.ui.components.SafetyField
-import app.safetykeyboard.ui.components.SegmentedControl
 import app.safetykeyboard.ui.components.TextLink
 import app.safetykeyboard.ui.components.pressable
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetyType
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import com.google.zxing.qrcode.encoder.Encoder
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -59,20 +68,27 @@ import java.util.Locale
 internal const val LONGEST_NAME = 30
 internal const val LONGEST_FAMILY_NAME = 40
 
-private val word = KeyboardOptions(KeyboardCapitalization.Words, imeAction = ImeAction.Next)
-
 @Composable
 fun SignInScreen(busy: Boolean, trouble: Trouble?, onBack: () -> Unit, onGoogle: () -> Unit, onEmail: (String) -> Unit) = DetailPage(
-    "Sign in", onBack, "So that your family knows it’s you. If you have no account yet, you get one.",
+    "Sign in or sign up", onBack, "So that your family knows it’s you. If you’re new, we make your account along the way.",
 ) {
     var email by rememberSaveable { mutableStateOf("") }
+    var google by remember { mutableStateOf(false) }
     fun send() {
-        if (!busy && email.isNotBlank()) onEmail(email.trim())
+        if (busy || email.isBlank()) return
+        google = false
+        onEmail(email.trim())
     }
-    GoogleButton(enabled = !busy, onGoogle)
+    Box(Modifier.fillMaxWidth(), Alignment.Center) { Mascot(Modifier.height(104.dp), Mood.On) }
+    Spacer(Modifier.height(20.dp))
+    Problem(trouble)
+    GoogleButton(if (busy && google) "Opening Google…" else "Continue with Google", enabled = !busy) {
+        google = true
+        onGoogle()
+    }
     Row(Modifier.fillMaxWidth().padding(vertical = 20.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         Box(Modifier.weight(1f).height(1.dp).background(SafetyColor.Line))
-        Text("or", style = SafetyType.bodySmall, color = SafetyColor.Grey)
+        Text("or with your email", style = SafetyType.bodySmall, color = SafetyColor.Grey)
         Box(Modifier.weight(1f).height(1.dp).background(SafetyColor.Line))
     }
     SafetyField(
@@ -80,11 +96,10 @@ fun SignInScreen(busy: Boolean, trouble: Trouble?, onBack: () -> Unit, onGoogle:
         options = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Send), actions = KeyboardActions { send() },
     )
     Spacer(Modifier.height(16.dp))
-    Problem(trouble)
-    SafetyButton(if (busy) "One moment…" else "Email me a code", Modifier.fillMaxWidth(), enabled = !busy && email.isNotBlank(), onClick = ::send)
+    SafetyButton(if (busy && !google) "One moment…" else "Email me a code", Modifier.fillMaxWidth(), enabled = !busy && email.isNotBlank(), onClick = ::send)
     Spacer(Modifier.height(20.dp))
     Text(
-        "Clerk looks after the accounts. It keeps your email address, and learns nothing about your messages. You can delete the account at any time, right here in the app. Accounts are for people who are 13 or older.",
+        "No password to remember. Clerk looks after the accounts: it keeps your email address, and with Google also your name and picture. It learns nothing about your messages. You can delete the account at any time, right here in the app. Accounts are for people who are 13 or older.",
         style = SafetyType.bodySmall, color = SafetyColor.Grey,
     )
 }
@@ -97,7 +112,12 @@ fun CodeScreen(email: String, busy: Boolean, trouble: Trouble?, onBack: () -> Un
             if (!busy && code.length == CODE) onCode(code)
         }
         SafetyField(
-            "The code", code, { typed -> code = typed.filter { it.isDigit() }.take(CODE) }, Modifier.semantics { contentType = ContentType.SmsOtpCode }, hint = "123456",
+            "The code", code, { typed ->
+                val now = typed.filter { it.isDigit() }.take(CODE)
+                val whole = now.length == CODE && now != code
+                code = now
+                if (whole) send()   // nobody has to look for the button
+            }, Modifier.semantics { contentType = ContentType.SmsOtpCode }, hint = "123456",
             options = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), actions = KeyboardActions { send() },
         )
         Spacer(Modifier.height(16.dp))
@@ -109,24 +129,37 @@ fun CodeScreen(email: String, busy: Boolean, trouble: Trouble?, onBack: () -> Un
 
 private const val CODE = 6
 
+/** With a name there is a family name as well, so that one tap can be enough. */
 @Composable
 fun CreateFamilyScreen(name: String, busy: Boolean, trouble: Trouble?, onBack: () -> Unit, onCreate: (family: String, me: String) -> Unit) =
-    DetailPage("Create a family", onBack, "You’ll be its first guardian. Then you can invite the others.") {
-        var family by rememberSaveable { mutableStateOf("") }
+    DetailPage("Create a family", onBack, "You’ll be its first guardian. Next, you invite the others.") {
         var me by rememberSaveable { mutableStateOf(name) }
+        var own by rememberSaveable { mutableStateOf<String?>(null) }   // null until they think of one themselves
+        val family = own ?: if (me.isBlank()) "" else "${me.trim()}’s family"
         val ready = !busy && family.isNotBlank() && me.isNotBlank()
-        SafetyField("Family name", family, { family = it.take(LONGEST_FAMILY_NAME) }, hint = "The Shahs", options = word)
+        fun create() {
+            if (ready) onCreate(family.trim(), me.trim())
+        }
+        MyName(me, { me = it }, ::create)
         Spacer(Modifier.height(16.dp))
-        MyName(me, { me = it }) { if (ready) onCreate(family.trim(), me.trim()) }
+        SafetyField(
+            "Family name", family, { own = it.take(LONGEST_FAMILY_NAME) }, hint = "The Shahs",
+            options = KeyboardOptions(KeyboardCapitalization.Words, imeAction = ImeAction.Done), actions = KeyboardActions { create() },
+        )
         Spacer(Modifier.height(24.dp))
         Problem(trouble)
-        SafetyButton(if (busy) "One moment…" else "Create it", Modifier.fillMaxWidth(), enabled = ready) { onCreate(family.trim(), me.trim()) }
+        SafetyButton(if (busy) "One moment…" else "Create my family", Modifier.fillMaxWidth(), enabled = ready, onClick = ::create)
     }
 
+/** [invited] is the code from an invitation that was opened, or empty. */
 @Composable
-fun JoinScreen(name: String, busy: Boolean, trouble: Trouble?, onBack: () -> Unit, onLook: (code: String, me: String) -> Unit) =
-    DetailPage("Join a family", onBack, "A guardian can make a code for you in their own app. You’ll see whose family it is before you join.") {
-        var code by rememberSaveable { mutableStateOf("") }
+fun JoinScreen(name: String, invited: String, busy: Boolean, trouble: Trouble?, onBack: () -> Unit, onLook: (code: String, me: String) -> Unit) =
+    DetailPage(
+        if (invited.isEmpty()) "Join a family" else "You’re invited!", onBack,
+        if (invited.isEmpty()) "Open the invitation that a guardian sent you, or type in its code. You’ll see whose family it is before you join."
+        else "Tell the family what to call you. You’ll see whose family it is before you join.",
+    ) {
+        var code by rememberSaveable { mutableStateOf(invited.chunked(INVITE / 2).joinToString("-")) }
         var me by rememberSaveable { mutableStateOf(name) }
         val ready = !busy && code.count { it.isLetterOrDigit() } == INVITE && me.isNotBlank()
         SafetyField(
@@ -151,42 +184,49 @@ private fun MyName(name: String, onChange: (String) -> Unit, onDone: () -> Unit)
     Text("The others in the family see it.", Modifier.padding(top = 6.dp), style = SafetyType.bodySmall, color = SafetyColor.Grey)
 }
 
-/** First who it is for, then the code. */
+/** First who it is for, which is one tap, and then the invitation: to scan, to send or to read out. */
 @Composable
 fun InviteContent(invite: Invite?, busy: Boolean, trouble: Trouble?, onMake: (Role) -> Unit, onShare: (Invite) -> Unit, onDone: () -> Unit) {
-    var role by rememberSaveable { mutableStateOf(Role.MEMBER) }
     if (invite == null) {
-        SegmentedControl(listOf(Role.MEMBER to "A member", Role.GUARDIAN to "A guardian"), role) { role = it }
-        Spacer(Modifier.height(12.dp))
-        Text(
-            if (role == Role.MEMBER) "Somebody to look out for. They decide for themselves whether guardians get alerts about them."
-            else "Somebody who looks out for the others. They get alerts, and can invite and remove people.",
-            style = SafetyType.bodyLarge, color = SafetyColor.Grey,
-        )
-        Spacer(Modifier.height(24.dp))
-        Problem(trouble)
-        SafetyButton(if (busy) "One moment…" else "Make a code", Modifier.fillMaxWidth(), enabled = !busy) { onMake(role) }
-    } else {
-        Box(Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(24.dp), Alignment.Center) {
-            DisplayText(invite.spoken, Modifier.semantics { contentDescription = invite.code.toList().joinToString(" ") }, SafetyType.displayMedium)
-        }
+        Text(if (busy) "One moment…" else "Who is it for?", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
         Spacer(Modifier.height(16.dp))
-        Text(
-            "For one ${invite.role.id}, until ${day(invite.until)}. They open Keynilo, go to Trusted people, then Family alerts, and type it in.",
-            style = SafetyType.bodyLarge, color = SafetyColor.Grey,
-        )
-        Spacer(Modifier.height(24.dp))
-        SafetyButton("Send the code", Modifier.fillMaxWidth(), icon = SafetyIcons.Chat) { onShare(invite) }
+        Problem(trouble)
+        RowCard(rows = listOf(
+            { LinkRow("Someone to look out for", "They decide for themselves whether guardians get alerts about them") { if (!busy) onMake(Role.MEMBER) } },
+            { LinkRow("Another guardian", "They get alerts too, and can invite and remove people") { if (!busy) onMake(Role.GUARDIAN) } },
+        ))
+    } else {
+        Text("Next to each other? Let their camera look at this. It’s for one ${invite.role.id}, until ${day(invite.until)}.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+        Spacer(Modifier.height(16.dp))
+        Column(Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            QrCode(invite.link, Modifier.size(200.dp))
+            Spacer(Modifier.height(16.dp))
+            Text(invite.spoken, Modifier.semantics { contentDescription = invite.code.toList().joinToString(" ") }, style = SafetyType.titleMedium, color = SafetyColor.Title)
+        }
+        Spacer(Modifier.height(20.dp))
+        SafetyButton("Send the invitation", Modifier.fillMaxWidth(), icon = SafetyIcons.Chat) { onShare(invite) }
         Spacer(Modifier.height(12.dp))
         SafetyButton("Done", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onDone)
     }
 }
 
+/** Black on white in the dark as well: many cameras read nothing else. */
+@Composable
+private fun QrCode(text: String, modifier: Modifier) {
+    val squares = remember(text) { Encoder.encode(text, ErrorCorrectionLevel.M).matrix }
+    Canvas(modifier.background(Color.White, SafetyShape.Field).padding(16.dp).semantics { contentDescription = "Invitation to scan with a camera" }) {
+        val side = size.minDimension / squares.width
+        // A hair too large, so that no light shows between two dark squares.
+        for (y in 0 until squares.height) for (x in 0 until squares.width) if (squares[x, y].toInt() == 1) drawRect(Color.Black, Offset(x * side, y * side), Size(side + 0.5f, side + 0.5f))
+    }
+}
+
 internal fun day(time: Long, zone: ZoneId = ZoneId.systemDefault()): String = Instant.ofEpochMilli(time).atZone(zone).format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.UK))
 
-/** Goes out as a text message, so it says what the app is and that nobody has to do this. */
+/** Goes out as a message, so it says who it is from, what the app is and that nobody has to do this. */
 internal fun invitation(family: String, invite: Invite) =
-    "Join “$family” on Keynilo. Open the app, go to Trusted people, then Family alerts, and type in this code: ${invite.spoken}. It works once, until ${day(invite.until)}."
+    "You’re invited to “$family” on Keynilo, an app that warns about scams and unkind messages. If you’d like to join, open this on your Android phone: ${invite.link}\n\n" +
+        "Or type in the code ${invite.spoken}. It works once, until ${day(invite.until)}."
 
 /** Every "are you sure" about a family: what happens, a button that does it and one that does not. */
 @Composable
@@ -205,13 +245,13 @@ internal fun removal(member: Member) =
 
 /** Google wants its own colours, a light ground and these words: https://developers.google.com/identity/branding-guidelines */
 @Composable
-private fun GoogleButton(enabled: Boolean, onClick: () -> Unit) = Row(
+private fun GoogleButton(words: String, enabled: Boolean, onClick: () -> Unit) = Row(
     Modifier.fillMaxWidth().pressable(SafetyShape.Pill, enabled, onClick = onClick).heightIn(min = 56.dp)
         .background(Color.White, SafetyShape.Pill).border(1.dp, Color(0xFF747775), SafetyShape.Pill).padding(horizontal = 16.dp, vertical = 8.dp),
     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
 ) {
     Image(GoogleG, null, Modifier.size(20.dp))
-    Text("Continue with Google", style = SafetyType.titleMedium, color = Color(0xFF1F1F1F))
+    Text(words, style = SafetyType.titleMedium, color = Color(0xFF1F1F1F))
 }
 
 private val GoogleG: ImageVector by lazy {
