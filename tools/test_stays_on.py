@@ -97,10 +97,12 @@ tasks = shell("dumpsys activity recents")
 task = re.search(rf"Task\{{[^}}]*#(\d+)[^}}]*{re.escape(APP)}", tasks) or re.search(rf"TaskRecord\{{[^}}]*#(\d+)[^}}]*{re.escape(APP)}", tasks)
 if not task:
     fail("FAILED: the app is not among the recent ones:\n" + tasks[:3000])
-shell(f"am stack remove {task[1]}")
+line = next(line for line in tasks.splitlines() if task[0] in line)
+stack = re.search(r"StackId=(\d+)", line)   # Android 10 keeps tasks in stacks with numbers of their own
+said = shell(f"am stack remove {stack[1] if stack else task[1]} 2>&1")
 time.sleep(3)
 if re.search(rf"#{task[1]}\b[^\n]*{re.escape(APP)}", shell("dumpsys activity recents")):
-    fail("FAILED: the app could not be swiped away")
+    fail(f"FAILED: the app could not be swiped away\n{line}\n{said}")
 time.sleep(12)
 wait("the service goes on after the app was swiped away", watching)
 message_is_checked("after the app was swiped away")
