@@ -10,6 +10,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.PersistableBundle
 import android.provider.Settings as Android
+import android.util.SizeF
+import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.compose.ui.test.assertIsSelected
@@ -24,7 +26,12 @@ import app.safetykeyboard.connect.CheckActivity
 import app.safetykeyboard.connect.CheckCopiedActivity
 import app.safetykeyboard.connect.CheckTile
 import app.safetykeyboard.connect.Given
+import app.safetykeyboard.connect.ButtonsWidget
 import app.safetykeyboard.connect.HomeWidget
+import app.safetykeyboard.connect.SafetyWidget
+import app.safetykeyboard.connect.Tip
+import app.safetykeyboard.connect.TipWidget
+import app.safetykeyboard.connect.WeekWidget
 import app.safetykeyboard.connect.NoteReceiver
 import app.safetykeyboard.data.Alert
 import app.safetykeyboard.data.AlertState
@@ -40,6 +47,7 @@ import app.safetykeyboard.ui.screens.Protection
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlinx.coroutines.runBlocking
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -169,18 +177,47 @@ class ConnectTest {
     @Test
     fun theWidgetSaysWhatIsOnAndNothingElse() {
         val manager = shadowOf(AppWidgetManager.getInstance(app))
-        val id = manager.createWidget(HomeWidget::class.java, R.layout.widget_wide)
+        val id = manager.createWidget(HomeWidget::class.java, R.layout.widget_protection)
         app.graph.alerts.add(Sample.bank.copy(time = System.currentTimeMillis()))
         app.graph.stats.addChecked()
-        HomeWidget.refresh(app)
+        SafetyWidget.refresh(app)
         val card = manager.getViewFor(id)
-        assertEquals("Nearly there", card.findViewById<TextView>(R.id.widget_title).text)
-        fun words(state: Protection, checked: Int) = HomeWidget.views(app, state, checked, small = false).apply(app, FrameLayout(app)).findViewById<TextView>(R.id.widget_help).text
+        assertEquals("Nearly there", card.findViewById<View>(R.id.widget_title).contentDescription)
+        fun words(state: Protection, checked: Int) = HomeWidget.views(app, SizeF(340f, 150f), state, checked).apply(app, FrameLayout(app)).findViewById<TextView>(R.id.widget_help).text
         assertEquals("286 checked this week", words(Protection.On, 286))
         assertEquals("1 message checked this week", words(Protection.Partly, 1))
         assertEquals("Tap to switch it on", words(Protection.Off, 9))
-        card.findViewById<android.view.View>(R.id.widget_check).performClick()
+        card.findViewById<View>(R.id.widget_check).performClick()
         assertEquals(CheckCopiedActivity::class.java.name, shadowOf(app).nextStartedActivity.component?.className)
+    }
+
+    @Test
+    fun theQuickButtonsLeadToTheirPages() {
+        val card = ButtonsWidget.views(app, SizeF(340f, 150f)).apply(app, FrameLayout(app))
+        fun press(id: Int) = card.findViewById<View>(id).performClick().let { shadowOf(app).nextStartedActivity }
+        assertEquals(CheckCopiedActivity::class.java.name, press(R.id.widget_check).component?.className)
+        assertTrue(press(R.id.widget_ask).getBooleanExtra(MainActivity.EXTRA_ASK, false))
+        assertEquals("Help", press(R.id.widget_get_help).getStringExtra(MainActivity.EXTRA_TAB))
+    }
+
+    @Test
+    fun theArrowOnATipBringsTheNextOne() {
+        val day = LocalDate.of(2026, 12, 25)
+        val first = Tip.today(app, day)
+        TipWidget().onReceive(app, Intent(app, TipWidget::class.java).setAction(TipWidget.NEXT))
+        assertEquals(Tip.entries[(first.ordinal + 1) % Tip.entries.size], Tip.today(app, day))
+        assertEquals(Tip.entries[(first.ordinal + 2) % Tip.entries.size], Tip.today(app, day.plusDays(1)))
+    }
+
+    /** Android refuses an update whose pictures take more than one and a half screens, and an odd size must not break the drawing. */
+    @Test
+    fun everyWidgetCanBeDrawnAtAnySize() {
+        val quiet = Sample.week.map { it.copy(checked = 0) }
+        for (size in listOf(SizeF(40f, 40f), SizeF(110f, 110f), SizeF(180f, 400f), SizeF(410f, 200f), SizeF(800f, 90f))) {
+            val all = Protection.entries.map { HomeWidget.views(app, size, it, 286) } + WeekWidget.views(app, size, Sample.week) + WeekWidget.views(app, size, quiet) +
+                ButtonsWidget.views(app, size) + Tip.entries.map { TipWidget.views(app, size, it) }
+            all.forEach { it.apply(app, FrameLayout(app)) }
+        }
     }
 
     private fun note(alert: Alert): Notification {
