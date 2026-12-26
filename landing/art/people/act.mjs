@@ -9,15 +9,19 @@ const swing = (s, first, over) => {
   const a = -Math.log(over) / first, w = Math.PI / first
   return 1 - Math.exp(-a * s) * (Math.cos(w * s) + a / w * Math.sin(w * s))
 }
-export const stage = (LOOP) => {
+/* The website wants its people quiet and the app wants them lively: build.mjs sets `calm` before it loads a scene that both play. */
+export const mood = { calm: false }
+/* much: how large the movements of a story are. People who only stir a little (below 1) also take their time, and neither shake nor laugh out loud. */
+export const stage = (LOOP, much = 1) => {
   const wrap = (t) => (t % LOOP + LOOP) % LOOP
   /* A story in steps: [when, value, seconds, over]. It begins and ends at `rest`. */
-  const story = (rest, ...steps) => {
+  const full = (rest, ...steps) => {
     let last = rest
     const list = steps.map(([at, value, first = .4, over = 0]) => { const by = value - last; last = value; return { at, by, first, over } })
     if (Math.abs(last - rest) > 1e-6) list.push({ at: LOOP - .5, by: rest - last, first: .5, over: 0 })
     return (time) => { const t = wrap(time); return list.reduce((sum, { at, by, first, over }) => sum + by * (swing(t - at, first, over) + swing(t - at + LOOP, first, over) - 1), rest) }
   }
+  const story = (rest, ...steps) => much === 1 ? full(rest, ...steps) : full(rest, ...steps.map(([at, value, first = .4, over = 0]) => [at, rest + (value - rest) * much, first * 1.8, over / 3]))
   /* The same movement a moment later: the body after the hand, the hair after the head. */
   const later = (f, by) => (t) => f(t - by)
   /* How much something soft trails behind what it hangs on, in the same unit. */
@@ -26,11 +30,11 @@ export const stage = (LOOP) => {
   /* Laughter: quick shakes, each weaker than the one before. */
   const giggle = (from, count, every = .17, fade = .86) => (time) => {
     const t = wrap(time) - from, k = Math.floor(t / every)
-    return t < 0 || k >= count ? 0 : fade ** k * Math.sin((t / every - k) * Math.PI) ** 2
+    return much < 1 || t < 0 || k >= count ? 0 : fade ** k * Math.sin((t / every - k) * Math.PI) ** 2
   }
   /* A phone that buzzes */
-  const buzz = (...times) => (time) => { const t = wrap(time); return times.reduce((s, at) => s + (t > at && t < at + .34 ? Math.sin((t - at) / .34 * Math.PI) * Math.sin((t - at) * 82) : 0), 0) }
-  return { wrap, story, later, trail, wave, giggle, buzz }
+  const buzz = (...times) => (time) => { const t = wrap(time); return much < 1 ? 0 : times.reduce((s, at) => s + (t > at && t < at + .34 ? Math.sin((t - at) / .34 * Math.PI) * Math.sin((t - at) * 82) : 0), 0) }
+  return { wrap, story, full, later, trail, wave, giggle, buzz }
 }
 export const sum = (...list) => (t) => list.reduce((s, f) => s + f(t), 0)
 export const clamp = (n, low = 0, high = 1) => Math.min(high, Math.max(low, n))

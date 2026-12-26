@@ -5,12 +5,12 @@ import { clamp, eye, mouth, stage, sum, turning } from './act.mjs'
 
 const skin = '#d27a41', line = '#7b3f1f', hair = '#2c1b14', low = '#1a110c', wool = '#e25d42', seam = '#ab3021', shade = '#c5452f', cord = '#fb8468', ink = '#1d120c', cream = '#fff2d8', mint = '#a6dd6c', moss = '#8abb56'
 const LOOP = 8, PRESS = 3.32, UP = 4.12
-const { wrap, story, trail, wave } = stage(LOOP)
+const { wrap, story, full, trail, wave } = stage(LOOP, .25)
 /* Shall she? The finger circles over the button, goes down, stops short. She takes a big swing and presses with her whole weight. It gives way, light flies out, and she is delighted. */
-const down = story(0, [PRESS, 1, .09], [UP, 0, .2, .3]) // the button
-const lift = story(0, [.9, 24, .3], [1.25, -8, .34, .1], [2.42, -26, .3], [2.78, -122, .46, .08], [PRESS - .13, 30, .13], [UP, -74, .34, .14], [5.5, -34, .5], [7.1, 0, .6]) // the finger, from its place just above the button
+const down = full(0, [PRESS, 1, .13], [UP, 0, .32]) // the button
+const lift = full(0, [2.3, -30, .75], [PRESS - .3, 30, .32], [UP, -16, .6], [6.2, 0, .8]) // the finger, from its place just above the button
 const doubt = story(0, [1.35, 1, .3], [2.4, 0, .3])
-const glad = story(0, [PRESS + .1, .15, .2], [UP, 1, .3, .22], [6.8, 0, .7]), open = story(0, [UP - .05, 1, .26, .2], [6.05, 0, .2])
+const glad = full(0, [PRESS + .15, .3, .5], [6.6, 0, .9]), open = () => 0
 const heave = story(0, [2.45, -13, .6, .08], [PRESS - .1, 15, .16, .35], [UP, -16, .3, .3], [5.2, 0, .6]) // her shoulders put weight on it
 const body = (t) => [-.55 * Math.max(0, heave(t)), 1.4 * wave(t, 2) + heave(t)]
 const nod = sum(story(0, [1.3, 4, .4, .1], [1.95, -4, .4, .1], [2.5, -7, .55, .08], [PRESS - .06, 6, .2, .3], [UP + .03, -8, .34, .25], [4.75, 5, .36, .15], [5.25, -4, .36, .15], [5.8, 2, .4], [7, 0, .6]), (t) => .7 * wave(t, 1))
@@ -85,13 +85,6 @@ cap('cap', [
   fill(cream, rounded([[172, 784], [230, 748], [294, 762], [246, 799]], 10)),
 ])
 scene.part('shadow of the finger', { joint: [250, 765], at: (t) => [18 * (1 - down(t)) - .1 * lift(t), give(t) + 15 * down(t) - .05 * lift(t)], alpha: (t) => clamp(40 + 50 * down(t) + .3 * Math.min(0, lift(t)), 8, 100), shapes: [see(55, fill('#0f301b', curve([[222, 768], [240, 744], [262, 738], [272, 744], [262, 762], [240, 774]])))] })
-/* Light flies out from under the button: each ray shoots, thins out and is gone. */
-const from = [232, 800]
-;[[-158, 236, mint], [-128, 224, '#ffe15c'], [-101, 222, mint], [-22, 236, '#ffe15c'], [8, 236, mint], [196, 226, '#ffe15c'], [168, 214, mint], [38, 214, '#ffe15c']].forEach(([deg, far, colour], k) => {
-  const a = deg * Math.PI / 180, dir = [Math.cos(a), Math.sin(a) * .72], start = PRESS + .03 + .012 * k, go = (t) => 1 - (1 - clamp((t - start) / .75)) ** 3
-  const p = (d) => [from[0] + dir[0] * d, from[1] + dir[1] * d]
-  scene.part(`ray ${k + 1}`, { joint: p(far), at: (t) => { const d = -far * .42 * (1 - go(t)); return [dir[0] * d, dir[1] * d] }, size: (t) => { const g = go(t), s = t < start || g >= 1 ? 0 : 100 * Math.min(1, g * 3) * (1 - clamp((g - .7) / .3)); return [s, s] }, shapes: [fill(colour, brush([p(far - 32), p(far), p(far + 32)], 17, [.9, .6]))] })
-})
 /* The hand turns up a little when it waits. */
 scene.part('arm', { joint: [330, 690], at: hand, turn: (t) => .085 * (hand(t)[1] + 26) - 1.6 })
 const part = (name, more) => scene.part(name, { parent: 'arm', ...more })

@@ -7,16 +7,16 @@ const skin = '#de7034', her = '#cd652e', his = '#d4662d', dark = '#7d3412', hot 
 const hair = '#281810', low = '#180f08', rust = '#9c4d18', grey = '#cdb9b5', ash = '#8d8081', sun = '#efd9b6', wool = '#1c4022', lime = '#a2c93f', cream = '#f5e4c7', milk = '#fcebd3', olive = '#b0d448', gold = '#f7bb2a'
 const fur = '#f2ba6c', light = '#fad59a', tan = '#d98630', rim = '#a85a1c'
 const LOOP = 11, CLICK = 3.72, LEAP = 4.35
-const { wrap, story, trail, wave, giggle } = stage(LOOP)
+const { wrap, story, full, trail, wave, giggle } = stage(LOOP, .3)
 /* He lifts the phone, everybody squeezes in and holds still, it flashes. Then the dog cannot wait any longer: it leaps up and rubs its head on Gran's cheek, and they all fall about laughing. */
 const flash = (t) => hump(wrap(t), CLICK - .05, CLICK, CLICK + .07, CLICK + .5)
-const together = story(0, [1.45, -.1, .25], [1.68, 1, .6, .1], [LEAP + .15, 0, .5, .1])
-const still = story(0, [2.5, 1, .3], [CLICK + .1, 0, .2]) // nobody moves for the picture
+const together = full(0, [1.5, .7, .8, .03], [LEAP + .3, 0, .9])
+const still = full(0, [2.5, 1, .3], [CLICK + .1, 0, .2]) // nobody moves for the picture
 const calm = (t) => 1 - still(t)
 const funny = (from, to) => story(0, [from, 1, .34, .15], [to, .4, .6], [to + 1.6, 0, .6])
 const fun = { son: funny(LEAP + .22, 7), mum: funny(LEAP + .3, 6.8), gran: funny(LEAP + .1, 7.5), grandad: funny(LEAP + .38, 7.2) }
-const opens = (from, to) => story(0, [2.35, .72, .3], [3.95, 0, .2], [from, 1, .28, .14], [to, 0, .24])
-const open = { son: opens(LEAP + .2, 6.75), mum: opens(LEAP + .28, 6.5), gran: opens(LEAP + .1, 7.2) }
+const opens = (late) => full(0, [2.1 + late, .8, .22], [4.7 + late, 0, .22])
+const open = { son: opens(0), mum: opens(.16), gran: opens(.08) }
 const shakes = { son: giggle(4.9, 9, .19, .9), mum: giggle(5.02, 8, .21, .9), gran: giggle(4.8, 11, .2, .92), grandad: giggle(5.1, 10, .22, .91) }
 const turn = {
   son: sum(story(0, [.5, 4, .5, .08], [1.6, -5, .5, .1], [LEAP + .15, 8, .4, .16], [6.6, 3, .6], [8.6, 0, .8]), (t) => 1.6 * shakes.son(t - .05) + .6 * wave(t, 2) * calm(t)),
@@ -27,8 +27,9 @@ const turn = {
 const lean = { son: (t) => 1.2 * together(t) - 1 * fun.son(t), mum: (t) => -1.4 * together(t) - .8 * fun.mum(t), gran: (t) => -1.6 * together(t) + 2 * fun.gran(t), grandad: (t) => -3.2 * together(t) + 1.2 * fun.grandad(t) }
 const side = { son: (t) => 6 * together(t), mum: (t) => -4 * together(t), gran: (t) => -14 * together(t) + 6 * fun.gran(t), grandad: (t) => -22 * together(t) }
 /* The dog: into its paws, up, a rub, and down again with a bump. */
-const leap = story(0, [LEAP - .34, -.12, .26], [LEAP - .06, 1, .42, .12], [6.98, 1.05, .14], [7.12, 0, .36, .22])
-const rub = (t) => clamp(leap(t)) * story(0, [4.85, 1, .25], [6.8, 0, .25])(t) * Math.sin((wrap(t) - 4.85) * 8)
+// It can leap up and rub its head on Gran's cheek, but on the page that is too much, so both rest.
+const leap = () => 0
+const rub = () => 0
 turn.dog = sum(story(0, [.8, 9, .4, .14], [2.3, -4, .4, .1], [LEAP - .05, 10, .4, .1], [7, 0, .4], [7.9, -9, .4, .12], [9.4, 0, .5]), (t) => 7 * rub(t) + 1 * wave(t, 4))
 const sway = Object.fromEntries(Object.entries(turn).map(([name, f]) => [name, (much) => (t) => much * trail(f, .11)(t)]))
 /* Where they look, from -1 to 1: at each other, into the phone, at the dog. */

@@ -178,6 +178,41 @@ row.addEventListener('scroll', ends, { passive: true })
 addEventListener('resize', ends)
 ends()
 
+/* With a mouse, a card lifts and leans towards the pointer, and the row can be pulled along. */
+if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  const rest = (card) => ['--x', '--y', '--lift'].forEach((name) => card.style.removeProperty(name))
+  if (!still.matches) for (const card of row.children) {
+    card.addEventListener('pointermove', ({ clientX, clientY }) => {
+      const box = card.getBoundingClientRect()
+      card.style.setProperty('--x', ((clientX - box.left) / box.width * 2 - 1).toFixed(3))
+      card.style.setProperty('--y', ((clientY - box.top) / box.height * 2 - 1).toFixed(3))
+      card.style.setProperty('--lift', 1)
+    }, { passive: true })
+    card.addEventListener('pointerleave', () => rest(card))
+  }
+  let from = null
+  row.addEventListener('dragstart', (event) => event.preventDefault())
+  row.addEventListener('pointerdown', ({ clientX, button }) => { if (button === 0) from = { x: clientX, left: row.scrollLeft } })
+  addEventListener('pointermove', ({ clientX }) => {
+    if (!from) return
+    if (Math.abs(clientX - from.x) > 6) row.classList.add('held')
+    if (row.classList.contains('held')) row.scrollLeft = from.left + from.x - clientX
+  }, { passive: true })
+  const drop = () => {
+    if (!from) return
+    const pulled = row.scrollLeft - from.left
+    from = null
+    if (!row.classList.contains('held')) return
+    // On to the next card after a short pull, and only then snap again, so that the row glides there.
+    const further = Math.abs(pulled) > 40 ? Math.sign(pulled) * .35 : 0
+    const cards = Math.round(row.scrollLeft / step() + further)
+    row.scrollTo({ left: cards * step(), behavior: still.matches ? 'auto' : 'smooth' })
+    setTimeout(() => row.classList.remove('held'), still.matches ? 0 : 600)
+  }
+  addEventListener('pointerup', drop)
+  addEventListener('pointercancel', drop)
+}
+
 /* Just me, or family mode. */
 const night = $('.night')
 $$('[name=mode]').forEach((radio) => radio.addEventListener('change', () => {

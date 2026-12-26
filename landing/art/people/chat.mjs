@@ -5,21 +5,21 @@ import { eye, stage, sum, turning } from './act.mjs'
 
 const skin = '#d97e47', line = '#a04418', under = '#a8481f', hair = '#1e1c19', shine = '#45433f', blue = '#7eb6d9', seam = '#3d7ca8', shade = '#5796c2', mint = '#a0dc70', moss = '#3d5b31', deep = '#213517', cream = '#f8ead2', ink = '#1a1713'
 const LOOP = 9
-const { wrap, story, later, trail, wave, buzz } = stage(LOOP)
+const { wrap, story, full, later, trail, wave, buzz } = stage(LOOP, .42)
 /* He starts, brings the phone nearer and reads line after line. His face falls. He puts the phone down out of sight, turns away, breathes in and lets it go, and cannot help looking again. */
 const buzzing = buzz(.7, 1.12)
 const start = story(0, [.74, 1, .16, .3], [1.05, 0, .4])
 const lift = story(0, [1.25, 1, .5, .1], [4.15, 1.12, .2], [4.36, -.85, .6, .1], [7.7, 0, .7, .06])
-const sad = story(0, [2.7, 1, .7], [7.8, 0, .8])
+const sad = full(0, [2.7, 1, .7], [7.8, 0, .8])
 const away = story(0, [4.3, -.12, .16], [4.46, 1, .6, .08], [7.35, 0, .55, .08])
 const sigh = story(0, [4.95, 1, .75], [5.85, -.55, .8], [7.3, 0, .8]) // the shoulders go up, then sink
 const body = (t) => [5 * away(t), 1.5 * wave(t, 3) - 9 * start(t) - 17 * sigh(t) + 4 * sad(t)]
 const nod = sum(story(0, [1.25, -4, .5, .1], [2.8, -7, .8], [4.3, -9, .16], [4.46, 7, .65, .1], [4.98, 2, .7], [5.9, 9.5, .9], [7.35, -2, .65, .1], [8.2, 0, .6]), (t) => -5 * start(t - .03) + .6 * wave(t, 2))
 const hang = trail(nod, .1), sway = (much) => (t) => much * hang(t)
-const shut = story(0, [5.75, 1, .35], [6.75, 0, .3])
+const shut = full(0, [5.75, 1, .35], [6.75, 0, .3])
 const blink = (t) => Math.max(blinking(.45, 2.3, 3.7, 4.4, 7.4, 8.4)(wrap(t)), .87 * shut(t))
 const wide = (t) => 1.3 * start(t)
-const reading = story(0, [1.45, 1, .2], [4.1, 0, .2])
+const reading = full(0, [1.45, 1, .2], [4.1, 0, .2])
 const look = (t) => { const row = t * .8 % 1; return [reading(t) * (-3 + 7 * Math.min(1, Math.floor(row * 5) / 4)) + 5 * later(away, -.12)(t), 1.5 + 3 * reading(t) + 1.5 * away(t)] }
 /* The face turns after the eyes. */
 const across = story(0, [1.25, -.45, .5, .1], [4.4, .95, .6, .08], [7.4, -.3, .6, .1], [8.2, 0, .6]), below = story(0, [1.3, .5, .5], [4.95, -.35, .7], [5.9, 1, .8], [7.4, .3, .5], [8.2, 0, .6])

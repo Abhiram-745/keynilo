@@ -1,11 +1,11 @@
 /* The grandmother and her phone. */
 import { Scene, blinking, brush, curve, fade, fill, follow, oval, see, typing } from './rig.mjs'
-import { clamp, cut, eye, mouth, stage, sum, turning } from './act.mjs'
+import { clamp, cut, eye, mood, mouth, stage, sum, turning } from './act.mjs'
 import { hole, loop } from './draw.mjs'
 
 const skin = '#db7535', light = '#ffa33a', dark = '#6b3214', hair = '#d2c5c7', strand = '#92868a', back = '#80767a', ink = '#0d0f04', wool = '#aee156', low = '#72b022', leaf = '#093610', cream = '#fef0d8', frame = '#0a3a10', phone = '#0a2b0a'
 const LOOP = 9
-const { wrap, story, trail, wave, giggle } = stage(LOOP)
+const { wrap, story, trail, wave, giggle } = stage(LOOP, mood.calm ? .22 : 1)
 /* She types slowly, one thumb at a time. Then she can't read it: she holds the phone against her nose, then as far away as her arms go. Now she sees it, and it is lovely. */
 const keys = typing([[.25, 1.95], [7.2, 8.8]], .4, 8)
 const left = (t) => keys.press(wrap(t), 0), right = (t) => keys.press(wrap(t), 1), busy = (t) => keys.busy(wrap(t))
