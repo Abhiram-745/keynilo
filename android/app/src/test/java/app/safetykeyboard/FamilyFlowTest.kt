@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -208,7 +209,7 @@ class FamilyFlowTest {
         sees("Who is it for?")
         rule.waitUntil(PATIENCE) { rule.onAllNodesWithText("Carry on").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Carry on").performClick()
-        sees("You’re all set")
+        rule.waitUntil(PATIENCE) { rule.onAllNodesWithContentDescription("You’re all set", substring = true).fetchSemanticsNodes().isNotEmpty() }
         assertFalse(app.graph.settings.familyWanted)
     }
 

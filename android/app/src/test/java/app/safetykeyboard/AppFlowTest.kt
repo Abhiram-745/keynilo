@@ -101,18 +101,18 @@ class AppFlowTest {
         assertEquals(Android.ACTION_INPUT_METHOD_SETTINGS, shadowOf(app).nextStartedActivity.action)
         // What is left for later doesn't end setting up: every other switch gets its turn, too.
         tap("Do this later")
-        sees("Keep it running")
+        rule.onNodeWithContentDescription("Keep it running", substring = true).assertIsDisplayed()
         tap("Allow it")
         assertEquals(Android.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, shadowOf(app).nextStartedActivity.action)
         tap("Do this later")
-        sees("See it at a glance")
+        rule.onNodeWithContentDescription("See it at a glance", substring = true).assertIsDisplayed()
         assertFalse(settings.island)
         tap("Turn on the island")
         assertTrue(settings.island)
         assertEquals(Android.ACTION_MANAGE_OVERLAY_PERMISSION, shadowOf(app).nextStartedActivity.action)
         tap("Do this later")
         assertFalse("not before the last page", settings.onboarded)
-        sees("You’re all set")
+        rule.onNodeWithContentDescription("You’re all set", substring = true).assertIsDisplayed()
         tap("Add someone I trust")
         rule.onAllNodes(hasSetTextAction())[1].performTextInput("Mum")
         rule.onAllNodes(hasSetTextAction())[2].performTextInput("07700 900123")
@@ -129,7 +129,7 @@ class AppFlowTest {
     fun whoeverClosesTheAppWhileSettingUpCarriesOnThere() {
         settings.setupBegun = true
         launch()
-        sees("Turn on in 3 steps")
+        rule.onNodeWithContentDescription("Turn on in 3 steps", substring = true).assertIsDisplayed()
         rule.onNodeWithContentDescription("Back").performClick()
         tap("Get started")
     }
@@ -142,7 +142,7 @@ class AppFlowTest {
         shadowOf(app.getSystemService(android.os.PowerManager::class.java)).setIgnoringBatteryOptimizations(app.packageName, true)
         launch()
         tap("Do this later")
-        sees("You’re all set")
+        rule.onNodeWithContentDescription("You’re all set", substring = true).assertIsDisplayed()
     }
 
     /** Finding the way back from Android's settings is the hardest part of setting up, so the app does it. */
