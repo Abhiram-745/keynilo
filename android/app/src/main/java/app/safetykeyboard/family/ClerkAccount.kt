@@ -21,6 +21,7 @@ import com.clerk.api.sso.OAuthResult
 import com.clerk.api.sso.SSOCancellationException
 import com.clerk.api.user.delete
 import java.security.SecureRandom
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,15 +46,22 @@ class ClerkAccount(context: Context, private val key: String) : Account {
     private var signUp: SignUp? = null
 
     private suspend fun wake() {
-        withContext(Dispatchers.Main) {
-            when {
-                Clerk.isInitialized.value -> Unit
-                !started -> {
-                    started = true
-                    Clerk.initialize(app, key, ClerkConfigurationOptions(telemetryEnabled = false))
+        try {
+            withContext(Dispatchers.Main) {
+                when {
+                    Clerk.isInitialized.value -> Unit
+                    !started -> {
+                        Clerk.initialize(app, key, ClerkConfigurationOptions(telemetryEnabled = false))
+                        started = true
+                    }
+                    Clerk.initializationError.value != null -> Clerk.reinitialize()
                 }
-                Clerk.initializationError.value != null -> Clerk.reinitialize()
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: RuntimeException) {
+            // Whatever is wrong with the library, the keyboard and the checks have to go on.
+            throw FamilyException(Trouble.OTHER, e)
         }
         val ready = withTimeoutOrNull(WAIT_MS) {
             combine(Clerk.isInitialized, Clerk.initializationError) { ready, error -> if (ready) true else if (error != null) false else null }.first { it != null }

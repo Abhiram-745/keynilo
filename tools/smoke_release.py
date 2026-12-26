@@ -88,6 +88,18 @@ find(lambda n: n.get("text") == "Add the smarter checker")   # only offered once
 picture("release 1 after setup")
 print("the engine is loaded")
 
+# The sign-in library only starts here. No account is made: Google's page opens, or a line that there is no connection.
+tap("People")
+tap("Family alerts")
+tap("Create a family")
+tap("Continue with Google")
+time.sleep(15)
+picture("release 1b signing in")
+if APP in adb("logcat", "-d", "-b", "crash"):
+    sys.exit(adb("logcat", "-d", "-b", "crash"))
+alive()
+print("signing in starts")
+
 
 
 def cold_start():

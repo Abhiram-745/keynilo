@@ -1,6 +1,6 @@
 """Signs in on a connected Android with the live services, the way a person does. It catches what no test with a fake account can.
 
-    python3 tools/try_sign_in.py app.apk pictures/
+    python3 tools/try_sign_in.py app-release-unsigned.apk pictures/
 
 Opens Google's page and comes back, then makes an account with one of Clerk's test addresses, which send no mail and take
 the code 424242. It makes a family with it, and deletes both again. An unsigned APK is signed with a throwaway key.

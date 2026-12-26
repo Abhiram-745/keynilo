@@ -1,5 +1,6 @@
 package app.safetykeyboard
 
+import android.content.ComponentName
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import app.safetykeyboard.connect.CheckCopiedActivity
@@ -98,6 +99,16 @@ class PrivacyTest {
         val data = app.packageManager.getApplicationInfo(app.packageName, PackageManager.GET_META_DATA).metaData
         assertFalse(data.getBoolean("firebase_messaging_auto_init_enabled", true))
         assertFalse(data.getBoolean("delivery_metrics_exported_to_big_query_enabled", true))
+    }
+
+    /** Without this one the sign-in library crashes the app as soon as somebody signs in, and that went out with six versions. */
+    @Test
+    fun theSignInLibraryFindsItsProviderButNobodyElseDoes() {
+        val app = ApplicationProvider.getApplicationContext<TestApp>()
+        val name = ComponentName(app, "com.clerk.api.sharedsession.SharedSessionSyncProvider")
+        val provider = app.packageManager.getProviderInfo(name, PackageManager.MATCH_DISABLED_COMPONENTS)
+        assertFalse(provider.exported)
+        assertFalse(provider.enabled)
     }
 
     @Test

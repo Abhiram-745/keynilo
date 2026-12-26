@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Which release to try. Empty for the newest.
+        description: A release to try, such as v1.5.0. Empty for this branch, shrunk like a release.
         default: ''
   push:
     branches: [claude/project-thread-bvnigc]
-    paths: [tools/try_sign_in.py, .github/workflows/sign-in.yml]
+    paths: [tools/try_sign_in.py, .github/workflows/sign-in.yml, android/app/src/main/**]
 
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
   try:
     name: Android ${{ matrix.api }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -34,10 +34,28 @@ jobs:
       - name: Make room for the emulator
         run: sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/ghc /opt/hostedtoolcache/CodeQL /usr/share/swift
       - name: Get the app that people download
+        if: inputs.tag
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
-        run: gh release download $TAG --pattern '*.apk' --output app.apk
+        run: gh release download "$TAG" --pattern '*.apk' --output app-release.apk
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        if: ${{ !inputs.tag }}
+      - name: Build it
+        if: ${{ !inputs.tag }}
+        working-directory: android
+        run: |
+          git -C .. submodule update --init --depth 1 android/llama.cpp
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "ndk;29.0.14206865" "cmake;3.31.6" > /dev/null
+          ./gradlew :app:assembleRelease -Psafety.abis=x86_64
+          ./gradlew --stop
+          pkill -f KotlinCompileDaemon || true
+          cp app/build/outputs/apk/release/app-release-unsigned.apk ../
       - name: Sign in
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -54,7 +72,7 @@ jobs:
           script: |
             adb shell settings put global hide_error_dialogs 1
             sleep 20
-            python3 tools/try_sign_in.py app.apk pictures
+            python3 tools/try_sign_in.py app-release*.apk pictures
       - uses: actions/upload-artifact@v4
         if: always()
         with:
