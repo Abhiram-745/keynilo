@@ -31,16 +31,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
@@ -48,7 +47,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -81,10 +79,6 @@ fun Scene(width: Dp, height: Dp, modifier: Modifier = Modifier, align: Alignment
 @Composable
 private fun Layer(@DrawableRes id: Int, modifier: Modifier = Modifier) =
     Image(painterResource(id), contentDescription = null, modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-
-@Composable
-private fun Living(@DrawableRes id: Int, modifier: Modifier = Modifier, active: Boolean = true) =
-    Alive(id, modifier.fillMaxSize(), active, ContentScale.FillBounds)
 
 /** One layer that pops in around [x], [y] (fractions of the canvas), such as a figure's feet or the middle of a shield. */
 @Composable
@@ -165,7 +159,7 @@ fun LightsOnScene(modifier: Modifier = Modifier) = Scene(198.dp, 219.7.dp, modif
  */
 @Composable
 fun TurnOnScene(modifier: Modifier = Modifier) = Scene(327.5.dp, 157.5.dp, modifier, Alignment.Center) { fit ->
-    Rehearse(Actor.Lamp)
+    Rehearse(Actor.Lamp, Actor.Celebrate)
     val still = LocalReducedMotion.current
     val px = with(LocalDensity.current) { 1.dp.toPx() } * fit
     val knob = remember { Animatable(if (still) 1f else 0f) }    // 0 is off, 1 is on
@@ -262,34 +256,21 @@ fun Picture(@DrawableRes id: Int, height: Dp, modifier: Modifier = Modifier, ali
     }) { Alive(id, Modifier.heightIn(max = height), active) }
 }
 
-/** Clip along the meeting palms. The two silhouettes swing from the shoulders, then lock together. */
+/** The same with people who move. */
+@Composable
+fun Picture(actor: Actor, height: Dp, modifier: Modifier = Modifier, active: Boolean = true) = Box(modifier.fillMaxWidth(), Alignment.Center) {
+    PopIn(60, from = {
+        transformOrigin = TransformOrigin(.5f, 1f)
+        translationY = size.height * .12f * it
+        scaleX = 1f - .06f * it
+        scaleY = scaleX
+    }) { Acting(actor, Modifier.widthIn(max = height * actor.shape).aspectRatio(actor.shape), active) }
+}
+
+/** Their hands meet, and everything flies out of that. */
 @Composable
 fun AllSetScene(modifier: Modifier = Modifier) = Scene(346.dp, 335.dp, modifier) { fit ->
-    val meet = rememberEntrance(55, SafetyMotion.slide())
-    val picture = Modifier.align(Alignment.BottomCenter).size(346.dp * fit, 270.7.dp * fit)
-    Living(R.drawable.art_celebrate, picture.drawWithCache {
-        val left = Path().apply {
-            moveTo(0f, 0f)
-            lineTo(size.width * .475f, 0f)
-            lineTo(size.width * .475f, size.height * .215f)
-            cubicTo(size.width * .49f, size.height * .256f, size.width * .49f, size.height * .386f, size.width * .47f, size.height * .45f)
-            lineTo(size.width * .47f, size.height)
-            lineTo(0f, size.height)
-            close()
-    }
-        onDrawWithContent {
-            val apart = (1f - meet.value).coerceAtLeast(0f)
-            if (apart < .002f) drawContent() else {
-                for (side in -1..1 step 2) {
-                    rotate(side * apart * 10, Offset(size.width * (.5f + side * .33f), size.height)) {
-                        clipPath(left, if (side == -1) ClipOp.Intersect else ClipOp.Difference) {
-                            this@onDrawWithContent.drawContent()
-    }
-    }
-                }
-            }
-        }
-    })
+    Acting(Actor.Celebrate, Modifier.align(Alignment.BottomCenter).size(346.dp * fit, 270.7.dp * fit))
     Confetti(Modifier.matchParentSize(), 420)
     Box(Modifier.align(Alignment.TopCenter).offset((-7).dp * fit, 10.dp * fit).size(106.dp * fit), Alignment.Center) {
         StarBurst(Modifier.matchParentSize(), 360)
@@ -305,7 +286,7 @@ fun AllSetScene(modifier: Modifier = Modifier) = Scene(346.dp, 335.dp, modifier)
 /** Draw the ribbon across the three people in a single continuous stroke. */
 @Composable
 fun PeopleScene(modifier: Modifier = Modifier) = Scene(340.dp, 143.dp, modifier, Alignment.BottomCenter) {
-    Living(R.drawable.art_people)
+    Acting(Actor.People, Modifier.fillMaxSize())
     val loop = rememberEntrance(140, tween(820, easing = SafetyMotion.Emphasised))
     val ribbon = remember {
         PathMeasure().apply {
@@ -344,7 +325,7 @@ fun FamilyScene(modifier: Modifier = Modifier) = Scene(340.dp, 222.dp, modifier)
 
 @Composable
 fun HelpScene(modifier: Modifier = Modifier) = Scene(340.dp, 165.dp, modifier, Alignment.BottomCenter) {
-    Living(R.drawable.art_help)
+    Acting(Actor.Help, Modifier.fillMaxSize())
     Pop(R.drawable.ill_help_heart, 190, .488f, .296f) {
         scaleX = 1 - .68f * it
         scaleY = scaleX

@@ -24,7 +24,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import app.safetykeyboard.R
+import app.safetykeyboard.ui.art.Actor
 import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.art.Spot
@@ -44,7 +44,7 @@ import app.safetykeyboard.ui.theme.rememberEntrance
 @Composable
 fun ConnectScreen(onBack: () -> Unit, onWidgets: () -> Unit, onTile: () -> Unit) =
     DetailPage("Around your phone", onBack, "Check a message from wherever you are. The answer slides up, and you stay where you were.") {
-        Picture(R.drawable.art_bus, 208.dp)
+        Picture(Actor.Bus, 208.dp)
         Spacer(Modifier.height(24.dp))
         SelectedText()
         Section("Add to your phone", card = true)

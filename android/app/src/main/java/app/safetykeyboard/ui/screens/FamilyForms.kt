@@ -39,11 +39,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import app.safetykeyboard.R
 import app.safetykeyboard.family.Invite
 import app.safetykeyboard.family.Member
 import app.safetykeyboard.family.Role
 import app.safetykeyboard.family.Trouble
+import app.safetykeyboard.ui.art.Actor
 import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.ButtonKind
@@ -79,7 +79,7 @@ fun SignInScreen(busy: Boolean, trouble: Trouble?, onBack: () -> Unit, onGoogle:
         google = false
         onEmail(email.trim())
     }
-    Picture(R.drawable.art_sign_in, 176.dp)
+    Picture(Actor.SignIn, 176.dp)
     Spacer(Modifier.height(20.dp))
     Problem(trouble)
     GoogleButton(if (busy && google) "Opening Google…" else "Continue with Google", enabled = !busy) {
@@ -107,7 +107,7 @@ fun SignInScreen(busy: Boolean, trouble: Trouble?, onBack: () -> Unit, onGoogle:
 @Composable
 fun CodeScreen(email: String, busy: Boolean, trouble: Trouble?, onBack: () -> Unit, onAgain: () -> Unit, onCode: (String) -> Unit) =
     DetailPage("Check your email", onBack, "We sent a six-digit code to $email.") {
-        Picture(R.drawable.art_mail, 176.dp)
+        Picture(Actor.Mail, 176.dp)
         Spacer(Modifier.height(20.dp))
         var code by rememberSaveable { mutableStateOf("") }
         fun send() {
@@ -142,7 +142,7 @@ fun CreateFamilyScreen(name: String, busy: Boolean, trouble: Trouble?, onBack: (
         fun create() {
             if (ready) onCreate(family.trim(), me.trim())
         }
-        Picture(R.drawable.art_create, 188.dp)
+        Picture(Actor.Create, 188.dp)
         Spacer(Modifier.height(20.dp))
         MyName(me, { me = it }, ::create)
         Spacer(Modifier.height(16.dp))
@@ -166,7 +166,7 @@ fun JoinScreen(name: String, invited: String, busy: Boolean, trouble: Trouble?, 
         var code by rememberSaveable { mutableStateOf(invited.chunked(INVITE / 2).joinToString("-")) }
         var me by rememberSaveable { mutableStateOf(name) }
         val ready = !busy && code.count { it.isLetterOrDigit() } == INVITE && me.isNotBlank()
-        Picture(R.drawable.art_invite, 176.dp)
+        Picture(Actor.Invite, 176.dp)
         Spacer(Modifier.height(20.dp))
         SafetyField(
             "The code", code, { code = it.uppercase(Locale.ROOT).take(INVITE + 3) }, hint = "ABCD-2345",
@@ -194,7 +194,7 @@ private fun MyName(name: String, onChange: (String) -> Unit, onDone: () -> Unit)
 @Composable
 fun InviteContent(invite: Invite?, busy: Boolean, trouble: Trouble?, onMake: (Role) -> Unit, onShare: (Invite) -> Unit, onDone: () -> Unit) {
     if (invite == null) {
-        Picture(R.drawable.art_together, 180.dp)
+        Picture(Actor.Together, 180.dp)
         Spacer(Modifier.height(20.dp))
         Text(if (busy) "One moment…" else "Who is it for?", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
         Spacer(Modifier.height(16.dp))

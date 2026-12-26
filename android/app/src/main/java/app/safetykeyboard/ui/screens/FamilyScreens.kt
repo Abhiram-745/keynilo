@@ -45,6 +45,7 @@ import app.safetykeyboard.family.RiskKind
 import app.safetykeyboard.family.Role
 import app.safetykeyboard.family.Trouble
 import app.safetykeyboard.family.User
+import app.safetykeyboard.ui.art.Actor
 import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.Avatar
@@ -124,7 +125,7 @@ internal fun Problem(trouble: Trouble?) {
 @Composable
 fun FamilyIntroScreen(user: User?, onBack: () -> Unit, onCreate: () -> Unit, onJoin: () -> Unit, onSignIn: () -> Unit, onSignOut: () -> Unit, onDelete: () -> Unit) =
     DetailPage("Family alerts", onBack, "A guardian gets a short note when a high-risk message reaches somebody in the family.") {
-        Picture(R.drawable.art_alerts, 196.dp)
+        Picture(Actor.Alerts, 196.dp)
         Spacer(Modifier.height(20.dp))
         SafetyButton("Create a family", Modifier.fillMaxWidth(), icon = SafetyIcons.Plus, onClick = onCreate)
         Spacer(Modifier.height(12.dp))
@@ -184,7 +185,7 @@ fun FamilyConsentScreen(
         if (joining) "Join $family?" else "Turn on alerts?", onBack,
         "${guardians.together()} would like to know when a high-risk message reaches this phone. It’s up to you.",
     ) {
-        Picture(R.drawable.art_join, 176.dp)
+        Picture(Actor.Join, 176.dp)
         Spacer(Modifier.height(20.dp))
         Section(if (guardians.size == 1) "What ${guardians.first()} sees" else "What they see", card = true)
         GuardianPhone(name)
@@ -257,7 +258,7 @@ fun FamilyScreen(
             People(family, alerts, now, invites, actions)
             var all by rememberSaveable { mutableStateOf(false) }
             Section("Recent alerts", card = alerts.isEmpty(), link = if (alerts.size > FEW && !all) "See all" else null, onLink = { all = true })
-            if (alerts.isEmpty()) NothingYet("All quiet", "When a high-risk message reaches somebody who shares alerts, you’ll see it here.", R.drawable.art_garden)
+            if (alerts.isEmpty()) NothingYet("All quiet", "When a high-risk message reaches somebody who shares alerts, you’ll see it here.", Actor.Garden)
             else Rows(if (all) alerts else alerts.take(FEW), { it }) { FamilyAlertRow(it, now) }
             Spacer(Modifier.height(12.dp))
             Text("We can miss things, and we can be wrong. No alert doesn’t mean that all is well.", style = SafetyType.bodySmall, color = SafetyColor.Grey)

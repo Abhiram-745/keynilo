@@ -1,10 +1,10 @@
 package app.safetykeyboard.ui.screens
 
+import app.safetykeyboard.ui.art.Actor
 import app.safetykeyboard.ui.components.roomForTwo
 import app.safetykeyboard.ui.components.TwoLines
 import app.safetykeyboard.ui.components.Avatar
 import app.safetykeyboard.data.Person
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -51,7 +51,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.safetykeyboard.R
 import app.safetykeyboard.advice.Explain
 import app.safetykeyboard.data.Alert
 import app.safetykeyboard.data.AlertState
@@ -357,7 +356,7 @@ fun AlertRow(alert: Alert, now: Long, onClick: () -> Unit) {
 
 /** What a list shows until there is something in it. */
 @Composable
-fun NothingYet(title: String = "All quiet", text: String = "If a message looks risky, you’ll find it here.", @DrawableRes picture: Int = R.drawable.art_quiet) {
+fun NothingYet(title: String = "All quiet", text: String = "If a message looks risky, you’ll find it here.", picture: Actor = Actor.Quiet) {
     Column(
         Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(horizontal = 24.dp, vertical = 28.dp).semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally,

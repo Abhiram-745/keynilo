@@ -100,8 +100,8 @@ internal class Pin(
     val x: Float, val y: Float, val turn: Float = 0f, val every: Float,
 )
 
-/** A picture that [fills] its frame has no empty edges. [extra] is drawn on top, and gets the seconds. */
-internal class Part(val pins: List<Pin> = emptyList(), val fills: Boolean = false, val extra: (DrawScope.(Float) -> Unit)? = null)
+/** A picture that [fills] its frame has no empty edges. */
+internal class Part(val pins: List<Pin> = emptyList(), val fills: Boolean = false)
 
 private class AlivePainter(private val image: ImageBitmap, private val part: Part, private val seconds: FloatState) : Painter() {
     override val intrinsicSize = Size(image.width.toFloat(), image.height.toFloat())
@@ -126,7 +126,6 @@ private class AlivePainter(private val image: ImageBitmap, private val part: Par
                 val canvas = drawContext.canvas.nativeCanvas
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) bent?.draw(canvas, moves) else mesh.draw(canvas, moves)
             }
-            part.extra?.invoke(this, t)
         }
     }
 }
