@@ -45,15 +45,16 @@ function size(actor) {
   canvas.width = wide
   canvas.height = Math.round(wide * file.h / file.w)
   actor.play = lottie.loadAnimation({ renderer: 'canvas', loop: false, autoplay: false, animationData: structuredClone(file), rendererSettings: { context: pen, clearCanvas: true } })
-  draw(actor, performance.now())
+  draw(actor)
   if (canvas.isConnected) return
   actor.box.append(canvas)
   actor.box.classList.add('on')
 }
-function draw(actor, now) {
-  const { play, pen, canvas, file } = actor
-  const at = now / 1000 * file.fr % file.op
-  play.goToAndStop(at, true)
+function draw(actor) {
+  const { play, pen, canvas, file, time = 0 } = actor
+  const at = time / 1000 * file.fr % file.op
+  // Always a whole new picture: the player skips frames in which nothing moves, and the grain would then be laid over itself.
+  play.renderer.renderFrame(at, true)
   pen.save()
   pen.setTransform(1, 0, 0, 1, 0, 0)
   pen.globalCompositeOperation = 'source-atop'
@@ -64,7 +65,15 @@ function draw(actor, now) {
 }
 function run(now) {
   frame = requestAnimationFrame(run)
-  for (const actor of seen) if (actor.play && +getComputedStyle(actor.box).opacity > .01) draw(actor, now)
+  for (const actor of seen) {
+    if (!actor.play) continue
+    // Everyone's story starts from the beginning when they come into view: what you scroll to, you see happen.
+    const hidden = +getComputedStyle(actor.box).opacity < .01
+    if (hidden || !actor.on) { actor.start = null; if (hidden) continue }
+    if (actor.on) actor.start ??= now
+    actor.time = actor.on ? now - actor.start : 0
+    draw(actor)
+  }
 }
 const sizes = new ResizeObserver((list) => list.forEach(({ target }) => size(cast.get(target))))
 const near = new IntersectionObserver((list) => list.forEach(({ target, isIntersecting }) => {
@@ -73,10 +82,15 @@ const near = new IntersectionObserver((list) => list.forEach(({ target, isInters
   enter(cast.get(target)).catch(() => {}) // the picture stays
 }), { rootMargin: '600px' })
 const eyesOn = new IntersectionObserver((list) => {
-  list.forEach(({ target, isIntersecting }) => seen[isIntersecting ? 'add' : 'delete'](cast.get(target)))
+  list.forEach(({ target, isIntersecting, intersectionRatio }) => {
+    const actor = cast.get(target)
+    seen[isIntersecting ? 'add' : 'delete'](actor)
+    if (!isIntersecting) actor.on = false
+    else if (intersectionRatio > .3) actor.on = true
+  })
   cancelAnimationFrame(frame)
   if (seen.size) frame = requestAnimationFrame(run)
-}, { rootMargin: '60px' })
+}, { threshold: [0, .32] })
 if (!still.matches) for (const box of document.querySelectorAll('[data-person]')) {
   cast.set(box, { box, img: box.querySelector('img'), name: box.dataset.person })
   sizes.observe(box)
