@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -47,7 +48,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import app.safetykeyboard.R
-import app.safetykeyboard.advice.open
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.graph
 import app.safetykeyboard.island.Fit
@@ -63,10 +63,12 @@ import app.safetykeyboard.ui.art.Alive
 import app.safetykeyboard.ui.art.Mascot
 import app.safetykeyboard.ui.art.Mood
 import app.safetykeyboard.ui.art.SafetyIcons
+import app.safetykeyboard.ui.components.BackButton
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.CircleButton
 import app.safetykeyboard.ui.components.DetailPage
 import app.safetykeyboard.ui.components.InfoRow
+import app.safetykeyboard.ui.components.RevealHeadline
 import app.safetykeyboard.ui.components.RowCard
 import app.safetykeyboard.ui.components.SafetyButton
 import app.safetykeyboard.ui.components.Section
@@ -141,6 +143,48 @@ fun IslandScreen(choices: Settings.Snapshot, allowed: Boolean, listening: Boolea
         InfoRow(SafetyIcons.Clock, "It may wait a few seconds", "Android’s own banner comes first. The island opens once that has gone.")
         InfoRow(SafetyIcons.DeviceCheck, "Some screens stay clear", "Android hides it on the lock screen, and banks may hide it in their apps.")
     }
+
+/** The same as a step of setting up. [closed] when the phone has an island of its own, and does not let Keynilo in it yet. */
+@Composable
+fun IslandSetupScreen(on: Boolean, closed: Boolean, actions: IslandSetupActions, phone: Place = SAMPLE) = SetupPage(
+    top = { BackButton(onClick = actions.back) },
+    artHeight = 280.dp,
+    art = { Box(it.padding(horizontal = 24.dp)) { IslandPreview(phone) } },
+    buttonGap = 24.dp,
+    buttons = {
+        if (on) {
+            SafetyButton("Carry on", Modifier.fillMaxWidth(), onClick = actions.leave)
+            SafetyButton("Try it", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = actions.example)
+        } else {
+            SafetyButton(if (closed) "Open notification settings" else "Turn on the island", Modifier.fillMaxWidth(), onClick = if (closed) actions.letIn else actions.turnOn)
+            SafetyButton("Do this later", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = actions.leave)
+        }
+    },
+) {
+    RevealHeadline(listOf(if (on) "The island is on" else "See it at a glance"), SafetyType.headlineLarge)
+    Spacer(Modifier.height(12.dp))
+    Text(
+        when {
+            on -> "It speaks up at the top of your screen when a message looks off. It never shows the message."
+            closed -> "Your phone can show warnings in its own island. Turn on “Focus notifications” or “HyperIsland” for Keynilo."
+            else -> "The island warns you at the top of your screen, in any app. Your phone asks for one switch: find Keynilo and turn on “Allow display over other apps”."
+        },
+        style = SafetyType.bodyLarge, color = SafetyColor.Grey,
+    )
+    if (closed && !on) {
+        Spacer(Modifier.height(12.dp))
+        TextLink("No such switch? Use Keynilo’s own", onClick = actions.useOurs)
+    }
+}
+
+class IslandSetupActions(
+    val back: () -> Unit = {},
+    val turnOn: () -> Unit = {},
+    val letIn: () -> Unit = {},
+    val useOurs: () -> Unit = {},
+    val example: () -> Unit = {},
+    val leave: () -> Unit = {},
+)
 
 /** Some phones only say roughly where their camera is. The real island moves along with every tap. */
 @Composable
@@ -248,4 +292,4 @@ fun rememberIslandAllowed(): Pair<Boolean, PhoneIsland.State> {
 
 /** Our own page in Android 10. Later versions open the list of apps. */
 fun Context.askToDrawOverApps(): Boolean =
-    open(Intent(ACTION_MANAGE_OVERLAY_PERMISSION, "package:$packageName".toUri())) || open(Intent(ACTION_MANAGE_OVERLAY_PERMISSION))
+    openOnTop(Intent(ACTION_MANAGE_OVERLAY_PERMISSION, "package:$packageName".toUri())) || openOnTop(Intent(ACTION_MANAGE_OVERLAY_PERMISSION))

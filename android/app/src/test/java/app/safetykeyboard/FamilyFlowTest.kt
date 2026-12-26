@@ -195,6 +195,24 @@ class FamilyFlowTest {
     }
 
     @Test
+    fun aFamilyCanBeMadeWhileSettingUp() {
+        app.graph.settings.onboarded = false
+        app.graph.settings.setupBegun = true
+        app.graph.settings.familyWanted = true
+        account.arrive()
+        launch()
+        repeat(3) { rule.onNodeWithText("Do this later").performClick() }
+        tap("Create a family")
+        type(0, "Priya")
+        tap("Create my family")
+        sees("Who is it for?")
+        rule.waitUntil(PATIENCE) { rule.onAllNodesWithText("Carry on").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Carry on").performClick()
+        sees("You’re all set")
+        assertFalse(app.graph.settings.familyWanted)
+    }
+
+    @Test
     fun anInvitationDoesNotMoveSomebodyWhoHasAFamily() {
         inFamily(Shahs.sam)
         open("${BuildConfig.INVITE_URL}#AAAA2222")

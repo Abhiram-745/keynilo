@@ -118,7 +118,14 @@ class ScreenshotTest {
     @Test fun s03b_family() = shoot("03b Family mode") { PromiseScreen({}, {}, startWithFamily = true) }
     @Test @Config(qualifiers = "+night") fun d_s03b_family() = shoot("dark 03b Family mode") { PromiseScreen({}, {}, startWithFamily = true) }
     @Test @Config(qualifiers = SMALL) fun h_promise() = shoot("huge 03 Privacy promise", fontScale = 2f) { PromiseScreen({}, {}) }
-    @Test fun s04c_allSetFamily() = shoot("04c All set, family") { AllSetScreen("Sam", {}, {}, {}, onFamily = {}) }
+    @Test fun s04c_allSetWithSomebody() = shoot("04c All set, with somebody") { AllSetScreen("Sam", {}, {}, {}, trusted = "Mum") }
+    @Test fun s04d_keep() = shoot("04d Keep it running") { KeepSetupScreen(KeepStatus(false), {}, {}) {} }
+    @Test fun s04d_keepXiaomi() = shoot("04d Keep it running, Xiaomi") { KeepSetupScreen(KeepStatus(true, xiaomi = true, autostart = false, saver = false), {}, {}) {} }
+    @Test @Config(qualifiers = SMALL) fun h_s04d_keep() = shoot("huge 04d Keep it running", fontScale = 2f) { KeepSetupScreen(KeepStatus(false), {}, {}) {} }
+    @Test fun s04e_island() = shoot("04e Island") { IslandSetupScreen(on = false, closed = false, IslandSetupActions()) }
+    @Test fun s04e_islandOfPhone() = shoot("04e Island, of the phone") { IslandSetupScreen(on = false, closed = true, IslandSetupActions()) }
+    @Test fun s04e_islandOn() = shoot("04e Island, on") { IslandSetupScreen(on = true, closed = false, IslandSetupActions()) }
+    @Test @Config(qualifiers = "+night") fun d_s04e_island() = shoot("dark 04e Island") { IslandSetupScreen(on = false, closed = false, IslandSetupActions()) }
     @Test fun e_homeFamily() = shoot("extra Home, family mode") {
         MainTabs(Tab.Home, {}) { HomeScreen(home.copy(alerts = emptyList(), unseen = false, week = Sample.week.map { it.copy(checked = 0) }, familyWaiting = true), HomeActions()) }
     }
