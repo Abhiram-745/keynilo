@@ -1,46 +1,55 @@
-/* The grandmother finds a letter in her postbox, takes it out, and is pleased. */
-import { Scene, brush, curve, ease, fade, fill, hump, oval } from './rig.mjs'
-import { slabOn, plane } from './draw.mjs'
-import { arm, dark, green, hand, person, sun, wool } from './cast.mjs'
+/* She flicks a letter into the letterbox. The lid claps shut, the flag goes up; and there is post for her as well. */
+import { brush, curve, ease, fill, hump, oval } from './rig.mjs'
+import { rounded } from './draw.mjs'
+import { face, looped, painting, spring, steps } from './painting.mjs'
 
-const LOOP = 8, scene = new Scene('A letter', 845, 600, LOOP), low = '#386a16'
-const wave = (t, n, s = 0) => Math.sin((t / LOOP * n + s) * 2 * Math.PI)
-const out = (t) => ease((t - 1) / 1.1) * (1 - ease((t - 6.3) / 1.2)), glad = (t) => hump(t, 2.2, 2.7, 5.3, 6)
-const go = (t) => [64 * (1 - out(t)) + 1.5 * wave(t, 2), -8 * (1 - out(t)) + 3 * wave(t, 3)]
-const flat = slabOn(plane([0, 0], [1, 0], [0, 1]))
+const LOOP = 9, GO = 1.25, IN = 1.62, CLAP = 2.1, OPEN = 5.4, OUT = 5.75, CATCH = 6.2, { late, blink } = looped(LOOP)
+const { scene, part, blush } = painting('mail', 'A letter for the family', LOOP, [4, 6, 6, 0])
+/* The hand: back, forward, and it lets go. Later it catches. */
+const flick = steps([.5, 0], [1, -1], [GO, .9], [1.75, .35], [2.6, .1], [5.3, .1], [5.7, .45], [CATCH, .5])
+const push = (t) => t < CATCH ? flick(t) : t < 6.6 ? .5 - 1.15 * Math.sin((t - CATCH) / .4 * Math.PI / 2) : steps([6.6, -.65], [7.4, .06], [7.9, 0])(t)
+const hand = (t) => [22 * push(t), -7 * Math.max(0, push(t)) + 5 * Math.max(0, -push(t))]
+/* The letter flies on where the hand stops. */
+const gone = (t) => t < GO ? 0 : t < IN ? (t - GO) / (IN - GO) : t < OUT ? 1 : t < CATCH ? 1 - ((t - OUT) / (CATCH - OUT)) ** 1.6 : 0
+const shut = (t) => t < CLAP - .3 ? 0 : t < CLAP ? ((t - CLAP + .3) / .3) ** 1.8 : t < OPEN ? 1 - .1 * Math.abs(spring(t, CLAP, { quick: 14, fade: 7 })) : Math.max(0, 1 - ((t - OPEN) / .26) ** 1.6)
+const bounce = (t) => spring(t, CLAP, { quick: 20, fade: 7 }) + .6 * spring(t, OPEN + .26, { quick: 20, fade: 7 })
+const flag = (t) => t < CLAP + .12 ? 0 : t < 4.9 ? 1 - Math.exp(-6 * (t - CLAP - .12)) * Math.cos(13 * (t - CLAP - .12)) : 1 - ease((t - 4.9) / .4)
+const glad = steps([CLAP, 0], [CLAP + .35, 1], [4.6, 1], [5.2, .1], [CATCH, .1], [CATCH + .3, 1], [8, 1], [9, 0]), oh = (t) => hump(t, OPEN + .05, OPEN + .18, CATCH, CATCH + .4)
+const breath = (t) => .5 - .5 * Math.cos(t * 2 * Math.PI / 3)
 
-/* The postbox */
-scene.part('post', { shapes: [fill('#24481f', flat(680, 370, 734, 640, 3)), fill(dark, flat(708, 370, 734, 640, 3))] })
-scene.part('postbox', { shapes: [
-  fill('#9cc932', curve([[640, 152], [775, 154], [805, 168], [824, 196], [831, 236], [831, 362, 1], [705, 379, 1], [690, 200]])), fade(sun, [740, 150], [740, 200], curve([[640, 152], [775, 154], [805, 168], [822, 192], [760, 196], [690, 190]]), false, .8), fade('#6f9f1e', [780, 380], [780, 290], curve([[706, 280, 1], [831, 280, 1], [831, 362, 1], [706, 379, 1]]), false, .7),
-  fill('#7fae22', curve([[640, 152], [672, 158], [695, 180], [706, 220], [707, 378, 1], [690, 376, 1], [690, 230], [670, 175]])),
-  fill('#b9dc55', curve([[570, 362, 1], [570, 230], [580, 186], [606, 160], [640, 152], [672, 164], [692, 192], [700, 236], [700, 372, 1]])),
-  fill(dark, curve([[578, 356, 1], [578, 232], [588, 192], [610, 168], [638, 162], [664, 172], [684, 198], [692, 236], [692, 364, 1]])), fade('#2f5b2a', [578, 300], [650, 280], curve([[578, 356, 1], [578, 232], [588, 192], [610, 168], [630, 163], [626, 220], [626, 358, 1]]), false, .9),
-] })
-scene.part('door of the postbox', { shapes: [
-  fill('#b9dc55', curve([[572, 360, 1], [702, 372, 1], [670, 410], [645, 445], [610, 468], [575, 477], [535, 468], [516, 446], [520, 418], [540, 392]])),
-  fill('#83ad2c', curve([[578, 366, 1], [688, 376, 1], [662, 408], [638, 438], [606, 459], [574, 466], [540, 459], [524, 442], [528, 420], [548, 396]])), fill(dark, flat(546, 474, 570, 492, 3)),
-] })
-/* The flag goes up as the letter comes out. */
-scene.part('flag', { joint: [729, 250], turn: (t) => -78 * out(t) + 5 * hump(t, 2.05, 2.15, 2.2, 2.5), shapes: [fill(green, flat(724, 238, 798, 258, 4), flat(772, 238, 798, 276, 4)), fill('#23502b', oval(729, 250, 11, 14)), fill('#3f7a42', oval(729, 250, 4.5, 7))] })
+/* The round opening of the box, g smaller on every side. */
+const arch = (g) => curve([[571 + g, 364 - g, 1], [571 + g, 236], [588 + g * .8, 184 + g * .7], [633, 153 + g], [679 - g * .8, 184 + g * .7], [697 - g, 238], [696 - g, 374 - g, 1]])
+scene.part('post', { joint: [705, 600], turn: (t) => .9 * bounce(t) })
+part('box', { parent: 'post', joint: [705, 600], over: [fill('#b1cf43', arch(-1)), fill('#16361f', arch(9)), fill('#24502a', curve([[580, 355, 1], [580, 240], [596, 190], [632, 164], [648, 162, 1], [630, 180], [626, 210], [626, 322, 1]])), fill('#2f5f2f', curve([[580, 355, 1], [626, 322, 1], [688, 326, 1], [688, 364, 1]]))] })
+/* Open the lid hangs down; closed it is the round door of the box. */
+const hinge = [633, 368]
+part('lid', { parent: 'post', joint: hinge, size: (t) => [100, Math.max(.01, 100 * (1 - 2 * shut(t)))], alpha: (t) => shut(t) < .5 ? 100 : 0 })
+part('knob', { parent: 'post', joint: hinge, at: (t) => [30 * shut(t), 0], size: (t) => [100, Math.max(.01, 100 * (1 - 2 * shut(t)))], alpha: (t) => shut(t) < .5 ? 100 : 0 })
 
-scene.part('body', { joint: [200, 600], at: (t) => [3 * (1 - out(t)), 1.6 * wave(t, 3)], turn: (t) => 1.2 * (1 - out(t)) })
-const g = person(scene, 'gran', { at: [214, 272], high: 214, parent: 'body', loop: LOOP, act: {
-  turn: (t) => 1.4 * wave(t, 2) + 5 * (1 - out(t)) - 3 * glad(t), look: (t) => [3 + 3 * (1 - out(t)), 2 + 2 * glad(t)], brow: (t) => 6 * glad(t) + 3 * (1 - out(t)), smile: (t) => .9 + .4 * glad(t), blinks: [.6, 2.1, 4.4, 6.4] } })
-g.dressed()
-const far = arm(scene, 'far arm', { parent: 'body', shoulder: [348, 350], elbow: [404, 484], wrist: [488, 388], go, width: [116, 98, 64], colour: wool, low, fold: 1 })
-far.upper()
-far.lower()
-scene.part('letter', { parent: 'body', joint: [540, 330], at: go, turn: (t) => -3 * (1 - out(t)) + 2 * wave(t, 2, .2), shapes: [
-  fill('#d9c295', curve([[511, 248, 1], [650, 208, 1], [678, 300, 1], [539, 341, 1]])), fill('#fbedd2', curve([[508, 244, 1], [648, 204, 1], [676, 296, 1], [537, 337, 1]])),
-  fill('#c9ac78', brush([[511, 247], [552, 266], [592, 281], [612, 262], [646, 207]], 3.6, [.6, .6]), brush([[574, 275], [556, 304], [539, 333]], 3.2, [.6, .6]), brush([[612, 262], [642, 278], [673, 294]], 3.2, [.6, .6])),
-  fill('#ef6f4d', curve([[594, 270], [600, 264], [607, 267], [606, 275], [596, 285, 1], [585, 279], [582, 271], [588, 266]])),
+scene.part('lean', { joint: [190, 620], turn: (t) => .9 * push(t) })
+scene.part('reach', { parent: 'lean', joint: [440, 505], at: hand, turn: (t) => 2.2 * push(t) })
+scene.part('hand', { parent: 'reach', joint: [490, 385], turn: (t) => 9 * late(push, .03)(t) - 7 * gone(t), shapes: [
+  fill('#cc6731', curve([[462, 356], [474, 326], [486, 300], [502, 280], [522, 270], [541, 275], [549, 288], [556, 299], [557, 313], [560, 325], [554, 338], [548, 351], [534, 362], [519, 380], [506, 402], [484, 392]])),
+  ...[[[551, 294], [535, 291], [519, 297]], [[558, 319], [540, 315], [522, 321]], [[552, 341], [538, 338], [524, 343]]].map((l) => fill('#743617', brush(l, 3.4, [.8, .2]))),
 ] })
-hand(scene, 'far hand', 'grip', { parent: 'far arm, lower', at: [484, 388], long: 92, angle: -36, turn: (t) => -.6 * far.fore(t) })
-const near = arm(scene, 'near arm', { parent: 'body', shoulder: [70, 356], elbow: [66, 512], wrist: [200, 524], go: (t) => [2 * wave(t, 2, .4), 3 * wave(t, 3, .1)], width: [126, 104, 70], colour: wool, low, light: [sun, [14, 420], [44, 424]] })
-near.upper()
-near.lower()
-scene.part('folds', { parent: 'near arm, lower', shapes: [fill(low, brush([[48, 494], [78, 482], [130, 486], [196, 496]], 5, [.1, .4]), brush([[56, 464], [84, 465], [102, 478]], 4.4, [.1, .1]))] })
-hand(scene, 'near hand', 'rest', { parent: 'near arm, lower', at: [196, 524], long: 138, angle: -6, turn: (t) => 1.5 * wave(t, 2) })
-scene.start = [14, 0]
+/* Held it goes with the hand; let go it turns and gets smaller on its way into the dark. */
+part('letter', {
+  joint: [593, 270], at: (t) => { const g = gone(t), [x, y] = hand(t); return [x * 1.25 * (1 - g) + 54 * g, y * 1.6 * (1 - g) + 14 * g - 46 * g * (1 - g) + 9 * push(t) * (1 - g) * -1] },
+  turn: (t) => 6 * push(t) * (1 - gone(t)) + 14 * gone(t), size: (t) => { const k = 100 - 43 * gone(t); return [k, k] }, alpha: (t) => shut(t) > .98 ? 0 : 100,
+})
+scene.part('door', { parent: 'post', joint: hinge, size: (t) => [100, Math.max(.01, 100 * (2 * shut(t) - 1))], alpha: (t) => shut(t) < .5 ? 0 : 100, shapes: [fill('#86a735', arch(-1)), fill('#b1cf43', arch(3)), fill('#9dbc3a', arch(15)), fill('#aeca45', arch(18)), fill('#16361f', rounded([[622, 192], [645, 192], [643, 212], [624, 212]], 6)), fill('#2c5c30', oval(633.5, 199, 6, 4))] })
+part('side', { parent: 'post', joint: [705, 600], over: [fill('#afcc42', rounded([[716, 226], [806, 226], [806, 284], [716, 284]], 12))] })
+part('flag', { parent: 'post', joint: [731, 249], turn: (t) => -88 * flag(t) })
+
+part('body', { parent: 'lean', joint: [190, 620], size: (t) => [100, 100 + .5 * breath(t)], over: [fill('#f7eacc', curve([[232, 520, 1], [309, 520, 1], [309, 566, 1], [229, 566, 1]]))] })
+part('arm', { parent: 'reach', joint: [440, 505] })
+part('thumb', { parent: 'reach', joint: [505, 345], turn: (t) => 9 * late(push, .03)(t) - 26 * gone(t) })
+part('near arm', { parent: 'lean', joint: [60, 530], turn: (t) => -.8 * glad(t) })
+part('near hand', { parent: 'near arm', joint: [200, 530], turn: (t) => -3 * late(glad, .1)(t) })
+part('head', { parent: 'lean', joint: [225, 240], at: (t) => [0, -.7 * breath(t) - 3 * oh(t)], turn: (t) => 2.2 * late(push, .06)(t) - 4.5 * late(glad, .1)(t) + 3 * oh(t), over: blush(0, 1) })
+part('earring', { parent: 'head', joint: [172, 176], turn: (t) => -9 * late(push, .18)(t) + 9 * late(glad, .22)(t) })
+face(part, {
+  eyes: [[260, 152], [319, 155]], brows: [[258, 109], [326, 114]], mouth: [277, 204], gaze: (t) => [2 + 2.4 * hump(t, .9, 1.1, 4.8, 5) + 2 * oh(t), 1.2 + .8 * oh(t)],
+  lift: (t) => 6 * glad(t) + 9 * oh(t), lids: (t) => (1 + .15 * oh(t)) * (1 - blink(.4, 2.9, 4.95, 7)(t)), smile: (t) => 14 * glad(t) - 24 * oh(t),
+})
 export default scene

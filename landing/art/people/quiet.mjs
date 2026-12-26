@@ -1,56 +1,45 @@
-/* All is quiet: he has fallen asleep over the paper, and so has the cat. */
-import { Scene, brush, curve, fade, fill, hump, oval } from './rig.mjs'
-import { arm, hand, mug, olive, person, skin, steam } from './cast.mjs'
-import { flat, leg, table, woodDark } from './props.mjs'
+/* He nods off over the paper. His head drops, he starts up, looks around as if nothing had happened, and falls asleep again. The cat has seen it all. */
+import { fill, hump, oval } from './rig.mjs'
+import { looped, painting, spring, steps } from './painting.mjs'
+import { steam } from './cast.mjs'
 
-const LOOP = 10, scene = new Scene('Quiet hours', 562, 612, LOOP)
-scene.start = [0, -12]
-const wave = (t, n, s = 0) => Math.sin((t / LOOP * n + s) * 2 * Math.PI)
-/* Slow breaths, two in every loop, and once he half opens an eye. */
-const breath = (t) => .5 - .5 * Math.cos(t / LOOP * 4 * Math.PI), wakes = (t) => hump(t, 6.2, 6.6, 7.8, 8.6)
-const pale = '#fbeccb', sage = '#cbd3a0', deep = '#8fa066'
+const LOOP = 10, JOLT = 3.3, { late, blink } = looped(LOOP)
+const { scene, part, blush } = painting('quiet', 'Quiet hours', LOOP, [4, 14, 4, 4])
+const ink = '#20150e'
+/* Asleep: slow breaths. Awake: hardly any. */
+const awake = steps([JOLT, 0], [JOLT + .12, 1], [5.9, 1], [7.4, 0])
+const breath = (t) => (.5 - .5 * Math.cos((t - .2) * 2 * Math.PI / 2.5)) * (1 - .8 * awake(t))
+const nod = steps([0, 6], [1.5, 7], [2.3, 9.5], [2.9, 11], [3.2, 19], [JOLT + .16, -5], [3.9, -2.5], [5.6, -1], [6.4, 2], [7.2, 1], [8.2, 5], [9, 4], [10, 6])
+const jolt = (t) => spring(t, JOLT, { quick: 13, fade: 6 })
+const look = steps([3.8, 0], [4.05, -5], [4.55, -5], [4.8, 6], [5.4, 6], [5.7, 1])
+const lids = (t) => Math.min(1, steps([JOLT, 0], [JOLT + .08, 1.25], [3.8, 1], [5.6, 1], [6.1, .45], [6.4, .7], [7.1, 0])(t)) * (1 - blink(4.65, 5.5)(t))
+const start = (t) => hump(t, JOLT, JOLT + .1, 3.7, 4.1)
 
-scene.part('ground', { shapes: [fill('#efe0c0', oval(280, 566, 262, 28))] })
-scene.part('side table', { shapes: [leg(482, 320, 482, 464, 18, 14, woodDark), leg(526, 320, 544, 488, 20, 14, '#c0692b'), fill('#a5562a', curve([[440, 412, 1], [500, 410], [534, 424], [530, 436], [500, 448], [440, 448, 1]])), ...table(478, 298, 78, 19, 14, '#c86f2e', '#8a4522')] })
-steam(scene, 'steam', { at: [488, 240], k: 1.1, loop: LOOP, colour: '#e9dcc0' })
-scene.part('mug', { shapes: mug(488, 250, 52, 52, 1, pale, '#d8c295') })
-scene.part('armchair', { shapes: [
-  leg(64, 480, 60, 516, 26, 20, woodDark), leg(436, 480, 438, 514, 24, 20, woodDark),
-  fill(pale, curve([[30, 110], [60, 88], [130, 74], [230, 72], [280, 82], [306, 110], [318, 180], [322, 330, 1], [60, 330, 1], [40, 220]])), fill(sage, curve([[2, 130], [10, 112], [30, 108], [48, 124], [58, 170], [62, 290], [70, 330, 1], [30, 330, 1], [14, 230]])), fade(sage, [130, 90], [200, 160], curve([[60, 88], [150, 74], [200, 74], [200, 330, 1], [66, 330, 1], [58, 170]]), false, .8), fill(deep, brush([[24, 108], [44, 122], [56, 170], [62, 284]], 4, [.3, .3])),
-  fill(sage, flat([40, 340], [440, 340], [440, 500], [320, 520], [44, 490])), fill(pale, curve([[214, 396, 1], [280, 414, 1], [300, 460, 1], [214, 452, 1]]), flat([214, 458], [300, 460], [316, 512], [214, 500])),
-  fill(pale, curve([[418, 320], [430, 300], [456, 298], [476, 314], [480, 340], [468, 366], [460, 380], [458, 490, 1], [430, 498, 1], [420, 400]])), fill(sage, curve([[380, 320], [400, 298], [450, 296], [424, 316], [420, 350], [400, 340]])), fill(deep, brush([[450, 298], [428, 306], [420, 326], [420, 350]], 4, [.3, .3])),
-] })
-scene.part('slippers', { shapes: [fill(skin, flat([336, 520], [384, 516], [386, 560], [340, 560]), flat([384, 505], [430, 500], [432, 545], [400, 545])), fill('#12351b', curve([[404, 548], [414, 528], [432, 520], [460, 526], [480, 546], [474, 562], [450, 568], [420, 562]])), fill('#225a30', curve([[326, 556], [340, 552], [360, 562], [372, 542], [390, 536], [420, 542], [438, 562], [432, 578], [400, 585], [360, 578], [330, 566]]))] })
-scene.part('trousers', { shapes: [fill('#1b3a2b', curve([[196, 326], [240, 300], [400, 320], [424, 344], [434, 400], [437, 498, 1], [390, 514, 1], [384, 528, 1], [324, 530, 1], [300, 470], [286, 416], [214, 398, 1]])), fade('#0f2419', [440, 440], [380, 440], curve([[360, 330], [400, 320], [424, 344], [434, 400], [437, 498, 1], [390, 512, 1], [372, 400]]), false, .7), fill('#0c1f14', brush([[340, 356], [364, 372], [378, 440], [390, 510]], 4, [.2, .3]))] })
+part('room')
+steam(scene, 'steam', { at: [486, 240], k: 1.1, loop: LOOP, colour: '#e9dcc0' })
+part('jumper', { joint: [230, 330], at: (t) => [0, -4 * jolt(t)], size: (t) => [100 + .5 * breath(t), 100 + 2.2 * breath(t)] })
+scene.part('chest', { joint: [200, 160], at: (t) => [0, -4 * jolt(t) - 3.6 * breath(t)] })
+part('collar', { parent: 'chest', joint: [200, 160] })
+scene.part('lap', { joint: [280, 330], at: (t) => [0, -9 * jolt(t) - 1.2 * breath(t)], turn: (t) => 2.4 * steps([0, .4], [3.2, 1], [JOLT + .12, -1.4], [3.9, 0], [6, 0], [10, .4])(t) })
+part('paper', { parent: 'lap', joint: [290, 300] })
+part('far hand', { parent: 'lap', joint: [350, 250], turn: (t) => 4 * jolt(t) })
+part('near hand', { parent: 'lap', joint: [190, 305], turn: (t) => -6 * jolt(t) })
 
-scene.part('body', { joint: [210, 330], at: (t) => [0, -2.4 * breath(t)], size: (t) => [100 + .5 * breath(t), 100] })
-const p = person(scene, 'grandad', { at: [198, 148], high: 118, to: 346, parent: 'body', loop: LOOP, act: {
-  turn: (t) => 3 + 5 * (1 - breath(t)) * (1 - wakes(t)) - 5 * wakes(t), shift: (t) => [0, 2 * (1 - breath(t))], look: () => [2, 2], brow: (t) => 6 * wakes(t), smile: (t) => .85 + .3 * wakes(t), shut: (t) => 1 - .75 * hump(t, 6.5, 6.8, 7.4, 7.7), blinks: [] } })
-const far = arm(scene, 'far arm', { parent: 'body', shoulder: [280, 206], elbow: [316, 262], wrist: [360, 256], width: [68, 60, 42], light: [olive, [306, 184], [290, 200]] })
-p.dressed()
-far.upper()
-far.lower()
-hand(scene, 'far hand', 'rest', { parent: 'far arm, lower', at: [356, 256], long: 56, angle: 4 })
-/* The paper sinks a little with each breath. */
-scene.part('paper', { parent: 'body', joint: [280, 340], turn: (t) => 1 * breath(t), shapes: [
-  fill('#d3c5ae', curve([[202, 336, 1], [276, 380, 1], [330, 350], [368, 340, 1], [400, 290], [442, 268, 1], [430, 262], [300, 300], [206, 326, 1]])), fill('#fff3dc', curve([[202, 328, 1], [250, 306], [296, 298, 1], [370, 334, 1], [320, 346], [276, 372, 1]]), curve([[296, 298, 1], [312, 274], [338, 254, 1], [390, 260], [438, 256, 1], [398, 288], [370, 334, 1]])), fill('#b7a794', brush([[296, 298], [334, 318], [370, 334]], 2.6, [1, 1]), flat([292, 322], [324, 316], [344, 330], [306, 338]), flat([384, 264], [412, 264], [386, 292], [362, 284]), ...[0, 1, 2, 3].flatMap((k) => [brush([[250 + k * 7, 330 + k * 6], [268 + k * 7, 322 + k * 6], [284 + k * 6, 320 + k * 6]], 2.4, [.3, .3]), brush([[308 + k * 12, 304 + k * 5], [322 + k * 11, 282 + k * 4], [340 + k * 9, 266 + k * 3]], 2.4, [.3, .3])]))] })
-const near = arm(scene, 'near arm', { parent: 'body', shoulder: [116, 206], elbow: [112, 296], wrist: [200, 304], width: [80, 74, 48], light: [olive, [76, 210], [96, 220]], fold: -1 })
-near.upper()
-near.lower()
-hand(scene, 'near hand', 'rest', { parent: 'near arm, lower', at: [196, 304], long: 76, angle: 8, turn: (t) => 1.6 * breath(t) })
-scene.part('arm of the chair', { shapes: [fill(sage, curve([[36, 330], [50, 350], [160, 398, 1], [168, 500, 1], [50, 490, 1], [40, 380]])), fill(pale, curve([[20, 320], [30, 300], [60, 296], [110, 316], [180, 324], [206, 340], [214, 376], [214, 500, 1], [168, 500, 1], [164, 400], [100, 372], [36, 356]])), fade(sage, [60, 370], [90, 330], curve([[20, 320], [60, 330], [130, 350], [164, 400], [100, 372], [36, 356]]), false, .9), fill(deep, brush([[180, 326], [150, 330], [138, 356], [144, 384], [164, 402]], 4, [.3, .3]), brush([[164, 402], [167, 440], [168, 486]], 4, [.6, .3]), brush([[46, 370], [100, 386], [160, 400]], 3, [.2, .4]))] })
+part('head', { parent: 'chest', joint: [198, 142], turn: nod, at: (t) => [look(t) * .5, .28 * Math.max(0, nod(t))], over: blush(0, 1) })
+const face = { parent: 'head' }, gaze = (t) => [look(t), 0]
+part('brow, left', { ...face, joint: [183, 64], at: (t) => [look(t) * .4, -6.5 * start(t) - 1.5 * awake(t)] })
+part('brow, right', { ...face, joint: [231, 55], at: (t) => [look(t) * .4, -6.5 * start(t) - 1.5 * awake(t)] })
+/* Shut they are the painted lines, open they are drawn. */
+const shut = (t) => lids(t) > .16 ? 0 : 100, open = (t) => 100 - shut(t)
+part('eye, left', { ...face, joint: [189, 88], alpha: shut })
+part('eye, right', { ...face, joint: [232, 80], alpha: shut })
+for (const [side, x, y] of [['left', 189, 84], ['right', 232, 77]]) scene.part(`eye, ${side}, open`, { ...face, joint: [x, y], at: gaze, alpha: open, size: (t) => [100, 100 * lids(t)], shapes: [fill(ink, oval(x, y, 5.4, 7.6, -.1)), fill('#fff1dc', oval(x + 1.8, y - 3, 1.3, 1.7))] })
+part('mouth', { ...face, joint: [214, 121], size: (t) => [100 - 34 * start(t), 100 - 30 * start(t)], at: (t) => [look(t) * .35, 0] })
 
-/* The cat */
-const coat = '#f0744c', stripe = '#dd5530', mark = '#7c3018'
-const purr = (t) => .5 - .5 * Math.cos((t / LOOP * 4 + .15) * 2 * Math.PI)
-scene.part('cat', { joint: [170, 592], size: (t) => [100, 100 + 2.4 * purr(t)], shapes: [
-  fill(coat, curve([[72, 540], [90, 508], [120, 488], [150, 482], [190, 490], [230, 510], [250, 560], [220, 592], [120, 594], [80, 584], [64, 564]])), fill(stripe, ...[[98, 502, 90, 522, 100, 530], [122, 488, 120, 506, 128, 518], [148, 483, 146, 500, 154, 514], [174, 487, 168, 500, 174, 514]].map(([a, b, c, d, e, f]) => brush([[a, b], [c, d], [e, f]], 12, [.8, .1]))),
-  fill(mark, brush([[118, 516], [142, 522], [155, 542], [150, 566]], 3.6, [.2, .3])),
-] })
-scene.part('tail', { joint: [90, 580], turn: (t) => 3 * hump(t, 2, 2.3, 2.5, 3) + 3 * hump(t, 6.4, 6.7, 6.9, 7.4), shapes: [fill(coat, brush([[80, 556], [94, 576], [130, 582], [176, 582]], 26, [1, .8])), fill(stripe, brush([[98, 566], [96, 590]], 9, [.8, .8]), brush([[124, 570], [122, 594]], 9, [.8, .8])), fill('#fdf0da', oval(172, 584, 14, 11, .2)), fill(mark, brush([[82, 552], [100, 568], [136, 570], [168, 572], [186, 586]], 3.4, [.2, .3]))] })
-scene.part('cat head', { joint: [236, 580], at: (t) => [0, -1.6 * purr(t)], turn: (t) => 1 * purr(t) - 2.4 * wakes(t), shapes: [
-  fill(coat, curve([[190, 540], [198, 508], [202, 484], [208, 478], [220, 488], [230, 500], [252, 500], [272, 494], [286, 490], [288, 500], [282, 520], [286, 548], [274, 572], [240, 582], [208, 572]])), fill('#f6b795', flat([207, 486], [224, 504], [204, 512]), flat([284, 496], [280, 516], [266, 504])), fill(stripe, brush([[238, 502], [238, 520]], 6, [.8, .1]), brush([[250, 501], [249, 522]], 6, [.8, .1])),
-  fill('#fdf0da', curve([[246, 528], [252, 546], [276, 554], [272, 570], [240, 580], [212, 570], [206, 558], [236, 548]])), fill('#e4643f', curve([[236, 554], [243, 552], [250, 554], [243, 561]])), fill('#33160c', brush([[243, 561], [242, 566], [236, 569], [230, 566]], 2.6, [.6, .5]), brush([[243, 561], [244, 566], [250, 569], [256, 566]], 2.6, [.6, .5]), brush([[217, 536], [224, 542], [234, 538]], 4, [.6, .6]), brush([[254, 542], [262, 547], [270, 542]], 4, [.6, .6]), brush([[214, 552], [198, 548], [184, 546]], 1.8, [.6, .1]), brush([[214, 558], [198, 558], [186, 562]], 1.8, [.6, .1]), brush([[268, 556], [282, 556], [296, 558]], 1.8, [.6, .1]), brush([[268, 561], [282, 564], [292, 571]], 1.8, [.6, .1])),
-] })
-scene.part('paws', { shapes: [fill(coat, brush([[216, 588], [240, 588]], 20, [1, 1]), brush([[256, 586], [276, 580]], 20, [1, .8])), fill('#fdf0da', oval(242, 589, 13, 9), oval(262, 587, 11, 9)), fill(mark, brush([[238, 586], [236, 596]], 2, [.5, .5]), brush([[246, 586], [245, 596]], 2, [.5, .5]), brush([[262, 584], [261, 594]], 2, [.5, .5]))] })
+/* The cat breathes in its own time. It opens one eye when he starts, and shuts it again. */
+const purr = (t) => .5 - .5 * Math.cos((t + .6) * 2 * Math.PI / 2)
+const peep = (t) => hump(t, 3.6, 3.75, 5.2, 5.6), ear = (t) => spring(t, 3.42, { much: 9, quick: 22, fade: 6 }) + spring(t, 7.8, { much: 6, quick: 24, fade: 7 })
+part('cat', { joint: [140, 592], size: (t) => [100 + .4 * purr(t), 100 + 2.6 * purr(t)] })
+part('cat head', { joint: [240, 570], at: (t) => [0, -1.4 * purr(t) - 3 * peep(t)], turn: (t) => 1.2 * late(purr, .2)(t) - 5 * peep(t) + .3 * ear(t) })
+part('paws')
 export default scene
