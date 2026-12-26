@@ -1,19 +1,24 @@
 /* The grandfather lifts his magnifying glass to his eye, so that the eye grows behind it, looks closely, and nods: he has seen through it. */
-import { Scene, blinking, brush, curve, ease, fade, fill, hump, oval, see } from './rig.mjs'
+import { Scene, blinking, brush, curve, fade, fill, oval, see } from './rig.mjs'
+import { clamp, eye, mouth, stage, sum, turning } from './act.mjs'
 
 const skin = '#d2692f', dark = '#83371a', hair = '#d2c3c2', wool = '#1f4525', seam = '#132c1e', cream = '#fbe9cd', ink = '#24130a', gold = '#f7ae25', bronze = '#cd7d12', brown = '#a55f10', glass = '#c3dace', red = '#e2491f'
-const LOOP = 8.5
-const wrap = (t) => (t % LOOP + LOOP) % LOOP, later = (f, by) => (t) => f(wrap(t - by))
-const up = (t) => ease((t - 1) / .9) * (1 - ease((t - 5) / .95))
-const near = (t) => hump(t, 1.7, 2.1, 4.8, 5.2)
-const aha = (t) => hump(t, 5.6, 5.9, 7.2, 7.8)
-const breath = (t) => Math.sin(t / LOOP * 6 * Math.PI)
-const body = (t) => [0, 2 * breath(t)]
-const nod = (t) => 1 * Math.sin(t / LOOP * 4 * Math.PI) - 2.6 * up(t) + 3.5 * aha(t) * Math.sin((t - 5.6) * 7.4)
-const lag = later(nod, .1)
-const blink = blinking(.4, 3.35, 5.1, 7.9)
-const look = (t) => [-3.5 + 3.5 * up(t) + 4 * near(t) * Math.sin((t - 1.7) * 2.6), 2 + 2 * near(t) * Math.sin((t - 1.7) * 1.7) - 2 * aha(t)]
-const flat = (much) => (t) => look(t).map((n) => n * much)
+const LOOP = 9
+const { wrap, story, trail, wave, giggle } = stage(LOOP)
+/* He frowns at the message, brings the glass up, looks left and right through it with one huge eye, and has it: he lowers the glass, laughs and nods. */
+const up = story(0, [.95, -.16, .22], [1.18, 1, .5, .1], [5.05, 1.06, .16], [5.22, 0, .5, .09])
+const near = story(0, [1.35, 1, .4, .1], [5.05, 0, .3])
+const aha = story(0, [5.35, 1, .36, .18], [7.9, 0, .6]), open = story(0, [5.45, 1, .28, .16], [7.35, 0, .2]), laugh = giggle(5.75, 6, .21, .86)
+const peer = story(0, [2.05, -1, .3, .1], [2.95, 1, .34, .1], [3.95, -.3, .3, .1], [5, 0, .3])
+const breath = (t) => wave(t, 3)
+const lean = story(0, [.95, 6, .22], [1.2, -14, .5, .1], [5.1, 4, .4, .12], [7.6, 0, .7])
+const body = (t) => [lean(t), 1.8 * breath(t) + 7 * laugh(t) - 6 * aha(t)]
+const nod = sum(story(0, [.9, 3, .24], [1.2, -5.5, .5, .1], [5.15, 3, .3], [5.45, 7, .4, .16], [7.7, 0, .7]), (t) => 1.6 * peer(t) + 1.8 * laugh(t - .05) + .7 * wave(t, 2))
+const hang = trail(nod, .1)
+const blink = (t) => Math.max(blinking(.4, 2.86, 3.86, 5.1, 8.2)(wrap(t)))
+const look = (t) => [-3.5 + 3.5 * up(t) + 8.5 * peer(t), 2 + 2 * near(t) - 2 * aha(t)]
+const facing = story(0, [1.2, .5, .5, .1], [5.35, -1, .4, .14], [7.6, 0, .6])
+const depth = turning((t) => [-.3 * near(t) + .25 * aha(t) + .35 * peer(t), facing(t)], 9, 8)
 
 const scene = new Scene('Lens', 878, 835, LOOP, [0, 0])
 scene.part('body', { joint: [600, 820], at: body })
@@ -28,7 +33,7 @@ scene.part('neck', { parent: 'body', shapes: [
   fill(skin, curve([[410, 400], [440, 442], [463, 480, 1], [485, 445], [520, 410], [550, 365], [562, 330], [552, 305], [548, 270], [500, 300]])),
   fill(dark, curve([[415, 408, 1], [460, 392], [500, 362], [538, 308, 1], [530, 350], [505, 395], [475, 425], [435, 436]]), curve([[536, 294, 1], [553, 296, 1], [553, 312, 1], [543, 306]])),
 ] })
-scene.part('head', { parent: 'body', joint: [470, 400], turn: nod, at: (t) => [-3 * up(t), 2 * up(t)] })
+scene.part('head', { parent: 'body', joint: [470, 400], turn: nod, at: (t) => [-7 * near(t), 5 * near(t)] })
 const face = (name, more) => scene.part(name, { parent: 'head', ...more })
 const leftBrow = [[268, 188], [275, 175], [290, 163], [308, 158], [322, 162], [323, 174], [312, 180], [295, 183], [279, 194], [271, 197]]
 face('hair, behind', { shapes: [fill(hair, curve([[285, 74], [260, 98], [248, 130], [250, 165], [263, 198, 1], [300, 160], [320, 90]]))] })
@@ -37,26 +42,28 @@ face('skin', { shapes: [
   fade(red, [455, 268], [488, 268], oval(455, 268, 34, 28), true, .8), fade(red, [294, 290], [320, 290], curve([[276, 268, 1], [294, 263], [313, 272], [320, 291], [310, 309], [286, 316, 1], [280, 298]]), true, .75),
   fill('#a9501f', brush([[310, 132], [335, 136], [365, 129], [394, 126]], 5, [.1, .1])),
 ] })
-face('lines', { at: (t) => [0, -2 * aha(t)], shapes: [fill(dark, brush([[414, 288], [440, 300], [457, 336]], 6, [.1, .4]), brush([[323, 308], [313, 330], [318, 352]], 5, [.2, .2])), fill('#a9501f', brush([[368, 366], [388, 371], [405, 364]], 7, [.3, .3]))] })
-face('nose', { at: flat(.4), shapes: [fill(ink, brush([[343, 210], [346, 232], [338, 255], [327, 278], [332, 299], [353, 306], [379, 296]], 7.5, [.05, .6]))] })
-face('mouth', { joint: [386, 336], at: flat(.25), size: (t) => [100 - 14 * near(t) + 8 * aha(t), 100 - 45 * near(t) + 25 * aha(t)], shapes: [fill(ink, brush([[347, 340], [370, 347], [400, 339], [426, 318]], 8, [.7, .8]))] })
-const lid = (t) => Math.max(.12, 1 - blink(t) - .3 * aha(t))
-face('eye, left', { joint: [308, 243], at: look, size: (t) => [100, 100 * lid(t)], shapes: [fill(ink, oval(308, 243, 11, 16.5, -.12))] })
-face('eye, right', { joint: [412, 232], at: look, size: (t) => [100, 100 * Math.max(.12, lid(t) - .5 * near(t))], shapes: [fill(ink, oval(412.5, 232, 12, 17, -.1))] })
-face('brow, left', { joint: [296, 176], at: (t) => [0, -7 * near(t) - 5 * aha(t) + 2 * blink(t)], shapes: [fill(hair, curve(leftBrow))] })
-face('brow, right', { joint: [418, 165], at: (t) => [0, 7 * near(t) - 6 * aha(t) + 2 * blink(t)], turn: (t) => 3 * near(t), shapes: [fill(hair, curve([[377, 165], [380, 155], [395, 149], [415, 149], [435, 158], [452, 172], [457, 180], [450, 184], [435, 180], [415, 174], [395, 174], [382, 174]]))] })
-face('hair', { joint: [440, 120], turn: (t) => .5 * (lag(t) - nod(t)), shapes: [
+face('lines', { at: depth(.7), shapes: [fill(dark, brush([[414, 288], [440, 300], [457, 336]], 6, [.1, .4]), brush([[323, 308], [313, 330], [318, 352]], 5, [.2, .2])), fill('#a9501f', brush([[368, 366], [388, 371], [405, 364]], 7, [.3, .3]))] })
+face('nose', { at: depth(1.3), shapes: [fill(ink, brush([[343, 210], [346, 232], [338, 255], [327, 278], [332, 299], [353, 306], [379, 296]], 7.5, [.05, .6]))] })
+mouth(face, 'mouth', [[347, 340], [370, 347], [400, 339], [426, 318]], { at: depth(.9), open: (t) => open(t) * (.85 + .2 * laugh(t)), ink, deep: 44, width: 8, size: (t) => [100 - 26 * near(t), 100 - 70 * near(t)] })
+const lid = (t) => clamp(1 - blink(t), .12, 1), joy = (t) => clamp(aha(t))
+const gaze = (t) => { const [a, b] = look(t), [x, y] = depth(1)(t); return [a + x, b + y] }
+eye(face, 'eye, left', [308, 243, 11, 16.5, -.12], { at: gaze, blink, joy, ink })
+eye(face, 'eye, right', [412.5, 232, 12, 17, -.1], { at: gaze, blink: (t) => Math.max(blink(t), .72 * near(t)), joy, ink })
+const brow = (raise) => (t) => { const [x, y] = depth(.8)(t); return [x, y + raise * near(t) - 11 * aha(t) + 2 * blink(t)] }
+face('brow, left', { joint: [296, 176], at: brow(-9), shapes: [fill(hair, curve(leftBrow))] })
+face('brow, right', { joint: [418, 165], at: brow(13), turn: (t) => 6 * near(t), shapes: [fill(hair, curve([[377, 165], [380, 155], [395, 149], [415, 149], [435, 158], [452, 172], [457, 180], [450, 184], [435, 180], [415, 174], [395, 174], [382, 174]]))] })
+face('hair', { joint: [440, 120], turn: (t) => .5 * hang(t), shapes: [
   fill('#9d481b', curve([[290, 86, 1], [320, 100], [360, 102], [405, 90], [450, 71], [478, 72], [496, 84, 1], [480, 60], [400, 70], [320, 80]])),
   fill(hair, curve([[292, 87, 1], [278, 72], [276, 55], [290, 35], [320, 18], [360, 5], [400, 1], [440, 3], [480, 15], [510, 32], [533, 54], [565, 62], [585, 85], [594, 115], [595, 150], [587, 192, 1], [570, 187], [550, 193], [536, 212], [529, 229, 1], [518, 229], [510, 212], [509, 178, 1], [495, 158], [485, 130], [485, 100], [493, 78, 1], [475, 67], [455, 66], [430, 74], [400, 86], [360, 97], [320, 96]])),
   fade('#ecd9bf', [285, 25], [330, 60], curve([[292, 86, 1], [278, 72], [276, 55], [290, 35], [320, 18], [360, 6], [400, 2], [380, 40], [320, 70]]), false, .8),
   fill('#fbeedd', brush([[325, 54], [340, 65], [370, 70], [403, 63]], 6, [.2, .1]), brush([[306, 62], [322, 76], [349, 84]], 6, [.2, .1]), brush([[501, 113], [517, 135], [546, 151]], 6, [.2, .1]), brush([[503, 142], [517, 156], [538, 166]], 6, [.1, .2])), fill('#a59693', brush([[456, 46], [482, 45], [508, 63]], 5, [.2, .1])),
 ] })
-face('ear', { shapes: [fill(skin, curve([[527, 232], [538, 208], [552, 193], [568, 186], [585, 191], [598, 208], [602, 232], [597, 258], [583, 282], [565, 294], [548, 295], [530, 280]])), fill(dark, brush([[580, 217], [563, 221], [554, 238], [551, 259]], 8, [.4, .6])), fade('#a9501f', [574, 238], [590, 238], oval(572, 238, 17, 20), true, .5)] })
+face('ear', { shapes: [fill(hair, oval(565, 200, 27, 19)), fill(skin, curve([[527, 232], [538, 208], [552, 193], [568, 186], [585, 191], [598, 208], [602, 232], [597, 258], [583, 282], [565, 294], [548, 295], [530, 280]])), fill(dark, brush([[580, 217], [563, 221], [554, 238], [551, 259]], 8, [.4, .6])), fade('#a9501f', [574, 238], [590, 238], oval(572, 238, 17, 20), true, .5)] })
 
 /* The arm with the magnifying glass turns at the elbow. */
 scene.part('fore', { parent: 'body', joint: [258, 735], turn: (t) => 27 * up(t) + .7 * breath(t), at: (t) => [36 * up(t), -2 * up(t)] })
 const held = (name, more) => scene.part(name, { parent: 'lens', ...more })
-scene.part('lens', { parent: 'fore', joint: [186, 610], turn: (t) => -17 * up(t) + 2.6 * near(t) * Math.sin((t - 1.7) * 2.2) })
+scene.part('lens', { parent: 'fore', joint: [186, 610], turn: (t) => -17 * up(t) + 3.4 * peer(t) + 5 * laugh(t) * .5 })
 scene.part('palm', { parent: 'lens', shapes: [fill(skin, curve([[160, 455], [164, 439], [174, 434], [184, 444], [190, 462], [202, 483], [218, 505], [229, 535], [229, 565], [226, 602], [222, 650], [195, 676], [165, 672], [146, 640], [120, 615], [100, 598], [95, 560], [140, 500]])), fade(dark, [190, 655], [180, 610], curve([[150, 637], [170, 648], [193, 646], [214, 632], [222, 600], [180, 600], [140, 610]]), false, .5)] })
 scene.part('sleeve', { parent: 'fore', shapes: [
   fill(wool, curve([[139, 629, 1], [150, 638], [170, 648], [194, 646], [215, 631], [228, 604], [227, 575, 1], [240, 582], [262, 605], [300, 648], [351, 704, 1], [335, 735], [312, 764], [280, 778], [250, 781], [220, 775], [190, 755], [168, 725], [154, 695], [149, 668], [141, 650]])),

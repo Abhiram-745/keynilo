@@ -1,22 +1,27 @@
-/* The girl decides: her finger waits above the big button, she presses it, and is pleased. */
-import { Scene, blinking, brush, curve, ease, fade, fill, hump, oval, see } from './rig.mjs'
+/* The girl and the big button. */
+import { Scene, blinking, brush, curve, ease, fade, fill, oval, see } from './rig.mjs'
 import { rounded } from './draw.mjs'
+import { clamp, eye, mouth, stage, sum, turning } from './act.mjs'
 
 const skin = '#d27a41', line = '#7b3f1f', hair = '#2c1b14', low = '#1a110c', wool = '#e25d42', seam = '#ab3021', shade = '#c5452f', cord = '#fb8468', ink = '#1d120c', cream = '#fff2d8', mint = '#a6dd6c', moss = '#8abb56'
-const LOOP = 6.5, PRESS = 2.5, UP = 3.25
-const wrap = (t) => (t % LOOP + LOOP) % LOOP, later = (f, by) => (t) => f(wrap(t - by))
-const wave = (t, times) => Math.sin(t / LOOP * times * 2 * Math.PI)
-const wind = (t) => hump(t, 1.7, 2.2, 2.28, PRESS)
-const down = (t) => ease((t - PRESS + .12) / .12) * (1 - ease((t - UP) / .16))
-const glad = (t) => hump(t, 2.7, 3.1, 5, 5.6)
-const bounce = (t) => t > UP ? Math.exp(-3.4 * (t - UP)) * Math.sin(11 * (t - UP)) : 0
-const body = (t) => [0, 1.6 * wave(t, 2) + 4 * down(t) - 6 * bounce(t)]
-const nod = (t) => .8 * wave(t, 1) - 2 * wind(t) - 2.4 * down(t) + 3.4 * glad(t) + 2 * bounce(t)
-const lag = later(nod, .09), sway = (much) => (t) => much * (lag(t) - nod(t))
-const blink = blinking(.6, 1.6, 5.2)
-const look = (t) => [-3 + 1.5 * glad(t), 3 - 2.5 * glad(t)]
-const flat = (much) => (t) => look(t).map((n) => n * much)
-const hand = (t) => { const away = 1 - ease((t - PRESS + .22) / .2) + ease((t - UP) / .5); return [3 * wave(t, 2) * away, -30 * away - 22 * wind(t) + 4 * wave(t, 3) * away + 11 * down(t)] }
+const LOOP = 8, PRESS = 3.32, UP = 4.12
+const { wrap, story, trail, wave } = stage(LOOP)
+/* Shall she? The finger circles over the button, goes down, stops short. She takes a big swing and presses with her whole weight. It gives way, light flies out, and she is delighted. */
+const down = story(0, [PRESS, 1, .09], [UP, 0, .2, .3]) // the button
+const lift = story(0, [.9, 24, .3], [1.25, -8, .34, .1], [2.42, -26, .3], [2.78, -122, .46, .08], [PRESS - .13, 30, .13], [UP, -74, .34, .14], [5.5, -34, .5], [7.1, 0, .6]) // the finger, from its place just above the button
+const doubt = story(0, [1.35, 1, .3], [2.4, 0, .3])
+const glad = story(0, [PRESS + .1, .15, .2], [UP, 1, .3, .22], [6.8, 0, .7]), open = story(0, [UP - .05, 1, .26, .2], [6.05, 0, .2])
+const heave = story(0, [2.45, -13, .6, .08], [PRESS - .1, 15, .16, .35], [UP, -16, .3, .3], [5.2, 0, .6]) // her shoulders put weight on it
+const body = (t) => [-.55 * Math.max(0, heave(t)), 1.4 * wave(t, 2) + heave(t)]
+const nod = sum(story(0, [1.3, 4, .4, .1], [1.95, -4, .4, .1], [2.5, -7, .55, .08], [PRESS - .06, 6, .2, .3], [UP + .03, -8, .34, .25], [4.75, 5, .36, .15], [5.25, -4, .36, .15], [5.8, 2, .4], [7, 0, .6]), (t) => .7 * wave(t, 1))
+const hang = trail(nod, .09), sway = (much) => (t) => much * (hang(t) + .28 * trail(heave, .1)(t))
+const blink = (t) => blinking(.5, 1.75, 2.72, 6.9)(wrap(t)), squeeze = story(0, [PRESS - .12, .8, .1], [PRESS + .22, 0, .2])
+const lid = (t) => Math.max(blink(t), squeeze(t))
+const look = (t) => [-3 + 2 * glad(t), 3 - 2 * glad(t) - 2.5 * story(0, [2.7, 1, .3], [3.15, 0, .12])(t)]
+const facing = story(0, [1.3, .8, .4], [2.6, -.8, .5, .1], [PRESS - .08, 1, .16, .2], [UP, -1.4, .34, .16], [5.6, -.3, .5], [7, 0, .5]), side = story(0, [1.35, -.6, .4, .1], [1.95, .6, .4, .1], [2.6, 0, .4], [UP + .05, .6, .4, .1], [6.6, 0, .6])
+const depth = turning((t) => [side(t), facing(t)], 10, 8)
+const circle = (t) => [17 * doubt(t) * Math.sin((t - 1.35) * 7.4), 6 * doubt(t) * Math.cos((t - 1.35) * 7.4)]
+const hand = (t) => { const [x, y] = circle(t); return [x + 2 * wave(t, 2) - .16 * Math.min(0, lift(t)), y - 26 + lift(t) + (down(t) > .02 ? 2 : 0)] }
 
 const scene = new Scene('Press', 796, 949, LOOP, [0, 0])
 const round = (x, y, r) => oval(x, y, r, r)
@@ -24,21 +29,21 @@ scene.part('body', { joint: [600, 840], at: body })
 scene.part('head', { parent: 'body', joint: [480, 440], turn: nod })
 const face = (name, more) => scene.part(name, { parent: 'head', ...more })
 face('bun', { joint: [530, 150], turn: sway(2.4), shapes: [
-  ...[[472, 52, 33], [527, 40, 40], [583, 50, 36], [622, 95, 34], [452, 92, 33], [540, 90, 70]].map((c) => fill(hair, round(...c))), ...[[626, 148, 37], [590, 165, 50], [617, 190, 27]].map((c) => fill(low, round(...c))),
+  ...[[472, 52, 33], [527, 40, 40], [583, 50, 36], [622, 95, 34], [452, 92, 33], [540, 90, 70], [484, 134, 40]].map((c) => fill(hair, round(...c))), ...[[626, 148, 37], [590, 165, 50], [617, 190, 27]].map((c) => fill(low, round(...c))),
   fill(hair, curve([[430, 56, 1], [415, 58], [408, 76], [413, 97], [432, 114, 1], [419, 90], [420, 70]])), fill(low, curve([[638, 172], [645, 194], [638, 209], [621, 214, 1], [632, 205], [629, 185]])),
   fill('#4a3126', brush([[497, 84], [502, 60], [525, 45], [550, 42]], 5, [.1, .1]), brush([[588, 50], [593, 62], [585, 74]], 5, [.1, .1])), fill(low, brush([[478, 70], [467, 85], [472, 105]], 8, [.1, .1]), brush([[545, 78], [538, 100], [550, 118]], 8, [.1, .1]), brush([[600, 88], [615, 100], [606, 122]], 8, [.1, .1])),
 ] })
-face('hair, neck', { shapes: [fill(low, curve([[530, 250, 1], [598, 250, 1], [585, 320], [560, 365], [541, 385, 1], [538, 350]]))] })
+face('hair, neck', { shapes: [fill(hair, curve([[306, 236], [297, 285], [302, 312], [330, 322], [350, 240]])), fill(low, curve([[530, 250, 1], [598, 250, 1], [585, 320], [560, 365], [541, 385, 1], [538, 350]]))] })
 
-scene.part('hoodie', { parent: 'body', shapes: [
-  fill(wool, curve([[541, 383], [580, 380], [620, 386], [646, 401], [656, 425], [655, 436], [676, 455], [687, 478], [686, 493], [720, 520], [745, 560], [765, 620], [780, 690], [792, 760], [795, 810], [788, 847, 1], [300, 847, 1], [300, 760], [240, 735], [207, 720], [225, 690], [265, 612], [285, 580], [305, 545], [330, 512], [366, 487], [364, 466], [384, 440], [420, 420]])),
+scene.part('hoodie', { parent: 'body', within: { shapes: [fill(wool, curve([[-50, -50, 1], [850, -50, 1], [850, 847, 1], [-50, 847, 1]]))] }, shapes: [
+  fill(wool, curve([[541, 383], [580, 380], [620, 386], [646, 401], [656, 425], [655, 436], [676, 455], [687, 478], [686, 493], [720, 520], [745, 560], [765, 620], [780, 690], [792, 760], [795, 810], [784, 910, 1], [300, 910, 1], [300, 764], [270, 744], [244, 708], [246, 664], [265, 612], [285, 580], [305, 545], [330, 512], [366, 487], [364, 466], [384, 440], [420, 420]])),
   fill('#a83020', curve([[541, 398], [570, 396], [600, 401], [611, 409], [600, 421], [563, 444], [545, 425]])),
-  fade(shade, [628, 760], [565, 800], curve([[630, 690], [638, 760], [643, 790], [636, 847, 1], [530, 847, 1], [570, 780]]), false, .9),
+  fade(shade, [628, 760], [565, 800], curve([[630, 690], [638, 760], [643, 790], [640, 910, 1], [530, 910, 1], [570, 780]]), false, .9),
   fill(seam, brush([[366, 486], [395, 521], [451, 546]], 6, [.3, .1]), brush([[481, 548], [540, 531], [590, 502], [645, 481], [685, 492]], 8, [.1, .5]), brush([[541, 500], [590, 466], [641, 447]], 6, [.1, .1]), brush([[395, 467], [404, 490], [418, 505]], 6, [.1, .1]), brush([[441, 478], [452, 506], [468, 529], [462, 540]], 6, [.2, .2]), brush([[468, 529], [500, 499]], 5, [.4, .1]),
     brush([[324, 570], [333, 612], [338, 660], [341, 710], [350, 758]], 8, [.1, .5]), brush([[348, 560], [344, 592], [336, 624]], 6, [.1, .2]), brush([[688, 525], [652, 565], [633, 615], [628, 660], [633, 715], [640, 768], [642, 790]], 7, [.1, .6]), brush([[606, 633], [613, 670], [630, 704]], 6, [.1, .3]), brush([[709, 725], [690, 758], [660, 783]], 6, [.1, .1]), brush([[655, 810], [685, 792], [733, 799]], 6, [.3, .1]), brush([[660, 816], [690, 815], [718, 826]], 6, [.2, .1]), brush([[418, 736], [470, 780], [540, 808]], 5, [.1, .1])),
   fill('#8f2417', round(425, 526, 11), round(511, 526, 11)),
 ] })
-const string = (name, x, points, bead) => scene.part(name, { parent: 'body', joint: [x, 525], turn: (t) => 1.3 * wave(t, 3) + 8 * (later(bounce, .08)(t) - bounce(t)), shapes: [fill(cord, brush([[bead[0], bead[1] + 6], [bead[0] + 2, bead[1] + 36]], 9, [1, 1])), fill(cord, brush(points, 14, [.9, 1])), fill(cord, round(...bead, 10.5))] })
+const string = (name, x, points, bead) => scene.part(name, { parent: 'body', joint: [x, 525], turn: (t) => 1 * wave(t, 3) + .9 * trail(heave, .12)(t), shapes: [fill(cord, brush([[bead[0], bead[1] + 6], [bead[0] + 2, bead[1] + 36]], 9, [1, 1])), fill(cord, brush(points, 14, [.9, 1])), fill(cord, round(...bead, 10.5))] })
 string('string, left', 427, [[428, 525], [417, 580], [413, 645]], [413, 654]); string('string, right', 512, [[512, 525], [502, 590], [501, 655]], [502, 663])
 scene.part('neck', { parent: 'body', shapes: [
   fill(skin, curve([[442, 440], [441, 478], [453, 506], [468, 527, 1], [490, 505], [530, 470], [563, 443, 1], [548, 420], [541, 385], [520, 340], [460, 380]])),
@@ -49,13 +54,14 @@ face('skin', { shapes: [
   fill(skin, curve([[320, 230], [340, 190], [400, 180], [460, 190], [520, 250], [540, 310], [539, 360], [530, 395], [495, 430], [460, 452], [425, 463], [390, 452], [360, 430], [340, 405], [330, 370], [320, 320], [313, 275]])),
   fade('#dc4a22', [483, 353], [518, 353], oval(483, 353, 36, 29), true, .85), fade('#dc4a22', [354, 377], [382, 377], curve([[329, 366, 1], [345, 353], [368, 358], [382, 377], [372, 396], [348, 404], [339, 400, 1], [333, 385]]), true, .7),
 ] })
-face('nose', { at: flat(.4), shapes: [fill(line, brush([[386, 328], [389, 350], [378, 370], [385, 386], [411, 385]], 6.5, [.15, .4]))] })
-face('mouth', { joint: [424, 404], at: flat(.25), size: (t) => [100 - 8 * wind(t) + 7 * glad(t), 100 - 30 * wind(t) + 30 * glad(t)], shapes: [fill(ink, brush([[396, 411], [415, 416.5], [437, 408], [454, 390]], 8.5, [.7, .8]))] })
-const lid = (t) => Math.max(.13, 1 - blink(t) - .35 * down(t) * (t < UP ? 1 : 0))
-for (const [name, x, y, rx, ry] of [['left', 357, 344, 10, 15], ['right', 446.5, 329.5, 10.5, 15.5]]) face(`eye, ${name}`, { joint: [x, y], at: (t) => { const [a, b] = look(t); return [a + 2, b - 2] }, size: (t) => [100, 100 * lid(t)], shapes: [fill(ink, oval(x, y, rx, ry, -.15))] })
-face('brow, left', { joint: [342, 296], at: (t) => [0, -7 * glad(t) + 4 * wind(t) + 2 * blink(t)], shapes: [fill(ink, brush([[322, 304], [332, 293], [347, 290], [362, 295]], 10.5, [.7, .8]))] })
-face('brow, right', { joint: [446, 276], at: (t) => [0, -8 * glad(t) + 4 * wind(t) + 2 * blink(t)], shapes: [fill(ink, brush([[417, 282], [428, 273], [447, 270], [473, 281]], 11, [.8, .5]))] })
-face('hair', { joint: [440, 200], turn: sway(.6), shapes: [
+face('nose', { at: depth(1.25), shapes: [fill(line, brush([[386, 328], [389, 350], [378, 370], [385, 386], [411, 385]], 6.5, [.15, .4]))] })
+mouth(face, 'mouth', [[396, 411], [415, 416.5], [437, 408], [454, 390]], { at: depth(.9), open: (t) => open(t) * (.9 + .1 * wave(t, 20)), ink, deep: 40, width: 8.5, size: (t) => [100 - 30 * doubt(t) - 14 * squeeze(t), 100 - 62 * doubt(t) - 40 * squeeze(t)] })
+const gaze = (t) => { const [a, b] = look(t), [x, y] = depth(1)(t); return [a + x + 2, b + y - 2] }
+for (const [name, x, y, rx, ry] of [['left', 357, 344, 10, 15], ['right', 446.5, 329.5, 10.5, 15.5]]) eye(face, `eye, ${name}`, [x, y, rx, ry, -.15], { at: gaze, blink: lid, joy: (t) => clamp(glad(t)), wide: story(0, [2.6, .9, .3], [3.15, 0, .1]), ink })
+const brow = (t) => { const [x, y] = depth(.85)(t); return [x, y - 9 * glad(t) + 5 * doubt(t) + 8 * squeeze(t) + 2 * blink(t)] }
+face('brow, left', { joint: [342, 296], at: brow, turn: (t) => 6 * doubt(t) + 8 * squeeze(t), shapes: [fill(ink, brush([[322, 304], [332, 293], [347, 290], [362, 295]], 10.5, [.7, .8]))] })
+face('brow, right', { joint: [446, 276], at: brow, turn: (t) => -7 * doubt(t) - 9 * squeeze(t), shapes: [fill(ink, brush([[417, 282], [428, 273], [447, 270], [473, 281]], 11, [.8, .5]))] })
+face('hair', { joint: [440, 200], turn: sway(.3), shapes: [
   fill('#9c5022', curve([[430, 200, 1], [440, 220], [460, 231], [481, 227, 1], [470, 214]]), curve([[346, 212, 1], [340, 232], [322, 246, 1], [328, 230]])),
   fill(hair, curve([[271, 240], [278, 220], [295, 202], [304, 198], [308, 180], [325, 158], [345, 146], [355, 143], [370, 125], [395, 112], [425, 110], [460, 114], [510, 110], [560, 130], [590, 180], [598, 230], [600, 270], [590, 304, 1], [582, 285], [566, 275], [552, 280], [541, 291], [533, 308, 1], [517, 300], [511, 262, 1], [490, 248], [480, 222, 1], [460, 226], [440, 215], [432, 200, 1], [405, 207], [385, 204], [378, 198, 1], [365, 210], [344, 213, 1], [335, 232], [320, 242], [313, 270], [320, 321, 1], [305, 312], [294, 295], [293, 280], [280, 268]])),
   fill(hair, curve([[285, 268], [272, 280], [270, 298], [278, 312], [291, 317, 1], [283, 305], [283, 293], [296, 284, 1]])),
@@ -65,29 +71,37 @@ face('hair', { joint: [440, 200], turn: sway(.6), shapes: [
 face('ear', { shapes: [fill(skin, curve([[531, 312], [540, 292], [552, 280], [566, 276], [580, 283], [590, 302], [588, 325], [578, 345], [560, 358], [541, 361], [530, 345]])), fill('#95502a', brush([[575, 297], [560, 300], [549, 313], [548, 327]], 6.5, [.2, .6]), brush([[553, 316], [563, 324], [558, 338]], 5.5, [.2, .3]))] })
 
 /* The button */
-scene.part('pad', { shapes: [
+const give = (t) => 5 * down(t - .02) - 5 * trail(down, .1)(t) * .5
+scene.part('pad', { at: (t) => [0, give(t)], shapes: [
   fill(mint, curve([[0, 834, 1], [20, 846], [300, 906], [330, 898], [448, 805, 1], [448, 846], [430, 868], [335, 940], [300, 947], [20, 890], [1, 876]])), fill(moss, curve([[316, 903, 1], [340, 891], [448, 805, 1], [448, 846], [430, 868], [335, 940], [308, 947, 1]])),
   fill(cream, rounded([[-22, 836], [140, 742], [470, 797], [312, 918]], 48)),
 ] })
-scene.part('glow', { joint: [232, 820], size: (t) => { const s = 100 + 34 * ease((t - PRESS) / .7); return [s, s] }, alpha: (t) => t < PRESS ? 0 : 85 * (1 - ease((t - PRESS) / .75)), shapes: [see(80, fill(mint, rounded([[78, 834], [195, 752], [390, 792], [282, 886]], 34)))] })
-scene.part('ring', { shapes: [fill(mint, rounded([[78, 834], [195, 752], [390, 792], [282, 886]], 34))] })
-const cap = (name, shapes) => scene.part(name, { at: (t) => [0, 13 * down(t) - 3 * bounce(t)], shapes })
+for (const [k, at] of [PRESS + .02, PRESS + .2].entries()) scene.part(`glow ${k + 1}`, { joint: [232, 820], at: (t) => [0, give(t) + 7 * ease((t - at) / .75)], size: (t) => { const s = ease((t - at) / .75); return [100 + 40 * s, 100 + 13 * s] }, alpha: (t) => t < at ? 0 : 90 * (1 - ease((t - at) / .8)), shapes: [see(75, fill(k ? cream : mint, rounded([[78, 834], [195, 752], [390, 792], [282, 886]], 34)))] })
+scene.part('ring', { at: (t) => [0, give(t)], shapes: [fill(mint, rounded([[78, 834], [195, 752], [390, 792], [282, 886]], 34))] })
+const cap = (name, shapes) => scene.part(name, { at: (t) => [0, give(t) + 15 * down(t)], shapes })
 cap('cap', [
   fill('#133d22', curve([[110, 786, 1], [111, 826], [122, 838], [250, 864], [275, 865], [292, 857], [350, 814], [355, 800], [355, 764, 1]])), fill('#1a4d29', curve([[110, 786, 1], [111, 826], [122, 838], [250, 864], [265, 865, 1], [264, 812, 1]])),
   fill('#2f7042', rounded([[100, 791], [195, 726], [366, 759], [270, 829]], 26)), fill('#256238', rounded([[101, 786], [195, 726], [365, 758], [270, 822]], 26)),
   fill(cream, rounded([[172, 784], [230, 748], [294, 762], [246, 799]], 10)),
 ])
-scene.part('shadow of the finger', { joint: [250, 765], at: (t) => [18 * (1 - down(t)), 13 * down(t)], alpha: (t) => 40 + 50 * down(t), shapes: [see(55, fill('#0f301b', curve([[222, 768], [240, 744], [262, 738], [272, 744], [262, 762], [240, 774]])))] })
+scene.part('shadow of the finger', { joint: [250, 765], at: (t) => [18 * (1 - down(t)) - .1 * lift(t), give(t) + 15 * down(t) - .05 * lift(t)], alpha: (t) => clamp(40 + 50 * down(t) + .3 * Math.min(0, lift(t)), 8, 100), shapes: [see(55, fill('#0f301b', curve([[222, 768], [240, 744], [262, 738], [272, 744], [262, 762], [240, 774]])))] })
+/* Light flies out from under the button: each ray shoots, thins out and is gone. */
+const from = [232, 800]
+;[[-158, 236, mint], [-128, 224, '#ffe15c'], [-101, 222, mint], [-22, 236, '#ffe15c'], [8, 236, mint], [196, 226, '#ffe15c'], [168, 214, mint], [38, 214, '#ffe15c']].forEach(([deg, far, colour], k) => {
+  const a = deg * Math.PI / 180, dir = [Math.cos(a), Math.sin(a) * .72], start = PRESS + .03 + .012 * k, go = (t) => 1 - (1 - clamp((t - start) / .75)) ** 3
+  const p = (d) => [from[0] + dir[0] * d, from[1] + dir[1] * d]
+  scene.part(`ray ${k + 1}`, { joint: p(far), at: (t) => { const d = -far * .42 * (1 - go(t)); return [dir[0] * d, dir[1] * d] }, size: (t) => { const g = go(t), s = t < start || g >= 1 ? 0 : 100 * Math.min(1, g * 3) * (1 - clamp((g - .7) / .3)); return [s, s] }, shapes: [fill(colour, brush([p(far - 32), p(far), p(far + 32)], 17, [.9, .6]))] })
+})
 /* The hand turns up a little when it waits. */
-scene.part('arm', { joint: [330, 690], at: hand, turn: (t) => .06 * hand(t)[1] })
+scene.part('arm', { joint: [330, 690], at: hand, turn: (t) => .085 * (hand(t)[1] + 26) - 1.6 })
 const part = (name, more) => scene.part(name, { parent: 'arm', ...more })
-part('cuff', { shapes: [fill(shade, curve([[262, 612, 1], [292, 636], [318, 664], [330, 700], [340, 752, 1], [300, 744], [270, 734], [225, 735], [208, 732], [205, 716], [240, 690]])), fill(seam, brush([[290, 640], [316, 668], [327, 718]], 6, [.2, .2]))] })
+part('cuff', { shapes: [fill(wool, curve([[262, 612, 1], [292, 636], [318, 664], [330, 700], [340, 752, 1], [300, 744], [270, 734], [225, 735], [208, 732], [205, 716], [240, 690]])), fade(shade, [288, 690], [334, 704], curve([[262, 612, 1], [292, 636], [318, 664], [330, 700], [340, 752, 1], [300, 744], [270, 734], [225, 735], [208, 732], [205, 716], [240, 690]])), fill(seam, brush([[290, 640], [316, 668], [327, 718]], 6, [.2, .2]))] })
 part('fingers', { shapes: [
   fill(skin, curve([[153, 670], [155, 650], [165, 637], [190, 621], [220, 610], [246, 608], [267, 614], [286, 632], [298, 664], [297, 694], [284, 712], [262, 700], [240, 706], [222, 714], [206, 717], [190, 713], [172, 711], [159, 695]])),
   fill('#c0683a', curve([[262, 684], [255, 712], [259, 722], [268, 724], [284, 716], [297, 696], [290, 676]])), fill('#eaa471', curve([[264, 715], [268, 706], [276, 706], [274, 716], [267, 722]])),
   fill(line, brush([[172, 659], [176, 687], [186, 710]], 6, [.2, .5]), brush([[197, 652], [200, 690], [215, 715]], 6, [.2, .5]), brush([[273, 670], [261, 681], [257, 700]], 5, [.2, .2])),
 ] })
-part('first finger', { joint: [245, 660], turn: (t) => 3 * wind(t) - 1.5 * down(t), shapes: [
+part('first finger', { joint: [245, 660], turn: (t) => -.03 * Math.min(0, lift(t)) - 3 * down(t), shapes: [
   fade(line, [225, 700], [236, 702], curve([[228, 645], [219, 690], [214, 735], [211, 752], [218, 764], [230, 700]]), false, 1),
   fill(skin, curve([[232, 642], [224, 690], [219, 730], [216, 752], [222, 764], [232, 767], [241, 762], [248, 735], [257, 692], [268, 655], [252, 630]])), fill(line, brush([[267, 655], [259, 680], [254, 706]], 5, [.2, .1])), fill('#eaa471', curve([[219, 748], [223, 741], [233, 741], [235, 749], [231, 757], [222, 757]])),
 ] })

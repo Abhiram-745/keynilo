@@ -1,20 +1,32 @@
-/* Mother and son on the bench: she rubs his shoulder and leans in, he breathes out, looks up at her and smiles. */
-import { Scene, blinking, brush, curve, ease, fade, fill, hump, oval } from './rig.mjs'
+/* Mother and son on the bench. */
+import { Scene, blinking, brush, curve, fade, fill, oval } from './rig.mjs'
 import { rounded } from './draw.mjs'
+import { clamp, eye, mouth, stage, sum, turning } from './act.mjs'
 
 const skin = '#d57236', light = '#ffa842', dark = '#783614', hair = '#2c1a12', low = '#19100b', wool = '#154127', fold = '#0a2b17', stripe = '#a8dd62', cream = '#fef0d0', seam = '#d8b577', sand = '#f1d6a0', ink = '#1c110b', slat = '#a9cf78', slatLow = '#87aa61', post = '#64874b', red = '#e04822'
-const LOOP = 9
-const wrap = (t) => (t % LOOP + LOOP) % LOOP, later = (f, by) => (t) => f(wrap(t - by))
-const wave = (t, times, shift = 0) => Math.sin((t / LOOP * times + shift) * 2 * Math.PI)
-const rub = (t) => hump(t, .5, .9, 3.6, 4) + hump(t, 6.4, 6.8, 8, 8.4)
-const sigh = (t) => hump(t, 1, 1.8, 2, 3), up = (t) => hump(t, 3.5, 4, 6.4, 7)
-const lean = (t) => hump(t, 2.4, 3.2, 6.6, 7.6)
-const boy = (t) => [2 * lean(t), 1.6 * wave(t, 3) - 5 * sigh(t)], mum = (t) => [-3 * lean(t), 1.6 * wave(t, 3, .3)]
-const boyNod = (t) => 1.6 * wave(t, 1) - 1.5 * sigh(t) - 4 * up(t), mumNod = (t) => .8 * wave(t, 2) - 4 * lean(t)
-const swayOf = (nod) => { const lag = later(nod, .12); return (much) => (t) => much * (lag(t) - nod(t)) }
-const boySway = swayOf(boyNod), mumSway = swayOf(mumNod)
-const boyBlink = blinking(.4, 2, 3.5, 5.3, 8), mumBlink = blinking(1.1, 3.1, 4.9, 7.2)
-const boyLook = (t) => [-2 + 6.5 * up(t), 4 - 6.5 * up(t)], mumLook = (t) => [-4 + 1.5 * wave(t, 1), 2.5 - 1 * up(t)]
+const LOOP = 11
+const { wrap, story, trail, wave } = stage(LOOP)
+/* He stares into his mug and sighs. She looks at him, rubs his shoulder, and pulls him in. Head against head they rock a little. He looks up at her, and it is a bit better. */
+const sigh = story(0, [.7, 1, .8], [1.6, -.45, .85], [3.4, 0, .6]), gloom = story(1, [3.55, 0, .6], [10.1, 1, .7])
+const rub = story(0, [1.75, 1, .3], [3.3, 0, .3], [5.1, .55, .4], [7.4, 0, .4])
+const hug = story(0, [3.35, -.13, .25], [3.62, 1, .75, .09], [8.05, 0, .95, .05])
+const rock = (t) => hug(t) * story(0, [4.6, 1, .6], [7.3, 0, .6])(t) * Math.sin((wrap(t) - 4.6) * 2.35)
+const glad = story(0, [4, .5, .5], [4.5, 1, .5], [7.55, .42, .4], [9.8, 0, .8]), hers_glad = story(0, [3.9, 1, .5], [7.4, .35, .4], [10, 0, .7])
+const up = story(0, [7.6, 1, .5, .08], [9.3, 0, .6]) // he looks up at her
+const boy = (t) => [4 * hug(t), 1.4 * wave(t, 4) - 11 * sigh(t)], boyTurn = (t) => 4.6 * hug(t) + 1.3 * rock(t)
+const mum = (t) => [3 * hug(t), 1.4 * wave(t, 4, .3)], mumTurn = (t) => -1.7 * hug(t) + 1.2 * rock(t)
+const boyNod = sum(story(0, [.7, 1.5, .8], [1.65, 4.5, .85], [3.4, 2, .3], [3.7, 8.5, .8, .08], [7.6, 1, .6, .06], [9.2, 3, .6], [10.2, 0, .7]), (t) => 1.2 * rock(t - .12))
+const mumNod = sum(story(0, [1.1, -4, .6, .06], [3.4, -1, .3], [3.78, -10, .8, .08], [7.7, -6, .6], [8.9, -2, .8], [10, 0, .7]), (t) => 1.4 * rock(t - .16))
+const boyHang = trail(boyNod, .12), mumHang = trail(mumNod, .13)
+const boySway = (much) => (t) => much * boyHang(t), mumSway = (much) => (t) => much * mumHang(t)
+const boyBlink = (t) => blinking(.55, 2.3, 3.3, 8.1, 9.35, 10.4)(wrap(t)), mumBlink = (t) => blinking(1, 2.7, 3.55, 8.4, 9.9)(wrap(t))
+const boySide = story(0, [3.7, .6, .7], [7.6, .9, .5], [9.25, 0, .6]), boyDown = story(.35, [1.65, 1, .8], [3.6, .2, .6], [7.6, -.9, .5], [9.25, .35, .6])
+const boyDepth = turning((t) => [boySide(t), boyDown(t)], 7, 6), mumDepth = turning((t) => [-.5 * hug(t) - .3 * story(0, [1.05, 1, .5], [3.5, 0, .5])(t), .35 * hug(t)], 7, 6)
+const boyLook = (t) => { const [x, y] = boyDepth(1)(t); return [x - 2 + 6 * up(t) - 1 * gloom(t), y + 1 + 2.5 * gloom(t) - 4 * up(t)] }
+const mumLook = (t) => { const [x, y] = mumDepth(1)(t); return [x - 4, y + 2.5] }
+/* Where a point of someone's body goes when they lean. */
+const goes = ([x, y], [jx, jy], at, lean) => (t) => { const [a, b] = at(t), r = lean(t) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), dx = x - jx, dy = y - jy; return [a + dx * (c - 1) - dy * s, b + dx * s + dy * (c - 1)] }
+const shoulder = goes([262, 275], [340, 680], boy, boyTurn), reachX = goes([262, 275], [740, 680], mum, mumTurn)
 
 const scene = new Scene('Bench', 1074, 694, LOOP, [0, 0])
 const round = (x, y, r) => oval(x, y, r, r)
@@ -28,8 +40,8 @@ scene.part('bench', { shapes: [
 ] })
 
 /* Mum, behind */
-scene.part('mum', { joint: [740, 680], at: mum })
-scene.part('mum, head', { parent: 'mum', joint: [690, 260], turn: mumNod, at: (t) => [-3 * lean(t), 2 * lean(t)] })
+scene.part('mum', { joint: [740, 680], at: mum, turn: mumTurn })
+scene.part('mum, head', { parent: 'mum', joint: [690, 260], turn: mumNod, at: (t) => [-5 * hug(t), 5 * hug(t)] })
 const hers = (name, more) => scene.part(name, { parent: 'mum, head', ...more })
 hers('her bun', { joint: [765, 60], turn: mumSway(3), shapes: [fill(hair, round(767, 34, 31), round(792, 42, 31)), fill(hair, round(798, 66, 24)), fill(low, brush([[757, 40], [760, 22], [776, 11]], 4, [.1, .1]), brush([[804, 38], [800, 55], [783, 66]], 5, [.1, .1]))] })
 hers('her hair, behind', { joint: [700, 150], turn: mumSway(1.6), shapes: [
@@ -37,11 +49,12 @@ hers('her hair, behind', { joint: [700, 150], turn: mumSway(1.6), shapes: [
   fill(low, curve([[600, 110], [588, 150], [586, 190], [572, 215], [574, 245], [570, 268], [650, 275], [650, 150]]), curve([[738, 210], [790, 180], [800, 205], [812, 230], [820, 260], [818, 285], [780, 275], [738, 250]])),
   fill(hair, brush([[806, 138], [820, 151], [842, 162], [854, 183], [851, 206]], 4, [.3, .1])),
 ] })
-scene.part('her arm', { parent: 'mum', shapes: [
+/* Her arm gets shorter as he comes nearer: its hand stays on his shoulder. */
+scene.part('her arm', { parent: 'mum', joint: [640, 330], size: (t) => [100 - (shoulder(t)[0] - reachX(t)[0]) / 378 * 100, 100], at: (t) => [0, .4 * (shoulder(t)[1] - reachX(t)[1])], shapes: [
   fill(cream, curve([[640, 262], [540, 267], [440, 269], [330, 252], [290, 249], [262, 252], [238, 264], [240, 285], [300, 305], [420, 335], [515, 378], [562, 390], [620, 400]])), fade(sand, [530, 385], [545, 345], curve([[440, 335], [515, 377], [562, 390, 1], [570, 340], [500, 320]]), false, .9),
   fill(seam, brush([[268, 254], [283, 261], [292, 275]], 4, [.1, .1]), brush([[543, 327], [548, 352], [561, 380]], 4, [.1, .2])),
 ] })
-scene.part('her shirt', { parent: 'mum', shapes: [fill(stripe, curve([[646, 300], [632, 380], [626, 440], [630, 500], [626, 565], [680, 576], [735, 562], [718, 500], [712, 440], [718, 370], [740, 300]])), fill('#87b94b', curve([[646, 305], [632, 380], [626, 440], [630, 500], [626, 562, 1], [645, 568, 1], [646, 510], [634, 460], [634, 400], [642, 350], [652, 320]])), fill('#79a944', brush([[653, 456], [670, 484], [699, 507]], 4.5, [.1, .1]))] })
+scene.part('her shirt', { parent: 'mum', shapes: [fill('#87b94b', curve([[646, 305], [614, 380], [606, 440], [610, 500], [596, 580], [604, 604], [660, 600], [690, 580], [690, 305]])), fill(stripe, curve([[646, 300], [632, 380], [626, 440], [630, 500], [626, 575], [680, 594], [735, 584], [718, 500], [712, 440], [718, 370], [740, 300]])), fill('#87b94b', curve([[646, 305], [632, 380], [626, 440], [630, 500], [626, 562, 1], [645, 568, 1], [646, 510], [634, 460], [634, 400], [642, 350], [652, 320]])), fill('#79a944', brush([[653, 456], [670, 484], [699, 507]], 4.5, [.1, .1]))] })
 scene.part('her neck', { parent: 'mum', shapes: [fill(skin, curve([[652, 255], [659, 282], [647, 312], [660, 328], [685, 336], [712, 332], [736, 313], [748, 272], [738, 225], [700, 210]])), fill(dark, curve([[655, 268, 1], [690, 262], [722, 240, 1], [710, 268], [690, 283], [664, 288]]), brush([[661, 283], [665, 303]], 4, [.6, .3]))] })
 scene.part('her jacket', { parent: 'mum', shapes: [
   fill(cream, curve([[632, 262], [580, 266], [548, 310], [562, 395], [565, 440], [580, 490], [579, 530], [566, 570], [552, 605], [548, 640, 1], [600, 610], [622, 580], [629, 555], [632, 520], [626, 450], [628, 400], [638, 350], [647, 313], [660, 284, 1], [650, 268]])),
@@ -60,10 +73,13 @@ hers('her face', { shapes: [
   fill(skin, curve([[645, 60], [618, 92], [602, 120], [595, 160], [593, 190], [600, 225], [615, 250], [635, 265], [660, 272], [690, 263], [715, 247], [736, 225], [745, 180], [730, 120], [690, 80]])),
   fade(red, [696, 199], [722, 199], oval(696, 199, 26, 18), true, .8), fade(red, [602, 197], [617, 197], curve([[594, 180, 1], [606, 182], [616, 197], [610, 214], [597, 217, 1], [593, 200]]), true, .75),
 ] })
-hers('her nose', { at: (t) => mumLook(t).map((n) => n * .4), shapes: [fill(light, brush([[637, 172], [633, 188], [628, 198]], 5, [.2, .4])), fill(dark, brush([[638, 165], [632, 185], [622, 196], [630, 208], [643, 209]], 5, [.2, .4]))] })
-hers('her mouth', { joint: [650, 228], at: (t) => mumLook(t).map((n) => n * .25), size: (t) => [100 + 8 * up(t), 100 + 30 * up(t)], shapes: [fill(ink, brush([[628, 226], [642, 233.5], [656, 232], [671, 222]], 5.5, [.7, .8]))] })
-for (const [name, x, y, rx, ry] of [['left', 613.5, 170, 6.6, 11], ['right', 675, 174.5, 7.3, 11.4]]) hers(`her eye, ${name}`, { joint: [x, y], at: (t) => { const [a, b] = mumLook(t); return [a + 2, b - 1] }, size: (t) => [100, 100 * Math.max(.13, 1 - mumBlink(t) - .25 * up(t))], shapes: [fill(ink, oval(x, y, rx, ry))] })
-hers('her brows', { at: (t) => [0, -3.5 * up(t) + 1.5 * mumBlink(t)], shapes: [fill(ink, brush([[600, 140], [612, 134], [627, 138]], 7.5, [.7, .7])), fill(ink, brush([[663, 139], [681, 137.5], [700, 150]], 8, [.7, .5]))] })
+hers('her nose', { at: mumDepth(1.3), shapes: [fill(light, brush([[637, 172], [633, 188], [628, 198]], 5, [.2, .4])), fill(dark, brush([[638, 165], [632, 185], [622, 196], [630, 208], [643, 209]], 5, [.2, .4]))] })
+hers('her mouth', { joint: [650, 228], at: mumDepth(.9), size: (t) => [96 + 14 * hers_glad(t), 72 + 65 * hers_glad(t)], shapes: [fill(ink, brush([[628, 226], [642, 233.5], [656, 232], [671, 222]], 5.5, [.7, .8]))] })
+for (const [name, x, y, rx, ry] of [['left', 613.5, 170, 6.6, 11], ['right', 675, 174.5, 7.3, 11.4]]) eye(hers, `her eye, ${name}`, [x, y, rx, ry], { at: mumLook, blink: mumBlink, joy: hers_glad, ink })
+const worry = story(0, [1.1, 1, .5], [3.6, 0, .5])
+const herBrow = (t) => { const [x, y] = mumDepth(.8)(t); return [x, y - 5 * hers_glad(t) - 3 * worry(t) + 1.5 * mumBlink(t)] }
+hers('her brow, left', { joint: [613, 137], at: herBrow, turn: (t) => -9 * worry(t), shapes: [fill(ink, brush([[600, 140], [612, 134], [627, 138]], 7.5, [.7, .7]))] })
+hers('her brow, right', { joint: [681, 140], at: herBrow, turn: (t) => 9 * worry(t), shapes: [fill(ink, brush([[663, 139], [681, 137.5], [700, 150]], 8, [.7, .5]))] })
 hers('her hair', { joint: [700, 100], turn: mumSway(.6), shapes: [
   fill('#a8481c', curve([[644, 78, 1], [648, 100], [672, 122], [702, 129, 1], [722, 152, 1], [715, 130], [690, 112]])),
   fill(hair, curve([[645, 77, 1], [652, 100], [675, 117], [703, 124, 1], [712, 137], [724, 147], [730, 170], [741, 178, 1], [760, 158], [795, 175], [802, 118], [785, 68], [740, 36], [690, 26], [650, 34], [620, 56], [590, 72], [574, 95], [574, 130], [592, 170, 1], [596, 138], [606, 110], [622, 90]])),
@@ -73,17 +89,17 @@ hers('her hair', { joint: [700, 100], turn: mumSway(.6), shapes: [
 hers('her ear', { shapes: [fill(skin, curve([[739, 180], [750, 166], [764, 162], [777, 170], [781, 187], [776, 205], [762, 218], [748, 219], [737, 214]])), fill(dark, brush([[766, 176], [753, 182], [750, 199]], 4.5, [.2, .5]))] })
 
 /* The son */
-scene.part('boy', { joint: [340, 680], at: boy })
-scene.part('his legs', { shapes: [fill('#122f37', curve([[172, 650], [230, 634], [300, 630], [420, 626], [520, 630], [540, 655], [551, 693, 1], [184, 693, 1]])), fill('#193f46', curve([[200, 693, 1], [205, 665], [235, 645], [300, 640], [355, 642], [385, 660], [402, 693, 1]]), curve([[432, 693, 1], [440, 668], [470, 650], [505, 640], [530, 655], [545, 693, 1]]))] })
+scene.part('boy', { joint: [340, 680], at: boy, turn: boyTurn })
+scene.part('his legs', { shapes: [fill('#122f37', curve([[172, 650], [200, 600], [300, 590], [420, 590], [515, 600], [540, 655], [551, 693, 1], [184, 693, 1]])), fill('#193f46', curve([[200, 693, 1], [205, 665], [235, 645], [300, 640], [355, 642], [385, 660], [402, 693, 1]]), curve([[432, 693, 1], [440, 668], [470, 650], [505, 640], [530, 655], [545, 693, 1]]))] })
 scene.part('his jumper', { parent: 'boy', shapes: [
   fill(wool, curve([[303, 271], [264, 282], [226, 296], [190, 334], [168, 358], [155, 395], [142, 440], [133, 500], [128, 545], [135, 580], [150, 603], [165, 610], [163, 640], [176, 658, 1], [300, 640], [500, 634], [520, 617], [540, 590], [550, 555], [545, 510], [528, 440], [512, 380], [495, 340], [475, 315], [440, 296], [400, 283], [350, 300]])),
   fill(stripe, curve([[154, 396, 1], [180, 396], [215, 405], [250, 421, 1], [245, 467, 1], [210, 453], [175, 444], [142, 444, 1]]), curve([[254, 419, 1], [340, 425], [420, 421], [472, 413, 1], [465, 463, 1], [400, 472], [330, 474], [250, 467, 1]]), curve([[474, 413, 1], [500, 406], [516, 398, 1], [528, 443, 1], [500, 454], [468, 461, 1]])),
   fill(fold, brush([[286, 288], [305, 320], [340, 342], [375, 345], [405, 330], [419, 300]], 5, [.1, .1]), brush([[229, 342], [247, 370], [252, 410], [247, 460], [239, 522]], 6, [.1, .5]), brush([[473, 372], [474, 410], [466, 460], [458, 520]], 6, [.1, .6]), brush([[175, 508], [205, 507], [240, 526], [270, 541], [292, 550], [302, 560], [330, 568]], 6, [.1, .4]), brush([[172, 540], [195, 529], [220, 527], [245, 530]], 5, [.1, .3]), brush([[323, 536], [365, 525], [405, 495]], 4.5, [.1, .1]), brush([[508, 553], [530, 565], [534, 590]], 5, [.1, .2]), brush([[470, 520], [495, 510], [523, 514]], 5, [.1, .1]), brush([[165, 609], [220, 625], [280, 631], [318, 628]], 5, [.2, .4]), brush([[300, 560], [281, 580], [279, 610], [288, 630]], 6, [.4, .4]), brush([[294, 574], [314, 578]], 4, [.1, .3]), brush([[285, 594], [312, 597]], 4, [.1, .3]), brush([[285, 613], [312, 616]], 4, [.1, .3])),
 ] })
 scene.part('his neck', { parent: 'boy', shapes: [fill(skin, curve([[322, 225], [315, 255], [303, 272], [315, 295], [335, 315], [365, 326], [390, 320], [402, 305], [403, 290], [398, 282], [400, 230], [350, 210]])), fill(dark, curve([[333, 236, 1], [355, 255], [400, 272], [400, 284], [397, 297, 1], [380, 295], [355, 280]]))] })
-const held = (t) => { const [x, y] = boy(t); return [x * .7, y * .8 - 5 * hump(t, 7.2, 7.7, 8.3, 8.8)] }
-const steam = (name, x, late) => scene.part(name, { joint: [x, 500], at: (t) => { const f = ((t + late) % 3) / 3; return [held(t)[0] + 4 * Math.sin(f * 6), -34 * f] }, alpha: (t) => { const f = ((t + late) % 3) / 3; return 70 * Math.sin(f * Math.PI) }, shapes: [fill('#ffffff', brush([[x, 518], [x - 6, 505], [x + 5, 492], [x - 2, 478]], 6, [.1, .1]))] })
-steam('steam 1', 446, 0); steam('steam 2', 472, 1.5)
+const carried = goes([459, 590], [340, 680], boy, boyTurn), held = (t) => { const [x, y] = carried(t); return [x * .8, y * .8 - 6 * up(t)] }
+const steam = (name, x, late) => scene.part(name, { joint: [x, 500], at: (t) => { const f = ((t + late) % 2.75) / 2.75; return [held(t)[0] + 4 * Math.sin(f * 6), -34 * f] }, alpha: (t) => { const f = ((t + late) % 2.75) / 2.75; return 70 * Math.sin(f * Math.PI) }, shapes: [fill('#ffffff', brush([[x, 518], [x - 6, 505], [x + 5, 492], [x - 2, 478]], 6, [.1, .1]))] })
+steam('steam 1', 446, 0); steam('steam 2', 472, 1.4)
 const mug = (name, more) => scene.part(name, { joint: [459, 640], at: held, ...more })
 mug('mug', { shapes: [
   fill('#f2b93a', brush([[418, 553], [396, 556], [388, 583], [397, 611], [420, 614]], 13, [1, 1])),
@@ -95,7 +111,7 @@ mug('his hands', { shapes: [
   fill(dark, brush([[363, 558], [385, 559], [404, 565]], 4, [.1, .3]), brush([[374, 581], [392, 583], [408, 582]], 4, [.1, .3]), brush([[371, 602], [390, 604], [403, 602]], 4, [.1, .3]), brush([[371, 621], [388, 621], [400, 619]], 4, [.1, .3])),
   fill(skin, curve([[503, 562], [515, 565], [521, 578], [517, 590], [522, 600], [520, 612], [516, 620], [512, 635], [500, 641], [480, 640], [476, 630], [472, 618], [471, 605], [478, 592], [490, 580], [502, 573]])), fill(dark, brush([[479, 596], [500, 594], [518, 586]], 4, [.1, .3]), brush([[474, 615], [498, 616], [520, 607]], 4, [.1, .3]), brush([[479, 631], [498, 630], [514, 622]], 4, [.1, .3])),
 ] })
-scene.part('his head', { parent: 'boy', joint: [365, 270], turn: boyNod, at: (t) => [0, 2 * sigh(t)] })
+scene.part('his head', { parent: 'boy', joint: [365, 270], turn: boyNod, at: (t) => [0, -5 * Math.min(0, sigh(t)) + 3 * hug(t)] })
 const his = (name, more) => scene.part(name, { parent: 'his head', ...more })
 const bunch = (name, joint, much, circles, more = []) => his(name, { joint, turn: boySway(much), shapes: [...circles.map((c) => fill(hair, round(...c))), ...more] })
 const rim = (x, y, r) => fade('#a4612a', [x - r * .75, y - r * .72], [x - r * .28, y - r * .26], round(x, y, r), false, .85)
@@ -105,11 +121,12 @@ his('his face', { shapes: [
   fade(red, [372, 200], [400, 200], oval(372, 200, 28, 17), true, .8), fade(red, [462, 208], [476, 208], curve([[474, 194, 1], [462, 192], [451, 205], [454, 222], [467, 228, 1], [472, 212]]), true, .75),
 ] })
 his('his ear', { shapes: [fill(skin, curve([[283, 178], [287, 162], [298, 153], [312, 155], [325, 168], [334, 190], [325, 214], [308, 216], [292, 205], [284, 192]])), fade(light, [296, 156], [302, 168], curve([[284, 172], [287, 162], [298, 153], [312, 155], [323, 166], [310, 166], [294, 170]]), false, .8), fill(dark, brush([[300, 170], [311, 176], [315, 194]], 5, [.2, .7]))] })
-his('his nose', { at: (t) => boyLook(t).map((n) => n * .4), shapes: [fill(light, brush([[431, 179], [434, 196], [437, 210]], 6, [.1, .5])), fill(dark, brush([[433, 180], [444, 203], [438, 219], [420, 221]], 5, [.2, .3]))] })
-his('his mouth', { joint: [412, 239], at: (t) => boyLook(t).map((n) => n * .3), size: (t) => [94 + 12 * up(t), 70 + 65 * up(t)], shapes: [fill(ink, brush([[393, 233], [404, 241], [418, 245], [431, 241]], 6, [.7, .8]))] })
-for (const [name, x, y, rx, ry] of [['left', 394, 179, 7.6, 11.5], ['right', 456.5, 185, 7, 11]]) his(`his eye, ${name}`, { joint: [x, y], at: boyLook, size: (t) => [100, 100 * Math.max(.13, 1 - boyBlink(t) - .35 * sigh(t))], shapes: [fill(ink, oval(x, y, rx, ry, .05))] })
-his('his brow, left', { joint: [392, 147], at: (t) => [0, -4 * up(t) + 1.5 * boyBlink(t)], turn: (t) => 7 * up(t), shapes: [fill(ink, brush([[374, 150], [392, 147], [411, 142]], 9.5, [.8, .8]))] })
-his('his brow, right', { joint: [462, 150], at: (t) => [0, -4 * up(t) + 1.5 * boyBlink(t)], turn: (t) => -7 * up(t), shapes: [fill(ink, brush([[450, 144], [462, 150], [474, 155]], 9.5, [.8, .7]))] })
+his('his nose', { at: boyDepth(1.3), shapes: [fill(light, brush([[431, 179], [434, 196], [437, 210]], 6, [.1, .5])), fill(dark, brush([[433, 180], [444, 203], [438, 219], [420, 221]], 5, [.2, .3]))] })
+his('his mouth', { joint: [412, 239], at: boyDepth(.9), size: (t) => [90 + 20 * glad(t), 40 + 100 * glad(t)], shapes: [fill(ink, brush([[393, 233], [404, 241], [418, 245], [431, 241]], 6, [.7, .8]))] })
+for (const [name, x, y, rx, ry] of [['left', 394, 179, 7.6, 11.5], ['right', 456.5, 185, 7, 11]]) eye(his, `his eye, ${name}`, [x, y, rx, ry, .05], { at: boyLook, blink: (t) => Math.max(boyBlink(t), .3 * gloom(t) * clamp(-2 * sigh(t))), joy: glad, ink })
+const hisBrow = (t) => { const [x, y] = boyDepth(.8)(t); return [x, y - 6 * up(t) - 3 * glad(t) + 1.5 * boyBlink(t)] }
+his('his brow, left', { joint: [392, 147], at: hisBrow, turn: (t) => 13 * glad(t) - 6 * gloom(t), shapes: [fill(ink, brush([[374, 150], [392, 147], [411, 142]], 9.5, [.8, .8]))] })
+his('his brow, right', { joint: [462, 150], at: hisBrow, turn: (t) => -13 * glad(t) + 6 * gloom(t), shapes: [fill(ink, brush([[450, 144], [462, 150], [474, 155]], 9.5, [.8, .7]))] })
 bunch('his hair, front', [400, 100], .7, [], [fill(hair, curve([[300, 50], [390, 25], [480, 50], [505, 115], [492, 130], [478, 130], [460, 126], [448, 113, 1], [430, 123], [415, 118], [405, 107, 1], [385, 118], [368, 115], [358, 107, 1], [357, 125], [344, 143, 1], [342, 165], [333, 178, 1], [327, 172], [318, 156], [298, 150], [282, 158], [268, 140], [272, 110]]))])
 bunch('his hair, left', [320, 110], 1.3, [[290, 135, 25], [291, 92, 28.5]], [rim(291, 92, 28.5)])
 bunch('his hair, top left', [350, 80], 1.1, [[328, 55, 35]], [rim(328, 55, 35)])
@@ -117,7 +134,7 @@ bunch('his hair, right', [470, 110], 1.4, [[499, 112, 24], [490, 72, 24]], [fade
 bunch('his hair, top', [400, 70], 1, [[447, 46, 32], [388, 36, 36]], [fade('#a4612a', [388, 0], [388, 18], round(388, 36, 36), false, .6), fade('#a4612a', [466, 20], [454, 36], round(447, 46, 32), false, .6)])
 his('his curls', { joint: [400, 100], turn: boySway(.8), shapes: [fill(low, brush([[308, 94], [316, 107], [330, 109], [346, 86]], 5, [.1, .1]), brush([[367, 54], [354, 66], [356, 82], [370, 87]], 5, [.1, .1]), brush([[404, 48], [402, 62], [385, 71]], 5, [.1, .1]), brush([[416, 82], [430, 95], [448, 90], [455, 62]], 6, [.1, .1]), brush([[452, 100], [468, 114], [482, 108], [489, 94]], 5, [.1, .1]))] })
 /* Her hand on his shoulder goes with him, and rubs. */
-scene.part('her hand', { parent: 'boy', joint: [262, 275], at: (t) => [-3 * rub(t) * Math.sin(t * 5.2), 4.5 * rub(t) * Math.sin(t * 5.2)], turn: (t) => 4.5 * rub(t) * Math.sin(t * 5.2 + .5), shapes: [
+scene.part('her hand', { parent: 'boy', joint: [262, 275], at: (t) => [-7 * rub(t) * Math.sin(t * 7.4), 11 * rub(t) * Math.sin(t * 7.4)], turn: (t) => 7 * rub(t) * Math.sin(t * 7.4 + .6) - 4 * hug(t), shapes: [
   fill(skin, curve([[240, 265], [258, 266], [268, 277], [270, 286], [262, 291], [255, 300], [243, 312], [235, 321], [226, 320], [222, 310], [219, 306], [215, 320], [213, 340], [206, 349], [200, 351], [197, 357], [190, 358], [184, 360], [177, 357], [170, 357], [164, 343], [167, 322], [180, 298], [200, 280], [222, 269]])),
   fill(dark, brush([[176, 313], [171, 334], [176, 356]], 4, [.1, .4]), brush([[188, 301], [182, 330], [188, 357]], 4, [.1, .4]), brush([[205, 293], [197, 322], [199, 349]], 4, [.1, .4]), brush([[236, 284], [225, 299], [221, 311]], 4.5, [.1, .4])),
 ] })
