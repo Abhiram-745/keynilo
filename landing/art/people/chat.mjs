@@ -5,7 +5,7 @@ import { eye, stage, sum, turning } from './act.mjs'
 
 const skin = '#d97e47', line = '#a04418', under = '#a8481f', hair = '#1e1c19', shine = '#45433f', blue = '#7eb6d9', seam = '#3d7ca8', shade = '#5796c2', mint = '#a0dc70', moss = '#3d5b31', deep = '#213517', cream = '#f8ead2', ink = '#1a1713'
 const LOOP = 9
-const { wrap, story, full, later, trail, wave, buzz } = stage(LOOP, .42)
+const { wrap, story, full, later, trail, wave, buzz } = stage(LOOP)
 /* He starts, brings the phone nearer and reads line after line. His face falls. He puts the phone down out of sight, turns away, breathes in and lets it go, and cannot help looking again. */
 const buzzing = buzz(.7, 1.12)
 const start = story(0, [.74, 1, .16, .3], [1.05, 0, .4])

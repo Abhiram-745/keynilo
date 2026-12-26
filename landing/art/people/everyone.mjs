@@ -7,7 +7,7 @@ const skin = '#de7034', her = '#cd652e', his = '#d4662d', dark = '#7d3412', hot 
 const hair = '#281810', low = '#180f08', rust = '#9c4d18', grey = '#cdb9b5', ash = '#8d8081', sun = '#efd9b6', wool = '#1c4022', lime = '#a2c93f', cream = '#f5e4c7', milk = '#fcebd3', olive = '#b0d448', gold = '#f7bb2a'
 const fur = '#f2ba6c', light = '#fad59a', tan = '#d98630', rim = '#a85a1c'
 const LOOP = 11, CLICK = 3.72, LEAP = 4.35
-const { wrap, story, full, trail, wave, giggle } = stage(LOOP, .3)
+const { wrap, story, full, trail, wave, giggle } = stage(LOOP)
 /* He lifts the phone, everybody squeezes in and holds still, it flashes. Then the dog cannot wait any longer: it leaps up and rubs its head on Gran's cheek, and they all fall about laughing. */
 const flash = (t) => hump(wrap(t), CLICK - .05, CLICK, CLICK + .07, CLICK + .5)
 const together = full(0, [1.5, .7, .8, .03], [LEAP + .3, 0, .9])

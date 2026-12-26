@@ -1,4 +1,5 @@
 /* Nan's granddaughter has her arms around her. They look at the phone together, and once at each other. */
+import { curve, fill, hump } from './rig.mjs'
 import { clamp, stage, sum } from './act.mjs'
 import { cutout } from './cutout.mjs'
 import { looped } from './painting.mjs'
@@ -20,4 +21,15 @@ part('braid, right', { parent: 'leans', joint: [645, 160], turn: (t) => -.6 * gi
 part('girl', { parent: 'leans' })
 eyes('nan', blink(1.6, 4.3, 8.8), gaze(1), [337, 249], [410, 240])
 eyes('girl', blink(.5, 3.6, 7.5), gaze(-.6), [501.5, 154], [562, 147.5])
+
+// A little pair of hearts rises as they lean together.
+for (const [i, x, y] of [[0, 198, 205], [1, 130, 240]]) {
+  const rise = (t) => hump(t - i * .38, 4.3, 6.8, 7, 8.7)
+  const pop = (t) => (100 - i * 34) * hump(t - i * .38, 4.3, 4.66, 6, 6.8)
+  scene.part('heart ' + i, {
+    joint: [x, y], turn: (t) => (i ? -15 : 12) + 15 * wave(t, 2),
+    at: (t) => [10 * wave(t, 2), -120 * rise(t)], size: (t) => [pop(t), pop(t)],
+    shapes: [fill('#e44043', curve([[x, y + 28, 1], [x - 30, y - 7], [x - 18, y - 27], [x, y - 16, 1], [x + 18, y - 27], [x + 30, y - 7]]))],
+  })
+}
 export default scene

@@ -10,7 +10,7 @@ const entrance = new IntersectionObserver((entries) => {
     entrance.unobserve(target)
   }
 }, { threshold: .25 })
-$$('[data-rise], .shown, .friends').forEach((el) => entrance.observe(el))
+$$('[data-rise], .shown, .friends, .warning').forEach((el) => entrance.observe(el))
 
 /* The phone plays a short story: a scam, then a message that is fine. After three rounds it rests on the warning. */
 const phone = $('.phone')
@@ -67,76 +67,39 @@ async function story() {
 }
 if (!still.matches) story()
 
-/* The guardian: it changes mood, hops when poked, and turns to the pointer. */
-const meet = $('.meet')
-const guardian = $('.guardian')
-const does = {
-  watch: 'Stays quiet until you need it.',
-  check: 'Looks for scams, pressure and bullying, right on your phone.',
-  off: 'Says why, calmly. You decide what happens next.',
-}
-function hop() {
-  guardian.classList.remove('boing')
-  void guardian.getBoundingClientRect() // start the hop again
-  guardian.classList.add('boing')
-}
-function feel(mood) {
-  meet.dataset.mood = mood
-  $('.does').textContent = does[mood]
-  $$('[data-set]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.set === mood))
-  hop()
-}
-const jobs = Object.keys(does)
-const next = () => feel(jobs[(jobs.indexOf(meet.dataset.mood) + 1) % jobs.length])
-let turns = 0
-const stop = () => {
-  clearInterval(turns)
-  $('.does').setAttribute('aria-live', 'polite') // say it out loud only when someone asked
-}
-$$('[data-set]').forEach((button) => button.addEventListener('click', () => { stop(); feel(button.dataset.set) }))
-guardian.addEventListener('click', () => { stop(); next() })
-if (!still.matches) new IntersectionObserver(([{ isIntersecting }], watcher) => {
-  if (!isIntersecting) return
-  watcher.disconnect()
-  turns = setInterval(() => { if (!document.hidden) next() }, 4200)
-  setTimeout(() => clearInterval(turns), 4200 * 6 + 100) // twice through, then it rests
-}, { threshold: .6 }).observe(guardian)
+/* Match the highlighted words on the phone to the reason below them. */
+const clues = $('.clues')
+const cluePicks = $$('[data-clue-pick]', clues)
+for (const button of cluePicks) button.addEventListener('click', () => {
+  const choice = button.dataset.cluePick
+  clues.dataset.clue = choice
+  cluePicks.forEach(pick => pick.setAttribute('aria-pressed', pick === button))
+  $$('[data-reason]', clues).forEach(reason => { reason.hidden = reason.dataset.reason !== choice })
+})
 
-if (!still.matches && matchMedia('(hover: hover)').matches) {
-  meet.addEventListener('pointermove', ({ clientX }) => {
-    const box = guardian.getBoundingClientRect()
-    const x = (clientX - box.left - box.width / 2) / innerWidth
-    guardian.style.setProperty('--turn', `${Math.max(-1, Math.min(1, x * 1.6)) * 16}deg`)
-  }, { passive: true })
-}
-
-/* Messages to check. [Square brackets] are the parts that get highlighted; the reasons are the app's own words. */
+/* The first example is in the HTML so it also works without JavaScript.
+   Square brackets mark the phrases to highlight in each other example. */
 const messages = {
-  bank: {
-    from: '+44 7700 900482, not in your contacts',
-    text: 'Your [bank account is locked.] [Send us the 6-digit code] now or [lose your money.]',
-    reasons: [
-      ['key', 'Asks for your bank code', 'Real banks never ask you to send a code, by text or on the phone.'],
-      ['clock', 'Tries to rush you', 'Threats and deadlines are there to stop you thinking.'],
-    ],
-  },
   parcel: {
-    from: 'Parcel Post, not in your contacts',
-    text: 'We couldn’t deliver your parcel. [Pay £1.99 here] [before midnight] or it goes back.',
+    from: 'Photo of a delivery slip · QR code',
+    text: 'Missed us? [Scan this code] to pay for redelivery.',
     reasons: [
-      ['parcel', 'Asks you to pay through a link', 'Don’t tap it. Go to the website or app you normally use.'],
-      ['clock', 'Tries to rush you', 'Threats and deadlines are there to stop you thinking.'],
+      ['parcel', 'A risky link in the code', 'Keynilo can check the address inside a QR code without opening the page.'],
+      ['device', 'Check with the courier', 'Look up your parcel in the courier’s own app before you pay.'],
     ],
   },
   chat: {
-    from: 'Year 10 chat',
+    from: 'Group notification · Year 10',
     text: 'lol [nobody wants you here.] just leave the group already',
-    reasons: [['pause', 'Unkind words', 'This is about them, not you. You don’t have to reply.']],
+    reasons: [
+      ['pause', 'This looks like bullying', 'You don’t owe anyone a reply. Keep a screenshot and tell someone you trust.'],
+      ['support', 'Want to talk?', 'If you’re under 19, you can call Childline free on 0800 1111.'],
+    ],
   },
   mum: {
-    from: 'Mum',
-    text: 'Running 10 mins late, sorry! Can you put the oven on? x',
-    reasons: [['device', 'Looks fine', 'Nothing risky here, so we stay out of your way.']],
+    from: 'Your draft · To Mum',
+    text: 'Just got on the bus. I’ll pick up some milk on the way home x',
+    reasons: [['device', 'No warning signs', 'The keyboard stays quiet so you can finish your reply.']],
   },
 }
 
@@ -148,13 +111,20 @@ const make = (tag, props = {}, ...children) => {
 const check = $('.check')
 const picks = $$('[data-pick]')
 
+const initialCheck = check.cloneNode(true)
 function show(name) {
-  const { from, text, reasons } = messages[name]
+  if (name === 'bank') check.replaceChildren(...initialCheck.cloneNode(true).children)
+  else renderMessage(messages[name])
+  animateCheck(name)
+}
+function renderMessage({ from, text, reasons }) {
   $('#from').textContent = from
   $('#message').replaceChildren(...text.split(/(\[.*?\])/).filter(Boolean).map((part) =>
     part.startsWith('[') ? make('mark', { textContent: part.slice(1, -1) }) : part))
   $('#reasons').replaceChildren(...reasons.map(([icon, title, why]) =>
     make('li', {}, make('img', { src: `img/spot-${icon}.webp`, alt: '' }), make('div', {}, make('b', { textContent: title }), why))))
+}
+function animateCheck(name) {
   for (const list of [$$('mark', check), $$('li', check)]) list.forEach((el, i) => el.style.setProperty('--i', i))
   check.classList.remove('fresh')
   void check.offsetWidth // start the animations again
@@ -168,7 +138,10 @@ picks.forEach((button) => button.addEventListener('click', () => show(button.dat
 const row = $('.pair')
 const [back, on] = $$('.turn button')
 const step = () => row.children[1].offsetLeft - row.children[0].offsetLeft
+const progress = $('.progress')
 const ends = () => {
+  const range = row.scrollWidth - row.clientWidth
+  progress.style.setProperty('--fraction', Math.max(0, Math.min(1, row.scrollLeft / range)))
   back.disabled = row.scrollLeft < 8
   on.disabled = row.scrollLeft > row.scrollWidth - row.clientWidth - 8
 }
@@ -214,8 +187,8 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
 }
 
 /* Just me, or family mode. */
-const night = $('.night')
+const privacy = $('.privacy')
 $$('[name=mode]').forEach((radio) => radio.addEventListener('change', () => {
-  night.dataset.mode = radio.value
-  $$('.slip [data-for]').forEach((line) => { line.hidden = line.dataset.for !== radio.value })
+  privacy.dataset.mode = radio.value
+  $$('[data-for]', privacy).forEach((line) => { line.hidden = line.dataset.for !== radio.value })
 }))

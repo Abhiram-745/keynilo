@@ -5,7 +5,7 @@ import { clamp, eye, mouth, stage, sum, turning } from './act.mjs'
 
 const skin = '#d57236', light = '#ffa842', dark = '#783614', hair = '#2c1a12', low = '#19100b', wool = '#154127', fold = '#0a2b17', stripe = '#a8dd62', cream = '#fef0d0', seam = '#d8b577', sand = '#f1d6a0', ink = '#1c110b', slat = '#a9cf78', slatLow = '#87aa61', post = '#64874b', red = '#e04822'
 const LOOP = 11
-const { wrap, story, full, trail, wave } = stage(LOOP, .3)
+const { wrap, story, full, trail, wave } = stage(LOOP)
 /* He stares into his mug and sighs. She looks at him, rubs his shoulder, and pulls him in. Head against head they rock a little. He looks up at her, and it is a bit better. */
 const sigh = story(0, [.7, 1, .8], [1.6, -.45, .85], [3.4, 0, .6]), gloom = full(1, [3.55, 0, .6], [10.1, 1, .7])
 const rub = () => 0 // her hand can rub his shoulder, but on the page it lies still

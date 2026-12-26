@@ -4,7 +4,7 @@ import { clamp, eye, mouth, stage, sum, turning } from './act.mjs'
 
 const skin = '#d2692f', dark = '#83371a', hair = '#d2c3c2', wool = '#1f4525', seam = '#132c1e', cream = '#fbe9cd', ink = '#24130a', gold = '#f7ae25', bronze = '#cd7d12', brown = '#a55f10', glass = '#c3dace', red = '#e2491f'
 const LOOP = 9
-const { wrap, story, full, trail, wave, giggle } = stage(LOOP, .35)
+const { wrap, story, full, trail, wave, giggle } = stage(LOOP)
 /* He frowns at the message, brings the glass up, looks left and right through it with one huge eye, and has it: he lowers the glass, laughs and nods. */
 const up = full(0, [1.05, 1, .95, .03], [6.6, 0, 1.05, .02])
 const near = full(0, [1.5, .8, .7], [6.5, 0, .6])

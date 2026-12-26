@@ -5,7 +5,7 @@ import { clamp, eye, mouth, stage, sum, turning } from './act.mjs'
 
 const skin = '#d27a41', line = '#7b3f1f', hair = '#2c1b14', low = '#1a110c', wool = '#e25d42', seam = '#ab3021', shade = '#c5452f', cord = '#fb8468', ink = '#1d120c', cream = '#fff2d8', mint = '#a6dd6c', moss = '#8abb56'
 const LOOP = 8, PRESS = 3.32, UP = 4.12
-const { wrap, story, full, trail, wave } = stage(LOOP, .25)
+const { wrap, story, full, trail, wave } = stage(LOOP)
 /* Shall she? The finger circles over the button, goes down, stops short. She takes a big swing and presses with her whole weight. It gives way, light flies out, and she is delighted. */
 const down = full(0, [PRESS, 1, .13], [UP, 0, .32]) // the button
 const lift = full(0, [2.3, -30, .75], [PRESS - .3, 30, .32], [UP, -16, .6], [6.2, 0, .8]) // the finger, from its place just above the button

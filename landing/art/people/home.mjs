@@ -5,7 +5,7 @@ import { clamp, eye, mouth, stage, sum, turning } from './act.mjs'
 const skin = '#cf723b', his = '#b05d31', line = '#7f3519', glow = '#f3a03a', hair = '#28180f', low = '#1c120a', curl = '#442a1f', ink = '#22150e', blush = '#d8481f'
 const cream = '#ffeec8', lime = '#b3dc6e', seam = '#7fa04e', sand = '#ecd6a0', green = '#2c4719', dark = '#17290c', trim = '#eadba6', gold = '#ffd95c', pale = '#ffe79b', ochre = '#d79c2c'
 const LOOP = 11
-const { wrap, story, full, trail, wave, giggle } = stage(LOOP, .32)
+const { wrap, story, full, trail, wave, giggle } = stage(LOOP)
 /* The boy looks up at one, then at the other, crouches and jumps with both arms in the air. They laugh, and pull him in between them: cheek on his hair, eyes shut, a little rocking. */
 const JUMP = 2.62, AGAIN = 3.24
 const flight = (from, high, long) => (time) => { const x = (wrap(time) - from) / long; return x <= 0 || x >= 1 ? 0 : -4 * high * x * (1 - x) }
