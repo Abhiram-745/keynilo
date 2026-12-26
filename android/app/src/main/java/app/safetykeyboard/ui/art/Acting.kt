@@ -63,76 +63,76 @@ enum class Actor(val key: Float, internal val shape: Float = 1f, private val fro
     Lamp(2.7f, from = 4f),
 
     /** The teenager and his grandfather give each other a high five. */
-    Celebrate(1.2f, from = 3f),
+    Celebrate(2.2f),
 
     /** The people who look out for you wave, one after the other. */
-    People(7.6f),
+    People(1f),
 
     /** He tells her what happened, and she has some tea. */
-    Help(2f),
+    Help(4f),
 
     /** The grandfather turns his key, and the door opens. */
-    SignIn(5f, 456f / 600),
+    SignIn(4f, 454f / 608),
 
     /** The grandmother finds a letter in her letter box. */
-    Mail(3f, 845f / 600),
+    Mail(3.4f, 841f / 606),
 
-    /** The mother puts a frame straight, and the family appears in it. */
-    Create(6f, 430f / 600),
+    /** The mother puts a crooked frame straight, and the family moves in. */
+    Create(4.5f, 436f / 610),
 
-    /** The teenager finds a key in his envelope. */
-    Invite(3f, 530f / 600),
+    /** The teenager pulls a key out of an envelope. */
+    Invite(2.2f, 527f / 610),
 
     /** The family has dinner together. */
-    Together(3.2f, 1000f / 555),
+    Together(3.2f, 1008f / 573),
 
     /** The teenager and his mother are connected. */
-    Join(4f, 854f / 600),
+    Join(4.2f, 862f / 610),
 
     /** An alert goes from the grandmother to the mother. */
-    Alerts(4f, 1000f / 580),
+    Alerts(2f, 1008f / 584),
 
     /** The grandmother holds on to her bag. For messages about money. */
-    Handbag(3f, 620f / 593),
+    Handbag(3f, 628f / 601),
 
     /** The mother comforts the teenager. For unkind messages. */
-    Comfort(5f, 620f / 655),
+    Comfort(5f, 628f / 669),
 
     /** The teenager shows his grandfather what he was sent. For secrets. */
-    Show(5f, 760f / 590),
+    Show(5.6f, 770f / 598),
 
-    /** The teenager puts his phone down for now. */
-    Wait(3f, 552f / 600),
+    /** The teenager presses his phone down and raises a hand: not now. */
+    Wait(2.6f, 580f / 608),
 
     /** The grandmother doubts what a letter says. */
-    Letter(5f, 724f / 600),
+    Letter(3.4f, 718f / 606),
 
     /** The grandmother has tea: there is nothing to worry about. */
-    Tea(5f, 620f / 704),
+    Tea(5f, 630f / 714),
 
     /** The teenager writes in a diary with a lock. */
-    Diary(3f, 623f / 582),
+    Diary(5f, 631f / 586),
 
     /** The mother reads something on the bus. */
-    Bus(4f, 560f / 652),
+    Bus(6f, 568f / 660),
 
     /** The grandfather writes a number into his address book. */
-    Book(6.8f, 654f / 634),
+    Book(5f, 662f / 640),
 
     /** The grandfather winds his clock, so that it keeps running. */
-    Clock(3f, 500f / 708),
+    Clock(3f, 499f / 716),
 
     /** The teenager is on a night train, without a connection. */
-    Train(3f, 601f / 600),
+    Train(3f, 608f / 608),
 
     /** The mother puts books on a shelf. */
-    Books(4.8f, 635f / 600),
+    Books(4.8f, 643f / 610),
 
     /** The grandfather and his cat are asleep. */
-    Quiet(2.6f, 562f / 612),
+    Quiet(2.6f, 566f / 618),
 
     /** The grandmother waters her plants. */
-    Garden(3.5f, 635f / 600),
+    Garden(3.5f, 638f / 608),
     ;
 
     internal val file = "people/${name.lowercase()}.json"

@@ -1,31 +1,32 @@
-/* The teenager doesn't answer yet. One hand stays on the phone, the other says: wait. He breathes in and out. */
-import { Scene, brush, curve, ease, fade, fill, hump, oval } from './rig.mjs'
-import { arm, dark, hand, lime, person } from './cast.mjs'
-import { lying } from './props.mjs'
+/* The phone wants an answer now. He presses it flat with one hand and raises the other: wait. First, breathe out. */
+import { brush, curve, fill, hump } from './rig.mjs'
+import { face, looped, painting, spring, steps } from './painting.mjs'
 
-const LOOP = 10, scene = new Scene('Wait a moment', 552, 600, LOOP)
-const wave = (t, n, s = 0) => Math.sin((t / LOOP * n + s) * 2 * Math.PI)
-/* Two slow breaths in every round */
-const air = (t) => .5 - .5 * Math.cos(t / LOOP * 4 * Math.PI)
-const calm = (t) => ease((t - 5.6) / 1.4) * (1 - ease((t - 9) / .9)), out = (t) => hump(t, 6.2, 6.7, 8.6, 9.3)
+const LOOP = 8, STOP = 2.15, { late, wave, blink } = looped(LOOP)
+const { scene, part, blush } = painting('wait', 'Wait a moment', LOOP, [4, 6, 40, 2])
+const ring = (from) => (t) => hump(t, from, from + .04, from + .4, from + .45), buzz = (t) => (ring(.4)(t) + ring(1.05)(t)) * Math.sin(t * 2 * Math.PI * 14)
+const press = steps([1.35, 0], [1.6, -.9], [1.85, 1], [2.05, .8], [6.4, .8], [7.2, 0])
+/* The raised hand rests lower, dips a little, and then goes up quickly; the palm arrives last. */
+const up = (t) => t < 1.75 ? 0 : t < STOP ? steps([1.75, 0], [1.88, -.12], [STOP, 1])(t) : t < 6.5 ? 1 : steps([6.5, 1], [7.6, 0])(t)
+const calm = steps([3, 0], [3.7, 1], [6.8, 1], [7.7, 0]), sigh = (t) => hump(t, 2.9, 3.4, 3.6, 4.6), down = steps([.5, 0], [.8, 1], [1.8, 1], [2.1, 0]), breath = (t) => .5 - .5 * Math.cos(t * Math.PI)
 
-scene.part('table, edge', { shapes: [fill('#d9c294', curve([[0, 497, 1], [536, 497, 1], [528, 526], [492, 560], [420, 588], [320, 603], [240, 603], [140, 590], [50, 562], [10, 528]])), fill(dark, brush([[0, 497], [268, 497], [536, 497]], 4, [1, 1]))] })
-scene.part('body', { joint: [230, 500], at: (t) => [0, 2.5 - 6 * air(t)], size: (t) => [100 + 1 * air(t), 100 + .8 * air(t)] })
-const b = person(scene, 'boy', { at: [238, 236], high: 166, to: 498, parent: 'body', loop: LOOP, act: {
-  turn: (t) => 1.2 * wave(t, 1) - 3 * air(t) + 2 * out(t) - 2 * hump(t, 2, 2.4, 4, 4.6), shift: (t) => [0, -2 * air(t)], look: (t) => [3, 4 - 5 * hump(t, 2, 2.4, 4, 4.6)], brow: (t) => 2 + 3 * out(t), worry: (t) => 9 * (1 - calm(t)), smile: (t) => -.42 + 1.1 * calm(t), shut: (t) => out(t) * .92, blinks: [1, 3, 5] } })
-const go = (t) => [4 * wave(t, 1) - 10 * calm(t), -16 * air(t) + 34 * calm(t)]
-const far = arm(scene, 'far arm', { parent: 'body', shoulder: [352, 324], elbow: [408, 456], wrist: [466, 356], go, width: [92, 76, 50], sleeve: 'short', stripe: lime })
-b.dressed()
-far.upper()
-far.lower()
-scene.part('fold', { parent: 'far arm, lower', shapes: [fill('#7a2f10', brush([[388, 450], [390, 432], [400, 412], [408, 402]], 3.6, [.1, .1]))] })
-hand(scene, 'far hand', 'open', { parent: 'far arm, lower', at: [467, 352], long: 124, flip: true, angle: 2, turn: (t) => -.6 * far.fore(t) + 2 * wave(t, 3) })
-scene.part('table', { shapes: [fill('#f8e9cc', curve([[2, 499, 1], [534, 499, 1], [524, 524], [488, 554], [416, 580], [320, 594], [240, 594], [144, 582], [52, 556], [14, 526]])), fade('#fff8e6', [268, 498], [268, 560], curve([[2, 499, 1], [534, 499, 1], [524, 524], [488, 554], [52, 556], [14, 526]]), false, .9), fill('#dfc79a', oval(130, 520, 104, 13), oval(394, 510, 56, 8), oval(330, 566, 84, 14))] })
-scene.part('phone', { shapes: lying([[238, 528], [306, 510], [406, 548], [338, 568]], { thick: 11 }) })
-const near = arm(scene, 'near arm', { parent: 'body', shoulder: [98, 324], elbow: [78, 466], wrist: [224, 492], go: (t) => [0, -1.5 + 5 * air(t)], width: [104, 80, 54], sleeve: 'short', stripe: lime })
-near.upper()
-near.lower()
-scene.part('near fold', { parent: 'near arm, lower', shapes: [fill('#7a2f10', brush([[92, 452], [110, 448], [130, 453]], 3.6, [.1, .1]))] })
-hand(scene, 'near hand', 'rest', { parent: 'near arm, lower', at: [222, 492], long: 122, angle: 12, turn: (t) => 1.5 * wave(t, 2) })
-scene.start = [8, 0]
+scene.part('up', { joint: [230, 540], turn: (t) => 1.1 * down(t) - .6 * up(t) })
+part('body', { parent: 'up', joint: [230, 520], size: (t) => [100, 100 + .5 * breath(t) + 1.3 * sigh(t)], over: [fill('#cc6930', curve([[196, 196, 1], [222, 196, 1], [222, 250, 1], [198, 250, 1], [191, 238, 1]])), fill('#173d20', curve([[119, 424, 1], [150, 410, 1], [150, 462, 1], [119, 458, 1]]))] })
+part('table', { over: [fill('#f8e6c8', curve([[30, 502, 1], [470, 502, 1], [420, 560, 1], [330, 584, 1], [70, 530, 1]]))] })
+scene.part('shade', { joint: [0, 0], shapes: [fill('#dcc39c', curve([[30, 510], [60, 503], [240, 520], [240, 546], [140, 532], [50, 522]])), fill('#dcc39c', curve([[330, 505], [400, 499], [450, 504], [420, 513], [370, 512]]))] })
+const swing = (t) => 11 * (1 - up(t)) - 2.6 * spring(t, STOP, { quick: 11, fade: 4 })
+scene.part('raised', { joint: [408, 474], turn: swing })
+part('forearm', { parent: 'raised', joint: [408, 474], over: [fill('#cd682e', curve([[376, 452], [398, 424], [424, 432], [440, 474], [428, 496], [408, 502], [388, 490]]))] })
+part('upper arm', { joint: [408, 480] })
+part('palm', { parent: 'raised', joint: [464, 355], turn: (t) => 13 * (1 - late(up, .07)(t)) - 6 * spring(t, STOP + .05, { quick: 11, fade: 3.6 }) + 1.2 * wave(t, 2), size: (t) => { const s = 100 + 4 * hump(t, STOP - .1, STOP + .1, STOP + .2, STOP + .7); return [s, s] } })
+part('far sleeve', { parent: 'up', joint: [360, 330] })
+part('phone', { joint: [322, 548], at: (t) => [2 * buzz(t), -Math.abs(buzz(t))], turn: (t) => .8 * buzz(t) })
+part('arm', { joint: [66, 480], turn: (t) => 1.5 * press(t) + .3 * buzz(t), over: [fill('#cd6931', curve([[72, 440, 1], [120, 440, 1], [120, 462, 1], [72, 462, 1]])), fill('#652d13', brush([[78, 452], [98, 450.5], [117, 455]], 4.6, [.2, .7]))] })
+part('sleeve', { parent: 'up', joint: [90, 330], turn: (t) => .5 * press(t) })
+
+part('head', { parent: 'up', joint: [235, 247], at: (t) => [0, -.7 * breath(t) + 2 * sigh(t)], turn: (t) => 5 * late(down, .07)(t) - 2.6 * late(up, .05)(t) * (1 - calm(t)) - 1 * calm(t), over: blush(0, 1) })
+face(part, {
+  eyes: [[272, 160], [327, 168]], brows: [[273, 127], [336, 138]], mouth: [287, 214], gaze: (t) => [1 + 1.4 * up(t), 4.4 * down(t) - 1.4 * up(t)],
+  lift: (t) => 6 * hump(t, .42, .6, 1.2, 1.5) + 2.5 * calm(t), frown: (t) => 7 * hump(t, 1.5, 1.8, 2.8, 3.3), lids: (t) => (1 - .75 * hump(t, 3, 3.25, 3.7, 4.1)) * (1 - blink(.3, 1.45, 5.3, 6.9)(t)), smile: (t) => 13 * calm(t),
+})
 export default scene
