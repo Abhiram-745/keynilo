@@ -5,17 +5,17 @@ import { clamp, eye, mouth, stage, sum, turning } from './act.mjs'
 const skin = '#cf723b', his = '#b05d31', line = '#7f3519', glow = '#f3a03a', hair = '#28180f', low = '#1c120a', curl = '#442a1f', ink = '#22150e', blush = '#d8481f'
 const cream = '#ffeec8', lime = '#b3dc6e', seam = '#7fa04e', sand = '#ecd6a0', green = '#2c4719', dark = '#17290c', trim = '#eadba6', gold = '#ffd95c', pale = '#ffe79b', ochre = '#d79c2c'
 const LOOP = 11
-const { wrap, story, trail, wave, giggle } = stage(LOOP)
+const { wrap, story, full, trail, wave, giggle } = stage(LOOP, .32)
 /* The boy looks up at one, then at the other, crouches and jumps with both arms in the air. They laugh, and pull him in between them: cheek on his hair, eyes shut, a little rocking. */
 const JUMP = 2.62, AGAIN = 3.24
 const flight = (from, high, long) => (time) => { const x = (wrap(time) - from) / long; return x <= 0 || x >= 1 ? 0 : -4 * high * x * (1 - x) }
-const up = sum(flight(JUMP, 58, .54), flight(AGAIN, 42, .48))
-const press = story(0, [2.2, 20, .34], [JUMP - .1, -6, .12], [JUMP + .3, 0, .2], [AGAIN - .06, 15, .1], [AGAIN + .1, 0, .12], [3.74, 13, .1], [3.88, 0, .3, .25]) // into the knees and out
+const up = () => 0
+const press = () => 0
 const squeeze = story(0, [5.25, -.12, .25], [5.5, 1, .6, .14], [8.3, 0, .8, .06])
-const rock = (t) => squeeze(t) * Math.sin((wrap(t) - 5.6) * 2.5)
-const cheer = story(0, [JUMP - .05, 1, .3, .12], [4.35, 0, .45, .05])
+const rock = (t) => full(0, [1, .7, 1.4], [9.2, 0, 1.4])(t) * Math.sin((wrap(t) - 1) * 1.45)
+const cheer = () => 0 // his arms can go up, but on the page that is too much
 const joy = story(0, [2.25, .4, .3], [JUMP, 1, .2], [5, .5, .4], [5.5, 1, .4], [8.6, 0, .7])
-const dadLaugh = story(0, [2.95, 1, .3, .16], [4.95, 0, .3]), mumLaugh = story(0, [3.05, 1, .3, .14], [4.8, 0, .3])
+const dadLaugh = () => 0, mumLaugh = () => 0
 const glad = { mum: story(0, [2.95, .9, .3], [4.85, .45, .3], [5.55, 1, .3], [8.5, 0, .5]), dad: story(0, [2.85, .9, .3], [4.95, .4, .3], [5.6, 1, .3], [8.4, 0, .5]), boy: story(0, [5.5, 1, .25], [8.35, 0, .3]) }
 const dadShake = giggle(3.15, 8, .2, .88), mumShake = giggle(3.25, 7, .21, .88)
 const boy = (t) => [1 * wave(t, 2) + 4 * rock(t), up(t) + press(t) + 1.2 * wave(t, 4) - 4 * squeeze(t)]

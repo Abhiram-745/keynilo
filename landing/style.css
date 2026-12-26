@@ -213,8 +213,9 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 @keyframes sweep { from { background-size: 0 100% } }
 
 /* Meet your guardian */
-.meet { --town: clamp(280px, 24vw, 420px); position: relative; overflow: clip; background: #a5e0f5; border-radius: 50% 50% 0 0 / clamp(40px, 8vw, 130px) clamp(40px, 8vw, 130px) 0 0 }
-.meet .wrap { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px clamp(16px, 4vw, 60px); align-items: center; padding-block: clamp(110px, 12vw, 180px) calc(var(--town) + clamp(20px, 3vw, 50px)) }
+/* The day ends below the guardian: the sky goes dark until it is the night of the next part. */
+.meet { --dusk: clamp(400px, 44vw, 700px); position: relative; overflow: clip; background: linear-gradient(#a5e0f5 calc(100% - var(--dusk)), #8fd0f3 calc(100% - .84 * var(--dusk)), #64aeea calc(100% - .66 * var(--dusk)), #3c7fd2 calc(100% - .5 * var(--dusk)), #2553ac calc(100% - .34 * var(--dusk)), #152f7c calc(100% - .17 * var(--dusk)), #0a1440); border-radius: 50% 50% 0 0 / clamp(40px, 8vw, 130px) clamp(40px, 8vw, 130px) 0 0 }
+.meet .wrap { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px clamp(16px, 4vw, 60px); align-items: center; padding-block: clamp(110px, 12vw, 180px) calc(.68 * var(--dusk)) }
 .meet h2 { font-size: clamp(2.7rem, 6.7vw, 6.1rem); white-space: nowrap }
 .does, .intro > p { text-wrap: balance }
 .intro > p:not(.does) { margin-top: clamp(18px, 1.8vw, 26px); max-width: 21em; font-size: clamp(1.3rem, 1.9vw, 1.72rem); line-height: 1.35; color: var(--forest) }
@@ -225,9 +226,7 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 .does { margin-top: 18px; min-height: 2.8em; max-width: 25em; font-size: 1.13rem; line-height: 1.4; color: var(--forest) }
 .meet .cloud.a { width: clamp(150px, 21vw, 320px); top: 13%; right: -5vw }
 .meet .cloud.b { width: clamp(90px, 11vw, 170px); top: 17%; left: 49% }
-/* Below the day sky stands the town, in the colour of the night that follows. Its windows light up as you scroll. */
-.roofs { position: absolute; z-index: 1; left: 50%; bottom: 0; width: max(100%, var(--town) * 4.53); max-width: none; translate: -50% }
-.house { position: absolute; z-index: -1; left: 50%; top: 86.5%; width: 92%; max-width: none; translate: -50% }
+.perch { position: absolute; z-index: -1; left: 50%; top: 72%; width: 112%; max-width: none; translate: -50% }
 .guardian { position: relative; width: min(118%, 600px); aspect-ratio: 660 / 730; justify-self: center; cursor: pointer; margin: -40px -9% clamp(-150px, -9vw, -50px); perspective: 900px }
 .guardian::before { content: ''; position: absolute; left: 21%; right: 21%; bottom: 10%; height: 6.5%; border-radius: 50%; background: radial-gradient(closest-side, #2b7fa38c, #2b7fa300) }
 .guardian .hop { position: absolute; inset: 0; transform-origin: 50% 87%; rotate: y var(--turn, 0deg); transition: rotate .3s ease-out }
@@ -241,7 +240,8 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 /* In charge, and not alone */
 .cards { padding-bottom: clamp(70px, 8vw, 120px) }
 /* The row runs past the window on the right, and the page's own margin is where a card comes to rest. */
-.pair { --side: calc(var(--gutter) + max(0px, (100vw - 1320px) / 2)); display: grid; grid-auto-flow: column; grid-auto-columns: min(576px, (100vw - 2 * var(--gutter) - 24px) / 2); gap: 24px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--side); padding: 6px var(--side) 30px; scrollbar-width: none }
+.pair { --side: calc(var(--gutter) + max(0px, (100vw - 1320px) / 2)); display: grid; grid-auto-flow: column; grid-auto-columns: min(576px, (100vw - 2 * var(--gutter) - 24px) / 2); gap: 24px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--side); padding: 34px var(--side) 92px; margin-top: -28px; scrollbar-width: none; cursor: grab }
+.pair.held { cursor: grabbing; scroll-snap-type: none; user-select: none }
 .pair::-webkit-scrollbar { display: none }
 .pair:focus-visible { outline-offset: -4px }
 .turn { display: flex; justify-content: flex-end; gap: 12px; width: 100%; max-width: 1320px; margin-inline: auto; padding-inline: var(--gutter) }
@@ -249,36 +249,40 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 .turn svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
 .turn button:hover { transform: scale(1.08) }
 .turn button:disabled { opacity: .25; transform: none; cursor: default }
-.pair article { scroll-snap-align: start; position: relative; min-height: clamp(600px, 53vw, 760px); overflow: hidden; display: flex; flex-direction: column; border-radius: clamp(32px, 4vw, 56px); padding: clamp(32px, 4.2vw, 60px) clamp(26px, 4vw, 56px) 0 }
+.pair article { scroll-snap-align: start; position: relative; min-height: clamp(600px, 53vw, 760px); display: flex; flex-direction: column; padding: clamp(32px, 4.2vw, 60px) clamp(26px, 4vw, 56px) 0 }
+/* The card itself lies behind what is on it, so that it can lift and lean. [--x] and [--y] follow the pointer, from -1 to 1. */
+.pair article { --x: 0; --y: 0; --lift: 0; border-radius: clamp(32px, 4vw, 56px); overflow: hidden; isolation: isolate; background: radial-gradient(120% 70% at calc(50% + var(--x) * 40%) calc(0% + var(--y) * 20%), #ffffff38, #fff0 70%), var(--paper); box-shadow: inset 0 0 0 1.5px #ffffff2b, inset 0 2px 0 #ffffff4d, 0 2px 3px color-mix(in srgb, var(--under) 22%, #0000), 0 calc(12px + var(--lift) * 14px) calc(22px + var(--lift) * 18px) -8px color-mix(in srgb, var(--under) 34%, #0000), 0 calc(30px + var(--lift) * 24px) calc(54px + var(--lift) * 20px) -20px color-mix(in srgb, var(--under) 42%, #0000); transform: perspective(1100px) translateY(calc(var(--lift) * -10px)) rotateX(calc(var(--y) * -2.2deg)) rotateY(calc(var(--x) * 3deg)); transition: transform .5s ease-out, box-shadow .5s ease-out }
 .pair h2 { font-size: clamp(2.9rem, 5.1vw, 5.1rem) }
 .pair p { margin-top: 20px; max-width: 24em; font-size: clamp(1.1rem, 1.5vw, 1.28rem); line-height: 1.42 }
-.pair .alive { margin: auto auto 0; transition: transform .8s var(--spring); transform-origin: 50% 100% }
-.pair article:hover .alive { transform: scale(1.03) }
-.charge { background: var(--yellow) }
+.pair .alive { margin: auto auto 0; transition: transform .5s ease-out; transform-origin: 50% 100%; transform: translate(calc(var(--x) * 7px), calc(var(--y) * 3px)) scale(calc(1.012 + var(--lift) * .02)) }
+.charge { --paper: var(--yellow); --under: #8a6400 }
 /* She sits at a table that runs across the card. */
 .charge .alive { width: min(78%, 420px); margin-bottom: clamp(20px, 2.4vw, 32px) }
 .pair :is(.charge p, .call) { margin-bottom: 32px }
 .charge .alive::before { content: ''; position: absolute; left: -60vw; right: -60vw; top: 89%; height: 40%; background: #f3c93c }
-.help { background: var(--forest); color: #e8f3df }
+.help { --paper: var(--forest); --under: #0b1a00; color: #e8f3df }
 .help h2 { color: var(--green) }
 .call { align-self: start; margin-top: 22px; padding: 14px 26px 16px; border-radius: 99px; background: var(--green); color: var(--forest); font: 800 clamp(2rem, 3.2vw, 2.9rem)/1 Bricolage, sans-serif; letter-spacing: -.03em; text-decoration: none; transition: transform .5s var(--spring) }
 .call:hover { transform: scale(1.05) }
 .help .alive { width: 108%; margin-inline: -4% }
-.nan { background: #ffb8d4; color: #56102f }
+.nan { --paper: #ffb8d4; --under: #a02a5c; color: #56102f }
 .nan h2 { color: #56102f }
-.chats { background: #2b50e2; color: #e6edff }
+.chats { --paper: #2b50e2; --under: #0f2486; color: #e6edff }
 .chats h2 { color: #bfe4ff }
 .pair :is(.nan, .chats) .alive { width: 108%; margin-inline: -4%; margin-bottom: -2px }
-.unsure { background: #ff8a6b; color: #431105 }
+.unsure { --paper: #ff8a6b; --under: #a83316; color: #431105 }
 .unsure h2 { color: #431105 }
 .pair .unsure .alive { width: 158%; margin-inline: -31% -27%; margin-bottom: -2px }
 
-/* Night: the same town, from the roofs down to the street */
-.night { position: relative; z-index: 6; overflow: clip; margin-top: -1px; background: #0a1440; color: #fff }
-.facade { position: absolute; top: 0; width: clamp(130px, 15vw, 300px) }
-.facade.left { left: .5vw }
-.facade.right { right: .5vw }
+/* Night: northern lights over a lake, see aurora.js */
+.night { position: relative; z-index: 6; overflow-x: clip; clip-path: inset(-700px 0 0); margin-top: -1px; background: linear-gradient(#0a1440, #0d2358 34%, #123c70 60%, #1a5c80 82%); color: #fff }
+.heavens { position: absolute; inset: calc(-.6 * clamp(400px, 44vw, 700px)) 0 0; pointer-events: none }
+.heavens canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.twinkling { animation: twinkle 5s ease-in-out infinite }
+@keyframes twinkle { 50% { opacity: .25 } }
+.moon { position: absolute; width: clamp(64px, 8vw, 128px); left: 7%; top: clamp(250px, 30vw, 480px) }
 .night .pitch { position: relative; z-index: 5; padding: clamp(40px, 4.4vw, 76px) var(--gutter) 0; text-align: center }
+.night .pitch::before { content: ''; position: absolute; z-index: -1; inset: 0 max(-4vw, 50% - 660px) -30px; background: radial-gradient(closest-side, #0a1746b8, #0a174685 60%, #0a174600) }
 .night h2 { color: #fff }
 .kept { max-width: 24em; margin: clamp(18px, 1.8vw, 26px) auto 0; font-size: clamp(1.3rem, 1.9vw, 1.72rem); line-height: 1.35; text-wrap: balance; color: #d5e4f5 }
 .kept b { color: var(--green) }
@@ -295,20 +299,16 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 .night .stage { height: clamp(845px, 73vw, 1095px); margin-top: 24px }
 .night { --crest: clamp(165px, 19vw, 300px); --rise: clamp(345px, 35vw, 490px) }
 .night .cast { position: absolute; z-index: 3; inset: 0; overflow: clip; overflow-clip-margin: 200px }
-/* The phone stands at the big window downstairs. */
-.window { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--crest) - clamp(30px, 3.6vw, 54px)); width: clamp(330px, 43vw, 620px); height: calc(var(--rise) + clamp(170px, 17vw, 240px) + clamp(30px, 3.6vw, 54px)); translate: -50%; background: url(img/window.webp) 50% 0 / 100% auto no-repeat; border-radius: 999px 999px 0 0 }
-.street { position: absolute; z-index: 4; inset: auto 0 0; height: var(--crest); background: linear-gradient(#0a1440 0 0) }
-.street::after { content: ''; position: absolute; inset: 58% 0 0; background: linear-gradient(#33479f 0 4px, #24378a 4px, #1a2a74 70px) }
-.street img { position: absolute; z-index: 1; max-width: none }
-.sillbox { left: 50%; bottom: calc(100% - clamp(74px, 9.6vw, 142px)); width: clamp(376px, 52vw, 750px); translate: -50% }
-.door { bottom: 36%; right: calc(50% - clamp(420px, 48.5vw, 760px)); width: clamp(200px, 21vw, 330px) }
-.street-lamp { bottom: 32%; left: calc(50% - clamp(480px, 52vw, 840px)); width: clamp(180px, 19vw, 300px) }
-.people { position: absolute; z-index: 3; left: 50%; bottom: calc(var(--crest) - clamp(20px, 2.2vw, 34px)); width: clamp(290px, 29.5vw, 432px); translate: -50%; transform: translateY(130%); transition: transform .9s var(--spring) }
+.night .range { bottom: calc(var(--crest) - 64px + .086 * max(100vw, 1240px)) }
+.night .far { bottom: calc(var(--crest) - 64px) }
+.night .front { bottom: calc(var(--crest) - .182 * max(100vw, 1240px)); z-index: 4 }
+.people { position: absolute; z-index: 3; left: 50%; bottom: calc(var(--crest) - clamp(40px, 5.4vw, 84px)); width: clamp(300px, 32vw, 470px); translate: -50%; transform: translateY(130%); transition: transform .9s var(--spring) }
 [data-mode=family] .people { transform: none }
-.buddy { position: absolute; z-index: 5; width: clamp(150px, 14.5vw, 240px); left: calc(50% - clamp(210px, 39.5vw, 640px)); bottom: clamp(34px, 5vw, 84px) }
+.buddy { position: absolute; z-index: 5; width: clamp(165px, 18vw, 280px); left: calc(50% - clamp(225px, 39vw, 680px)); bottom: calc(var(--crest) - clamp(92px, 10.6vw, 185px)) }
 .buddy::before { content: ''; position: absolute; left: -40%; right: -85%; bottom: -26%; height: 95%; background: radial-gradient(closest-side at 50% 58%, #ffc24a7a, #ffb03b38 45%, #ffb03b00); mix-blend-mode: screen; animation: glow 3s ease-in-out infinite }
 .buddy::after { content: ''; position: absolute; left: 24%; right: 26%; bottom: 10%; height: 7%; border-radius: 50%; background: radial-gradient(closest-side, #020c08d9, #020c0800) }
 .buddy picture { position: relative; z-index: 1; display: block }
+.tufts { position: absolute; z-index: 2; left: 5%; bottom: 7.5%; width: 84%; max-width: none }
 @keyframes glow { 40% { opacity: .82 } 60% { opacity: .95 } 75% { opacity: .85 } }
 /* A receipt for what leaves the phone. The phone prints it. */
 .slip { --tooth: 11px; position: absolute; z-index: 1; left: 50%; bottom: calc(var(--crest) + var(--rise) - 30px); width: clamp(236px, 23vw, 312px); translate: -50%; clip-path: inset(-20px -20px 0) }
@@ -375,8 +375,9 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   @supports (animation-timeline: view()) {
     .hero .far, .hero .mid, .hero .cast { animation: sink linear both; animation-timeline: scroll(); animation-range: 0 900px }
     .hero .far { --by: 150px } .hero .mid { --by: 80px } .hero .cast { --by: 40px }
-    .lit { animation: light linear both; animation-timeline: view(); animation-range: entry calc(20% + var(--i) * 4%) entry calc(22% + var(--i) * 4%) }
-    @keyframes light { from { opacity: 0 } }
+    /* Cards come in from the side a little turned, like cards that are being dealt, and lie straight when they come to rest. */
+    .pair article { animation: deal linear both; animation-timeline: view(inline 0px); animation-range: entry 0% cover 32% }
+    @keyframes deal { from { translate: 26px 34px; rotate: 5deg; scale: .93 } }
     @keyframes sink { to { translate: 0 var(--by) } }
   }
 }
@@ -391,10 +392,10 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .flight { top: 31vw }
   .hero .cloud.a { top: 62vw }
   .guardian { width: min(100%, 420px); margin: -30px auto -46px }
+  .moon { left: auto; right: 8%; top: clamp(90px, 14vw, 120px) }
   .does { min-height: 0 }
   .slip > div { padding-inline: 18px } .slip b { font-size: 1.12rem }
-  .facade { top: auto; bottom: 116px; width: 150px; clip-path: inset(0 0 calc(100% - 190px) 0) } /* beside the receipt */
-  .pair { grid-auto-columns: min(100vw - 2 * var(--gutter) - 26px, 520px); gap: 14px; padding-bottom: 22px }
+  .pair { grid-auto-columns: min(100vw - 2 * var(--gutter) - 26px, 520px); gap: 14px; padding-bottom: 74px }
   .spot .wrap, .get .wrap { grid-template-columns: minmax(0, 1fr) }
   .shown { grid-column: 1; grid-row: 2; width: min(78%, 360px); margin: 26px auto -4px }
   .picks { justify-content: space-between; gap: 8px }
@@ -426,8 +427,7 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .hero .pitch { padding-top: 172px }
   .hero .cloud.b { top: 100px; left: auto; right: 6vw; width: 110px }
   .night .stage { height: 845px; margin-top: 20px }
-  .buddy { left: -4%; width: 146px; bottom: 30px }
-  .facade.left { left: -64px } .facade.right { right: -102px }
+  .buddy { left: -5%; width: 160px }
   .moods { gap: 6px } .moods button { padding: 0 9px; font-size: .88rem; min-height: 50px }
 }
 

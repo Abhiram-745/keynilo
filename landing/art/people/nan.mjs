@@ -1,0 +1,23 @@
+/* Nan's granddaughter has her arms around her. They look at the phone together, and once at each other. */
+import { clamp, stage, sum } from './act.mjs'
+import { cutout } from './cutout.mjs'
+import { looped } from './painting.mjs'
+
+const LOOP = 10, { full, trail, wave } = stage(LOOP), { blink } = looped(LOOP)
+const { scene, part } = cutout('nan', 'Nan and her granddaughter', LOOP)
+const together = full(0, [4.2, 1, 1.1, .02], [7.4, 0, 1.2]) // their heads lean closer
+const sway = (t) => .55 * wave(t, 2)
+const nan = sum(sway, (t) => 1.5 * together(t)), girl = sum((t) => sway(t - .15), (t) => -2.4 * together(t - .1))
+const line = full(0, [.9, 1, .3], [2.1, -1, .3], [3.1, 0, .3]) // along the message
+const gaze = (much) => (t) => [much * (2 * line(t) + 3 * together(t)), 1 - 2 * together(t)]
+const eyes = (who, lids, look, ...places) => places.forEach((joint, k) => part(`${who}, eye ${k + 1}`, { parent: who, joint, at: look, size: (t) => [100, 100 * clamp(1 - lids(t), .1)] }))
+
+part('body')
+part('nan', { joint: [440, 370], turn: nan, at: (t) => [0, .8 * wave(t, 3)] })
+scene.part('leans', { joint: [585, 260], turn: girl, at: (t) => [0, .8 * wave(t, 3)] })
+part('braid, left', { parent: 'leans', joint: [541, 236], turn: (t) => -.6 * girl(t) + 5 * trail(girl, .3)(t) })
+part('braid, right', { parent: 'leans', joint: [645, 160], turn: (t) => -.6 * girl(t) + 5 * trail(girl, .25)(t) })
+part('girl', { parent: 'leans' })
+eyes('nan', blink(1.6, 4.3, 8.8), gaze(1), [337, 249], [410, 240])
+eyes('girl', blink(.5, 3.6, 7.5), gaze(-.6), [501.5, 154], [562, 147.5])
+export default scene

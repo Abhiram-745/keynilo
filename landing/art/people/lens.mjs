@@ -4,20 +4,20 @@ import { clamp, eye, mouth, stage, sum, turning } from './act.mjs'
 
 const skin = '#d2692f', dark = '#83371a', hair = '#d2c3c2', wool = '#1f4525', seam = '#132c1e', cream = '#fbe9cd', ink = '#24130a', gold = '#f7ae25', bronze = '#cd7d12', brown = '#a55f10', glass = '#c3dace', red = '#e2491f'
 const LOOP = 9
-const { wrap, story, trail, wave, giggle } = stage(LOOP)
+const { wrap, story, full, trail, wave, giggle } = stage(LOOP, .35)
 /* He frowns at the message, brings the glass up, looks left and right through it with one huge eye, and has it: he lowers the glass, laughs and nods. */
-const up = story(0, [.95, -.16, .22], [1.18, 1, .5, .1], [5.05, 1.06, .16], [5.22, 0, .5, .09])
-const near = story(0, [1.35, 1, .4, .1], [5.05, 0, .3])
-const aha = story(0, [5.35, 1, .36, .18], [7.9, 0, .6]), open = story(0, [5.45, 1, .28, .16], [7.35, 0, .2]), laugh = giggle(5.75, 6, .21, .86)
-const peer = story(0, [2.05, -1, .3, .1], [2.95, 1, .34, .1], [3.95, -.3, .3, .1], [5, 0, .3])
+const up = full(0, [1.05, 1, .95, .03], [6.6, 0, 1.05, .02])
+const near = full(0, [1.5, .8, .7], [6.5, 0, .6])
+const aha = story(0, [6.9, 1, .6], [8.3, 0, .6]), open = () => 0, laugh = () => 0
+const peer = full(0, [2.7, -.55, .7], [4.2, .6, .8], [5.7, 0, .7])
 const breath = (t) => wave(t, 3)
-const lean = story(0, [.95, 6, .22], [1.2, -14, .5, .1], [5.1, 4, .4, .12], [7.6, 0, .7])
+const lean = story(0, [1.05, -14, .9], [6.7, 0, 1])
 const body = (t) => [lean(t), 1.8 * breath(t) + 7 * laugh(t) - 6 * aha(t)]
-const nod = sum(story(0, [.9, 3, .24], [1.2, -5.5, .5, .1], [5.15, 3, .3], [5.45, 7, .4, .16], [7.7, 0, .7]), (t) => 1.6 * peer(t) + 1.8 * laugh(t - .05) + .7 * wave(t, 2))
+const nod = sum(story(0, [1.1, -5.5, .9], [6.7, 6, .8], [8.2, 0, .7]), (t) => 1.6 * peer(t) + 1.8 * laugh(t - .05) + .7 * wave(t, 2))
 const hang = trail(nod, .1)
-const blink = (t) => Math.max(blinking(.4, 2.86, 3.86, 5.1, 8.2)(wrap(t)))
+const blink = (t) => Math.max(blinking(.5, 2.75, 4.25, 6.6, 8.3)(wrap(t)))
 const look = (t) => [-3.5 + 3.5 * up(t) + 8.5 * peer(t), 2 + 2 * near(t) - 2 * aha(t)]
-const facing = story(0, [1.2, .5, .5, .1], [5.35, -1, .4, .14], [7.6, 0, .6])
+const facing = story(0, [1.2, .5, .8], [6.8, -1, .8], [8.2, 0, .7])
 const depth = turning((t) => [-.3 * near(t) + .25 * aha(t) + .35 * peer(t), facing(t)], 9, 8)
 
 const scene = new Scene('Lens', 878, 835, LOOP, [0, 0])

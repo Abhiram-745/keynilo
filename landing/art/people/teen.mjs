@@ -1,10 +1,10 @@
 /* The teenager typing with both thumbs. */
 import { Scene, blinking, brush, curve, fade, fill, follow, oval, typing } from './rig.mjs'
-import { clamp, cut, eye, mouth, stage, sum, turning } from './act.mjs'
+import { clamp, cut, eye, mood, mouth, stage, sum, turning } from './act.mjs'
 
 const skin = '#d67538', light = '#ffa23b', dark = '#6b3214', hair = '#291910', curl = '#17100a', shirt = '#14402a', deep = '#0b2b1a', stripe = '#b0de5a', ink = '#1b110b'
 const LOOP = 8
-const { wrap: wrapped, story, trail, wave, giggle, buzz } = stage(LOOP)
+const { wrap: wrapped, story, trail, wave, giggle, buzz } = stage(LOOP, mood.calm ? .24 : 1)
 /* He types, the phone buzzes, he stops and reads, laughs out loud with his head back, and leans in to type an even quicker answer. */
 const keys = typing([[.15, 1.75], [5.5, 7.75]], .165, 3)
 const left = (t) => keys.press(wrapped(t), 0), right = (t) => keys.press(wrapped(t), 1)
