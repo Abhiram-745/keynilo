@@ -1,56 +1,49 @@
-/* She hangs up an empty frame, puts it straight, and one after the other the family appears in it. */
-import { Scene, brush, curve, ease, fade, fill, hump, oval, path } from './rig.mjs'
-import { hole, pop } from './draw.mjs'
-import { arm, cream, creamLow, green, hand, person, skin } from './cast.mjs'
-import { flat, leg, wood, woodLow } from './props.mjs'
+/* She hangs a frame. It is crooked, she sets it straight, and then the family moves in, one after another. */
+import { curve, ease, fill, fade, hump, oval } from './rig.mjs'
+import { aim, around, borrowed, face, inside, looped, painting, spring, steps } from './painting.mjs'
 
-const LOOP = 10, scene = new Scene('A frame for the family', 430, 600, LOOP)
-const wave = (t, n, s = 0) => Math.sin((t / LOOP * n + s) * 2 * Math.PI)
-const tilt = path([[0, 5], [.7, 5], [1.5, -2.5], [2.1, 1], [2.6, 0], [9.2, 0], [10, 5]]), glad = (t) => hump(t, 3.4, 4, 7.8, 8.6), nail = [313, 10]
-const swing = ([x, y]) => (t) => { const a = tilt(t) * Math.PI / 180, dx = x - nail[0], dy = y - nail[1]; return [nail[0] + dx * Math.cos(a) - dy * Math.sin(a) - x, nail[1] + dx * Math.sin(a) + dy * Math.cos(a) - y] }
+const LOOP = 9, SET = 1.5, { late, wave, blink } = looped(LOOP)
+const { scene, part, blush } = painting('create', 'Room for the family', LOOP, [4, 6, 26, 4])
+/* The frame hangs from its nail. She pushes it a little too far, and back. */
+const NAIL = [313, 8]
+const tilt = steps([.45, -5.5], [.7, -5.9], [1.2, 2.6], [SET, -.5], [1.7, 0], [7.9, 0], [8.35, -6.1], [8.6, -5.2], [8.85, -5.5])
+const slip = (t) => hump(t, 7.95, 8.1, 8.6, 9), glad = steps([1.9, 0], [2.3, 1], [7.6, 1], [8, 0]), breath = (t) => .5 - .5 * Math.cos(t * 2 * Math.PI / 3)
+const shift = (point) => (t) => around(NAIL, point, tilt(t))
+const line = (a, b, w) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), x = -(b[1] - a[1]) / d * w / 2, y = (b[0] - a[0]) / d * w / 2; return curve([[a[0] + x, a[1] + y, 1], [b[0] + x, b[1] + y, 1], [b[0] - x, b[1] - y, 1], [a[0] - x, a[1] - y, 1]]) }
 
-scene.part('ground', { shapes: [fill('#efdcb6', oval(200, 576, 198, 22)), fill('#dcc494', oval(64, 580, 50, 10), oval(150, 570, 46, 9), oval(252, 580, 72, 11))] })
-scene.part('shadow of the frame', { joint: nail, turn: tilt, shapes: [fill('#eadfca', flat([246, 60], [406, 50], [406, 278], [246, 264]))] })
-scene.part('frame', { joint: nail, turn: tilt, shapes: [
-  fill('#7d4220', brush([[282, 48], [313, 10]], 2.6, [1, 1]), brush([[313, 10], [354, 44]], 2.6, [1, 1])), fill('#6b6f70', oval(313, 9, 6, 6)),
-  fill(wood, flat([238, 48], [398, 42], [398, 268], [238, 256])), fill('#e9a860', flat([238, 48], [398, 42], [386, 52], [250, 58])), fill(woodLow, flat([398, 42], [398, 268], [380, 252], [380, 58])), fill('#c27635', flat([238, 256], [398, 268], [380, 250], [258, 240])),
-  fill('#fff5e2', flat([258, 68], [372, 64], [372, 246], [258, 238])), fade('#ead6ae', [258, 80], [276, 80], flat([258, 68], [372, 64], [372, 246], [258, 238]), false, .7), fill('#b06a30', brush([[262, 52], [320, 50], [372, 50]], 2, [.1, .1]), brush([[246, 90], [247, 150], [246, 220]], 2, [.1, .1]), brush([[290, 250], [330, 254], [364, 256]], 2, [.1, .1])),
-] })
-/* The family in the frame */
-const face = (k, x, y, r, at, wear, hair) => scene.part(`picture ${k}`, { parent: 'frame', joint: [x, y + r * 2.6], size: (t) => { const s = 100 * pop(at)(t) * (1 - ease((t - 8.7) / .4)); return [s, s] }, shapes: [
-  ...hair[0], fill(wear, curve([[x - r * 1.5, y + r * 2.9, 1], [x - r * 1.35, y + r * 1.7], [x - r * .6, y + r * 1.15], [x + r * .6, y + r * 1.15], [x + r * 1.35, y + r * 1.7], [x + r * 1.5, y + r * 2.9, 1]])), fill(skin, brush([[x, y + r * .6], [x, y + r * 1.4]], r * .8, [1, .8])), fill(skin, oval(x, y, r * .92, r)), ...hair[1],
-  fill('#1a110a', oval(x - r * .34, y + r * .02, r * .1, r * .14), oval(x + r * .34, y + r * .02, r * .1, r * .14), brush([[x - r * .3, y + r * .4], [x, y + r * .56], [x + r * .3, y + r * .4]], r * .12, [.6, .6])), fade('#dc431c', [x - r * .55, y + r * .3], [x - r * .2, y + r * .3], oval(x - r * .55, y + r * .3, r * .3, r * .26), true, .7), fade('#dc431c', [x + r * .55, y + r * .3], [x + r * .85, y + r * .3], oval(x + r * .55, y + r * .3, r * .3, r * .26), true, .7),
-] })
-const cap = (x, y, r, c) => fill(c, curve([[x - r * 1.02, y + r * .1], [x - r * 1.08, y - r * .5], [x - r * .5, y - r * 1.16], [x + r * .5, y - r * 1.16], [x + r * 1.08, y - r * .5], [x + r * 1.02, y + r * .1], [x + r * .7, y - r * .42], [x, y - r * .5], [x - r * .7, y - r * .42]]))
-face('1', 290, 134, 17, 3.2, green, [[], [cap(290, 134, 17, '#cbbfc2')]])
-face('2', 341, 136, 16, 3.8, '#afd647', [[fill('#d0c2c6', curve([[320, 142], [322, 122], [341, 114], [360, 122], [362, 142], [358, 156], [341, 158], [324, 156]]))], [cap(341, 136, 16, '#d0c2c6'), fill(green, ...[-5.6, 5.6].flatMap((d) => [oval(341 + d, 137, 5, 4.4), hole(oval(341 + d, 137, 3.8, 3.2))]))]])
-face('3', 316, 178, 18, 4.4, '#17381f', [[], [fill('#291910', oval(300, 168, 8, 8), oval(308, 160, 8.5, 8), oval(319, 158, 9, 8), oval(330, 163, 8, 8), oval(333, 172, 6.5, 7)), fill('#a9d242', flat([292, 214], [340, 214], [341, 222], [291, 222]))]])
+part('room')
+scene.part('hung', { joint: NAIL, turn: tilt })
+scene.part('string', { parent: 'hung', joint: NAIL, shapes: [fill('#8a4a26', line([313, 8], [281, 50], 2.6), line([313, 8], [356, 46], 2.6))] })
+part('wall shadow', { parent: 'hung', joint: NAIL })
+part('frame', { parent: 'hung', joint: NAIL, over: [fill('#e6ebc4', curve([[258, 71.5, 1], [371, 66, 1], [371, 244.5, 1], [258, 237, 1]]))] })
+/* The portraits: they come up behind the lower edge, each with a hop. */
+const pane = { parent: 'hung', joint: NAIL, shapes: [fill('#000000', curve([[258, 71.5, 1], [371, 66, 1], [371, 244.5, 1], [258, 237, 1]]))] }
+const who = (name) => ['head', 'brow, left', 'brow, right', 'eye, left', 'eye, right', 'mouth'].map((x) => `${name} ${x}`)
+const moves = (key, at, [cx, cy], k, from, shapes) => {
+  const up = (t) => t < from ? 0 : t > 7.35 ? 1 - ease((t - 7.35 - (from - 2) * .12) / .45) : 1 - Math.exp(-7.5 * (t - from)) * Math.cos(6.5 * (t - from))
+  scene.part(key, { parent: 'hung', within: pane, joint: [cx, cy], at: (t) => [at[0] - cx, at[1] - cy + 150 * (1 - up(t))], size: () => [k, k], turn: (t) => 3 * wave(t, 2, from) * up(t), shapes })
+}
+moves('grandad', [322, 200], [338, 210], 38, 3.1, borrowed('people', 'grandad', ...who('grandad')))
+moves('gran', [292, 238], [525, 235], 39, 2.55, borrowed('people', 'gran', ...who('gran')))
+moves('boy', [343, 248], [128, 330], 25, 2, borrowed('celebrate', 'boy', ...who('boy')))
+scene.part('nail', { joint: NAIL, shapes: [fill('#5d5a55', oval(313, 7, 5, 5)), fill('#8d8a84', oval(311.6, 5.6, 2.6, 2.6))] })
 
-/* The stool with the hammer */
-scene.part('stool', { shapes: [
-  leg(236, 460, 232, 556, 16, 14, '#c47a16'), leg(300, 455, 318, 566, 17, 14, '#d98d1c'), fill('#c47a16', brush([[196, 526], [236, 512], [300, 520]], 8, [1, 1])), leg(196, 455, 174, 578, 18, 15, '#f0ab2c'), fill('#f0ab2c', brush([[190, 526], [244, 540], [306, 524]], 9, [1, 1])), leg(254, 460, 256, 592, 19, 17, '#f0ab2c'),
-  fill('#d98d1c', curve([[176, 438, 1], [316, 438, 1], [314, 454], [280, 466], [246, 468], [212, 466], [178, 454]])), fill('#f7b93c', oval(246, 438, 70, 20)), fade('#ffd673', [200, 422], [240, 446], oval(246, 438, 70, 20), false, .7),
-  fill('#5e3120', brush([[200, 440], [240, 430]], 13, [1, 1])), fill('#d98d1c', brush([[238, 431], [264, 424]], 8, [1, 1])), fill('#6d7274', curve([[250, 402, 1], [268, 404], [282, 414], [298, 426], [294, 438], [282, 440], [272, 428], [262, 416], [250, 412, 1]])),
-] })
-scene.part('tape', { shapes: [fill('#e0c793', curve([[340, 560, 1], [392, 560, 1], [392, 580], [366, 590], [340, 580]]), flat([322, 582], [342, 574], [346, 592], [326, 598])), fill('#f2ddb0', oval(366, 560, 26, 10)), fill('#8a6a44', oval(366, 560, 16, 6))] })
-
-/* She */
-scene.part('shoes', { shapes: [fill(skin, flat([38, 535], [68, 535], [72, 558], [36, 558]), flat([116, 530], [146, 530], [152, 556], [116, 552])), fill('#173a22', curve([[32, 556], [44, 566], [66, 566], [86, 576], [95, 588], [84, 594], [54, 590], [32, 580], [28, 568]]), curve([[112, 550], [124, 560], [146, 556], [170, 556], [188, 566], [182, 576], [150, 575], [118, 568], [110, 560]]))] })
-scene.part('trousers', { shapes: [fill('#1d4229', flat([36, 340], [164, 340], [154, 536], [106, 532], [103, 430], [78, 542], [26, 536])), fade('#0f2a18', [170, 440], [110, 440], flat([106, 340], [164, 340], [154, 536], [106, 532]), false, .6), fill('#0f2a18', brush([[130, 356], [116, 368], [110, 400], [106, 440]], 3.4, [.2, .1]), brush([[27, 522], [50, 528], [78, 524]], 2.6, [.4, .4]), brush([[107, 522], [130, 526], [155, 522]], 2.6, [.4, .4]))] })
-scene.part('body', { joint: [100, 350], at: (t) => [0, 1 * wave(t, 3)], turn: (t) => .22 * tilt(t) - 1.4 * glad(t) })
-const m = person(scene, 'mum', { at: [110, 150], high: 100, to: 364, parent: 'body', loop: LOOP, act: {
-  turn: (t) => 1.5 * wave(t, 2) - .7 * tilt(t) - 5 * glad(t), look: (t) => [4, -3 + 2 * glad(t)], brow: (t) => 5 * hump(t, .3, .8, 2.4, 2.8) + 5 * glad(t), smile: (t) => .9 + .4 * glad(t), blinks: [.4, 2.8, 5, 7.6] } })
-const hi = swing([238, 80]), lo = swing([238, 230])
-const free = (f, x, y) => (t) => { const [a, b] = f(t), g = glad(t); return [a + x * g, b + y * g] }
-const far = arm(scene, 'far arm', { parent: 'body', shoulder: [152, 190], elbow: [198, 184], wrist: [224, 108], go: hi, width: [48, 44, 30], colour: cream, low: creamLow })
-far.upper()
-far.lower()
-hand(scene, 'far hand', 'grip', { parent: 'far arm, lower', at: [225, 104], long: 46, angle: -44 })
-m.dressed()
-const near = arm(scene, 'near arm', { parent: 'body', shoulder: [62, 196], elbow: [92, 274], wrist: [206, 244], go: free(lo, -92, 34), width: [52, 48, 32], colour: cream, low: creamLow, light: ['#fff6dc', [34, 220], [48, 226]], fold: -1 })
-near.upper()
-near.lower()
-scene.part('pocket', { parent: 'body', shapes: [fill(creamLow, ...[[[50, 308], [47, 330], [46, 344], [54, 351]], [[54, 351], [70, 353], [80, 350]], [[80, 350], [86, 334], [89, 313]], [[50, 308], [68, 311], [89, 313]]].map((l) => brush(l, 2.2, [.7, .7])))] })
-hand(scene, 'near hand', 'grip', { parent: 'near arm, lower', at: [207, 243], long: 50, angle: -10 })
-scene.start = [16, 0]
+const hip = [100, 362], lean = (t) => .5 * (tilt(t) + .1) * -.55 + .3 * glad(t)
+scene.part('lean', { joint: hip, turn: lean })
+const seen = inside(hip, lean)
+const far = seen([221, 110], shift([240, 75])), near = seen([207, 252], shift([240, 230]))
+part('far arm', { parent: 'lean', ...aim([140, 180], [221, 110], far) })
+part('body', { parent: 'lean', joint: hip, size: (t) => [100, 100 + .5 * breath(t)], over: [fill('#f5e2c0', oval(72, 372.6, 15, 3.6))] })
+part('near arm', { parent: 'lean', ...aim([112, 268], [207, 252], near) })
+part('far hand', { parent: 'hung', joint: [240, 75] })
+part('near hand', { parent: 'hung', joint: [240, 230] })
+part('head', { parent: 'lean', joint: [100, 145], at: (t) => [0, -.7 * breath(t)], turn: (t) => -.7 * late(tilt, .1)(t) - 4.5 * late(glad, .08)(t) + 3 * slip(t), over: blush(0, 1) })
+part('curl', { parent: 'head', joint: [150, 88], turn: (t) => 1.6 * late(tilt, .15)(t) - 1.6 * late(tilt, .3)(t) + 8 * late(glad, .1)(t) - 8 * late(glad, .28)(t) })
+part('earring', { parent: 'head', joint: [68, 127], turn: (t) => 10 * late(glad, .1)(t) - 10 * late(glad, .28)(t) })
+/* She looks at whoever has just come in. */
+const eyes = steps([1.8, 0], [2.1, 1], [2.55, 1], [2.75, 2.2], [3.1, 2.2], [3.4, 1.4], [7.4, 1.4], [7.8, 0])
+face(part, {
+  eyes: [[97, 103], [130, 93]], brows: [[88, 87], [125, 73]], mouth: [120, 125], gaze: (t) => [1.6 + .4 * eyes(t), -1.8 + 1.3 * eyes(t)],
+  lift: (t) => 4.5 * glad(t) + 4 * slip(t) - 1.5 * hump(t, .5, .8, 1.3, 1.6), lids: (t) => (1 + .12 * slip(t)) * (1 - blink(.3, 1.85, 4.6, 6.4)(t)), smile: (t) => 20 * glad(t) - 26 * slip(t),
+})
 export default scene

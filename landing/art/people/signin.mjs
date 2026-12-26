@@ -1,49 +1,46 @@
-/* The grandfather turns the key, and the door opens: there is light inside. */
-import { Scene, brush, curve, ease, fade, fill, hump, oval } from './rig.mjs'
-import { arm, dark, gold, hand, olive, person } from './cast.mjs'
-import { box, flat, ring } from './props.mjs'
+/* The key fits. The lock turns, the door swings open, and warm light falls on the step and on his face. */
+import { curve, ease, fade, fill, hump, oval } from './rig.mjs'
+import { face, looped, painting, spring, steps } from './painting.mjs'
 
-const LOOP = 9, scene = new Scene('Come in', 456, 600, LOOP)
-const wave = (t, n, s = 0) => Math.sin((t / LOOP * n + s) * 2 * Math.PI)
-const turnKey = (t) => ease((t - .9) / .5) * (1 - ease((t - 7.9) / .4)), open = (t) => ease((t - 1.6) / 1.3) * (1 - ease((t - 6.8) / 1)), glad = (t) => hump(t, 2, 2.6, 6.4, 7)
+const LOOP = 8, TURN = 1.1, { late, blink } = looped(LOOP)
+const { scene, part, blush } = painting('signin', 'Home: the key fits', LOOP, [4, 4, 4, 4])
+/* The key: in, a turn with a click, and out again. */
+const key = steps([.55, 0], [TURN, 1.06], [TURN + .12, 1], [1.7, 1], [2, 0]), out = steps([1.95, 0], [2.35, 1], [6.9, 1], [7.5, 0])
+const click = (t) => spring(t, TURN, { quick: 26, fade: 12 })
+/* The door is heavy: slow to start, and it swings a little at the end. */
+const open = (t) => t < 2.45 ? 0 : t < 5.5 ? (() => { const s = (t - 2.45) / 1.05; return s < 1 ? s * s * (3 - 2 * s) * 1.05 : 1 + .05 * Math.exp(-4 * (s - 1)) * Math.cos(6 * (s - 1)) })() : 1 - ease((t - 5.5) / .95)
+const shut = (t) => spring(t, 6.44, { quick: 24, fade: 10 })
+const glad = steps([2.7, 0], [3.3, 1], [5.9, 1], [6.8, 0]), breath = (t) => .5 - .5 * Math.cos(t * 2 * Math.PI / 2.667)
+const corner = (...p) => curve(p.map(([x, y]) => [x, y, 1]))
 
-scene.part('ground', { shapes: [fill('#efdcb6', oval(214, 566, 212, 32)), fill('#d9c08f', oval(96, 566, 82, 13))] })
-scene.part('frame', { shapes: [
-  fill('#8fb82f', flat([222, 42], [446, 0], [446, 532], [222, 504])), fill('#b6d84a', flat([222, 42], [240, 39], [240, 506], [222, 504])), fill('#a9cf3f', flat([418, 6], [446, 0], [446, 532], [418, 529])), fill('#7da226', flat([240, 39], [246, 60], [246, 505], [240, 506])),
-  fill('#ffe39a', flat([246, 62], [418, 32], [418, 528], [246, 504])), fade('#fff6d6', [418, 280], [300, 280], flat([246, 62], [418, 32], [418, 528], [246, 504]), false, .9), fill('#e8b95c', flat([246, 470], [418, 486], [418, 528], [246, 504])),
+part('room')
+/* Inside: a warm hall with a picture, and a lamp on a small table. */
+scene.part('hall', { shapes: [
+  fill('#f8d78c', corner([246, 56], [419, 32], [419, 529], [246, 504])), fill('#e2a95c', corner([246, 470], [419, 486], [419, 529], [246, 504])), fill('#fbe6b4', corner([246, 56], [300, 48], [300, 475], [246, 470])),
+  fill('#b9713a', corner([258, 132], [296, 127], [296, 186], [258, 188])), fill('#fff4d8', corner([262.5, 136.5], [291.5, 132.5], [291.5, 181.5], [262.5, 183])), fill('#a9cc3e', curve([[262.5, 172, 1], [272, 160], [282, 166], [291.5, 156, 1], [291.5, 181.5, 1], [262.5, 183, 1]])), fill('#f5b32b', oval(281, 147, 5, 5)),
+  fill('#8a4d22', corner([254, 392], [300, 394], [300, 401], [254, 399]), corner([259, 398], [264, 398], [264, 474], [259, 473]), corner([290, 400], [295, 400], [295, 478], [290, 477])),
+  fill('#1f4a2a', curve([[270, 393, 1], [268, 380], [273, 370], [281, 370], [286, 380], [284, 394, 1]])), fill('#f5b32b', corner([265, 342], [289, 342], [295, 370], [259, 369])), fill('#ffd978', corner([269, 342], [277, 342], [277, 370], [266, 369.5])),
 ] })
-/* Inside: a lamp and a plant */
-scene.part('inside', { shapes: [fill('#c96d2e', brush([[286, 440], [285, 470]], 26, [1, .8])), fill('#4c7c2a', brush([[286, 440], [274, 410], [262, 396]], 11, [.6, .1]), brush([[286, 440], [288, 400], [284, 376]], 12, [.6, .1]), brush([[286, 440], [300, 412], [312, 400]], 11, [.6, .1]))] })
-scene.part('door', { joint: [418, 290], size: (t) => [100 - 52 * open(t), 100], shapes: [
-  fill('#1d4a2b', flat([246, 62], [418, 32], [418, 528], [246, 504])), fade('#0f2f1a', [418, 300], [340, 300], flat([246, 62], [418, 32], [418, 528], [246, 504]), false, .7),
-  ...[[[275, 96], [320, 88], [320, 266], [275, 266]], [[343, 84], [392, 75], [392, 266], [343, 266]], [[275, 312], [320, 318], [320, 464], [275, 460]], [[343, 314], [392, 316], [392, 474], [343, 466]]].flatMap((p) => [fill('#0f2f1a', flat(...p)), fill('#235633', flat(...p.map(([x, y], k) => [x + (k === 0 || k === 3 ? 4 : -3), y + (k < 2 ? 5 : -4)])))]),
-  fill('#e39a14', box(253, 264, 271, 312, 8)), fill('#ffc93c', box(254, 265, 268, 309, 7)), fill('#4a2c08', oval(261, 283, 4, 5), flat([259, 284], [263, 284], [264, 297], [258, 297])),
-] })
-scene.part('step', { shapes: [fill('#e4c89c', flat([170, 513], [226, 501], [446, 531], [386, 548])), fill('#c19a6d', flat([170, 513], [386, 548], [386, 582], [170, 542])), fill('#a37c53', flat([386, 548], [446, 531], [446, 562], [386, 582]))] })
-scene.part('light on the step', { alpha: (t) => 100 * open(t), shapes: [fade('#fff0b8', [330, 510], [330, 560], flat([246, 504], [418, 527], [386, 548], [200, 519]), false, .95)] })
-/* The lantern */
-scene.part('glow of the lantern', { joint: [178, 82], alpha: (t) => 70 + 12 * wave(t, 5) + 18 * open(t), shapes: [fade('#ffe08a', [178, 82], [226, 82], oval(178, 82, 48, 48), true, .75)] })
-scene.part('lantern', { shapes: [fill(dark, brush([[180, 127], [204, 126]], 7, [1, 1]), oval(203, 127, 8.5, 15.5)), fill('#1d4a2b', curve([[156, 66, 1], [178, 46, 1], [202, 66, 1]])), fill(dark, flat([160, 66], [198, 66], [191, 112], [167, 112]), brush([[179, 34], [179, 50]], 4.6, [1, 1]), brush([[179, 110], [179, 136]], 6, [1, .8])), fill('#ffd45e', flat([165, 70], [193, 70], [188, 107], [170, 107])), fade('#fff6d0', [179, 90], [193, 90], flat([165, 70], [193, 70], [188, 107], [170, 107]), true, .9), fill(dark, flat([177.5, 68], [180.5, 68], [180.5, 108], [177.5, 108]))] })
+scene.part('lit', { joint: [330, 500], alpha: (t) => 100 * Math.min(1, open(t) * 1.6), shapes: [fade('#ffe7a8', [250, 515], [330, 515], curve([[222, 505, 1], [247, 504, 1], [320, 514, 1], [285, 536, 1], [172, 516, 1]]), true, .95)] })
+const hinge = { joint: [418, 280], size: (t) => [100 - 44 * open(t) + .5 * shut(t), 100 + 1.6 * open(t)] }
+scene.part('leaf', hinge)
+part('door', { parent: 'leaf', joint: [418, 280] })
+part('plate', { parent: 'leaf', joint: [263, 288], turn: (t) => .8 * click(t) })
+scene.part('glow', { joint: [180, 100], alpha: (t) => 45 + 55 * glad(t), size: (t) => { const k = 100 + 14 * glad(t); return [k, k] }, shapes: [fade('#ffd36b', [180, 100], [236, 100], oval(180, 100, 56, 56), true, .3)] })
+part('lamp glass')
 
-/* The grandfather */
-scene.part('shoes', { shapes: [fill('#33190f', curve([[30, 545], [44, 541], [62, 548], [78, 560], [83, 570], [76, 576], [50, 574], [32, 566]]), curve([[93, 540], [108, 535], [126, 542], [148, 550], [158, 560], [150, 565], [118, 563], [94, 558]]))] })
-scene.part('trousers', { shapes: [fill('#5b3520', flat([32, 350], [138, 350], [132, 538], [91, 538], [88, 400], [70, 545], [28, 545])), fade('#3c2012', [150, 450], [100, 450], flat([92, 350], [138, 350], [132, 538], [91, 538]), false, .7), fill('#3c2012', brush([[103, 388], [94, 396], [91, 420], [90, 470]], 3, [.2, .1]))] })
-scene.part('body', { joint: [86, 360], at: (t) => [0, .9 * wave(t, 3)], turn: (t) => .9 * turnKey(t) - 1.4 * glad(t) })
-const p = person(scene, 'grandad', { at: [92, 204], high: 94, to: 366, parent: 'body', loop: LOOP, act: {
-  turn: (t) => 1.6 * wave(t, 2) + 4 * hump(t, .4, .8, 1.5, 1.9) - 3 * glad(t), look: (t) => [4, 6 * hump(t, .3, .7, 1.6, 2)], brow: (t) => 7 * glad(t), smile: (t) => .9 + .5 * glad(t), blinks: [.2, 2, 4.4, 7.4] } })
-const go = (t) => [-30 * open(t), -4 * open(t) + .8 * wave(t, 3)]
-const far = arm(scene, 'far arm', { parent: 'body', shoulder: [132, 256], elbow: [148, 306], wrist: [198, 290], go, width: [42, 40, 28], light: [olive, [150, 250], [140, 262]] })
-p.dressed()
-scene.part('hem', { parent: 'body', shapes: [fill(dark, brush([[34, 361], [84, 366], [142, 362]], 5, [.8, .8]))] })
-far.upper()
-far.lower()
-/* It stays with him: he pulls the key out as the door goes. */
-scene.part('key', { parent: 'body', joint: [234, 285], at: go, size: (t) => [100, 100 - 26 * Math.sin(Math.PI * turnKey(t))], shapes: [fill('#e39a14', ...ring(230, 286, 10.5, 11.5, 5)), fill(gold, brush([[240, 285], [262, 285]], 5, [1, 1]), flat([250, 285], [254, 285], [254, 293], [250, 293]), flat([257, 285], [261, 285], [261, 292], [257, 292]))] })
-scene.part('holds the key', { parent: 'body', at: go })
-hand(scene, 'far hand', 'grip', { parent: 'holds the key', at: [198, 292], long: 38, angle: 4, turn: (t) => 18 * turnKey(t) * (1 - open(t)) })
-const near = arm(scene, 'near arm', { parent: 'body', shoulder: [36, 256], elbow: [22, 312], wrist: [38, 366], go: (t) => [2 * wave(t, 2), 0], width: [46, 42, 30], light: [olive, [4, 270], [16, 274]], fold: -1 })
-hand(scene, 'near hand', 'rest', { parent: 'body', at: [36, 366], long: 46, angle: 84, turn: (t) => 3 * wave(t, 2) })
-near.upper()
-near.lower()
-scene.start = [8, 0]
+scene.part('lean', { joint: [90, 365], turn: (t) => 1.3 * hump(t, .4, .9, 1.7, 2.1) - .9 * glad(t) })
+const away = (t) => [-15 * out(t), 3 * out(t)]
+part('near hand', { parent: 'lean', joint: [26, 372], turn: (t) => -2.5 * late(glad, .1)(t) })
+part('jumper', { parent: 'lean', joint: [90, 365], size: (t) => [100, 100 + .6 * breath(t)] })
+part('far arm', { parent: 'lean', joint: [146, 300], at: (t) => away(t).map((n) => n * .85), turn: (t) => 1.4 * key(t) + 2 * out(t) })
+scene.part('grip', { parent: 'lean', joint: [205, 294], at: away, turn: (t) => 1.2 * out(t) })
+part('key', { parent: 'grip', joint: [255, 287], size: (t) => [100, 100 * Math.cos(1.25 * key(t))] })
+part('far hand', { parent: 'grip', joint: [205, 294], turn: (t) => 9 * key(t) })
+part('head', { parent: 'lean', joint: [92, 202], at: (t) => [0, -.7 * breath(t)], turn: (t) => 3.2 * hump(t, .3, .7, 1.7, 2.2) - 3.4 * late(glad, .08)(t), over: blush(0, 1) })
+face(part, {
+  eyes: [[102, 160], [130, 160]], brows: [[99, 145], [131, 144]], mouth: [113, 186],
+  gaze: (t) => [2 - .5 * glad(t), 2.2 * hump(t, .1, .3, 2.1, 2.3) - 1.4 * glad(t)], lift: (t) => 5 * glad(t) + 2 * hump(t, TURN, TURN + .1, 1.5, 1.8),
+  lids: (t) => 1 - blink(.15, 2.2, 4.4, 6.9)(t), smile: (t) => 18 * glad(t),
+})
 export default scene

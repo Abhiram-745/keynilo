@@ -1,40 +1,35 @@
-/* The teenager has a key for you: he pulls it out of the envelope, and lets it slide back. */
-import { Scene, brush, curve, ease, fade, fill, hump, oval } from './rig.mjs'
-import { hole } from './draw.mjs'
-import { arm, dark, hand, lime, olive, person } from './cast.mjs'
+/* An invitation with a key in it: he pulls it out with a small tug, it shines, and he lets it slide back in. */
+import { brush, curve, ease, fill, hump } from './rig.mjs'
+import { face, looped, painting, spring, steps } from './painting.mjs'
 
-const LOOP = 8, scene = new Scene('A key for you', 530, 600, LOOP)
-const wave = (t, n, s = 0) => Math.sin((t / LOOP * n + s) * 2 * Math.PI)
-const up = (t) => ease((t - .9) / 1) * (1 - ease((t - 5.8) / 1)), glad = (t) => hump(t, 1.6, 2, 5, 5.7)
-const letter = (t) => [1.5 * wave(t, 2), 3 * wave(t, 3)]
-const pull = (t) => { const [x, y] = letter(t), k = 1 - up(t); return [x - 26 * k, y + 26 * k] }
+const LOOP = 7, OUT = 1.55, { late, wave, blink } = looped(LOOP)
+const { scene, part, blush } = painting('invite', 'A key in an envelope', LOOP, [4, 6, 30, 4])
+/* First a tug that is not enough, then it comes. */
+const pull = steps([.5, 0], [.75, .16], [.95, .1], [1.1, .06], [OUT, 1.1], [1.75, 1], [4.7, 1], [5.6, 0]), tug = (t) => hump(t, .5, .72, .8, 1)
+const key = (t) => [27 * pull(t), -31 * pull(t)], show = steps([OUT, 0], [2, 1], [4.4, 1], [5.2, 0])
+const glad = steps([OUT, 0], [OUT + .3, 1], [4.8, 1], [5.6, 0]), breath = (t) => .5 - .5 * Math.cos(t * 2 * Math.PI / 3.5)
 
-scene.part('body', { joint: [160, 600], at: (t) => [0, 1.6 * wave(t, 3)] })
-const far = arm(scene, 'far arm', { parent: 'body', shoulder: [270, 380], elbow: [330, 492], wrist: [440, 420], go: letter, width: [80, 84, 60] })
-far.upper()
-far.lower()
-const b = person(scene, 'boy', { at: [196, 262], high: 186, parent: 'body', loop: LOOP, act: {
-  turn: (t) => 1.6 * wave(t, 2) + 4 * (1 - up(t)) - 3 * glad(t), look: (t) => [4 + 2 * up(t), 5 - 5 * glad(t)], brow: (t) => 6 * glad(t), smile: (t) => 1 + .3 * glad(t), talk: (t) => .75 * hump(t, 2, 2.3, 3.6, 4), blinks: [.5, 1.6, 4.5, 6.2] } })
-b.dressed()
-/* Envelope: the back, the key, and the pocket in front of it */
-const env = { parent: 'body', joint: [370, 400], at: letter, turn: (t) => 1.6 * wave(t, 2, .3) }
-scene.part('envelope, back', { ...env, shapes: [fill('#efdcb4', curve([[299, 320, 1], [404, 258], [412, 256], [420, 260], [480, 360, 1], [450, 489, 1], [277, 451, 1]])), fade('#fff4dc', [380, 250], [370, 330], curve([[299, 320, 1], [404, 258], [412, 256], [420, 260], [480, 360, 1]]), false, .9), fade('#d3b680', [380, 420], [380, 330], curve([[299, 322, 1], [478, 361, 1], [392, 404], [372, 394], [358, 394]]), false, .9)] })
-scene.part('key', { parent: 'body', joint: [412, 312], at: pull, turn: (t) => 3 * wave(t, 2, .1) + 5 * hump(t, 1.8, 1.95, 2.05, 2.4), shapes: [
-  fill('#dd8d06', curve([[346, 372, 1], [372, 352, 1], [383, 372], [372, 382], [366, 376], [361, 382], [368, 392], [359, 401, 1]])),
-  fill('#fbae0c', curve([[396, 343, 1], [350, 384, 1], [337, 366, 1], [384, 326, 1]]), oval(412, 312, 31, 31), hole(oval(414, 311, 12, 12))), fade('#ffd54a', [392, 286], [412, 306], curve([[382, 312], [390, 290], [412, 281], [432, 288], [420, 296], [400, 304]]), false, .9), fill('#1f5a36', curve([[368, 340, 1], [374, 334, 1], [387, 349, 1], [380, 355, 1]])),
-] })
-/* A glint when it is out */
-;[[384, 270, 1.75, 11], [447, 292, 1.9, 8], [372, 300, 2.05, 7]].forEach(([x, y, at, r], k) => scene.part(`glint ${k + 1}`, { parent: 'key', joint: [x, y], size: (t) => { const s = 100 * hump(t, at, at + .2, at + .3, at + .75); return [s, s] }, shapes: [fill('#fff0a8', curve([[x, y - r, 1], [x + r * .22, y - r * .22], [x + r, y, 1], [x + r * .22, y + r * .22], [x, y + r, 1], [x - r * .22, y + r * .22], [x - r, y, 1], [x - r * .22, y - r * .22]]))] }))
-scene.part('holds the key', { parent: 'body', at: pull })
-hand(scene, 'far hand', 'grip', { parent: 'holds the key', at: [492, 356], long: 84, flip: true, angle: 26, turn: (t) => 3 * up(t) })
-scene.part('envelope, pocket', { ...env, shapes: [
-  fill('#fbedd2', curve([[299, 320, 1], [360, 398], [373, 393], [390, 404], [480, 360, 1], [450, 489, 1], [277, 451, 1]])), fade('#e3cb9b', [360, 480], [366, 420], curve([[290, 385, 1], [470, 405, 1], [450, 489, 1], [277, 451, 1]]), false, .5),
-  fill('#c9ac78', brush([[301, 323], [330, 362], [359, 396]], 3.4, [.6, .6]), brush([[390, 404], [434, 382], [478, 362]], 3.4, [.6, .6]), brush([[280, 449], [326, 414], [360, 397], [373, 393], [388, 400], [416, 438], [448, 487]], 3.4, [.6, .6])),
-] })
-const near = arm(scene, 'near arm', { parent: 'body', shoulder: [66, 356], elbow: [72, 508], wrist: [214, 480], go: letter, width: [116, 104, 66], stripe: lime, light: [olive, [18, 330], [46, 344]] })
-near.upper()
-near.lower()
-scene.part('folds', { parent: 'near arm, lower', shapes: [fill(dark, brush([[62, 502], [96, 482], [150, 470], [206, 460]], 5, [.1, .4]), brush([[60, 478], [84, 472], [104, 478]], 4.4, [.1, .1]))] })
-hand(scene, 'near hand', 'grip', { parent: 'near arm, lower', at: [214, 482], long: 116, angle: 4 })
-scene.start = [34, 0]
+part('body', { joint: [150, 590], size: (t) => [100, 100 + .5 * breath(t)] })
+scene.part('hold', { joint: [235, 480], turn: (t) => -2.6 * show(t) + 1.2 * tug(t), at: (t) => [1.5 * show(t), -4 * show(t)] })
+part('far sleeve', { parent: 'hold', joint: [300, 490] })
+/* His other wrist, behind the envelope. */
+scene.part('wrist', { parent: 'hold', joint: [470, 350], at: (t) => key(t).map((n) => n * .9), shapes: [fill('#c4602c', curve([[458, 306, 1], [489, 322, 1], [480, 366], [446, 440, 1], [396, 440, 1], [440, 372]]))] })
+part('back', { parent: 'hold', joint: [380, 400], over: [fill('#faeccc', curve([[309, 318, 1], [402, 259], [412, 258], [431, 276], [456, 313], [479, 355, 1]])), fill('#edd7aa', curve([[303, 322, 1], [476, 357, 1], [396, 402, 1], [383, 394], [372, 392], [359, 396, 1]]))] })
+scene.part('pulled', { parent: 'hold', joint: [420, 310], at: key, turn: (t) => 5 * pull(t) + 2.2 * spring(t, OUT, { quick: 18, fade: 4 }) })
+part('key', { parent: 'pulled', joint: [420, 310] })
+part('front', { parent: 'hold', joint: [380, 400] })
+part('key hand', { parent: 'pulled', joint: [420, 310] })
+/* It shines. */
+;[[-70, 26], [-35, 32], [0, 34], [35, 30]].forEach(([deg, long], k) => {
+  const a = (deg - 22) * Math.PI / 180, s = (t) => Math.min(1, Math.max(0, (t - OUT - .1 - k * .03) / .55)), far = (t) => 1 - (1 - s(t)) ** 3
+  scene.part(`shine ${k}`, { joint: [434, 248], turn: () => deg - 22, at: (t) => [Math.sin(a) * (46 + long * far(t)), -Math.cos(a) * (46 + long * far(t)) + 34], size: (t) => [100, 100 * Math.max(.02, Math.sin(Math.PI * (.1 + .9 * s(t))))], alpha: (t) => s(t) > 0 && s(t) < 1 ? 100 : 0, shapes: [fill('#f5b32b', brush([[434, 257], [434, 239]], 5, [.75, .75]))] })
+})
+part('sleeve', { joint: [70, 530], turn: (t) => -1.6 * show(t) + .7 * tug(t) })
+part('hand', { parent: 'hold', joint: [235, 480] })
+
+part('head', { joint: [180, 262], at: (t) => [0, -.8 * breath(t)], turn: (t) => 3 * tug(t) + 2.5 * late(pull, .08)(t) * (1 - glad(t)) - 4 * late(glad, .06)(t) + .8 * wave(t, 1), over: blush(0, 1) })
+face(part, {
+  eyes: [[208, 173], [267, 181]], brows: [[208, 137], [276, 146]], mouth: [224, 226], gaze: (t) => [3 + 1.5 * late(pull, 0)(t), 3 - 4.5 * pull(t)],
+  lift: (t) => 9 * glad(t) - 2.5 * tug(t), lids: (t) => (1 + .08 * glad(t)) * (1 - blink(.3, 2.9, 4.95, 6.2)(t)), smile: (t) => 22 * glad(t) - 12 * tug(t),
+})
 export default scene
