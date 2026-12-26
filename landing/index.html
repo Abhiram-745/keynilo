@@ -18,6 +18,9 @@
 <link rel="preload" href="img/aeroplane.bin" as="fetch" crossorigin media="(prefers-reduced-motion: no-preference)">
 <link rel="stylesheet" href="style.css">
 <script>document.documentElement.classList.add('js')</script>
+<script src="vendor/embla-carousel.umd.js" defer></script>
+<script src="vendor/embla-carousel-auto-scroll.umd.js" defer></script>
+<script src="carousel.js" defer></script>
 <script src="main.js" defer></script>
 <script src="get.js" defer></script>
 <script src="flight.js" type="module"></script>
@@ -111,14 +114,39 @@
         <button type="button" data-pick="mum" aria-pressed="false"><img src="img/spot-chats.webp" alt="" width="262" height="209">Reply</button>
       </div>
       <div class="check" aria-live="polite">
-        <p class="from" id="from">Email notification · Account support</p>
-        <blockquote id="message">Your account will close <mark>in 10 minutes.</mark> <mark>Confirm your password</mark> to keep it open.</blockquote>
-        <ul id="reasons">
-          <li><img src="img/spot-key.webp" alt=""><div><b>Asks for your password</b>Open your usual app to check your account. Keep your password private.</div></li>
-          <li><img src="img/spot-clock.webp" alt=""><div><b>Puts you on the clock</b>That ten-minute deadline gives you little time to check who sent the email.</div></li>
-        </ul>
+        <div data-example="bank">
+          <p class="from">Email notification · Account support</p>
+          <blockquote>Your account will close <mark>in 10 minutes.</mark> <mark>Confirm your password</mark> to keep it open.</blockquote>
+          <ul>
+            <li><img src="img/spot-key.webp" alt=""><div><b>Asks for your password</b>Open your usual app to check your account. Keep your password private.</div></li>
+            <li><img src="img/spot-clock.webp" alt=""><div><b>Puts you on the clock</b>That deadline gives you little time to check who sent the email.</div></li>
+          </ul>
+        </div>
+        <div data-example="parcel" aria-hidden="true">
+          <p class="from">Photo of a delivery slip · QR code</p>
+          <blockquote>Missed us? <mark>Scan this code</mark> to pay for redelivery.</blockquote>
+          <ul>
+            <li><img src="img/spot-parcel.webp" alt=""><div><b>A risky link in the code</b>Keynilo checks the address inside a QR code without opening the page.</div></li>
+            <li><img src="img/spot-device.webp" alt=""><div><b>Check with the courier</b>Look up your parcel in the courier’s own app before you pay.</div></li>
+          </ul>
+        </div>
+        <div data-example="chat" aria-hidden="true">
+          <p class="from">Group notification · Year 10</p>
+          <blockquote>lol <mark>nobody wants you here.</mark> just leave the group already</blockquote>
+          <ul>
+            <li><img src="img/spot-pause.webp" alt=""><div><b>This looks like bullying</b>You don’t owe anyone a reply. Keep a screenshot and tell someone you trust.</div></li>
+            <li><img src="img/spot-support.webp" alt=""><div><b>Want to talk?</b>If you’re under 19, you can call Childline free on 0800 1111.</div></li>
+          </ul>
+        </div>
+        <div data-example="mum" aria-hidden="true">
+          <p class="from">Your draft · To Mum</p>
+          <blockquote>Just got on the bus. I’ll pick up some milk on the way home x</blockquote>
+          <ul>
+            <li><img src="img/spot-device.webp" alt=""><div><b>No warning signs</b>The keyboard stays quiet so you can finish your reply.</div></li>
+          </ul>
+        </div>
       </div>
-      <div class="shown" data-show="bank">
+      <div class="shown" data-show="bank" aria-hidden="true">
         <span class="alive as-bank" data-person="lens"><img src="img/art-lens.webp" alt="A grandfather looking at the message through a magnifying glass" width="878" height="835" loading="lazy"></span>
         <span class="alive as-parcel" data-person="parcel"><img src="img/art-parcel.webp" alt="" width="770" height="828" loading="lazy"></span>
         <span class="alive as-mum" data-person="bus"><img src="art/people/paintings/bus.webp" alt="A passenger replying to Mum on the bus" width="560" height="652" loading="lazy"></span>
@@ -127,51 +155,53 @@
     </div>
   </section>
 
-  <section class="cards" aria-label="What Keynilo does for you">
-    <div class="pair" tabindex="0" role="group" aria-label="Eight cards, scroll sideways">
-      <article class="charge">
-        <h2 data-rise><span class="line"><span>You stay</span></span> <span class="line"><span>in charge.</span></span></h2>
-        <p>Choose which apps Keynilo checks. You can include your personal inbox and skip your work apps.</p>
-        <span class="alive" data-person="press"><img src="img/art-press.webp" alt="A teenager pressing a big green button on the table" width="796" height="949" loading="lazy"></span>
-      </article>
-      <article class="help">
-        <h2 data-rise><span class="line"><span>You’re not</span></span> <span class="line"><span>alone.</span></span></h2>
-        <p>If a chat turns hurtful, Keynilo can point you to support. Call Samaritans free, day or night.</p>
-        <a class="call" href="tel:116123">116&nbsp;123</a>
-        <span class="alive" data-person="bench"><img src="img/art-bench.webp" alt="A mother with her arm around her son on a park bench" width="1074" height="694" loading="lazy"></span>
-      </article>
-      <article class="nan">
-        <h2 data-rise><span class="line"><span>Look out</span></span> <span class="line"><span>for Nan.</span></span></h2>
-        <p>If Nan wants a hand, she can share high-risk alerts with you and keep her messages private.</p>
-        <span class="alive" data-person="nan"><img src="img/art-nan.webp" alt="A grandmother in her armchair with her granddaughter’s arms around her, looking at a phone together" width="840" height="800" loading="lazy"></span>
-      </article>
-      <article class="chats">
-        <h2 data-rise><span class="line"><span>Wherever</span></span> <span class="line"><span>you chat.</span></span></h2>
-        <p>Keynilo can flag a scam in a text, email or DM even when it’s closed.</p>
-        <span class="alive" data-person="commute"><img src="img/art-train.webp" alt="A man in an orange hat on a train, chatting on his phone" width="840" height="800" loading="lazy"></span>
-      </article>
-      <article class="unsure">
-        <h2 data-rise><span class="line"><span>Not sure?</span></span> <span class="line"><span>Just ask.</span></span></h2>
-        <p>Share a photo to check a QR code. Add the screenshot reader to check the words around it too.</p>
-        <span class="alive" data-person="scan"><img src="img/art-letter.webp" alt="A woman in dungarees taking a photo of a letter on her table" width="1267" height="800" loading="lazy"></span>
-      </article>
-      <article class="card-clock">
-        <h2 data-rise><span class="line"><span>Take your</span></span> <span class="line"><span>time.</span></span></h2>
-        <p>Missed a warning? Revisit flagged messages on your phone for up to 30 days, or delete them sooner.</p>
-        <span class="alive" data-person="clock"><img src="art/people/paintings/clock.webp" alt="Grandad winding a grandfather clock" width="491" height="708" loading="lazy"></span>
-      </article>
-      <article class="card-invite">
-        <h2 data-rise><span class="line"><span>Keep codes</span></span> <span class="line"><span>close.</span></span></h2>
-        <p>About to share a sign-in code? The Keynilo keyboard can warn you as you type.</p>
-        <span class="alive" data-person="invite"><img src="art/people/paintings/invite.webp" alt="A boy holding a key in an envelope" width="493" height="600" loading="lazy"></span>
-      </article>
-      <article class="card-train">
-        <h2 data-rise><span class="line"><span>No signal?</span></span> <span class="line"><span>Still on.</span></span></h2>
-        <p>Halfway through a tunnel? Paste a message into Keynilo to check it offline.</p>
-        <span class="alive" data-person="train"><img src="art/people/paintings/train.webp" alt="A passenger looking out of a train window" width="600" height="600" loading="lazy"></span>
-      </article>
+  <section class="cards" aria-label="What Keynilo does for you" aria-roledescription="carousel">
+    <div class="card-window" id="features" tabindex="0" role="group" aria-label="Eight cards, swipe or use the arrow keys">
+      <div class="pair">
+        <article class="charge">
+          <h2 data-rise><span class="line"><span>Choose</span></span> <span class="line"><span>your apps.</span></span></h2>
+          <p>I choose which apps Keynilo checks. My personal email is on the list. My work inbox stays off.</p>
+          <span class="alive" data-person="press"><img src="img/art-press.webp" alt="A teenager pressing a big green button on the table" width="796" height="949" loading="lazy"></span>
+        </article>
+        <article class="help">
+          <h2 data-rise><span class="line"><span>Helpline</span></span> <span class="line"><span>access.</span></span></h2>
+          <p>If a chat turns nasty, I can call Samaritans straight from the warning. It’s free, day or night.</p>
+          <a class="call" href="tel:116123">116&nbsp;123</a>
+          <span class="alive" data-person="bench"><img src="img/art-bench.webp" alt="A mother with her arm around her son on a park bench" width="1074" height="694" loading="lazy"></span>
+        </article>
+        <article class="nan">
+          <h2 data-rise><span class="line"><span>Family</span></span> <span class="line"><span>alerts.</span></span></h2>
+          <p>I’ve turned on family alerts. My granddaughter can see what kind of risk came up without reading my messages.</p>
+          <span class="alive" data-person="nan"><img src="img/art-nan.webp" alt="A grandmother in her armchair with her granddaughter’s arms around her, looking at a phone together" width="840" height="800" loading="lazy"></span>
+        </article>
+        <article class="chats">
+          <h2 data-rise><span class="line"><span>Scam</span></span> <span class="line"><span>warnings.</span></span></h2>
+          <p>Even with the app closed, I get a heads-up if a text, email or DM looks like a scam.</p>
+          <span class="alive" data-person="commute"><img src="img/art-train.webp" alt="A man in an orange hat on a train, chatting on his phone" width="840" height="800" loading="lazy"></span>
+        </article>
+        <article class="unsure">
+          <h2 data-rise><span class="line"><span>QR code</span></span> <span class="line"><span>checks.</span></span></h2>
+          <p>I share a photo of the letter with Keynilo. It checks the link in the QR code before I open it.</p>
+          <span class="alive" data-person="scan"><img src="img/art-letter.webp" alt="A woman in dungarees taking a photo of a letter on her table" width="1267" height="800" loading="lazy"></span>
+        </article>
+        <article class="card-clock">
+          <h2 data-rise><span class="line"><span>Alert</span></span> <span class="line"><span>history.</span></span></h2>
+          <p>I can look back at warnings on my phone for up to 30 days, or delete them sooner.</p>
+          <span class="alive" data-person="clock"><img src="art/people/paintings/clock.webp" alt="Grandad winding a grandfather clock" width="491" height="708" loading="lazy"></span>
+        </article>
+        <article class="card-invite">
+          <h2 data-rise><span class="line"><span>Typing</span></span> <span class="line"><span>warnings.</span></span></h2>
+          <p>If I start sharing a sign-in code, my keyboard can warn me before I hit send.</p>
+          <span class="alive" data-person="invite"><img src="art/people/paintings/invite.webp" alt="A boy holding a key in an envelope" width="493" height="600" loading="lazy"></span>
+        </article>
+        <article class="card-train">
+          <h2 data-rise><span class="line"><span>Offline</span></span> <span class="line"><span>checks.</span></span></h2>
+          <p>I’ve lost signal on the train. I can still paste a message into Keynilo and check it offline.</p>
+          <span class="alive" data-person="train"><img src="art/people/paintings/train.webp" alt="A passenger looking out of a train window" width="600" height="600" loading="lazy"></span>
+        </article>
+      </div>
     </div>
-    <div class="turn"><span class="progress" aria-hidden="true"></span><button type="button" aria-label="Cards before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><button type="button" aria-label="More cards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div>
+    <span class="announce" role="status"></span>
   </section>
 
   <section class="meet" aria-labelledby="meet-title">

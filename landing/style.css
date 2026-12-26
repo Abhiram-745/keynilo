@@ -182,71 +182,101 @@ h1 { font-size: clamp(3.5rem, min(11.4vw, 17.5vh), 11rem) }
 .say .shut svg { width: 5.4cqw; stroke: #fff; stroke-width: 2.4 }
 
 /* Spot the signs */
-.spot { position: relative; z-index: 5; background: #fff; padding-block: clamp(72px, 9vw, 140px) clamp(64px, 8vw, 120px) }
+.spot { position: relative; z-index: 5; background: #fff; padding-block: clamp(60px, 7vw, 110px) }
 .spot .wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(24px, 5vw, 80px); align-items: end }
-.spot h2 { grid-column: 1; font-size: clamp(3.1rem, 8.4vw, 7.5rem) }
+.spot h2 { grid-column: 1; font-size: clamp(3.1rem, min(8.4vw, 12svh), 7.5rem) }
 .shown { position: relative; grid-column: 2; grid-row: 1 / 4; align-self: center; width: 100%; aspect-ratio: 878 / 835; transform-origin: 50% 100% }
-/* Every message has its own person. The grandfather also takes the ones that have none. */
+/* Each example brings in its own illustration. */
 .shown > .alive { position: absolute; inset: auto 0 0; margin: auto; opacity: 0; transform: translateY(12%) scale(.8) rotate(-4deg); transform-origin: 50% 100%; transition: transform .3s var(--glide), opacity .15s }
 .shown > .as-parcel { width: 88% }
 .shown > .as-mum { width: 76% }
 .shown > .as-chat { width: 80% }
 [data-show=bank] .as-bank, [data-show=mum] .as-mum, [data-show=parcel] .as-parcel, [data-show=chat] .as-chat { opacity: 1; transform: none; transition: transform .8s .1s var(--spring), opacity .2s .1s }
-.picks { grid-column: 1; display: flex; gap: clamp(18px, 3vw, 44px); margin: clamp(28px, 3.4vw, 48px) 0 34px }
+.picks { grid-column: 1; display: flex; gap: clamp(18px, 3vw, 44px); margin: clamp(20px, 3.7svh, 42px) 0 clamp(18px, 3svh, 34px) }
 .picks button { display: grid; justify-items: center; gap: 10px; min-width: 74px; border: 0; background: none; color: var(--forest); font: 700 1.06rem 'DM Sans', sans-serif; cursor: pointer }
-.picks img { width: 66px; height: 66px; object-fit: contain; transition: transform .5s var(--spring) }
-.picks button::after { content: ''; width: 100%; height: 5px; margin-top: -4px; border-radius: 5px; background: var(--green); scale: 0 1; transition: scale .5s var(--spring) }
+.picks img { width: clamp(46px,7svh,66px); aspect-ratio: 1; object-fit: contain; transition: transform .5s var(--spring) }
+.picks button::after { content: ''; width: 100%; height: 5px; margin-top: -4px; border-radius: 5px; background: var(--green); opacity: 0; scale: 0 1; transition: scale .5s var(--spring), opacity .15s }
 .picks button:hover img { transform: translateY(-5px) rotate(-6deg) }
 .picks [aria-pressed=true] img { transform: scale(1.14) }
-.picks [aria-pressed=true]::after { scale: 1 }
+.picks [aria-pressed=true]::after { opacity: 1; scale: 1 }
 .from { margin: 0 0 10px 8px; font-size: 1rem; color: var(--grey) }
-.check { grid-column: 1; min-height: 25rem }
+.check { grid-column: 1; display: grid }
+.check [data-example] { grid-area: 1 / 1; align-self: start }
+.check [aria-hidden=true] { visibility: hidden }
 blockquote { padding: clamp(24px, 2.6vw, 38px) clamp(24px, 3vw, 44px); border-radius: 36px 36px 36px 8px; background: var(--mint); font-size: clamp(1.5rem, 2.6vw, 2.35rem); line-height: 1.32; letter-spacing: -.02em; transform-origin: 0 100% }
 mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radius: .22em; background: linear-gradient(var(--yellow) 0 0) 0 / 100% 100% no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone }
-#reasons { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 20px 32px; padding: 26px 8px 0 }
-#reasons li { display: flex; gap: 16px; color: var(--grey); font-size: 1.03rem; line-height: 1.4 }
-#reasons img { width: 52px; height: 52px; object-fit: contain; flex: none }
-#reasons b { display: block; color: var(--ink); font-size: 1.13rem }
-.fresh blockquote { animation: message .6s var(--spring) }
-.fresh mark { animation: sweep .5s calc(.35s + var(--i, 0) * .22s) var(--glide) backwards }
-.fresh li { animation: arrive .6s calc(.6s + var(--i, 0) * .14s) var(--glide) backwards }
+.check ul { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; padding: 26px 8px 0 }
+.check ul li:only-child { grid-column: 1 / -1 }
+.check ul li { display: flex; gap: 16px; color: var(--grey); font-size: 1.03rem; line-height: 1.4 }
+.check ul img { width: 52px; height: 52px; object-fit: contain; flex: none }
+.check ul b { display: block; color: var(--ink); font-size: 1.13rem }
+.fresh blockquote { animation: message .42s var(--spring) }
+.fresh mark { animation: sweep .4s .18s var(--glide) backwards }
+.fresh li { animation: arrive .4s .18s var(--glide) backwards }
+.fresh mark + mark { animation-delay: .34s }
+.fresh li + li { animation-delay: .27s }
+@media (max-height: 820px), (max-width: 1140px) {
+  .check blockquote { font-size: clamp(1.25rem,min(2.4vw,3.9svh),2rem); padding: 22px 24px }
+  .check ul { gap: 16px; padding: 20px 0 0 }
+  .check ul li { gap: 10px; font-size: 1rem }
+  .check ul img { width: 38px; height: 38px }
+  .check ul b { font-size: 1.06rem }
+}
 @keyframes message { from { transform: scale(.9) rotate(-1.5deg) } }
 @keyframes sweep { from { background-size: 0 100% } }
 
-/* In charge, and not alone */
-.cards { padding-bottom: clamp(70px, 8vw, 120px) }
-/* The row runs past the window on the right, and the page's own margin is where a card comes to rest. */
-.pair { --side: calc(var(--gutter) + max(0px, (100vw - 1320px) / 2)); display: grid; grid-auto-flow: column; grid-auto-columns: min(576px, (100vw - 2 * var(--gutter) - 24px) / 2); gap: 24px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--side); padding: 34px var(--side) 92px; margin-top: -28px; scrollbar-width: none; cursor: grab }
-.pair.held { cursor: grabbing; scroll-snap-type: none; user-select: none }
-.pair::-webkit-scrollbar { display: none }
-.pair:focus-visible { outline-offset: -4px }
-.turn { display: flex; justify-content: flex-end; gap: 12px; width: 100%; max-width: 1320px; margin-inline: auto; padding-inline: var(--gutter) }
-.turn button { display: grid; place-items: center; width: 60px; height: 60px; border: 0; border-radius: 50%; background: var(--forest); color: var(--green); cursor: pointer; transition: transform .5s var(--spring), opacity .25s }
-.turn svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round }
-.turn button:hover { transform: scale(1.08) }
-.turn button:disabled { opacity: .25; transform: none; cursor: default }
-.pair article { scroll-snap-align: start; position: relative; min-height: clamp(600px, 53vw, 760px); display: flex; flex-direction: column; padding: clamp(32px, 4.2vw, 60px) clamp(26px, 4vw, 56px) 0 }
-/* The card itself lies behind what is on it, so that it can lift and lean. [--x] and [--y] follow the pointer, from -1 to 1. */
-.pair article { --x: 0; --y: 0; --lift: 0; border-radius: clamp(32px, 4vw, 56px); overflow: hidden; isolation: isolate; background: radial-gradient(120% 70% at calc(50% + var(--x) * 40%) calc(0% + var(--y) * 20%), #ffffff38, #fff0 70%), var(--paper); box-shadow: inset 0 0 0 1.5px #ffffff2b, inset 0 2px 0 #ffffff4d, 0 2px 3px color-mix(in srgb, var(--under) 22%, #0000), 0 calc(12px + var(--lift) * 14px) calc(22px + var(--lift) * 18px) -8px color-mix(in srgb, var(--under) 34%, #0000), 0 calc(30px + var(--lift) * 24px) calc(54px + var(--lift) * 20px) -20px color-mix(in srgb, var(--under) 42%, #0000); transform: perspective(1100px) translateY(calc(var(--lift) * -10px)) rotateX(calc(var(--y) * -2.2deg)) rotateY(calc(var(--x) * 3deg)); transition: transform .5s ease-out, box-shadow .5s ease-out }
-.pair h2 { font-size: clamp(2.9rem, 5.1vw, 5.1rem) }
-.pair p { margin-top: 20px; max-width: 24em; font-size: clamp(1.1rem, 1.5vw, 1.28rem); line-height: 1.42 }
-.pair .alive { margin: auto auto 0; transition: transform .5s ease-out; transform-origin: 50% 100%; transform: translate(calc(var(--x) * 7px), calc(var(--y) * 3px)) scale(calc(1.012 + var(--lift) * .02)) }
-.charge { --paper: var(--yellow); --under: #8a6400 }
+/* The track shows three joined panels on desktop and a slice of each
+   neighbour on phones. Each slide keeps a rectangular snap target. */
+.cards {
+  --card-width: min(100vw / 3, 640px);
+  --bleed: calc(var(--card-width) * .085);
+}
+.card-window { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none }
+.card-window:focus-visible { outline-offset: -4px }
+.pair { display: flex }
+.pair > * { flex: 0 0 var(--card-width); min-width: 0; scroll-snap-align: center }
+/* Recycle each looping slide only after its diagonal edge is out of view. */
+.ready .card-window {
+  margin-inline: calc(-1 * var(--bleed)); overflow: clip;
+  cursor: grab; touch-action: pan-y pinch-zoom;
+}
+.ready .card-window:active { cursor: grabbing }
+.ready .pair { user-select: none; -webkit-user-select: none }
+.pair .slide { display: flex }
+.pair article {
+  position: relative; min-width: 0; container-type: inline-size;
+  display: flex; flex-direction: column; overflow: hidden; isolation: isolate;
+  padding: calc(var(--card-width) * .11) calc(var(--card-width) * .08) 0;
+  min-height: calc(var(--card-width) * 1.32); background: var(--paper);
+}
+.slide article {
+  --overlap: calc(2 * var(--bleed) - 2px);
+  flex: none; width: calc(100% + 2 * var(--bleed)); margin-inline: calc(-1 * var(--bleed)); padding-inline: 20% 13%;
+  /* Two pixels of overlap hide subpixel seams while moving. */
+  clip-path: polygon(var(--overlap) 0, 100% 0, calc(100% - var(--overlap)) 100%, 0 100%);
+}
+.pair h2 { font-size: 15cqi; line-height: .9 }
+.pair p { margin-block: 5cqi; font-size: clamp(1.04rem, 5.1cqi, 1.4rem); line-height: 1.36; text-wrap: pretty }
+.pair .alive { margin: auto auto 0 }
+.slide .alive { left: -8% }
+.cards .announce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.charge { --paper: var(--yellow) }
 /* She sits at a table that runs across the card. */
 .charge .alive { width: min(78%, 420px); margin-bottom: clamp(20px, 2.4vw, 32px) }
-.pair :is(.charge p, .call) { margin-bottom: 32px }
+.pair .charge p, .pair .call { margin-bottom: 6cqi }
 .charge .alive::before { content: ''; position: absolute; left: -60vw; right: -60vw; top: 89%; height: 40%; background: #f3c93c }
-.help { --paper: var(--forest); --under: #0b1a00; color: #e8f3df }
+.help { --paper: var(--forest); color: #e8f3df }
 .help h2 { color: var(--green) }
-.call { align-self: start; margin-top: 22px; padding: 14px 26px 16px; border-radius: 99px; background: var(--green); color: var(--forest); font: 800 clamp(2rem, 3.2vw, 2.9rem)/1 Bricolage, sans-serif; letter-spacing: -.03em; text-decoration: none; transition: transform .5s var(--spring) }
+.pair .help p { margin-bottom: 0 }
+.call { align-self: start; margin-top: 5cqi; padding: 3cqi 7cqi; border-radius: 99px; background: var(--green); color: var(--forest); font: 800 8cqi/1 Bricolage, sans-serif; letter-spacing: -.03em; text-decoration: none; transition: transform .5s var(--spring) }
 .call:hover { transform: scale(1.05) }
 .help .alive { width: 108%; margin-inline: -4% }
-.nan { --paper: #ffb8d4; --under: #a02a5c; color: #56102f }
+.nan { --paper: #ffb8d4; color: #56102f }
 .nan h2 { color: #56102f }
-.chats { --paper: #2b50e2; --under: #0f2486; color: #e6edff }
+.chats { --paper: #2b50e2; color: #e6edff }
 .chats h2 { color: #bfe4ff }
-.pair :is(.nan, .chats) .alive { width: 108%; margin-inline: -4%; margin-bottom: -2px }
-.unsure { --paper: #ff8a6b; --under: #a83316; color: #431105 }
+.pair :is(.nan, .chats) .alive { width: 116%; margin-inline: -8%; margin-bottom: -2px }
+.unsure { --paper: #ff8a6b; color: #431105 }
 .unsure h2 { color: #431105 }
 .pair .unsure .alive { width: 158%; margin-inline: -31% -27%; margin-bottom: -2px }
 
@@ -266,9 +296,6 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   @supports (animation-timeline: view()) {
     .hero .far, .hero .mid, .hero .cast { animation: sink linear both; animation-timeline: scroll(); animation-range: 0 900px }
     .hero .far { --by: 150px } .hero .mid { --by: 80px } .hero .cast { --by: 40px }
-    /* Cards come in from the side a little turned, like cards that are being dealt, and lie straight when they come to rest. */
-    .pair article { animation: deal linear both; animation-timeline: view(inline 0px); animation-range: entry 0% cover 32% }
-    @keyframes deal { from { translate: 26px 34px; rotate: 5deg; scale: .93 } }
     @keyframes sink { to { translate: 0 var(--by) } }
   }
 }
@@ -276,22 +303,35 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
 @media (max-width: 1240px) {
   .flight { top: 40px }
 }
+@media (max-width: 970px) {
+  .cards { --card-width: 50vw }
+}
+@media (max-width: 659px) {
+  .cards { --card-width: 84vw }
+  .slide article { padding-inline: 20% 18.5% }
+}
 @media (max-width: 860px) {
   .flight { top: 31vw }
   .hero .cloud.a { top: 62vw }
-  .pair { grid-auto-columns: min(100vw - 2 * var(--gutter) - 26px, 520px); gap: 14px; padding-bottom: 74px }
-  .spot .wrap { grid-template-columns: minmax(0, 1fr) }
-  .shown { grid-column: 1; grid-row: 2; width: min(78%, 360px); margin: 26px auto -4px }
+  .spot .wrap { grid-template-columns: 56% 44%; gap: 0; align-items: center; max-width: 680px }
+  .spot h2 { font-size: min(9.4vw, 4rem) }
+  .shown { grid-column: 2; grid-row: 1; width: 98%; justify-self: end }
+  .picks, .check { grid-column: 1 / -1 }
   .picks { justify-content: space-between; gap: 8px }
-  .picks button { min-width: 0; font-size: 1rem }
-  .picks img { width: 58px; height: 58px }
-  .check { min-height: 0 }
-  h2, .spot h2 { font-size: clamp(3rem, 15vw, 6.4rem) }
+  .picks button { min-width: clamp(44px, 14vw, 68px); font-size: 1rem }
+  .picks img { width: min(12vw, 7svh, 58px) }
+  h2 { font-size: clamp(3rem, 15vw, 6.4rem) }
   .pair :is(.nan, .chats) .alive { width: 120%; margin-inline: -10% }
   .pair .unsure .alive { width: 186%; margin-inline: -46% -40% }
-  .pair article { container-type: inline-size }
-  .pair h2 { font-size: min(13vw,17.4cqi) }
   h1 { font-size: min(12.85vw, 7rem) }
+}
+@media (max-width: 560px) {
+  .picks { margin: 24px 0 20px }
+  .picks button { font-size: clamp(.86rem,4vw,1rem); gap: 7px }
+  .check blockquote { padding: 18px 20px; border-radius: 24px 24px 24px 6px; font-size: clamp(1.2rem,5.5vw,1.52rem) }
+  .from { margin: 0 0 8px 2px; font-size: .91rem }
+  .check ul { grid-template-columns: minmax(0, 1fr); gap: 14px; padding-top: 18px }
+  .check ul li { font-size: .95rem }
 }
 @media (max-width: 640px) {
   .hero .stage { height: 625px; margin-top: 36px }
@@ -322,18 +362,14 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
 }
 
 /* The extra scenes have their own framing, like the five original cards. */
-.card-clock { --paper: #c6b4ff; --under: #533479; color: #2f165b }
-.card-invite { --paper: #b2ee94; --under: #1c6136; color: var(--forest) }
-.card-train { --paper: #ffb350; --under: #b4550a; color: #481805 }
+.card-clock { --paper: #c6b4ff; color: #2f165b }
+.card-invite { --paper: #b2ee94; color: var(--forest) }
+.card-train { --paper: #ffb350; color: #481805 }
 .pair :is(.card-clock,.card-invite,.card-train) h2 { color: inherit }
 .card-clock .alive { width: 60%; margin-bottom: 6% }
 .card-invite .alive { width: 82% }
 .card-train .alive { width: 88%; margin-bottom: 7% }
 .pair :is(.card-clock,.card-invite,.card-train) p { margin-bottom: 24px }
-.turn { align-items: center }
-.progress { flex: 1; margin-right: clamp(10px,4vw,48px); height: 5px; background: #e8eee2; border-radius: 3px }
-.progress::before { content: ''; display: block; width: 20%; height: 100%; background: var(--forest); border-radius: inherit; transform: translateX(calc(var(--fraction,0) * 400%)) }
-
 /* Large colour fields with the same type and baseline as the opening. */
 :is(.privacy,.questions,.get) .wrap {
   display: grid; align-items: center; grid-template-columns: repeat(2,minmax(0,1fr));

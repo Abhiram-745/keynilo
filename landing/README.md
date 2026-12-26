@@ -8,7 +8,8 @@ Plain HTML, CSS and JavaScript. There is nothing to install or build.
 
 | Path | What it is |
 | --- | --- |
-| `index.html`, `style.css`, `main.js` | The page |
+| `index.html`, `style.css`, `main.js` | Select any of the four examples in “Spot the signs” with its icon. The selection stays put while the page scrolls. |
+| `carousel.js` | Embla Carousel and Auto Scroll 8.6.0 (MIT, in `vendor/`) move eight diagonal panels continuously while in view. Tap to pause or resume, swipe to browse, or focus the row and use the arrow keys. Reduced motion keeps the row manual. Without scripts it scrolls horizontally. |
 | `tour.html`, `tour.css`, `tour.js` | The tour: the app recording, played in the phone one part at a time |
 | `video/` | The recording in seven clips, with a first picture of each. The app's real screens, drawn from its code, with made-up names and messages. The clips are cut from the app walkthrough, which is not in this repository |
 | `flight.js` | The aeroplane's route round the headline. It never leaves the page |
