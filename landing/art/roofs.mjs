@@ -73,18 +73,7 @@ const floors = facade('left', [
   cell(0, 4, w, H, { on: false }), cell(1, 4, w, H),
 ])
 
-const curtain = `<svg viewBox="0 0 160 720" preserveAspectRatio="none">${path('M0 0H160C158 190 128 400 44 470C52 560 58 640 62 720H0Z', '#ff8a6b')}${path('M0 0H70C66 200 50 380 20 462H0Z', '#f2714f')}${path('M0 452C20 462 38 468 52 462L46 492C30 496 14 492 0 484Z', '#fff3d6')}</svg>`
-const curtains2 = curtain + curtain
-
-const flower = (x, y, r, c) => [0, 72, 144, 216, 288].map((a) => `<circle cx="${(x + r * .62 * Math.cos(a * Math.PI / 180)).toFixed(1)}" cy="${(y + r * .62 * Math.sin(a * Math.PI / 180)).toFixed(1)}" r="${(r * .52).toFixed(1)}" fill="${c}"/>`).join('') + `<circle cx="${x}" cy="${y}" r="${(r * .34).toFixed(1)}" fill="${lamp}"/>`
-const leaf = (x, y, s, turn, c) => `<path transform="translate(${x} ${y}) rotate(${turn}) scale(${s})" d="M0 0C-16-10-18-34 0-52C18-34 16-10 0 0Z" fill="${c}"/>`
-const leaves = Array.from({ length: 23 }, (_, k) => leaf(34 + k * 29.6, 82, .95 + .28 * Math.sin(k * 2.1), 22 * Math.sin(k * 1.7), k % 3 ? '#2f7a3c' : '#4c9f45')).join('')
-const blooms = [[60, 38, 19], [128, 26, 21], [196, 44, 17], [262, 24, 20], [330, 40, 19], [402, 24, 21], [470, 42, 18], [538, 26, 20], [604, 42, 18], [656, 30, 17]].map(([x, y, r], k) => flower(x, y, r, k % 3 === 1 ? '#fff6e0' : '#ff7d5c')).join('')
-const street = `<svg class="sillbox" viewBox="0 -10 720 150">${leaves}${blooms}${rect(10, 74, 700, 58, '#e4603f', ' rx="10"')}${rect(0, 66, 720, 20, '#ff8a6b', ' rx="8"')}</svg>` +
-  `<svg class="door" viewBox="0 0 250 420">${path('M10 420V130a115 115 0 0 1 230 0V420Z', roof)}${path('M34 122a91 91 0 0 1 182 0Z', lamp)}<path d="M125 122V32M125 122L62 56M125 122L188 56" stroke="${roof}" stroke-width="8"/>${rect(34, 138, 182, 282, '#2f7a3c')}${rect(56, 164, 60, 92, '#26652f', ' rx="4"')}${rect(134, 164, 60, 92, '#26652f', ' rx="4"')}${rect(56, 300, 60, 92, '#26652f', ' rx="4"')}${rect(134, 300, 60, 92, '#26652f', ' rx="4"')}${rect(98, 270, 54, 13, lamp, ' rx="6"')}<circle cx="196" cy="282" r="8" fill="${lamp}"/></svg>` +
-  `<svg class="lamp" viewBox="0 0 150 560"><circle cx="75" cy="92" r="75" fill="${lamp}" opacity=".16"/>${path('M48 56H102L94 128H56Z', lamp)}${path('M40 56L75 26L110 56Z', roof)}${rect(69, 128, 12, 420, roof)}${rect(50, 124, 50, 10, roof, ' rx="4"')}${rect(54, 520, 42, 40, roof, ' rx="6"')}</svg>`
-
 const page = new URL('../index.html', import.meta.url)
 let html = readFileSync(page, 'utf8')
-for (const [name, svg] of Object.entries({ roofs, house, facade: floors, curtains: curtains2, street })) html = html.replace(new RegExp(`(<!-- ${name} -->).*?(</div>)?\n`), (_, mark, end = '') => `${mark}${svg}${end}\n`)
+for (const [name, svg] of Object.entries({ roofs, house, facade: floors })) html = html.replace(new RegExp(`(<!-- ${name} -->).*?(</div>)?\n`), (_, mark, end = '') => `${mark}${svg}${end}\n`)
 writeFileSync(page, html)
