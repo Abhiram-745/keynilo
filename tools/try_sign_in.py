@@ -77,8 +77,9 @@ def tap(text, **more):
 
 def log():
     print(adb("logcat", "-d", "-b", "crash", check=False)[-6000:])
+    print(adb("shell", "dumpsys", "activity", "exit-info", APP, check=False)[:3000])
     lines = adb("logcat", "-d", check=False).splitlines()
-    print("\n".join(l for l in lines if re.search(r"clerk|safetykeyboard|SSO", l, re.I))[-9000:], flush=True)
+    print("\n".join(l for l in lines if re.search(r"clerk|safetykeyboard|SSO|AndroidRuntime", l, re.I))[-9000:], flush=True)
 
 
 with tempfile.TemporaryDirectory() as folder:
@@ -188,6 +189,7 @@ time.sleep(8)
 picture("10 deleted")
 print(words(), flush=True)
 if not find("Do this later", 10):
+    log()
     wrong.append("the setup does not go on after the account is deleted")
 else:
     tap("Do this later")
