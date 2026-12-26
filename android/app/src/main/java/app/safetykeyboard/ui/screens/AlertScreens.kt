@@ -1,9 +1,9 @@
 package app.safetykeyboard.ui.screens
 
+import app.safetykeyboard.ui.art.Actor
 import app.safetykeyboard.detect.Verdict
 import app.safetykeyboard.detect.Policy
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
-import app.safetykeyboard.R
 import app.safetykeyboard.advice.Advice
 import app.safetykeyboard.advice.Explain
 import app.safetykeyboard.advice.Help
@@ -145,12 +144,11 @@ fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions
 }
 
 /** Whoever is on the page has just had a message like this one too. */
-@DrawableRes
 private fun company(verdict: Verdict) = when {
-    Explain.aboutMoney(verdict) -> R.drawable.art_handbag
-    verdict.label == Label.HARASSMENT -> R.drawable.art_comfort
-    verdict.reasons.any { it in Policy.HIDING } -> R.drawable.art_show
-    else -> R.drawable.art_wait
+    Explain.aboutMoney(verdict) -> Actor.Handbag
+    verdict.label == Label.HARASSMENT -> Actor.Comfort
+    verdict.reasons.any { it in Policy.HIDING } -> Actor.Show
+    else -> Actor.Wait
 }
 
 @Composable

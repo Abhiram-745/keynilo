@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.BuildConfig
-import app.safetykeyboard.R
+import app.safetykeyboard.ui.art.Actor
 import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.DetailPage
@@ -31,7 +31,7 @@ import kotlinx.coroutines.withContext
 fun AboutPrivacyScreen(modelOffered: Boolean, familiesOffered: Boolean, onBack: () -> Unit, onPolicy: (() -> Unit)? = null, onWrite: () -> Unit = {},
     onLicences: () -> Unit,
 ) = DetailPage("About your privacy", onBack, "Your messages never leave your phone.") {
-    Picture(R.drawable.art_diary, 208.dp)
+    Picture(Actor.Diary, 208.dp)
     Section("What we look at")
     InfoRow(SafetyIcons.Bell, "New message notifications", "From your chat and email apps, unless you skip some in Settings. Only while “Check notifications” is on. Your other apps only count if you turn on “Check every app”.")
     Divider(picture = true)

@@ -7,6 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,7 +25,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -35,11 +35,11 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.safetykeyboard.R
 import app.safetykeyboard.model.Connection
 import app.safetykeyboard.model.Failure
 import app.safetykeyboard.model.ModelState
-import app.safetykeyboard.ui.art.Alive
+import app.safetykeyboard.ui.art.Acting
+import app.safetykeyboard.ui.art.Actor
 import app.safetykeyboard.ui.components.BackButton
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.DisplayText
@@ -163,7 +163,7 @@ private fun ProgressPicture(progress: Float, offline: Boolean, diameter: Dp) {
             drawArc(track, 0f, 360f, false, at, box, style = Stroke(width))
             if (shown > 0f) drawArc(done, -90f, 360f * shown, false, at, box, style = Stroke(width, cap = StrokeCap.Round))
         }
-        if (offline) Alive(R.drawable.art_train, Modifier.size(diameter * .86f).clip(CircleShape), contentScale = ContentScale.Crop)
-        else Alive(R.drawable.art_books, Modifier.width(diameter * .7f))
+        if (offline) Acting(Actor.Train, Modifier.size(diameter * .86f).clip(CircleShape))
+        else Acting(Actor.Books, Modifier.width(diameter * .7f).aspectRatio(Actor.Books.shape))
     }
 }

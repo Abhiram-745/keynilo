@@ -1,5 +1,6 @@
 package app.safetykeyboard.ui.screens
 
+import app.safetykeyboard.ui.art.Actor
 import androidx.compose.ui.platform.LocalContext
 import app.safetykeyboard.ui.components.TextLink
 import app.safetykeyboard.connect.Given
@@ -70,7 +71,6 @@ import app.safetykeyboard.keyboard.Emoji
 import app.safetykeyboard.keyboard.KeyboardState
 import app.safetykeyboard.keyboard.KeyboardSurface
 import app.safetykeyboard.keyboard.Keys
-import app.safetykeyboard.R
 import app.safetykeyboard.ui.art.AdviceIcon
 import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.SafetyIcons
@@ -307,7 +307,7 @@ fun CheckScreen(
     val empty = text.isBlank() && !typing && !busy && result == null
     DetailPage("Check a message", onBack, "New messages are checked for you. This is for the rest: an email, a letter or a screenshot.") {
         if (empty) {
-            Picture(R.drawable.art_letter, 208.dp)
+            Picture(Actor.Letter, 208.dp)
             Spacer(Modifier.height(24.dp))
             SafetyButton("Paste a message", Modifier.fillMaxWidth(), onClick = ::paste)
         } else {
@@ -374,7 +374,7 @@ internal fun Answer(result: CheckResult, rulesOnly: Boolean, onAsk: () -> Unit, 
             .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         val category = Explain.category(result.verdict)
-        if (safe && picture) Picture(R.drawable.art_tea, 176.dp, Modifier.padding(bottom = 16.dp))
+        if (safe && picture) Picture(Actor.Tea, 176.dp, Modifier.padding(bottom = 16.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             if (safe) DrawnTick(true, 44.dp, arrive = true, fill = SafetyColor.Green, ink = SafetyColor.Forest) else AdviceIcon(category.icon)
             DisplayText(if (safe && result.fromScreenshot && !result.visionUsed) "QR code only" else if (safe) "No warning signs" else category.title, Modifier.weight(1f).semantics { heading() }, style = SafetyType.titleLarge, color = SafetyColor.Title)

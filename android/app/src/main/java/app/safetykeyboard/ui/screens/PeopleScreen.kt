@@ -1,5 +1,6 @@
 package app.safetykeyboard.ui.screens
 
+import app.safetykeyboard.ui.art.Actor
 import android.content.Context
 import android.net.Uri
 import android.provider.ContactsContract.CommonDataKinds.Phone
@@ -40,7 +41,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.data.Person
 import app.safetykeyboard.family.Family
-import app.safetykeyboard.R
 import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.PeopleScene
 import app.safetykeyboard.ui.art.SafetyIcons
@@ -154,7 +154,7 @@ fun ColumnScope.EditPersonContent(person: Person?, onSave: (Person) -> Unit, lik
     if (person == null) {
         // On a small screen the boxes matter more.
         if (LocalWindowInfo.current.containerDpSize.height >= 760.dp) {
-            Picture(R.drawable.art_book, 150.dp)
+            Picture(Actor.Book, 150.dp)
             Spacer(Modifier.height(16.dp))
         }
         SafetyButton("Choose from contacts", Modifier.fillMaxWidth(), ButtonKind.Secondary, SafetyIcons.Person) {

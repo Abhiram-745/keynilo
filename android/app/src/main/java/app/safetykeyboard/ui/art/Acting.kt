@@ -3,6 +3,8 @@ package app.safetykeyboard.ui.art
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.LruCache
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,9 +40,10 @@ import kotlin.random.Random
 
 /**
  * People who are drawn in parts and move at their joints. They are Lottie files, drawn and animated in landing/art/people/.
+ * [shape] is the width of a [Picture] by its height.
  * [key] is the second that tells the story best: it is what you see with reduced motion. What comes before [from] plays only once.
  */
-enum class Actor(val key: Float, private val from: Float = 0f) {
+enum class Actor(val key: Float, internal val shape: Float = 1f, private val from: Float = 0f) {
     /** The teenager who types with both thumbs. The website has him too. */
     Teen(3.3f),
 
@@ -58,6 +61,78 @@ enum class Actor(val key: Float, private val from: Float = 0f) {
 
     /** The boy presses a switch, and the lamp comes on for good. */
     Lamp(2.7f, from = 4f),
+
+    /** The teenager and his grandfather give each other a high five. */
+    Celebrate(1.2f, from = 3f),
+
+    /** The people who look out for you wave, one after the other. */
+    People(7.6f),
+
+    /** He tells her what happened, and she has some tea. */
+    Help(2f),
+
+    /** The grandfather turns his key, and the door opens. */
+    SignIn(5f, 456f / 600),
+
+    /** The grandmother finds a letter in her letter box. */
+    Mail(3f, 845f / 600),
+
+    /** The mother puts a frame straight, and the family appears in it. */
+    Create(6f, 430f / 600),
+
+    /** The teenager finds a key in his envelope. */
+    Invite(3f, 530f / 600),
+
+    /** The family has dinner together. */
+    Together(3.2f, 1000f / 555),
+
+    /** The teenager and his mother are connected. */
+    Join(4f, 854f / 600),
+
+    /** An alert goes from the grandmother to the mother. */
+    Alerts(4f, 1000f / 580),
+
+    /** The grandmother holds on to her bag. For messages about money. */
+    Handbag(3f, 620f / 593),
+
+    /** The mother comforts the teenager. For unkind messages. */
+    Comfort(5f, 620f / 655),
+
+    /** The teenager shows his grandfather what he was sent. For secrets. */
+    Show(5f, 760f / 590),
+
+    /** The teenager puts his phone down for now. */
+    Wait(3f, 552f / 600),
+
+    /** The grandmother doubts what a letter says. */
+    Letter(5f, 724f / 600),
+
+    /** The grandmother has tea: there is nothing to worry about. */
+    Tea(5f, 620f / 704),
+
+    /** The teenager writes in a diary with a lock. */
+    Diary(3f, 623f / 582),
+
+    /** The mother reads something on the bus. */
+    Bus(4f, 560f / 652),
+
+    /** The grandfather writes a number into his address book. */
+    Book(6.8f, 654f / 634),
+
+    /** The grandfather winds his clock, so that it keeps running. */
+    Clock(3f, 500f / 708),
+
+    /** The teenager is on a night train, without a connection. */
+    Train(3f, 601f / 600),
+
+    /** The mother puts books on a shelf. */
+    Books(4.8f, 635f / 600),
+
+    /** The grandfather and his cat are asleep. */
+    Quiet(2.6f, 562f / 612),
+
+    /** The grandmother waters her plants. */
+    Garden(3.5f, 635f / 600),
     ;
 
     internal val file = "people/${name.lowercase()}.json"
@@ -79,13 +154,17 @@ enum class Actor(val key: Float, private val from: Float = 0f) {
 fun Acting(actor: Actor, modifier: Modifier = Modifier, active: Boolean = true) {
     val context = LocalContext.current
     val scene by produceState(Actor.kept[actor], actor) { if (value == null) value = withContext(Dispatchers.IO) { actor.load(context) } }
+    val there = animateFloatAsState(if (scene == null) 0f else 1f, tween(180), label = "there")   // a file that takes a moment fades in
     val still = LocalReducedMotion.current
     var seen by remember { mutableStateOf(false) }
     val seconds = rememberClock(scene != null && active && seen && !still)
     val grain = remember { ShaderBrush(ImageShader(grain.asImageBitmap(), TileMode.Repeated, TileMode.Repeated)) }
     Box(
         modifier.onGloballyPositioned { seen = it.boundsInWindow() != Rect.Zero }
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .graphicsLayer {
+                compositingStrategy = CompositingStrategy.Offscreen
+                alpha = there.value
+            }
             .drawWithContent {
                 drawContent()
                 drawRect(grain, blendMode = BlendMode.SrcAtop)   // the paper of the painted pictures, on the people only
