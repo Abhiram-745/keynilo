@@ -271,10 +271,10 @@ fun Picture(actor: Actor, height: Dp, modifier: Modifier = Modifier, active: Boo
 @Composable
 fun AllSetScene(modifier: Modifier = Modifier) = Scene(346.dp, 335.dp, modifier) { fit ->
     Acting(Actor.Celebrate, Modifier.align(Alignment.BottomCenter).size(346.dp * fit, 270.7.dp * fit))
-    Confetti(Modifier.matchParentSize(), 420)
-    Box(Modifier.align(Alignment.TopCenter).offset((-7).dp * fit, 10.dp * fit).size(106.dp * fit), Alignment.Center) {
-        StarBurst(Modifier.matchParentSize(), 360)
-        PopIn(300, Modifier.width(65.dp * fit), from = {
+    Confetti(Modifier.matchParentSize(), 1760)
+    Box(Modifier.align(Alignment.TopCenter).offset(12.dp * fit, 10.dp * fit).size(106.dp * fit), Alignment.Center) {
+        StarBurst(Modifier.matchParentSize(), 1750)
+        PopIn(1720, Modifier.width(65.dp * fit), from = {
             translationY = size.height * .68f * it
             rotationZ = -6f + it * 23f
             scaleX = 1 - .72f * it
