@@ -1,0 +1,186 @@
+"""Signs in on a connected Android with the live services, the way a person does. It catches what no test with a fake account can.
+
+    python3 tools/try_sign_in.py app.apk pictures/
+
+Opens Google's page and comes back, then makes an account with one of Clerk's test addresses, which send no mail and take
+the code 424242. It makes a family with it, and deletes both again. An unsigned APK is signed with a throwaway key.
+"""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+
+APP = "app.safetykeyboard"
+apk, pictures = sys.argv[1:3]
+os.makedirs(pictures, exist_ok=True)
+wrong = []
+
+
+def run(*command, check=True):
+    result = subprocess.run(command, capture_output=True, text=True)
+    if check and result.returncode:
+        sys.exit(f"{' '.join(command)}\n{result.stdout}{result.stderr}")
+    return result.stdout
+
+
+def adb(*command, check=True):
+    return run("adb", *command, check=check)
+
+
+def picture(name):
+    with open(os.path.join(pictures, name + ".png"), "wb") as f:
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, check=True).stdout)
+
+
+def nodes():
+    adb("shell", "rm", "-f", "/sdcard/screen.xml", check=False)
+    adb("shell", "uiautomator", "dump", "/sdcard/screen.xml", check=False)
+    screen = adb("shell", "cat", "/sdcard/screen.xml", check=False)
+    return list(ET.fromstring(screen).iter("node")) if screen.startswith("<?xml") else []
+
+
+def words():
+    return [w for n in nodes() for w in (n.get("text"), n.get("content-desc")) if w]
+
+
+def find(text, seconds=40, scroll=False):
+    """The middle of what says this, or nothing."""
+    end = time.time() + seconds
+    while time.time() < end:
+        for node in nodes():
+            if text in (node.get("text"), node.get("content-desc")):
+                x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+                if y2 - y1 > 10:
+                    return (x1 + x2) // 2, (y1 + y2) // 2
+        if scroll:
+            adb("shell", "input", "swipe", "500", "1500", "500", "900", "400")
+        time.sleep(1)
+    return None
+
+
+def tap(text, **more):
+    at = None
+    while at != (at := find(text, **more)) and at:
+        time.sleep(.5)
+    print("tap", text, at, flush=True)
+    if not at:
+        picture(f"missing {text}")
+        print(words())
+        log()
+        sys.exit(f"not on the screen: {text}")
+    adb("shell", "input", "tap", *map(str, at))
+    time.sleep(2)
+
+
+def log():
+    print(adb("logcat", "-d", "-b", "crash", check=False)[-6000:])
+    lines = adb("logcat", "-d", check=False).splitlines()
+    print("\n".join(l for l in lines if re.search(r"clerk|safetykeyboard|SSO", l, re.I))[-9000:], flush=True)
+
+
+with tempfile.TemporaryDirectory() as folder:
+    if "unsigned" in apk:
+        key, signed = os.path.join(folder, "key.jks"), os.path.join(folder, "signed.apk")
+        run("keytool", "-genkeypair", "-keystore", key, "-storepass", "throwaway", "-alias", "k", "-keyalg", "RSA", "-dname", "CN=Test")
+        tools = os.path.join(os.environ["ANDROID_HOME"], "build-tools")
+        newest = max(os.listdir(tools), key=lambda v: [int(n) for n in re.findall(r"\d+", v)])
+        run(os.path.join(tools, newest, "apksigner"), "sign", "--ks", key, "--ks-pass", "pass:throwaway", "--out", signed, apk)
+        apk = signed
+    adb("uninstall", APP, check=False)
+    adb("install", apk)
+
+# Chrome would like to be set up first.
+adb("shell", "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line")
+adb("shell", "am", "set-debug-app", "--persistent", "com.android.chrome", check=False)
+
+adb("logcat", "-c", check=False)
+adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
+for button in ("Get started", "Skip", "Carry on", "Do this later"):
+    tap(button)
+tap("People")
+tap("Family alerts", scroll=True)
+tap("Create a family")
+picture("1 sign in")
+
+tap("Continue with Google")
+end = time.time() + 45
+top = ""
+while time.time() < end and "chrome" not in top:
+    time.sleep(2)
+    top = "\n".join(l for l in adb("shell", "dumpsys", "activity", "activities").splitlines() if "ResumedActivity" in l)
+time.sleep(10)
+picture("2 google")
+seen = words()
+print("in front:", top, "\n", seen, flush=True)
+if not any("Google" in w or "Clerk" in w for w in seen) or "chrome" not in top:
+    wrong.append("Google's page did not open")
+    log()
+adb("shell", "input", "keyevent", "KEYCODE_BACK")
+time.sleep(4)
+picture("3 back")
+print(words(), flush=True)
+
+mail = f"keynilo-device-{int(time.time())}+clerk_test@example.com"
+tap("Email address")
+x, y = find("you@example.com") or find("Email address")
+adb("shell", "input", "tap", str(x), str(y + 20))
+time.sleep(2)
+adb("shell", "input", "text", mail)
+adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+if not find("Check your email", 45):
+    picture("4 no code page")
+    print(words())
+    log()
+    sys.exit("the code was not sent")
+x, y = find("123456") or find("The code")
+adb("shell", "input", "tap", str(x), str(y))
+time.sleep(1)
+adb("shell", "input", "text", "424242")
+time.sleep(12)
+picture("5 after the code")
+print(words(), flush=True)
+if not find("Create my family", 30):
+    log()
+    sys.exit("signing in did not work")
+adb("shell", "input", "keyevent", "KEYCODE_BACK")   # the keyboard, if it is there
+time.sleep(1)
+if not find("Create my family", 3):
+    tap("Create a family")
+picture("6 create")
+print(words(), flush=True)
+x, y = find("Priya") or find("Your first name")
+adb("shell", "input", "tap", str(x), str(y))
+time.sleep(1)
+adb("shell", "input", "text", "Tester")
+adb("shell", "input", "keyevent", "KEYCODE_BACK")
+tap("Create my family")
+time.sleep(10)
+picture("7 family")
+print(words(), flush=True)
+made = find("Who is it for?", 20)
+if not made:
+    wrong.append("no family was made")
+    log()
+else:
+    tap("Someone to look out for")
+    time.sleep(6)
+    picture("8 invitation")
+    print(words(), flush=True)
+    if not find("Send the invitation", 20):
+        wrong.append("no invitation was made")
+        log()
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    time.sleep(2)
+tap("Delete my account", scroll=True)
+picture("9 delete")
+print(words(), flush=True)
+tap("Delete it")
+time.sleep(8)
+picture("10 deleted")
+print(words(), flush=True)
+if wrong:
+    sys.exit("; ".join(wrong))
+print("signing in works")
