@@ -370,24 +370,22 @@ private fun TextStyle.inCircle() = with(LocalDensity.current) { copy(fontSize = 
 
 // ── 04b ───────────────────────────────────────────────────────────────────────────────────────────
 
-/** With [onFamily], the person chose family mode, and connecting the family is what is left to do. */
+/** [trusted] is the first name of somebody they trust, once there is one. */
 @Composable
-fun AllSetScreen(name: String, onName: (String) -> Unit, onAddPerson: () -> Unit, onHome: () -> Unit, onFamily: (() -> Unit)? = null) {
+fun AllSetScreen(name: String, onName: (String) -> Unit, onAddPerson: () -> Unit, onHome: () -> Unit, trusted: String? = null) {
     var called by rememberSaveable { mutableStateOf(name) }
     val focus = LocalFocusManager.current
     SetupPage(
         art = { AllSetScene(it) },
         buttons = {
-            if (onFamily != null) SafetyButton("Connect my family", Modifier.fillMaxWidth(), onClick = onFamily)
-            else SafetyButton("Add someone I trust", Modifier.fillMaxWidth(), onClick = onAddPerson)
-            SafetyButton(if (onFamily != null) "Do this later" else "Go to home", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onHome)
+            if (trusted == null) SafetyButton("Add someone I trust", Modifier.fillMaxWidth(), onClick = onAddPerson)
+            SafetyButton("Go to home", Modifier.fillMaxWidth(), if (trusted == null) ButtonKind.Secondary else ButtonKind.Primary, onClick = onHome)
         },
     ) {
         RevealHeadline(called.trim().let { if (it.isEmpty()) listOf("You’re all set!") else listOf("You’re all set,", "$it!") }, if (called.isBlank()) SafetyType.displayMedium else SafetyType.headlineLarge)
         Spacer(Modifier.height(12.dp))
         Text(
-            if (onFamily != null) "Keynilo is on. Now connect your family. Nothing is shared until you say yes."
-            else "Keynilo is on. We’ll only pop up when something looks off.",
+            if (trusted == null) "We’ll only pop up when something looks off." else "We’ll only pop up when something looks off. Then you can ask $trusted.",
             style = SafetyType.bodyLarge, color = SafetyColor.Grey,
         )
         Spacer(Modifier.height(20.dp))

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -192,6 +193,24 @@ class FamilyFlowTest {
         sees("Your invitation is waiting")
         assertTrue(app.graph.settings.familyWanted)
         assertEquals(emptyList<String>(), account.calls + server.calls)
+    }
+
+    @Test
+    fun aFamilyCanBeMadeWhileSettingUp() {
+        app.graph.settings.onboarded = false
+        app.graph.settings.setupBegun = true
+        app.graph.settings.familyWanted = true
+        account.arrive()
+        launch()
+        repeat(3) { rule.onNodeWithText("Do this later").performClick() }
+        tap("Create a family")
+        type(0, "Priya")
+        tap("Create my family")
+        sees("Who is it for?")
+        rule.waitUntil(PATIENCE) { rule.onAllNodesWithText("Carry on").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Carry on").performClick()
+        rule.waitUntil(PATIENCE) { rule.onAllNodesWithContentDescription("You’re all set", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        assertFalse(app.graph.settings.familyWanted)
     }
 
     @Test

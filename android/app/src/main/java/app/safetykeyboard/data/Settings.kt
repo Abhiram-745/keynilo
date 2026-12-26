@@ -50,7 +50,11 @@ class Settings private constructor(context: Context) {
         val islandOfPhone: Boolean = true,
     )
 
+    /** Went through all of setting up, or said that it was done already. */
     var onboarded by Flag("onboarded")
+
+    /** Got as far as Android's switches while setting up. Whoever closes the app on the way carries on there. */
+    var setupBegun by Flag("setup_begun")
 
     /** Chose family mode while setting up, and is not in a family yet. By itself this sends nothing and needs no account. */
     var familyWanted by Flag("family_wanted")

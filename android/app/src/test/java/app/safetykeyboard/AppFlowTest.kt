@@ -99,10 +99,50 @@ class AppFlowTest {
         sees("Which apps?")
         tap("Carry on")
         assertEquals(Android.ACTION_INPUT_METHOD_SETTINGS, shadowOf(app).nextStartedActivity.action)
+        // What is left for later doesn't end setting up: every other switch gets its turn, too.
         tap("Do this later")
+        rule.onNodeWithContentDescription("Keep it running", substring = true).assertIsDisplayed()
+        tap("Allow it")
+        assertEquals(Android.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, shadowOf(app).nextStartedActivity.action)
+        tap("Do this later")
+        rule.onNodeWithContentDescription("See it at a glance", substring = true).assertIsDisplayed()
+        assertFalse(settings.island)
+        tap("Turn on the island")
+        assertTrue(settings.island)
+        assertEquals(Android.ACTION_MANAGE_OVERLAY_PERMISSION, shadowOf(app).nextStartedActivity.action)
+        tap("Do this later")
+        assertFalse("not before the last page", settings.onboarded)
+        rule.onNodeWithContentDescription("You’re all set", substring = true).assertIsDisplayed()
+        tap("Add someone I trust")
+        rule.onAllNodes(hasSetTextAction())[1].performTextInput("Mum")
+        rule.onAllNodes(hasSetTextAction())[2].performTextInput("07700 900123")
+        rule.onNodeWithText("Save").performScrollTo().performClick()
+        until { app.graph.people.items.value.size == 1 }
+        sees("Then you can ask Mum")
+        tap("Go to home")
         assertTrue(settings.onboarded)
         sees("Hi there")
         rule.onNodeWithText("Tap to finish setting up").assertIsDisplayed()
+    }
+
+    @Test
+    fun whoeverClosesTheAppWhileSettingUpCarriesOnThere() {
+        settings.setupBegun = true
+        launch()
+        rule.onNodeWithContentDescription("Turn on in 3 steps", substring = true).assertIsDisplayed()
+        rule.onNodeWithContentDescription("Back").performClick()
+        tap("Get started")
+    }
+
+    @Test
+    fun onlyWhatIsLeftIsAsked() {
+        settings.setupBegun = true
+        settings.island = true
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+        shadowOf(app.getSystemService(android.os.PowerManager::class.java)).setIgnoringBatteryOptimizations(app.packageName, true)
+        launch()
+        tap("Do this later")
+        rule.onNodeWithContentDescription("You’re all set", substring = true).assertIsDisplayed()
     }
 
     /** Finding the way back from Android's settings is the hardest part of setting up, so the app does it. */
@@ -137,9 +177,13 @@ class AppFlowTest {
         tap("Skip")
         tap("Family mode")
         tap("Carry on")
-        tap("Do this later")
+        repeat(3) { tap("Do this later") }
+        // The family is a step of setting up as well, and can wait like all the others.
+        sees("A guardian gets a short note")
         assertTrue(settings.familyWanted)
         assertEquals("choosing it contacts nobody", emptyList<String>(), app.account.calls + app.server.calls)
+        tap("Do this later")
+        tap("Go to home")
         rule.onNodeWithText("Finish family mode").scrollClear(rule).performClick()
         tap("Connect my family")
         sees("A guardian gets a short note")

@@ -72,7 +72,7 @@ fun rememberSetupStatus(): SetupStatus {
 }
 
 /**
- * Brings the person back to our page once the switch in Android's settings is on, so that nobody has to find the way.
+ * Brings the person back to our page once a switch in Android's settings is on, so that nobody has to find the way.
  * It gives up when they come back by themselves, or after a few minutes.
  */
 object ComeBack {
@@ -81,9 +81,11 @@ object ComeBack {
     private const val PATIENCE_MS = 5 * 60_000L
     private var waiting: Job? = null
 
-    fun once(activity: ComponentActivity, step: Int) {
+    fun once(activity: ComponentActivity, step: Int) = once(activity) { SetupStatus.read(activity).isDone(step) }
+
+    fun once(activity: ComponentActivity, isDone: () -> Boolean) {
         waiting?.cancel()
-        if (SetupStatus.read(activity).isDone(step)) return   // they only want to look at it, or to switch it off
+        if (isDone()) return   // they only want to look at it, or to switch it off
         waiting = activity.lifecycleScope.launch {
             var away = false
             repeat((PATIENCE_MS / LOOK_MS).toInt()) {
@@ -91,7 +93,7 @@ object ComeBack {
                 val here = activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
                 if (here && away) return@launch
                 away = !here
-                if (away && SetupStatus.read(activity).isDone(step)) {
+                if (away && isDone()) {
                     delay(SEEN_MS)
                     if (!activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                         activity.startActivity(Intent(activity, activity.javaClass).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
@@ -107,7 +109,7 @@ object ComeBack {
  * Android's pages open on top of ours, in the same task: only then may [ComeBack] return from them. Without an activity
  * they get a task of their own.
  */
-private fun Context.openOnTop(intent: Intent): Boolean {
+internal fun Context.openOnTop(intent: Intent): Boolean {
     val activity = this as? Activity ?: return open(intent)
     return try {
         activity.startActivity(intent)
