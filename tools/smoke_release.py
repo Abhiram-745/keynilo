@@ -91,6 +91,8 @@ picture("release 1 after setup")
 print("the engine is loaded")
 
 # The sign-in library only starts here. No account is made: Google's page opens, or a line that there is no connection.
+tap("Do this later")   # the smarter checker
+tap("Go to home")
 tap("People")
 tap("Family alerts")
 tap("Create a family")

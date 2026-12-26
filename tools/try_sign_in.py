@@ -98,10 +98,13 @@ adb("shell", "am", "set-debug-app", "--persistent", "com.android.chrome", check=
 
 adb("logcat", "-c", check=False)
 adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
-for button in ("Get started", "Skip", "Carry on", "Do this later"):
+for button in ("Get started", "Skip", "Family mode", "Carry on"):
     tap(button)
-tap("People")
-tap("Family alerts", scroll=True)
+for _ in range(5):   # Android's switches, keep it running, the island, and the smarter checker on a phone that can hold it
+    if find("Create a family", 4):
+        break
+    tap("Do this later")
+picture("0 family in the setup")
 tap("Create a family")
 picture("1 sign in")
 
@@ -124,6 +127,7 @@ picture("3 back")
 print(words(), flush=True)
 
 mail = f"keynilo-device-{int(time.time())}+clerk_test@example.com"
+print("account", mail, flush=True)   # to delete it by hand if this stops half way
 tap("Email address")
 x, y = find("you@example.com") or find("Email address")
 adb("shell", "input", "tap", str(x), str(y + 20))
@@ -160,6 +164,8 @@ tap("Create my family")
 time.sleep(10)
 picture("7 family")
 print(words(), flush=True)
+if find("Allow", 5):   # Android asks about notifications
+    tap("Allow")
 made = find("Who is it for?", 20)
 if not made:
     wrong.append("no family was made")
@@ -181,6 +187,12 @@ tap("Delete it")
 time.sleep(8)
 picture("10 deleted")
 print(words(), flush=True)
+if not find("Do this later", 10):
+    wrong.append("the setup does not go on after the account is deleted")
+else:
+    tap("Do this later")
+    picture("11 all set")
+    print(words(), flush=True)
 if wrong:
     sys.exit("; ".join(wrong))
 print("signing in works")
