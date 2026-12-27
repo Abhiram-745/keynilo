@@ -10,7 +10,7 @@ const entrance = new IntersectionObserver((entries) => {
     entrance.unobserve(target)
   }
 }, { threshold: .25 })
-$$('[data-rise], .shown, .friends').forEach((el) => entrance.observe(el))
+$$('[data-rise], .shown, .friends, .warning').forEach((el) => entrance.observe(el))
 
 /* The phone plays a short story: a scam, then a message that is fine. After three rounds it rests on the warning. */
 const phone = $('.phone')
@@ -67,120 +67,40 @@ async function story() {
 }
 if (!still.matches) story()
 
-/* The guardian: it changes mood, hops when poked, and turns to the pointer. */
-const meet = $('.meet')
-const guardian = $('.guardian')
-const does = {
-  watch: 'Stays quiet until you need it.',
-  check: 'Looks for scams, pressure and bullying, right on your phone.',
-  off: 'Says why, calmly. You decide what happens next.',
-}
-function hop() {
-  guardian.classList.remove('boing')
-  void guardian.getBoundingClientRect() // start the hop again
-  guardian.classList.add('boing')
-}
-function feel(mood) {
-  meet.dataset.mood = mood
-  $('.does').textContent = does[mood]
-  $$('[data-set]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.set === mood))
-  hop()
-}
-const jobs = Object.keys(does)
-const next = () => feel(jobs[(jobs.indexOf(meet.dataset.mood) + 1) % jobs.length])
-let turns = 0
-const stop = () => {
-  clearInterval(turns)
-  $('.does').setAttribute('aria-live', 'polite') // say it out loud only when someone asked
-}
-$$('[data-set]').forEach((button) => button.addEventListener('click', () => { stop(); feel(button.dataset.set) }))
-guardian.addEventListener('click', () => { stop(); next() })
-if (!still.matches) new IntersectionObserver(([{ isIntersecting }], watcher) => {
-  if (!isIntersecting) return
-  watcher.disconnect()
-  turns = setInterval(() => { if (!document.hidden) next() }, 4200)
-  setTimeout(() => clearInterval(turns), 4200 * 6 + 100) // twice through, then it rests
-}, { threshold: .6 }).observe(guardian)
+/* Match the highlighted words on the phone to the reason below them. */
+const clues = $('.clues')
+const cluePicks = $$('[data-clue-pick]', clues)
+for (const button of cluePicks) button.addEventListener('click', () => {
+  const choice = button.dataset.cluePick
+  clues.dataset.clue = choice
+  cluePicks.forEach(pick => pick.setAttribute('aria-pressed', pick === button))
+  $$('[data-reason]', clues).forEach(reason => { reason.hidden = reason.dataset.reason !== choice })
+})
 
-if (!still.matches && matchMedia('(hover: hover)').matches) {
-  meet.addEventListener('pointermove', ({ clientX }) => {
-    const box = guardian.getBoundingClientRect()
-    const x = (clientX - box.left - box.width / 2) / innerWidth
-    guardian.style.setProperty('--turn', `${Math.max(-1, Math.min(1, x * 1.6)) * 16}deg`)
-  }, { passive: true })
+/* Keep all four examples in one grid cell so the layout doesn't jump when
+   the text changes. */
+const spot = $('.spot')
+const examples = $$('[data-example]', spot)
+const picks = $$('[data-pick]', spot)
+const shown = $('.shown', spot)
+
+function showExample(index) {
+  const name = picks[index].dataset.pick
+  if (shown.dataset.show === name) return
+  shown.dataset.show = name
+  examples.forEach(example => {
+    const active = example.dataset.example === name
+    example.setAttribute('aria-hidden', !active)
+    example.classList.toggle('fresh', active)
+  })
+  picks.forEach((button, i) => button.setAttribute('aria-pressed', i === index))
 }
 
-/* Messages to check. [Square brackets] are the parts that get highlighted; the reasons are the app's own words. */
-const messages = {
-  bank: {
-    from: '+44 7700 900482, not in your contacts',
-    text: 'Your [bank account is locked.] [Send us the 6-digit code] now or [lose your money.]',
-    reasons: [
-      ['key', 'Asks for your bank code', 'Real banks never ask you to send a code, by text or on the phone.'],
-      ['clock', 'Tries to rush you', 'Threats and deadlines are there to stop you thinking.'],
-    ],
-  },
-  parcel: {
-    from: 'Parcel Post, not in your contacts',
-    text: 'We couldn’t deliver your parcel. [Pay £1.99 here] [before midnight] or it goes back.',
-    reasons: [
-      ['parcel', 'Asks you to pay through a link', 'Don’t tap it. Go to the website or app you normally use.'],
-      ['clock', 'Tries to rush you', 'Threats and deadlines are there to stop you thinking.'],
-    ],
-  },
-  chat: {
-    from: 'Year 10 chat',
-    text: 'lol [nobody wants you here.] just leave the group already',
-    reasons: [['pause', 'Unkind words', 'This is about them, not you. You don’t have to reply.']],
-  },
-  mum: {
-    from: 'Mum',
-    text: 'Running 10 mins late, sorry! Can you put the oven on? x',
-    reasons: [['device', 'Looks fine', 'Nothing risky here, so we stay out of your way.']],
-  },
-}
-
-const make = (tag, props = {}, ...children) => {
-  const el = Object.assign(document.createElement(tag), props)
-  el.append(...children)
-  return el
-}
-const check = $('.check')
-const picks = $$('[data-pick]')
-
-function show(name) {
-  const { from, text, reasons } = messages[name]
-  $('#from').textContent = from
-  $('#message').replaceChildren(...text.split(/(\[.*?\])/).filter(Boolean).map((part) =>
-    part.startsWith('[') ? make('mark', { textContent: part.slice(1, -1) }) : part))
-  $('#reasons').replaceChildren(...reasons.map(([icon, title, why]) =>
-    make('li', {}, make('img', { src: `img/spot-${icon}.webp`, alt: '' }), make('div', {}, make('b', { textContent: title }), why))))
-  for (const list of [$$('mark', check), $$('li', check)]) list.forEach((el, i) => el.style.setProperty('--i', i))
-  check.classList.remove('fresh')
-  void check.offsetWidth // start the animations again
-  check.classList.add('fresh')
-  $('.shown').dataset.show = name
-  picks.forEach((b) => b.setAttribute('aria-pressed', b.dataset.pick === name))
-}
-picks.forEach((button) => button.addEventListener('click', () => show(button.dataset.pick)))
-
-/* The arrows turn the cards one by one. */
-const row = $('.pair')
-const [back, on] = $$('.turn button')
-const step = () => row.children[1].offsetLeft - row.children[0].offsetLeft
-const ends = () => {
-  back.disabled = row.scrollLeft < 8
-  on.disabled = row.scrollLeft > row.scrollWidth - row.clientWidth - 8
-}
-back.addEventListener('click', () => row.scrollBy({ left: -step(), behavior: still.matches ? 'auto' : 'smooth' }))
-on.addEventListener('click', () => row.scrollBy({ left: step(), behavior: still.matches ? 'auto' : 'smooth' }))
-row.addEventListener('scroll', ends, { passive: true })
-addEventListener('resize', ends)
-ends()
+picks.forEach((button, index) => button.addEventListener('click', () => showExample(index)))
 
 /* Just me, or family mode. */
-const night = $('.night')
+const privacy = $('.privacy')
 $$('[name=mode]').forEach((radio) => radio.addEventListener('change', () => {
-  night.dataset.mode = radio.value
-  $$('.slip [data-for]').forEach((line) => { line.hidden = line.dataset.for !== radio.value })
+  privacy.dataset.mode = radio.value
+  $$('[data-for]', privacy).forEach((line) => { line.hidden = line.dataset.for !== radio.value })
 }))

@@ -28,6 +28,7 @@ const cast = new Map(), seen = new Set()
 let frame = 0
 async function enter(actor) {
   const [lottie, file] = await Promise.all([load(), fetch(`people/${actor.name}.json`).then((r) => r.json())])
+  if (cast.get(actor.box) !== actor) return
   const { img } = actor, w = +img.getAttribute('width'), h = +img.getAttribute('height')
   const canvas = document.createElement('canvas')
   canvas.setAttribute('aria-hidden', 'true')
@@ -45,10 +46,14 @@ function size(actor) {
   canvas.width = wide
   canvas.height = Math.round(wide * file.h / file.w)
   actor.play = lottie.loadAnimation({ renderer: 'canvas', loop: false, autoplay: false, animationData: structuredClone(file), rendererSettings: { context: pen, clearCanvas: true } })
-  draw(actor)
-  if (canvas.isConnected) return
-  actor.box.append(canvas)
-  actor.box.classList.add('on')
+  // The cutout scenes decode embedded artwork asynchronously. Keep the still until the first complete frame.
+  const show = () => {
+    draw(actor)
+    if (!canvas.isConnected) actor.box.append(canvas)
+    actor.box.classList.add('on')
+  }
+  if (actor.play.isLoaded) show()
+  else actor.play.addEventListener('DOMLoaded', show)
 }
 function draw(actor) {
   const { play, pen, canvas, file, time = 0 } = actor
@@ -66,12 +71,15 @@ function draw(actor) {
 function run(now) {
   frame = requestAnimationFrame(run)
   for (const actor of seen) {
-    if (!actor.play) continue
+    if (!actor.play?.isLoaded || !actor.on) continue
+    // Keep the animation on its authored clock even on high-refresh displays.
+    if (now - actor.lastDraw < 1000 / actor.file.fr - 1) continue
     // Everyone's story starts from the beginning when they come into view: what you scroll to, you see happen.
     const hidden = +getComputedStyle(actor.box).opacity < .01
-    if (hidden || !actor.on) { actor.start = null; if (hidden) continue }
-    if (actor.on) actor.start ??= now
-    actor.time = actor.on ? now - actor.start : 0
+    if (hidden) { actor.start = null; continue }
+    actor.lastDraw = now
+    actor.start ??= now
+    actor.time = now - actor.start
     draw(actor)
   }
 }
@@ -85,15 +93,36 @@ const eyesOn = new IntersectionObserver((list) => {
   list.forEach(({ target, isIntersecting, intersectionRatio }) => {
     const actor = cast.get(target)
     seen[isIntersecting ? 'add' : 'delete'](actor)
-    if (!isIntersecting) actor.on = false
+    if (!isIntersecting) {
+      actor.on = false
+      actor.start = null
+    }
     else if (intersectionRatio > .3) actor.on = true
   })
   cancelAnimationFrame(frame)
   if (seen.size) frame = requestAnimationFrame(run)
 }, { threshold: [0, .32] })
-if (!still.matches) for (const box of document.querySelectorAll('[data-person]')) {
-  cast.set(box, { box, img: box.querySelector('img'), name: box.dataset.person })
-  sizes.observe(box)
-  near.observe(box)
-  eyesOn.observe(box)
+function motion() {
+  cancelAnimationFrame(frame)
+  if (still.matches) {
+    near.disconnect()
+    eyesOn.disconnect()
+    sizes.disconnect()
+    seen.clear()
+    for (const actor of cast.values()) {
+      actor.play?.destroy()
+      actor.canvas?.remove()
+      actor.box.classList.remove('on')
+    }
+    cast.clear()
+    return
+  }
+  for (const box of document.querySelectorAll('[data-person]')) {
+    cast.set(box, { box, img: box.querySelector('img'), name: box.dataset.person })
+    sizes.observe(box)
+    near.observe(box)
+    eyesOn.observe(box)
+  }
 }
+motion()
+still.addEventListener('change', motion)
