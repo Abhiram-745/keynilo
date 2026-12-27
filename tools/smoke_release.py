@@ -94,6 +94,7 @@ print("the engine is loaded")
 tap("Do this later")   # the smarter checker
 tap("Go to home")
 tap("People")
+adb("shell", "input", "swipe", "500", "1500", "500", "700", "400")   # the family is further down
 tap("Family alerts")
 tap("Create a family")
 tap("Continue with Google")

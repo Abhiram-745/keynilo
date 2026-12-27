@@ -82,6 +82,25 @@ def log():
     print("\n".join(l for l in lines if re.search(r"clerk|safetykeyboard|SSO|AndroidRuntime", l, re.I))[-9000:], flush=True)
 
 
+def sign_in():
+    """With the email address, from the page that asks for it."""
+    tap("Email address")
+    x, y = find("you@example.com") or find("Email address")
+    adb("shell", "input", "tap", str(x), str(y + 20))
+    time.sleep(2)
+    adb("shell", "input", "text", mail)
+    adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+    if not find("Check your email", 45):
+        picture("4 no code page")
+        print(words())
+        log()
+        sys.exit("the code was not sent")
+    x, y = find("123456") or find("The code")
+    adb("shell", "input", "tap", str(x), str(y))
+    time.sleep(1)
+    adb("shell", "input", "text", "424242")
+
+
 with tempfile.TemporaryDirectory() as folder:
     if "unsigned" in apk:
         key, signed = os.path.join(folder, "key.jks"), os.path.join(folder, "signed.apk")
@@ -129,21 +148,7 @@ print(words(), flush=True)
 
 mail = f"keynilo-device-{int(time.time())}+clerk_test@example.com"
 print("account", mail, flush=True)   # to delete it by hand if this stops half way
-tap("Email address")
-x, y = find("you@example.com") or find("Email address")
-adb("shell", "input", "tap", str(x), str(y + 20))
-time.sleep(2)
-adb("shell", "input", "text", mail)
-adb("shell", "input", "keyevent", "KEYCODE_ENTER")
-if not find("Check your email", 45):
-    picture("4 no code page")
-    print(words())
-    log()
-    sys.exit("the code was not sent")
-x, y = find("123456") or find("The code")
-adb("shell", "input", "tap", str(x), str(y))
-time.sleep(1)
-adb("shell", "input", "text", "424242")
+sign_in()
 time.sleep(12)
 picture("5 after the code")
 print(words(), flush=True)
@@ -181,11 +186,24 @@ else:
         log()
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(2)
+tap("Sign out", scroll=True)
+tap("Sign out")   # the same words on the button of the question
+time.sleep(6)
+picture("9a signed out")
+print(words(), flush=True)
+tap("I’m in a family already", scroll=True)
+sign_in()
+if not find("Tester’s family", 40):
+    wrong.append("signing in again did not lead back to the family")
+    log()
+picture("9b back in")
+print(words(), flush=True)
 tap("Delete my account", scroll=True)
-picture("9 delete")
+picture("9c delete")
 print(words(), flush=True)
 tap("Delete it")
-time.sleep(8)
+if not find("Your account is gone", 20):
+    wrong.append("the account was not deleted")
 picture("10 deleted")
 print(words(), flush=True)
 if not find("Do this later", 10):

@@ -11,3 +11,7 @@
     public static int d(...);
     public static int i(...);
 }
+
+# What Clerk's server answers with. Retrofit reads these types from the methods. R8 throws away the ones that no code looks into,
+# such as the answer to deleting an account, and then that call stops the app.
+-keep,allowobfuscation class com.clerk.api.network.model.** { *; }

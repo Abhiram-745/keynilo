@@ -45,23 +45,27 @@ class ClerkAccount(context: Context, private val key: String) : Account {
     private var signIn: SignIn? = null
     private var signUp: SignUp? = null
 
+    /** Starts Clerk if need be, and then does the [work]. */
+    private suspend inline fun <T> clerk(work: () -> T): T = try {
+        wake()
+        work()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: RuntimeException) {
+        // Whatever is wrong with the library, the keyboard and the checks have to go on.
+        throw FamilyException(Trouble.OTHER, e)
+    }
+
     private suspend fun wake() {
-        try {
-            withContext(Dispatchers.Main) {
-                when {
-                    Clerk.isInitialized.value -> Unit
-                    !started -> {
-                        Clerk.initialize(app, key, ClerkConfigurationOptions(telemetryEnabled = false))
-                        started = true
-                    }
-                    Clerk.initializationError.value != null -> Clerk.reinitialize()
+        withContext(Dispatchers.Main) {
+            when {
+                Clerk.isInitialized.value -> Unit
+                !started -> {
+                    Clerk.initialize(app, key, ClerkConfigurationOptions(telemetryEnabled = false))
+                    started = true
                 }
+                Clerk.initializationError.value != null -> Clerk.reinitialize()
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: RuntimeException) {
-            // Whatever is wrong with the library, the keyboard and the checks have to go on.
-            throw FamilyException(Trouble.OTHER, e)
         }
         val ready = withTimeoutOrNull(WAIT_MS) {
             combine(Clerk.isInitialized, Clerk.initializationError) { ready, error -> if (ready) true else if (error != null) false else null }.first { it != null }
@@ -77,8 +81,7 @@ class ClerkAccount(context: Context, private val key: String) : Account {
         state.value = now
     }
 
-    override suspend fun sendCode(email: String) {
-        wake()
+    override suspend fun sendCode(email: String) = clerk {
         signIn = null
         signUp = null
         when (val answer = Clerk.auth.signInWithOtp { this.email = email }) {
@@ -93,8 +96,7 @@ class ClerkAccount(context: Context, private val key: String) : Account {
         }
     }
 
-    override suspend fun enterCode(code: String) {
-        wake()
+    override suspend fun enterCode(code: String) = clerk {
         // Clerk remembers which of the two it was, in case Android closed the app while somebody read their email.
         val new = signUp ?: if (signIn == null) Clerk.auth.currentSignUp else null
         val back = signIn ?: Clerk.auth.currentSignIn
@@ -111,34 +113,30 @@ class ClerkAccount(context: Context, private val key: String) : Account {
         arrived()
     }
 
-    override suspend fun withGoogle(): Boolean {
-        wake()
+    override suspend fun withGoogle(): Boolean = clerk {
         val answer = Clerk.auth.signInWithOAuth(OAuthProvider.GOOGLE)
-        if (answer is ClerkResult.Failure && answer.throwable is SSOCancellationException) return false
+        if (answer is ClerkResult.Failure && answer.throwable is SSOCancellationException) return@clerk false
         val outcome = answer.orThrow().outcome
         if (outcome is OAuthResult.Outcome.SignUp) complete(outcome.signUp)
         arrived()
-        return true
+        true
     }
 
-    override suspend fun token(fresh: Boolean): String {
-        wake()
+    override suspend fun token(fresh: Boolean): String = clerk {
         if (Clerk.session == null) throw FamilyException(Trouble.SIGNED_OUT)
         val answer = Clerk.auth.getToken(GetTokenOptions(skipCache = fresh))
         // Being signed in runs out, and Clerk has more than one way to say so.
         if (answer is ClerkResult.Failure && answer.code in 400..499 && answer.code != 429) throw FamilyException(Trouble.SIGNED_OUT, answer.throwable)
-        return answer.orThrow()
+        answer.orThrow()
     }
 
-    override suspend fun signOut() {
-        wake()
+    override suspend fun signOut() = clerk {
         Clerk.auth.signOut().orThrow()
         prefs.edit { putBoolean("known", false) }
         state.value = null
     }
 
-    override suspend fun delete() {
-        wake()
+    override suspend fun delete() = clerk {
         (Clerk.user ?: throw FamilyException(Trouble.SIGNED_OUT)).delete().orThrow()
         runCatching { Clerk.auth.signOut() }   // the session went with the account
         prefs.edit { putBoolean("known", false) }
