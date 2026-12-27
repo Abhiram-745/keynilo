@@ -1,0 +1,8 @@
+<!-- The flat shield of a warning, for notifications. Shield.kt draws the same one. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:fillColor="#F5B93A" android:pathData="M32,4 Q42,13 57,14 V31 Q57,51 32,61 Q7,51 7,31 V14 Q22,13 32,4 Z"/>
+    <path android:fillColor="#FFE15C" android:pathData="M32,4 Q42,13 57,14 V31 Q57,51 32,61 Z"/>
+    <path android:strokeColor="#163300" android:strokeWidth="6.5" android:strokeLineCap="round" android:pathData="M32,19 V33"/>
+    <path android:fillColor="#163300" android:pathData="M28.1,44 a3.9,3.9 0 1,0 7.8,0 a3.9,3.9 0 1,0 -7.8,0"/>
+</vector>

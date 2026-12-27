@@ -105,7 +105,7 @@ object Explain {
             Label.HARASSMENT -> "This could hurt to read. You can change it, or not send it."
             else -> "There’s no need to rush. Take a breath, then decide."
         }
-        return Nudge("Hold on a sec", text, SafetyIcons.ShieldCheck, gentle = false, support = false)
+        return Nudge("Hold on a sec", text, SafetyIcons.ShieldCheck, gentle = true, support = false)
     }
 
     /** The chat app's own Send button was faster than the check. */
