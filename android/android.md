@@ -142,6 +142,11 @@ other apps cannot open it. Android 12 and later say so on the screen each time a
   because Android draws banners on top of it.
 - **Where the camera is** comes from Android. From Android 12 on that is its real outline, and before that a box around it, which some phones draw too big.
   *Line it up* on the island's page corrects it by hand. Phones with a notch, or with no camera in the screen, have no island while there is nothing to say.
+- **Check links** (`web/LinkGuard.kt`) makes Keynilo Android's browser app, looks at the address and passes it on. It does not see links that are tapped inside a
+  browser, links that open in an app of their own, such as YouTube, or pages that an app shows in a browser of its own. A short link hides where it goes.
+- **Check web pages** (`web/PageGuard.kt`) reads the page in the browsers that `res/xml/page_guard.xml` names. Android 17 switches it off with Advanced
+  Protection, and some bank apps refuse to run next to it. It can't see adverts in games and other apps, or words that are part of a picture. It
+  warns about an advert's page, and does not take adverts away.
 - **Photos, voice notes and stickers** in a chat are not checked. A screenshot is, when somebody shares it with the app, but the
   reader skips words: see [RELEASE.md](../docs/RELEASE.md).
 - **The keyboard knows English only:** its suggestions, mended slips and swipe typing use a British word list. Swipe typing was

@@ -18,7 +18,9 @@ import androidx.compose.ui.unit.dp
 import app.safetykeyboard.connect.Given
 import app.safetykeyboard.data.AlertState
 import app.safetykeyboard.data.Carefulness
+import app.safetykeyboard.data.Audience
 import app.safetykeyboard.data.Settings
+import app.safetykeyboard.detect.Danger
 import app.safetykeyboard.family.Member
 import app.safetykeyboard.family.Role
 import app.safetykeyboard.family.Trouble
@@ -96,6 +98,13 @@ object AllScreens {
         "island" to { IslandScreen(choices.copy(island = true), allowed = true, listening = true, IslandPageActions()) },
         "island, of the phone" to { IslandScreen(choices.copy(island = true), allowed = true, listening = true, IslandPageActions(), own = PhoneIsland.State.Open) },
         "island, of the phone, not allowed yet" to { IslandScreen(choices.copy(island = true), allowed = false, listening = true, IslandPageActions(), own = PhoneIsland.State.Closed) },
+        "websites" to { WebScreen(links = true, pages = false, {}, {}) {} },
+        "home, websites" to { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(model = ModelState.Ready, familyWaiting = false, mayStop = false, offerWeb = true), HomeActions()) } },
+        "sheet, bad link" to { Sheet { WarningContent(Danger.PRETENDS, "royalmail.redelivery-desk.com", Audience.YOUNG, "Bartholomew", false, {}, {}) {} } },
+        "sheet, bad page" to { Sheet { WarningContent(Danger.SCARE, "clean-phone.example", Audience.OLDER, null, true, {}, {}) {} } },
+        "sheet, open anyway" to { Sheet { SureContent(false, {}) {} } },
+        "sheet, links" to { Sheet { LinkConsentContent({}) {} } },
+        "sheet, pages" to { Sheet { PageConsentContent({}) {} } },
         "island, not allowed yet" to { IslandScreen(choices.copy(island = true), allowed = false, listening = true, IslandPageActions()) },
         "keep it running" to { KeepScreen(KeepStatus(true, xiaomi = true, autostart = false, saver = false), {}) {} },
         "setup, keep it running" to { KeepSetupScreen(KeepStatus(false, xiaomi = true, autostart = false, saver = false), {}, {}) {} },

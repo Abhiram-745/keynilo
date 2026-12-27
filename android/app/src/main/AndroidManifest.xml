@@ -44,6 +44,12 @@
         <package android:name="com.google.android.gm" />
         <package android:name="com.microsoft.office.outlook" />
         <package android:name="com.samsung.android.email.provider" />
+        <!-- The browsers, so that a good link can go on to the one that the person uses. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
         <!-- Xiaomi: may we use the island that the phone already has? -->
         <provider android:authorities="miui.statusbar.notification.public" />
     </queries>
@@ -84,13 +90,6 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.NOTIFICATION_PREFERENCES" />
             </intent-filter>
-            <!-- An invitation to a family. The website says that this link is ours, so Android opens the app and not the browser. -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="${inviteHost}" android:path="${invitePath}" />
-            </intent-filter>
             <!-- The button on that page, for phones that stay in the browser. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -100,6 +99,64 @@
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- An invitation to a family. The website says that this link is ours, so Android opens the app and not the browser.
+             While LinkActivity is on, this is off and that one takes the invitations (web/LinkGuard.kt). -->
+        <activity-alias
+            android:name=".InviteLink"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${inviteHost}" android:path="${invitePath}" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Links that are tapped in other apps, to look at them before they open. Off until somebody asks for it, or Android would
+             offer Keynilo as a browser to everybody. -->
+        <activity
+            android:name=".web.LinkActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:enabled="false"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Safety.Over">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+            </intent-filter>
+        </activity>
+
+        <!-- The same sheet, over a page in the browser. -->
+        <activity
+            android:name=".web.StopActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity=".web"
+            android:theme="@style/Theme.Safety.Over" />
+
+        <!-- Looks for fake warnings on web pages, for those who turn it on in Android's settings. It gets to see the browsers that
+             page_guard.xml names, and no other app. Only Android itself can bind to it. -->
+        <service
+            android:name=".web.PageGuard"
+            android:exported="false"
+            android:label="@string/page_guard_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/page_guard" />
+        </service>
 
         <!-- The quick check: a sheet over the app that the person is in. -->
         <activity

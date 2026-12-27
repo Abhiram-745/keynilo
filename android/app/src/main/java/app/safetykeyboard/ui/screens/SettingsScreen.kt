@@ -62,6 +62,7 @@ class SettingsActions(
     val keep: () -> Unit = {},
     val account: () -> Unit = {},
     val simpleHome: (Boolean) -> Unit = {},
+    val web: () -> Unit = {},
 )
 
 /** 10. The two switches that matter, and everything else one tap away under a plain name. [account] says who is signed in, or is null in a build without accounts. */
@@ -85,6 +86,10 @@ fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, actions: Sett
         RowCard(rows = buildList {
             if (account != null) add { Place("Account", account, Spot.Key, actions.account) }
             add { Place("Message checks", "Apps and how careful", Spot.Shield, actions.checking) }
+            add {
+                val on = listOf(choices.checkLinks && setup.links, choices.checkPages && setup.pages).count { it }
+                Place("Websites and pop-ups", when (on) { 2 -> "On"; 1 -> "Partly on"; else -> "Stops scam websites" }, Spot.Pause, actions.web)
+            }
             add { Place("Keyboard", "Suggestions and swiping", Spot.Words, actions.typing) }
             add { Place("Text and colours", "Larger text, simple home", Spot.Saved, actions.look) }
             add { Place("Island and widgets", "Outside the app", Spot.Device, actions.connect) }

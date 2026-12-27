@@ -118,6 +118,8 @@ data class HomeData(
     val mayStop: Boolean = false,
     /** The island is off, and its page was never opened. */
     val offerIsland: Boolean = false,
+    /** Websites are not checked, and the page about it was never opened. */
+    val offerWeb: Boolean = false,
     /** Whoever this phone's owner turns to. */
     val people: List<Person> = emptyList(),
     val family: Family? = null,
@@ -147,6 +149,7 @@ class HomeActions(
     val alert: (Alert) -> Unit = {},
     val keep: () -> Unit = {},
     val island: () -> Unit = {},
+    val web: () -> Unit = {},
 )
 
 @Composable
@@ -236,6 +239,7 @@ private fun NextThing(data: HomeData, actions: HomeActions) {
         data.familyWaiting -> ({ LinkRow("Finish your family", "Invite them, or join them", leading = { SpotIcon(Spot.People) }, onClick = actions.finishFamily) })
         data.mayStop -> ({ LinkRow("Keep it running", "So checks don’t stop", leading = { SpotIcon(Spot.Clock) }, onClick = actions.keep) })
         data.model !is ModelState.Unsupported && data.model !is ModelState.Ready -> ({ ModelRow(data.model, data.offline, actions.model) })
+        data.offerWeb -> ({ LinkRow("Stop scam websites", "And fake pop-ups", leading = { SpotIcon(Spot.Pause) }, onClick = actions.web) })
         data.offerIsland -> ({ LinkRow("Warnings in any app", "Turn on the island", leading = { SpotIcon(Spot.Bell) }, onClick = actions.island) })
         else -> return
     }

@@ -11,6 +11,7 @@ import app.safetykeyboard.data.Sealer
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.data.StatsStore
 import app.safetykeyboard.data.Vault
+import app.safetykeyboard.detect.KnownSites
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.family.Account
 import app.safetykeyboard.family.Bell
@@ -64,6 +65,11 @@ class Graph(context: Context, sealer: Sealer, account: () -> Account, families: 
 
 open class SafetyApp : Application(), Configuration.Provider {
     val graph: Graph by lazy { Graph(this, sealer(), ::account, ::familyBackend, ::bell) }
+
+    override fun onCreate() {
+        super.onCreate()
+        KnownSites.comeFrom(this)
+    }
 
     /** Android's helper for work in the background. It starts when a family first needs it, and not with the app. It numbers its jobs well away from the download's. */
     override val workManagerConfiguration = Configuration.Builder().setJobSchedulerJobIdRange(10_000, 20_000).build()

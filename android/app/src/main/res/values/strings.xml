@@ -5,6 +5,9 @@
     <string name="keyboard_label">Keynilo</string>
     <string name="keyboard_subtype">English (UK)</string>
     <string name="listener_label">Keynilo message checks</string>
+    <string name="page_guard_label">Keynilo website checks</string>
+    <string name="page_guard_about">Warns you about fake virus alerts, fake prizes and scam websites in your browser. Keynilo only sees your browser, and no other app. It looks at the page on this phone and then forgets it.</string>
+    <string name="page_guard_summary">Stops scam pages in your browser</string>
     <string name="share_label">Check this message</string>
     <string name="tile_label">Check copied text</string>
     <string name="widget_label">Protection</string>
