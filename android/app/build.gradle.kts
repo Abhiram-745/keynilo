@@ -28,8 +28,8 @@ android {
         applicationId = "app.safetykeyboard"
         minSdk = 29
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.5.0"
+        versionCode = 8
+        versionName = "1.6.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "MODEL_URL", "\"${prop("safety.model.url")}\"")
