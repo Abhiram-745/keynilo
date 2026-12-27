@@ -65,7 +65,7 @@ class FamilyFlowTest {
     private fun openFamily(): ActivityScenario<MainActivity> = launch().also {
         rule.onAllNodesWithText("People").onLast().performClick()
         rule.onNodeWithText("Family alerts").scrollClear(rule).performClick()
-        sees("A guardian gets a short note")
+        sees("Know when a risky message reaches your family")
     }
 
     private fun signInByEmail() {
@@ -92,7 +92,7 @@ class FamilyFlowTest {
     fun aFamilyIsMadeAndSomebodyInvited() {
         openFamily()
         tap("Set up my family")
-        sees("If you’re new, we make your account")
+        sees("No password needed")
         signInByEmail()
         sees("One tap makes it")
         type(0, "Priya")
@@ -147,7 +147,7 @@ class FamilyFlowTest {
         assertFalse(server.calls.any { it.startsWith("share") })
         rule.waitUntil(PATIENCE) { !there("Priya and Dev are your guardians.") }   // the page before has a switch of the same name
         tap("Share alerts")
-        sees("Guardians hear about high-risk messages")
+        sees("Guardians hear about risky messages")
         rule.onNodeWithText("Share alerts").assertIsOn()
         assertTrue("share true" in server.calls)
 
@@ -163,7 +163,7 @@ class FamilyFlowTest {
         runBlocking { app.graph.families.refresh() }
         val answer = CompletableDeferred<Unit>()
         server.slow = answer
-        launchInFamily("Guardians hear about high-risk messages")
+        launchInFamily("Guardians hear about risky messages")
         rule.waitUntil(PATIENCE) { server.slow == null }   // it has asked
         rule.onNodeWithText("Share alerts").performClick()
         sees("Nobody is told anything")
@@ -334,7 +334,7 @@ class FamilyFlowTest {
         tap("Leave this family")
         sees("nobody has to agree")
         rule.onNodeWithText("Leave").performClick()
-        sees("A guardian gets a short note")
+        sees("Know when a risky message reaches your family")
         assertEquals("leave", server.calls.last { it != "see" })
         assertTrue("the account is still there", account.user.value != null)
     }
@@ -344,11 +344,11 @@ class FamilyFlowTest {
         inFamily(Shahs.sam)
         launchInFamily("Priya and Dev are your guardians.")
         tap("Account")
-        sees("And everything the server knows about you")
+        sees("It can’t be undone")
         tap("Delete my account")
         sees("You can’t undo it")
         rule.onNodeWithText("Delete it").performClick()
-        sees("Families are the only part that needs an account")
+        sees("I’m in a family already")
         assertEquals("delete", account.calls.last())
         assertTrue("leave" in server.calls)
     }
@@ -434,7 +434,7 @@ class FamilyFlowTest {
     @Test
     fun aMemberHasNoInsights() {
         inFamily(Shahs.sam)
-        launchInFamily("Guardians hear about high-risk messages")
+        launchInFamily("Guardians hear about risky messages")
         assertFalse(there("Family insights"))
     }
 

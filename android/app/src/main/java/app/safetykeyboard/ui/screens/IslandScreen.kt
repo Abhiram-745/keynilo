@@ -101,7 +101,7 @@ class IslandPageActions(
 /** [allowed] is Android's own switch for it, [own] the island that the phone has itself, and [listening] whether messages are being checked at all. */
 @Composable
 fun IslandScreen(choices: Settings.Snapshot, allowed: Boolean, listening: Boolean, actions: IslandPageActions, phone: Place = SAMPLE, own: PhoneIsland.State = PhoneIsland.State.None) =
-    DetailPage("Island", actions.back, "A small helper at the top of your screen. It shows when a message is being checked, and speaks up if one looks off.") {
+    DetailPage("Island", actions.back, "It warns you at the top of your screen, in any app.") {
         val on = choices.island && allowed
         val ofPhone = choices.islandOfPhone && own == PhoneIsland.State.Open
         val rests = phone.canRest && own == PhoneIsland.State.None
@@ -110,10 +110,10 @@ fun IslandScreen(choices: Settings.Snapshot, allowed: Boolean, listening: Boolea
         Spacer(Modifier.height(20.dp))
         RowCard(rows = buildList {
             add { SwitchRow("Show the island", "Over any app you’re using", on, onChange = actions.island) }
-            if (choices.island && own != PhoneIsland.State.None) add { SwitchRow("Use this phone’s island", "Only for warnings. Turn it off to see Keynilo’s own", choices.islandOfPhone, onChange = actions.ofPhone) }
-            if (on && rests) add { SwitchRow("Keep it around the camera", "Also when there’s nothing to say", choices.islandRests, onChange = actions.rests) }
-            if (on && !ofPhone) add { SwitchRow("Show every check", "A quick tick when a message looks fine", choices.islandChecks, onChange = actions.everyCheck) }
-            if (choices.checkAllMessages) add { SwitchRow("Check every app", "Alerts from any app, not only chats and email", choices.checkEverything, onChange = actions.everyApp) }
+            if (choices.island && own != PhoneIsland.State.None) add { SwitchRow("Use this phone’s island", "Off shows Keynilo’s own", choices.islandOfPhone, onChange = actions.ofPhone) }
+            if (on && rests) add { SwitchRow("Keep it around the camera", "Even when all is well", choices.islandRests, onChange = actions.rests) }
+            if (on && !ofPhone) add { SwitchRow("Show every check", "A tick when all is fine", choices.islandChecks, onChange = actions.everyCheck) }
+            if (choices.checkAllMessages) add { SwitchRow("Check every app", "Not only chats and email", choices.checkEverything, onChange = actions.everyApp) }
         })
         if (choices.island && choices.islandOfPhone && own == PhoneIsland.State.Closed) {
             Spacer(Modifier.height(20.dp))
@@ -138,53 +138,11 @@ fun IslandScreen(choices: Settings.Snapshot, allowed: Boolean, listening: Boolea
         if (on && rests && choices.islandRests) LineUp(choices.islandNudge, actions.nudge)
 
         Section("Good to know")
-        InfoRow(SafetyIcons.Lock, "It stays on this phone", "Everything is checked here. The island never shows the message or who sent it.")
-        InfoRow(SafetyIcons.Bell, "It sees notifications", "Not chats that are open or muted, and not messages that an app hides.")
-        InfoRow(SafetyIcons.Clock, "It may wait a few seconds", "Android’s own banner comes first. The island opens once that has gone.")
-        InfoRow(SafetyIcons.DeviceCheck, "Some screens stay clear", "Android hides it on the lock screen, and banks may hide it in their apps.")
+        InfoRow(SafetyIcons.Lock, "It stays on this phone", "It never shows the message or who sent it.")
+        InfoRow(SafetyIcons.Bell, "It sees notifications", "Not chats that are open or muted.")
+        InfoRow(SafetyIcons.Clock, "It may wait a few seconds", "Android’s own banner comes first.")
+        InfoRow(SafetyIcons.DeviceCheck, "Some screens stay clear", "Such as the lock screen and bank apps.")
     }
-
-/** The same as a step of setting up. [closed] when the phone has an island of its own, and does not let Keynilo in it yet. */
-@Composable
-fun IslandSetupScreen(on: Boolean, closed: Boolean, actions: IslandSetupActions, phone: Place = SAMPLE) = SetupPage(
-    top = { BackButton(onClick = actions.back) },
-    artHeight = 280.dp,
-    art = { Box(it.padding(horizontal = 24.dp)) { IslandPreview(phone) } },
-    buttonGap = 24.dp,
-    buttons = {
-        if (on) {
-            SafetyButton("Carry on", Modifier.fillMaxWidth(), onClick = actions.leave)
-            SafetyButton("Try it", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = actions.example)
-        } else {
-            SafetyButton(if (closed) "Open notification settings" else "Turn on the island", Modifier.fillMaxWidth(), onClick = if (closed) actions.letIn else actions.turnOn)
-            SafetyButton("Do this later", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = actions.leave)
-        }
-    },
-) {
-    RevealHeadline(listOf(if (on) "The island is on" else "See it at a glance"), SafetyType.headlineLarge)
-    Spacer(Modifier.height(12.dp))
-    Text(
-        when {
-            on -> "It speaks up at the top of your screen when a message looks off. It never shows the message."
-            closed -> "Your phone can show warnings in its own island. Turn on “Focus notifications” or “HyperIsland” for Keynilo."
-            else -> "The island warns you at the top of your screen, in any app. Your phone asks for one switch: find Keynilo and turn on “Allow display over other apps”."
-        },
-        style = SafetyType.bodyLarge, color = SafetyColor.Grey,
-    )
-    if (closed && !on) {
-        Spacer(Modifier.height(12.dp))
-        TextLink("No such switch? Use Keynilo’s own", onClick = actions.useOurs)
-    }
-}
-
-class IslandSetupActions(
-    val back: () -> Unit = {},
-    val turnOn: () -> Unit = {},
-    val letIn: () -> Unit = {},
-    val useOurs: () -> Unit = {},
-    val example: () -> Unit = {},
-    val leave: () -> Unit = {},
-)
 
 /** Some phones only say roughly where their camera is. The real island moves along with every tap. */
 @Composable

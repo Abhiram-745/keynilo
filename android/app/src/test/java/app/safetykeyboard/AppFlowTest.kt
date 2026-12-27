@@ -109,12 +109,6 @@ class AppFlowTest {
         tap("Allow it")
         assertEquals(Android.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, shadowOf(app).nextStartedActivity.action)
         tap("Do this later")
-        rule.onNodeWithContentDescription("See it at a glance", substring = true).assertIsDisplayed()
-        assertFalse(settings.island)
-        tap("Turn on the island")
-        assertTrue(settings.island)
-        assertEquals(Android.ACTION_MANAGE_OVERLAY_PERMISSION, shadowOf(app).nextStartedActivity.action)
-        tap("Do this later")
         assertFalse("not before the last page", settings.onboarded)
         rule.onNodeWithContentDescription("You’re all set", substring = true).assertIsDisplayed()
         tap("Add someone I trust")
@@ -136,7 +130,7 @@ class AppFlowTest {
         launch()
         tap("Continue with Google")
         waits(Trouble.OFFLINE.words)
-        tap("Carry on without an account")
+        tap("Skip for now")
         tap("Just me")
         tap("Skip")
         rule.onNodeWithContentDescription("Turn on in 3 steps", substring = true).assertIsDisplayed()
@@ -168,7 +162,7 @@ class AppFlowTest {
         sees("Call Samaritans")
         rule.onNodeWithContentDescription("Back").performClick()
         openSettings()
-        rule.onNodeWithText("Look and language").scrollClear(rule).performClick()
+        rule.onNodeWithText("Text and colours").scrollClear(rule).performClick()
         rule.onNodeWithText("Simple home").scrollClear(rule).performClick()
         assertFalse(settings.simpleHome)
         rule.onNodeWithContentDescription("Back").performScrollTo().performClick()
@@ -227,7 +221,7 @@ class AppFlowTest {
     @Test
     fun familyModeWaitsOnHomeUntilItIsFinishedOrDropped() {
         launch()
-        tap("Carry on without an account")
+        tap("Skip for now")
         tap("Set up my family")
         sees("Sign in or sign up")   // a family is the one thing that takes an account
         assertTrue(settings.familyWanted)
@@ -238,14 +232,27 @@ class AppFlowTest {
         rule.onNodeWithContentDescription("Protect this", substring = true).assertIsDisplayed()
         tap("Do this later")   // they came for the others, so this is not asked again and again
         tap("Go to home")
-        rule.onNodeWithText("Finish family mode").scrollClear(rule).performClick()
+        rule.onNodeWithText("Finish your family").scrollClear(rule).performClick()
         tap("Connect my family")
-        sees("A guardian gets a short note")
+        sees("Know when a risky message reaches your family")
         rule.onNodeWithContentDescription("Back").performClick()
-        rule.onNodeWithText("Finish family mode").scrollClear(rule).performClick()
+        rule.onNodeWithText("Finish your family").scrollClear(rule).performClick()
         tap("Keep it just for me")
         assertFalse(settings.familyWanted)
-        rule.onNodeWithText("Nobody is told anything until you connect").assertDoesNotExist()
+        rule.onNodeWithText("Finish your family").assertDoesNotExist()
+    }
+
+    /** The island is no step of setting up. Home offers it, and not again to somebody who had a look and said no. */
+    @Test
+    fun homeOffersTheIslandOnce() {
+        settings.onboarded = true
+        launch()
+        rule.onNodeWithText("Warnings in any app").scrollClear(rule).performClick()
+        waits("Show the island")
+        rule.onNodeWithContentDescription("Back").performClick()
+        waits("Hi ")
+        rule.onNodeWithText("Warnings in any app").assertDoesNotExist()
+        assertFalse(settings.island)
     }
 
     @Test
@@ -372,12 +379,12 @@ class AppFlowTest {
         settings.onboarded = true
         launch()
         openSettings()
-        rule.onNodeWithText("Checking").scrollClear(rule).performClick()
+        rule.onNodeWithText("Message checks").scrollClear(rule).performClick()
         rule.onNodeWithText("Careful").scrollClear(rule).performClick().assertIsSelected()
         assertEquals(Carefulness.CAREFUL, settings.carefulness)
         sees("Careful flags anything")
         rule.onNodeWithContentDescription("Back").performClick()
-        rule.onNodeWithText("Look and language").scrollClear(rule).performClick()
+        rule.onNodeWithText("Text and colours").scrollClear(rule).performClick()
         rule.onNodeWithText("Larger text").scrollClear(rule).performClick()
         assertTrue(settings.largerText)
     }
@@ -387,7 +394,7 @@ class AppFlowTest {
         settings.onboarded = true
         launch().use { app ->
             openSettings()
-            rule.onNodeWithText("Look and language").scrollClear(rule).performClick()
+            rule.onNodeWithText("Text and colours").scrollClear(rule).performClick()
             rule.onNodeWithText("System").assertIsSelected()
             rule.onNodeWithText("Dark").performClick().assertIsSelected()
             assertEquals(Appearance.DARK, settings.appearance)
@@ -407,7 +414,7 @@ class AppFlowTest {
         app.graph.alerts.add(Sample.bank.copy(time = System.currentTimeMillis()))
         launch()
         openSettings()
-        rule.onNodeWithText("Checking").scrollClear(rule).performClick()
+        rule.onNodeWithText("Message checks").scrollClear(rule).performClick()
         rule.onNodeWithText("Delete alert history").scrollClear(rule).performClick()
         assertEquals(1, runBlocking { app.graph.alerts.loaded() }.size)
         tap("Delete it")
@@ -429,7 +436,7 @@ class AppFlowTest {
         settings.onboarded = true
         launch()
         openSettings()
-        rule.onNodeWithText("Checking").scrollClear(rule).performClick()
+        rule.onNodeWithText("Message checks").scrollClear(rule).performClick()
         rule.onNodeWithText("See an example warning").scrollClear(rule).performClick()
         until { rule.onAllNodesWithText("Hold on a sec").fetchSemanticsNodes().isNotEmpty() }
         tap("Clear reply")

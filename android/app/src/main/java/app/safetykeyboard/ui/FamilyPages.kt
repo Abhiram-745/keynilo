@@ -375,7 +375,9 @@ fun NavGraphBuilder.familyPages(
     }
     composable(FamilyRoutes.SIGN_IN) {
         val flow = lazyFlow.value
-        SignInScreen(flow.busy, flow.trouble, onBack, onGoogle = { flow.start { if (flow.families.account.withGoogle()) flow.arrive() } }) { email ->
+        // The welcome page has the button for Google already. Whoever comes from there chose their email.
+        val google = { flow.start { if (flow.families.account.withGoogle()) flow.arrive() } }
+        SignInScreen(flow.busy, flow.trouble, onBack, google.takeIf { flow.next != AFTER_WELCOME }) { email ->
             flow.start {
                 flow.families.account.sendCode(email)
                 flow.email = email

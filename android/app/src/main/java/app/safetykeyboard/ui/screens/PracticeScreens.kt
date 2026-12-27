@@ -305,7 +305,7 @@ fun CheckScreen(
     }
 
     val empty = text.isBlank() && !typing && !busy && result == null
-    DetailPage("Check a message", onBack, "New messages are checked for you. This is for the rest: an email, a letter or a screenshot.") {
+    DetailPage("Check a message", onBack, "For an email, a letter or a screenshot.") {
         if (empty) {
             Picture(Actor.Letter, 208.dp)
             Spacer(Modifier.height(24.dp))

@@ -126,7 +126,7 @@ internal fun Problem(trouble: Trouble?) {
 /** For somebody who is in no family. Nothing has been started yet, and no account is needed to read this. */
 @Composable
 fun FamilyIntroScreen(user: User?, onBack: () -> Unit, onCreate: () -> Unit, onJoin: () -> Unit, onSignIn: () -> Unit, onAccount: () -> Unit = {}) =
-    DetailPage("Family alerts", onBack, "A guardian gets a short note when a high-risk message reaches somebody in the family.") {
+    DetailPage("Family alerts", onBack, "Know when a risky message reaches your family.") {
         Picture(Actor.Alerts, 196.dp)
         Spacer(Modifier.height(20.dp))
         SafetyButton("Set up my family", Modifier.fillMaxWidth(), icon = SafetyIcons.Plus, onClick = onCreate)
@@ -136,16 +136,15 @@ fun FamilyIntroScreen(user: User?, onBack: () -> Unit, onCreate: () -> Unit, onJ
             Spacer(Modifier.height(8.dp))
             Box(Modifier.fillMaxWidth(), Alignment.Center) { TextLink("I’m in a family already", onClick = onSignIn) }
             Spacer(Modifier.height(16.dp))
-            Text("You sign in with Google or your email. Families are the only part that needs an account. The keyboard and all the checks work without one.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
         }
         Section("What a guardian sees", card = true)
         GuardianPhone("Sam")
         Section("How it works")
-        InfoRow(SafetyIcons.Key, "Everybody joins by choice", "A guardian sends an invitation. Whoever opens it decides for themselves whether to share alerts.")
+        InfoRow(SafetyIcons.Key, "Everybody joins by choice", "Everyone decides for themselves whether to share alerts.")
         Divider(picture = true)
-        InfoRow(SafetyIcons.Lock, "Messages stay private", "Guardians never see what a message said, who sent it or which app it was in.")
+        InfoRow(SafetyIcons.Lock, "Messages stay private", "Guardians never see the message or who sent it.")
         Divider(picture = true)
-        InfoRow(SafetyIcons.Swap, "Change your mind any time", "Switch alerts off or leave the family. You don’t have to ask anyone.")
+        InfoRow(SafetyIcons.Swap, "Change your mind any time", "Switch alerts off, or leave.")
         if (user != null) {
             Section("Your account", card = true)
             RowCard(rows = listOf { LinkRow("Account", user.email, onClick = onAccount) })
@@ -165,7 +164,7 @@ fun AccountScreen(user: User?, trouble: Trouble?, onBack: () -> Unit, onSignOut:
     }
     RowCard(rows = listOf(
         { LinkRow("Sign out", "Your account stays", onClick = onSignOut) },
-        { LinkRow("Delete my account", "And everything the server knows about you", onClick = onDelete) },
+        { LinkRow("Delete my account", "It can’t be undone", onClick = onDelete) },
     ))
     Spacer(Modifier.height(12.dp))
     Text("Clerk keeps your email address, and your name and picture if you came with Google. Your messages and the people you trust are only on this phone.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
@@ -187,9 +186,9 @@ fun FamilyConsentScreen(
     DetailPage("Join $family?", onBack, "${guardians.together()} invited you to be a guardian.") {
         GuardianPhone("Sam")
         Section("What guardians do")
-        InfoRow(SafetyIcons.Bell, "Get a short note", "When a high-risk message reaches somebody who agreed to that. It says what kind of risk, who and when.")
+        InfoRow(SafetyIcons.Bell, "Get a short note", "It says what kind of risk, who and when. Only for people who agreed.")
         Divider(picture = true)
-        InfoRow(SafetyIcons.Heart, "Ask how they are", "A calm call helps the most. The note doesn’t say what the message was, so let them tell you. And ask without a note too: we can miss things.")
+        InfoRow(SafetyIcons.Heart, "Ask how they are", "A calm call helps the most. Ask without a note too: we can miss things.")
         Divider(picture = true)
         InfoRow(SafetyIcons.People, "Look after the family", "Invite people, and remove them. The others see your name.")
         Spacer(Modifier.height(24.dp))
@@ -260,13 +259,13 @@ fun FamilyScreen(
 ) =
     DetailPage(family.name, actions.back, if (family.guarding) "You’re a guardian here." else "${family.guardians.map { it.name }.together()} ${if (family.guardians.size == 1) "is your guardian" else "are your guardians"}.") {
         if (signedOut) {
-            RowCard(rows = listOf { LinkRow("Sign in again", "Alerts still work. To change something, we need to know that it’s you.", onClick = actions.signIn) })
+            RowCard(rows = listOf { LinkRow("Sign in again", "Alerts still work", onClick = actions.signIn) })
             Spacer(Modifier.height(12.dp))
         }
         Problem(trouble.takeUnless { signedOut && it == Trouble.SIGNED_OUT })
         if (family.guarding) {
             if (!mayNotify) {
-                RowCard(rows = listOf { LinkRow("Notifications are off", "Android keeps alerts from you. Tap to allow them.", onClick = actions.notifications) })
+                RowCard(rows = listOf { LinkRow("Notifications are off", "Tap to allow alerts", onClick = actions.notifications) })
                 Spacer(Modifier.height(12.dp))
             }
             People(family, alerts, now, invites, actions)
@@ -278,7 +277,7 @@ fun FamilyScreen(
             Text("We can miss things, and we can be wrong. No alert doesn’t mean that all is well.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
             Spacer(Modifier.height(20.dp))
             RowCard(rows = listOf(
-                { LinkRow("Family insights", "Patterns in the alerts, and what could help", onClick = actions.insights) },
+                { LinkRow("Family insights", "What the alerts have in common", onClick = actions.insights) },
                 {
                     if (rings) InfoRow(SafetyIcons.Bell, "Instant alerts are on", "Google wakes this phone, and never learns what for.")
                     else LinkRow("Instant alerts", if (instant) "On, through the ntfy app" else "Off. We look every 15 minutes", onClick = actions.instant)
@@ -286,9 +285,9 @@ fun FamilyScreen(
             ))
         } else {
             RowCard(rows = buildList {
-                add { SwitchRow("Share alerts", if (family.sharing) "Guardians hear about high-risk messages" else "Nobody is told anything", family.sharing, onChange = actions.share) }
+                add { SwitchRow("Share alerts", if (family.sharing) "Guardians hear about risky messages" else "Nobody is told anything", family.sharing, onChange = actions.share) }
                 if (family.sharing && !smart) add { LinkRow("Get the AI checker", "Without it, guardians hear about threats and cries for help, but not about scams", onClick = actions.model) }
-                if (family.sharing) add { LinkRow("Send a test alert", "See whether it reaches your guardians", onClick = actions.test) }
+                if (family.sharing) add { LinkRow("Send a test alert", "See if it reaches them", onClick = actions.test) }
             })
             Spacer(Modifier.height(12.dp))
             Text("They get the kind of risk, your name and the time, and see how the last four weeks went. Never the message, and never who sent it.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
@@ -368,7 +367,7 @@ internal fun icon(kind: RiskKind): ImageVector = when (kind) {
 /** How alerts get from "within a quarter of an hour" to "now". */
 @Composable
 fun InstantScreen(installed: Boolean, connected: Boolean, server: String, onBack: () -> Unit, onGet: () -> Unit, onConnect: () -> Unit) =
-    DetailPage("Instant alerts", onBack, "By itself, this app looks for alerts about every 15 minutes. With the free ntfy app, they arrive straight away.") {
+    DetailPage("Instant alerts", onBack, "Alerts can take 15 minutes. With the free ntfy app, they come straight away.") {
         if (connected) {
             RowCard(rows = listOf { InfoRow(SafetyIcons.Check, "Connected", "Alerts arrive the moment they are sent.") })
             Section("If they stop coming")

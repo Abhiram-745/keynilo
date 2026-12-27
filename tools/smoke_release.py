@@ -80,12 +80,11 @@ with tempfile.TemporaryDirectory() as folder:
 
 adb("logcat", "-b", "crash", "-c", check=False)
 adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
-tap("Carry on without an account")
+tap("Skip for now")
 tap("Just me")
 tap("Skip")
 tap("Do this later")   # Android's three switches
 tap("Do this later")   # keep it running
-tap("Do this later")   # the island
 find(lambda n: n.get("text") == "Add the smarter AI checker")   # only offered once the native engine has loaded
 picture("release 1 after setup")
 print("the engine is loaded")

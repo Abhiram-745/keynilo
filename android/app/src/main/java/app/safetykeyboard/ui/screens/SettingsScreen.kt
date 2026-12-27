@@ -41,14 +41,12 @@ class SettingsActions(
     val checkNotifications: (Boolean) -> Unit = {},
     val apps: () -> Unit = {},
     val example: () -> Unit = {},
-    val checkMessage: () -> Unit = {},
     val setup: () -> Unit = {},
     val model: () -> Unit = {},
     val vision: () -> Unit = {},
     val appearance: (Appearance) -> Unit = {},
     val largerText: (Boolean) -> Unit = {},
     val audience: (Audience) -> Unit = {},
-    val language: () -> Unit = {},
     val privacy: () -> Unit = {},
     val clearHistory: () -> Unit = {},
     val checking: () -> Unit = {},
@@ -80,17 +78,17 @@ fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, actions: Sett
         }
         RowCard(rows = listOf(
             // A switch must not say "on" while Android's own switch for it is still off.
-            { SwitchRow("Keyboard warnings", "Show a nudge while you type", choices.checkOutgoing && setup.keyboardChosen, onChange = actions.keyboardWarnings) },
-            { SwitchRow("Check notifications", "Check chat and email previews", choices.checkIncoming && setup.notifications, onChange = actions.checkNotifications) },
+            { SwitchRow("Keyboard warnings", "While you type", choices.checkOutgoing && setup.keyboardChosen, onChange = actions.keyboardWarnings) },
+            { SwitchRow("Check notifications", "Chats and emails you get", choices.checkIncoming && setup.notifications, onChange = actions.checkNotifications) },
         ))
         Spacer(Modifier.height(16.dp))
         RowCard(rows = buildList {
             if (account != null) add { Place("Account", account, Spot.Key, actions.account) }
-            add { Place("Checking", "Apps, AI checker, how careful", Spot.Shield, actions.checking) }
-            add { Place("Typing", "Suggestions, slips and swiping", Spot.Words, actions.typing) }
-            add { Place("Look and language", "Colours, text size, simple home", Spot.Saved, actions.look) }
-            add { Place("Around your phone", "The island, widgets and more", Spot.Device, actions.connect) }
-            add { Place("Your privacy", "What we check and never do", Spot.Lock, actions.privacy) }
+            add { Place("Message checks", "Apps and how careful", Spot.Shield, actions.checking) }
+            add { Place("Keyboard", "Suggestions and swiping", Spot.Words, actions.typing) }
+            add { Place("Text and colours", "Larger text, simple home", Spot.Saved, actions.look) }
+            add { Place("Island and widgets", "Outside the app", Spot.Device, actions.connect) }
+            add { Place("Your privacy", "What stays on this phone", Spot.Lock, actions.privacy) }
         })
     }
 
@@ -109,7 +107,7 @@ fun CheckingScreen(
     onBack: () -> Unit,
     offline: Boolean = false,
     vision: ModelState = ModelState.Unsupported,
-) = DetailPage("Checking", onBack) {
+) = DetailPage("Message checks", onBack) {
     RowCard(rows = buildList {
         val scope = when {
             choices.checkAllMessages && choices.skippedApps.isEmpty() -> "All messages & emails"
@@ -120,29 +118,29 @@ fun CheckingScreen(
         add { Place("Apps to check", scope, Spot.Mail, actions.apps) }
         if (model !is ModelState.Unsupported) add { Place("Smarter AI checker", describe(model, offline, PhoneModel.of(LocalContext.current).bytes), Spot.Download, actions.model) }
         if (vision !is ModelState.Unsupported) add { Place("Screenshot reader", describe(vision, offline, visionBytes), Spot.Device, actions.vision) }
-        if (choices.checkIncoming && setup.notifications) add { Place("Keep it running", "Carries on when the app is closed", Spot.Clock, actions.keep) }
+        if (choices.checkIncoming && setup.notifications) add { Place("Keep it running", "When the app is closed", Spot.Clock, actions.keep) }
     })
     Section("How careful should we be?", card = true)
     SegmentedControl(Carefulness.entries.map { it to it.label }, choices.carefulness, onSelect = actions.carefulness)
     Spacer(Modifier.height(12.dp))
     Crossfade(choices.carefulness, animationSpec = tween(200), label = "careful") { Text(it.help, style = SafetyType.bodySmall, color = SafetyColor.Grey) }
 
-    Section("Try it", card = true)
+    Spacer(Modifier.height(24.dp))
     RowCard(rows = listOf(
-        { Place("Check a message", "An email, a letter or a screenshot", Spot.Saved, actions.checkMessage) },
-        { Place("See an example warning", "Try it before you need it", Spot.Shield, actions.example) },
+        { Place("See an example warning", "Try it out", Spot.Shield, actions.example) },
+        { Place("Delete alert history", "All saved alerts", Spot.Delete, actions.clearHistory) },
     ))
-    Spacer(Modifier.height(16.dp))
-    RowCard(rows = listOf { Place("Delete alert history", "Every saved alert and count", Spot.Delete, actions.clearHistory) })
+    Spacer(Modifier.height(12.dp))
+    Text("Warnings work best on messages in English.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
 }
 
 /** 10b */
 @Composable
-fun TypingScreen(choices: Settings.Snapshot, learned: Int, actions: SettingsActions, onBack: () -> Unit) = DetailPage("Typing", onBack) {
+fun TypingScreen(choices: Settings.Snapshot, learned: Int, actions: SettingsActions, onBack: () -> Unit) = DetailPage("Keyboard", onBack) {
     RowCard(rows = listOf(
         { SwitchRow("Word suggestions", "Three words above the keys", choices.suggestWords, onChange = actions.suggestWords) },
-        { SwitchRow("Fix typing slips", "Press Delete to take one back", choices.fixTypos, onChange = actions.fixTypos) },
-        { SwitchRow("Swipe typing", "Slide across letters, then lift to insert the word", choices.glideTyping, onChange = actions.glideTyping) },
+        { SwitchRow("Fix typing slips", "Delete takes one back", choices.fixTypos, onChange = actions.fixTypos) },
+        { SwitchRow("Swipe typing", "Slide across the letters", choices.glideTyping, onChange = actions.glideTyping) },
         { SwitchRow("Learn new words", "They stay on this phone", choices.learnWords, onChange = actions.learnWords) },
         { Place("Clear learned words", if (learned == 0) "None yet" else if (learned == 1) "1 word" else "$learned words", Spot.Delete, actions.clearWords) },
     ))
@@ -150,13 +148,12 @@ fun TypingScreen(choices: Settings.Snapshot, learned: Int, actions: SettingsActi
 
 /** 10c */
 @Composable
-fun LookScreen(choices: Settings.Snapshot, actions: SettingsActions, onBack: () -> Unit) = DetailPage("Look and language", onBack) {
+fun LookScreen(choices: Settings.Snapshot, actions: SettingsActions, onBack: () -> Unit) = DetailPage("Text and colours", onBack) {
     SegmentedControl(Appearance.entries.map { it to it.label }, choices.appearance, onSelect = actions.appearance)
     Spacer(Modifier.height(16.dp))
     RowCard(rows = listOf(
-        { SwitchRow("Larger text", "Easier to read warnings", choices.largerText, onChange = actions.largerText) },
-        { SwitchRow("Simple home", "One page with big buttons, and no tabs", choices.simpleHome, onChange = actions.simpleHome) },
-        { Place("Language", "English (UK)", Spot.Words, actions.language) },
+        { SwitchRow("Larger text", "Easier to read", choices.largerText, onChange = actions.largerText) },
+        { SwitchRow("Simple home", "One page, big buttons", choices.simpleHome, onChange = actions.simpleHome) },
     ))
     Spacer(Modifier.height(24.dp))
     AudienceChoice(choices.audience, actions.audience)
@@ -164,10 +161,11 @@ fun LookScreen(choices: Settings.Snapshot, actions: SettingsActions, onBack: () 
 
 /** Alerts for somebody of fifteen and of eighty need other words, and other people to turn to. Nothing else depends on it, and it stays here. */
 @Composable
-internal fun AudienceChoice(chosen: Audience, onChoose: (Audience) -> Unit) {
+internal fun AudienceChoice(chosen: Audience, onChoose: (Audience) -> Unit, help: Boolean = true) {
     Text("Who uses this phone?", style = SafetyType.titleSmall, color = SafetyColor.Title)
     Spacer(Modifier.height(8.dp))
     SegmentedControl(Audience.entries.map { it to it.label }, chosen, onSelect = onChoose)
+    if (!help) return
     Spacer(Modifier.height(8.dp))
     Text(chosen.help, style = SafetyType.bodySmall, color = SafetyColor.Grey)
 }
@@ -181,7 +179,7 @@ private fun describe(model: ModelState, offline: Boolean, total: Long) = when (m
     is ModelState.Waiting -> if (offline) "Waiting, because you’re offline" else if (model.wifiOnly) "Waiting for Wi‑Fi" else "Waiting for a connection"
     is ModelState.Paused -> "Paused, ${model.percent(total)}% done"
     is ModelState.Failed -> "The download stopped. Tap to try again"
-    else -> "Not downloaded. Built-in rules are checking"
+    else -> "Not downloaded yet"
 }
 
 /** Which apps to check: all message/email/social apps automatically (with optional skips), or only chosen apps. */
@@ -199,14 +197,14 @@ fun AppsContent(
     var watchAll by rememberSaveable { mutableStateOf(allMessages) }
     var picked by rememberSaveable { mutableStateOf(chosen.toList()) }
     var skip by rememberSaveable { mutableStateOf(skipped.toList()) }
-    SwitchRow("All messages & emails", "Any chat, email or DM app, automatically", watchAll) {
+    SwitchRow("All messages & emails", "Every chat and email app", watchAll) {
         watchAll = it
         onAllMessages(it)
     }
     Spacer(Modifier.height(12.dp))
     if (watchAll) {
         Text(
-            "Checks new message, email and DM previews plus drafts you type on this phone. Turn an app off below to skip it.",
+            "Turn an app off to skip it.",
             style = SafetyType.bodyLarge, color = SafetyColor.Grey,
         )
         if (apps.isNotEmpty()) {
@@ -223,7 +221,7 @@ fun AppsContent(
     } else if (apps.isEmpty()) {
         Text("We couldn’t find a chat or email app that we know. Install one, then turn on All messages & emails above.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
     } else {
-        Text("Choose chats and email apps. Email checks use notification previews. Opening an email doesn’t trigger a check. Select text and tap Check this message to check it yourself.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+        Text("Choose the apps to check. For email, we only see the preview in the notification.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
         Spacer(Modifier.height(8.dp))
         apps.forEachIndexed { i, app ->
             SwitchRow(app.name, null, app.id in picked) { picked = if (it) picked + app.id else picked - app.id }

@@ -1,0 +1,2 @@
+<!-- Android shows the middle two thirds, in a circle. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/spot_shield" android:inset="30%" />

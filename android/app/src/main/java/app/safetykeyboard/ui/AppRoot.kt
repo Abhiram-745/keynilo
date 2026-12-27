@@ -135,8 +135,6 @@ import app.safetykeyboard.ui.screens.PromiseScreen
 import app.safetykeyboard.ui.screens.Protection
 import app.safetykeyboard.ui.screens.SettingsActions
 import app.safetykeyboard.ui.screens.CheckingScreen
-import app.safetykeyboard.ui.screens.IslandSetupActions
-import app.safetykeyboard.ui.screens.IslandSetupScreen
 import app.safetykeyboard.ui.screens.KeepSetupScreen
 import app.safetykeyboard.ui.screens.KeepStatus
 import app.safetykeyboard.ui.screens.LookScreen
@@ -208,13 +206,10 @@ private sealed interface Sheet {
         override val title = "Block them in ${ChatApps.nameOf(alert.app)}"
     }
     object FamilyMode : Sheet {
-        override val title = "Finish family mode"
+        override val title = "Finish your family"
     }
     object Name : Sheet {
         override val title = "What should we call you?"
-    }
-    object Language : Sheet {
-        override val title = "Language"
     }
     object ClearWords : Sheet {
         override val title = "Clear learned words?"
@@ -252,8 +247,7 @@ private object Routes {
     const val WIDGETS = "widgets"
     const val KEEP = "keep"
     const val SETUP_KEEP = "setup_keep"
-    const val SETUP_ISLAND = "setup_island"
-    private val setup = setOf(WELCOME, WHO, HOW, PROMISE, FamilyRoutes.CREATE, FamilyRoutes.JOIN, FamilyRoutes.INVITE, TURN_ON, SETUP_KEEP, SETUP_ISLAND, ALL_SET)
+    private val setup = setOf(WELCOME, WHO, HOW, PROMISE, FamilyRoutes.CREATE, FamilyRoutes.JOIN, FamilyRoutes.INVITE, TURN_ON, SETUP_KEEP, ALL_SET)
 
     fun isSetup(entry: NavBackStackEntry) = entry.destination.route in setup
 }
@@ -308,7 +302,6 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
             Routes.WHO to true,
             Routes.TURN_ON to true,
             Routes.SETUP_KEEP to (KeepStatus.read(context, settings).next != null),
-            Routes.SETUP_ISLAND to (settings.who == Who.SOLO && !(settings.island && graph.island.allowed)),
             Routes.MODEL to (model !is ModelState.Unsupported && model !is ModelState.Ready),
         )
         go(open.dropWhile { it.first != done }.drop(1).firstOrNull { it.second }?.first ?: Routes.ALL_SET)
@@ -515,9 +508,8 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
         },
         apps = { sheet = Sheet.Apps("Save") {} },
         example = { go(Routes.PRACTICE) },
-        checkMessage = ::checkMessage,
         setup = ::setUp, model = { go(Routes.MODEL) }, vision = { go(Routes.VISION) },
-        appearance = { settings.appearance = it }, largerText = { settings.largerText = it }, audience = { settings.audience = it }, language = { sheet = Sheet.Language },
+        appearance = { settings.appearance = it }, largerText = { settings.largerText = it }, audience = { settings.audience = it },
         privacy = { go(Routes.PRIVACY) }, clearHistory = { sheet = Sheet.ClearHistory },
         simpleHome = {
             settings.simpleHome = it
@@ -584,27 +576,6 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         }, title = if (settingUp && settings.who == Who.HELPER) listOf("Protect this", "phone as well?") else listOf("Turn on in 3 steps"))
                     }
                     composable(Routes.SETUP_KEEP) { KeepSetupScreen(keep, ::back, ::keepStep) { setUpAfter(Routes.SETUP_KEEP) } }
-                    composable(Routes.SETUP_ISLAND) {
-                        val (allowed, own) = rememberIslandAllowed()
-                        val closed = choices.islandOfPhone && own == PhoneIsland.State.Closed
-                        IslandSetupScreen(choices.island && allowed, closed, IslandSetupActions(
-                            back = ::back,
-                            turnOn = {
-                                settings.island = true
-                                if (!allowed) allowIsland()
-                            },
-                            letIn = {
-                                settings.island = true
-                                openOurNotifications()
-                            },
-                            useOurs = {
-                                settings.island = true
-                                settings.islandOfPhone = false
-                                if (!graph.island.allowed) allowIsland()
-                            },
-                            example = { graph.island.example() }, leave = { setUpAfter(Routes.SETUP_ISLAND) },
-                        ), remember(LocalConfiguration.current) { graph.island.place })
-                    }
                     composable(Routes.MODEL) {
                         val leave = { if (settingUp) setUpAfter(Routes.MODEL) else back() }
                         var tries by rememberSaveable { mutableIntStateOf(0) }
@@ -645,7 +616,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         val told by produceState(emptyList<FamilyAlert>(), family?.guarding) { if (family?.guarding == true) graph.families.alerts.collect { value = it } }
                         val home = HomeData(
                             choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model, offline, familyWaiting,
-                            mayStop = listening && keep.next != null, people = people, family = family.takeIf { familiesOffered }, familyAlerts = told,
+                            mayStop = listening && keep.next != null, offerIsland = !choices.island && !settings.sawIsland, people = people, family = family.takeIf { familiesOffered }, familyAlerts = told,
                         )
                         val leaveTab = if (simple) ({ tab = Tab.Home }) else null
                         val doing = HomeActions(
@@ -654,7 +625,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                             ask = ::askSomeone, addPerson = { sheet = Sheet.EditPerson(null, name = family?.takeIf { !it.guarding && simple }?.guardians?.firstOrNull()?.name.orEmpty()) },
                             call = { open(Advice.dial(it.number)) }, askOne = ::ask,
                             finishFamily = { sheet = Sheet.FamilyMode }, family = { go(FamilyRoutes.HOME) }, invite = { go(FamilyRoutes.INVITE) }, help = { tab = Tab.Help },
-                            model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") }, keep = { go(Routes.KEEP) },
+                            model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") }, keep = { go(Routes.KEEP) }, island = { go(Routes.ISLAND) },
                         )
                         MainTabs(tab, { tab = it }, arriving, bar = !simple) { current ->
                             when (current) {
@@ -740,6 +711,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     }
                     composable(Routes.ISLAND) {
                         val (allowed, own) = rememberIslandAllowed()
+                        LaunchedEffect(Unit) { settings.sawIsland = true }
                         IslandScreen(choices, allowed, choices.checkIncoming && setup.notifications, IslandPageActions(
                             back = ::back,
                             island = { on ->
@@ -869,11 +841,6 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
             is Sheet.Name -> NameContent(choices.name) {
                 settings.name = it
                 sheet = null
-            }
-            is Sheet.Language -> {
-                Text("English (UK) is the only language for now. Warnings work best on messages in English.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
-                Spacer(Modifier.height(24.dp))
-                SafetyButton("OK", Modifier.fillMaxWidth()) { sheet = null }
             }
             is Sheet.ClearWords -> {
                 Text("The keyboard forgets every new word that it has learnt from you, such as names. The words that came with it stay.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)

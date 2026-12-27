@@ -66,7 +66,7 @@ import app.safetykeyboard.ui.theme.SafetyType
 @Composable
 fun PeopleScreen(people: List<Person>, onAdd: (relation: String?) -> Unit, family: Family? = null, onFamily: (() -> Unit)? = null, onBack: (() -> Unit)? = null, onOpen: (Person) -> Unit) = ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
     BackRow(onBack)
-    PageTop("Trusted people", "Pick who to ask when something feels off. They only see what you send them.")
+    PageTop("Trusted people", "Who to ask when something feels off.")
     PeopleScene(Modifier.fillMaxWidth().height(137.dp))
     Spacer(Modifier.height(20.dp))
     SafetyButton("Add a person", Modifier.fillMaxWidth(), icon = SafetyIcons.Plus) { onAdd(null) }

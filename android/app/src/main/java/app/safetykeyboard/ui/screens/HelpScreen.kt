@@ -86,7 +86,7 @@ fun HelpScreen(onCheck: () -> Unit = {}, onBack: (() -> Unit)? = null, onOpen: (
     val still = LocalReducedMotion.current
     RowCard(rows = buildList {
         add {
-            LinkRow("Check a message", "An email, a letter or a screenshot", leading = { SpotIcon(Spot.Chats, delayMs = 60) }, onClick = onCheck)
+            LinkRow("Check a message", "Email, letter, screenshot", leading = { SpotIcon(Spot.Chats, delayMs = 60) }, onClick = onCheck)
         }
         tips.forEachIndexed { index, tip ->
             add {

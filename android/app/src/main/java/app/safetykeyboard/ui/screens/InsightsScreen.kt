@@ -65,7 +65,7 @@ enum class Writer(val says: String) {
  */
 @Composable
 fun InsightsScreen(insights: Insights, paragraph: String?, writer: Writer, onBack: () -> Unit, onModel: (() -> Unit)? = null) =
-    DetailPage("Family insights", onBack, "What the alerts of the last four weeks have in common.") {
+    DetailPage("Family insights", onBack, "The last four weeks.") {
         ThisWeek(insights, paragraph ?: insights.notes.joinToString(" "), writer)
         if (insights.total == 0) Picture(R.drawable.art_board, 208.dp, Modifier.padding(top = 24.dp))
         if (onModel != null && insights.thisWeek > 0) {
