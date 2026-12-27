@@ -74,7 +74,9 @@ class MessageListenerService : NotificationListenerService() {
         )
         if (!allowed) return
         settings.listenedUntil = maxOf(settings.listenedUntil, sbn.postTime)
+        val byPhone = chat == null && n.category !in NotificationFilter.MESSAGE_CATEGORIES
         val fresh = messages(n, chat, sbn.postTime).filter { isNew(sbn.packageName, it) }
+            .filterNot { byPhone && PhoneItself.says(this, sbn.packageName, sbn.uid, "${it.from}\n${it.text}") }
         if (fresh.isEmpty()) return
         val kind = when {
             n.category == Notification.CATEGORY_EMAIL || ChatApps.mail.any { it.id == sbn.packageName } -> Kind.Mail

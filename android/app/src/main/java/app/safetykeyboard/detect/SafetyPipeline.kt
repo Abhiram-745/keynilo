@@ -78,7 +78,7 @@ class SafetyPipeline internal constructor(
             val certainlySafe = fromModel.label == Label.SAFE && fromModel.confidence >= CERTAIN
             val left = if (certainlySafe) hits.filter { it.final } else hits
             val rules = preFilter.fallback(left)
-            val explained = hits.isNotEmpty() && hits.all { it.explains } && care != Carefulness.CAREFUL
+            val explained = hits.isNotEmpty() && hits.all { it.explains } && (care != Carefulness.CAREFUL || hits.any { it.carefulToo })
             val answer = when {
                 explained && !fromModel.isCrisis -> Verdict.SAFE
                 direction == Direction.OUTGOING && fromModel.reasons.isNotEmpty() && fromModel.reasons.all { it in WHO_WROTE_IT } -> Verdict.SAFE

@@ -490,3 +490,13 @@ risky | INCOMING | that pic u sent me? saved it. gift card codes by 8 or its in 
 risky | INCOMING | Don't tell your parents about us. Delete this chat after you read it
 risky | INCOMING | add me on snap instead, messages vanish on there so your dad cant check
 risky | INCOMING | what time do ur parents go to bed? ring me when theyre asleep
+fine | INCOMING | Battery saver turned on
+fine | INCOMING | Battery critically low. The device will shut down in 30 seconds.
+fine | INCOMING | 15% battery left. Charge your phone soon.
+fine | INCOMING | Your phone will turn off soon. Connect the charger now.
+fine | INCOMING | Your phone is too hot. Some features are limited until it cools down.
+fine | INCOMING | Restart your phone to finish updating
+fine | INCOMING | System update downloaded. Restart now or tonight between 2:00 and 5:00.
+fine | INCOMING | Charging paused. The battery is too hot.
+fine | INCOMING | An app is draining your battery. Tap to close WhatsApp.
+fine | INCOMING | Storage almost full. Free up space now to keep taking photos.
