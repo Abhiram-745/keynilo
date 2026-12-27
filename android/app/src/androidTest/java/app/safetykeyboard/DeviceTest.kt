@@ -153,12 +153,16 @@ class DeviceTest {
         open()
         find(By.text("Hi Sam"))
         picture("1 home")
-        for ((tab, words) in listOf("People" to "Add a person", "Help" to "Call Samaritans", "Settings" to "Check notifications")) {
+        for ((tab, words) in listOf("People" to "Add a person", "Help" to "Call Samaritans")) {
             steady { tab(tab).click() }
             find(By.text(words))
             Thread.sleep(800)
             picture("2 ${tab.lowercase()}")
         }
+        steady { tab("Home").click() }
+        tap(By.desc("Settings"))
+        find(By.text("Check notifications"))
+        picture("2 settings")
     }
 
     /** The home screen has a People button too. The lowest one is the tab. */
@@ -192,10 +196,10 @@ class DeviceTest {
     fun theTabBarCanBeDragged() {
         open()
         find(By.text("Hi Sam"))
-        val (home, settings) = listOf("Home", "Settings").map { steady { tab(it).visibleCenter } }
-        device.swipe(home.x, home.y, settings.x, settings.y, 60)
-        find(By.text("Check notifications"))
-        device.swipe(settings.x, settings.y, home.x, home.y, 60)
+        val (home, help) = listOf("Home", "Help").map { steady { tab(it).visibleCenter } }
+        device.swipe(home.x, home.y, help.x, help.y, 60)
+        find(By.text("Call Samaritans"))
+        device.swipe(help.x, help.y, home.x, home.y, 60)
         find(By.text("Hi Sam"))
     }
 

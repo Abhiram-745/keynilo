@@ -1,5 +1,11 @@
 package app.safetykeyboard
 
+import app.safetykeyboard.ui.screens.AccountScreen
+import app.safetykeyboard.ui.screens.SimpleHomeScreen
+import app.safetykeyboard.ui.screens.InviteScreen
+import app.safetykeyboard.ui.screens.InviteActions
+import app.safetykeyboard.ui.screens.WhoScreen
+import app.safetykeyboard.ui.screens.WelcomeActions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -38,11 +44,18 @@ object AllScreens {
     val setup = SetupStatus(true, false, false)
 
     val all: Map<String, @Composable () -> Unit> = mapOf(
-        "welcome" to { WelcomeScreen({}, {}) },
+        "welcome" to { WelcomeScreen(WelcomeActions(), trouble = Trouble.OFFLINE) },
+        "welcome, signed in" to { WelcomeScreen(WelcomeActions(), signedIn = true) },
+        "welcome, no accounts" to { WelcomeScreen(WelcomeActions(), accounts = false) },
         "how" to { HowScreen({}, {}, 1) },
         "promise" to { PromiseScreen({}, {}) },
-        "promise, family" to { PromiseScreen({}, {}, startWithFamily = true) },
-        "promise, no families" to { PromiseScreen({}, {}, familiesOffered = false) },
+        "who" to { WhoScreen({}) {} },
+        "simple home" to { MainTabs(Tab.Home, {}, bar = false) { SimpleHomeScreen(home.copy(people = Sample.people, family = Shahs.seenBy(Shahs.sam), familyWaiting = false), HomeActions()) } },
+        "simple home, nobody yet" to { MainTabs(Tab.Home, {}, bar = false) { SimpleHomeScreen(home.copy(people = emptyList(), family = Shahs.seenBy(Shahs.sam)), HomeActions()) } },
+        "home, guardian" to { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(family = Shahs.seenBy(Shahs.priya), familyAlerts = Shahs.alerts), HomeActions()) } },
+        "help, no tabs" to { HelpScreen(onBack = {}) {} },
+        "account" to { AccountScreen(User("1", "bartholomew.fotheringay@example.com"), null, {}, {}, {}) {} },
+        "account, out of reach" to { AccountScreen(null, Trouble.OFFLINE, {}, {}, {}) {} },
         "all set, with somebody" to { AllSetScreen("Sam", {}, {}, {}, trusted = "Grandmother") },
         "turn on" to { TurnOnScreen(setup, {}, {}, {}, {}) },
         "all set, no name" to { AllSetScreen("", {}, {}, {}) },
@@ -51,10 +64,10 @@ object AllScreens {
         "home" to { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } },
         "people" to { MainTabs(Tab.People, {}) { PeopleScreen(Sample.people, {}, null, {}) {} } },
         "help" to { MainTabs(Tab.Help, {}) { HelpScreen {} } },
-        "settings" to { MainTabs(Tab.Settings, {}) { SettingsScreen(choices, setup, SettingsActions()) } },
+        "settings" to { SettingsScreen(choices, setup, SettingsActions(), {}, account = "Sign in with Google or your email") },
         "alert" to { AlertDetailScreen(Sample.bank, emptyList(), AlertActions()) },
         "alert, done" to { AlertDetailScreen(Sample.chat.copy(state = AlertState.BLOCKED), emptyList(), AlertActions()) },
-        "alerts" to { AlertListScreen(Sample.alerts, Sample.NOW, {}, {}) },
+        "alerts" to { AlertListScreen(Sample.alerts, Sample.NOW, {}, Sample.week) {} },
         "practice" to { PracticeScreen("Grandmother", {}, 0) },
         "model" to { Model(ModelState.NotDownloaded, Connection.MOBILE) },
         "model, offline" to { Model(ModelState.NotDownloaded, Connection.OFFLINE) },
@@ -79,7 +92,7 @@ object AllScreens {
         "keyboard" to { Board {} },
         "keyboard, signs" to { Board { toggleSymbols() } },
         "keyboard, numbers" to { Board { start(numbers = true, enter = "search", extra = "+") } },
-        "around your phone" to { ConnectScreen({}, {}) {} },
+        "around your phone" to { ConnectScreen(island = false, {}, {}, {}) {} },
         "island" to { IslandScreen(choices.copy(island = true), allowed = true, listening = true, IslandPageActions()) },
         "island, of the phone" to { IslandScreen(choices.copy(island = true), allowed = true, listening = true, IslandPageActions(), own = PhoneIsland.State.Open) },
         "island, of the phone, not allowed yet" to { IslandScreen(choices.copy(island = true), allowed = false, listening = true, IslandPageActions(), own = PhoneIsland.State.Closed) },
@@ -95,7 +108,7 @@ object AllScreens {
         "home, offline" to { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(model = ModelState.Waiting(5_000_000, wifiOnly = true), offline = true), HomeActions()) } },
         "keyboard, words" to { Board { suggestions = listOf(Suggestion("tomoro", Suggestion.Kind.Typed), Suggestion("tomorrow", Suggestion.Kind.Fix), Suggestion("hi")) } },
         "check, short of memory" to { CheckScreen("See you at four", {}, {}) { text, _ -> CheckResult(app.safetykeyboard.detect.Verdict.SAFE, text, emptyList(), shortOfMemory = true) } },
-        "settings, may stop" to { MainTabs(Tab.Settings, {}) { SettingsScreen(choices, setup, SettingsActions(), mayStop = true) } },
+        "settings, may stop" to { SettingsScreen(choices, setup, SettingsActions(), {}, mayStop = true, account = "Sign in with Google or your email") },
         "checking" to { CheckingScreen(choices, setup, 3, ModelState.Ready, SettingsActions(), {}, vision = ModelState.NotDownloaded) },
         "checking, offline" to { CheckingScreen(choices, setup, 3, ModelState.NotDownloaded, SettingsActions(), {}, offline = true) },
         "typing" to { TypingScreen(choices, 12, SettingsActions(), {}) },
@@ -121,12 +134,14 @@ object AllScreens {
         "family, instant" to { InstantScreen(installed = false, connected = false, "https://ntfy.example.org", {}, {}) {} },
         "family, connected" to { InstantScreen(installed = true, connected = true, DEFAULT_NTFY, {}, {}) {} },
         "family, out of reach" to { FamilyWaitScreen(Trouble.OFFLINE, {}) {} },
-        "sheet, invite" to { Sheet { InviteContent(null, false, Trouble.MANY_CODES, {}, {}) {} } },
-        "sheet, invitation" to { Sheet { InviteContent(Shahs.invite, false, null, {}, {}) {} } },
+        "family, invite" to { InviteScreen(Role.MEMBER, null, emptyList(), Trouble.MANY_CODES, InviteActions()) },
+        "family, invitation" to { InviteScreen(Role.GUARDIAN, Shahs.invite, emptyList(), null, InviteActions()) },
+        "family, joined" to { InviteScreen(Role.MEMBER, null, listOf("Grandad Joe"), null, InviteActions()) },
+        "family, join by code" to { JoinScreen("", "", false, null, {}, onLater = {}) { _, _ -> } },
         "sheet, remove" to { Sheet { SureContent(removal(Shahs.joe), "Remove them", "Keep them", false, Trouble.OTHER, {}) {} } },
     )
 
-    @Composable private fun Intro(user: User?) = FamilyIntroScreen(user, {}, {}, {}, {}, {}) {}
+    @Composable private fun Intro(user: User?) = FamilyIntroScreen(user, {}, {}, {}, {})
     @Composable private fun Consent(role: Role, joining: Boolean) = FamilyConsentScreen("The Shahs", listOf("Priya", "Dev"), "Sam", role, joining, false, null, {}) {}
     @Composable private fun Family(me: Member) = FamilyScreen(Shahs.seenBy(me), Shahs.alerts, "sam@example.com", Sample.NOW, instant = false, mayNotify = false, Trouble.OFFLINE, FamilyActions(), invites = listOf(Shahs.invite))
 

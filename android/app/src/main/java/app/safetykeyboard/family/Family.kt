@@ -117,7 +117,7 @@ enum class Trouble(val words: String) {
     IN_A_FAMILY("You’re in a family already. Leave that one first."),
     FULL("This family is full."),
     NO_MAIL("We can’t send more codes right now. Use Google instead, or try again later."),
-    NO_ROOM("Family mode is full for now, so we can’t make a new account. Everything else in the app works without one."),
+    NO_ROOM("We can’t make new accounts right now. Carry on without one. Only a family needs it."),
     MANY_CODES("Ten codes are open already. Use one of those, or cancel one."),
     NAME("Check the name. It can have up to 30 letters."),
     OTHER("That didn’t work. Please try again in a moment."),

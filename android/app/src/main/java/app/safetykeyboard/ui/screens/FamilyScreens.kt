@@ -125,18 +125,18 @@ internal fun Problem(trouble: Trouble?) {
 
 /** For somebody who is in no family. Nothing has been started yet, and no account is needed to read this. */
 @Composable
-fun FamilyIntroScreen(user: User?, onBack: () -> Unit, onCreate: () -> Unit, onJoin: () -> Unit, onSignIn: () -> Unit, onSignOut: () -> Unit, onDelete: () -> Unit) =
+fun FamilyIntroScreen(user: User?, onBack: () -> Unit, onCreate: () -> Unit, onJoin: () -> Unit, onSignIn: () -> Unit, onAccount: () -> Unit = {}) =
     DetailPage("Family alerts", onBack, "A guardian gets a short note when a high-risk message reaches somebody in the family.") {
         Picture(Actor.Alerts, 196.dp)
         Spacer(Modifier.height(20.dp))
-        SafetyButton("Create a family", Modifier.fillMaxWidth(), icon = SafetyIcons.Plus, onClick = onCreate)
+        SafetyButton("Set up my family", Modifier.fillMaxWidth(), icon = SafetyIcons.Plus, onClick = onCreate)
         Spacer(Modifier.height(12.dp))
         SafetyButton("I have an invitation", Modifier.fillMaxWidth(), ButtonKind.Secondary, SafetyIcons.Key, onClick = onJoin)
         if (user == null) {
             Spacer(Modifier.height(8.dp))
             Box(Modifier.fillMaxWidth(), Alignment.Center) { TextLink("I’m in a family already", onClick = onSignIn) }
             Spacer(Modifier.height(16.dp))
-            Text("You sign in with Google or your email. This is the only part that needs an account. The keyboard and all the checks work without one.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
+            Text("You sign in with Google or your email. Families are the only part that needs an account. The keyboard and all the checks work without one.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
         }
         Section("What a guardian sees", card = true)
         GuardianPhone("Sam")
@@ -148,14 +148,28 @@ fun FamilyIntroScreen(user: User?, onBack: () -> Unit, onCreate: () -> Unit, onJ
         InfoRow(SafetyIcons.Swap, "Change your mind any time", "Switch alerts off or leave the family. You don’t have to ask anyone.")
         if (user != null) {
             Section("Your account", card = true)
-            RowCard(rows = account(user.email, onSignOut, onDelete))
+            RowCard(rows = listOf { LinkRow("Account", user.email, onClick = onAccount) })
         }
     }
 
-private fun account(email: String?, onSignOut: () -> Unit, onDelete: () -> Unit): List<@Composable () -> Unit> = listOf(
-    { LinkRow("Sign out", email, onClick = onSignOut) },
-    { LinkRow("Delete my account", "And everything the server knows about you", onClick = onDelete) },
-)
+/** Whoever signed in, with or without a family. [user] is null while we look. */
+@Composable
+fun AccountScreen(user: User?, trouble: Trouble?, onBack: () -> Unit, onSignOut: () -> Unit, onDelete: () -> Unit, onRetry: () -> Unit) = DetailPage("Account", onBack, user?.email) {
+    if (user == null) {
+        if (trouble == null) Text("Looking up your account…", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+        else {
+            Problem(trouble)
+            SafetyButton("Try again", Modifier.fillMaxWidth(), icon = SafetyIcons.Refresh, onClick = onRetry)
+        }
+        return@DetailPage
+    }
+    RowCard(rows = listOf(
+        { LinkRow("Sign out", "Your account stays", onClick = onSignOut) },
+        { LinkRow("Delete my account", "And everything the server knows about you", onClick = onDelete) },
+    ))
+    Spacer(Modifier.height(12.dp))
+    Text("Clerk keeps your email address, and your name and picture if you came with Google. Your messages and the people you trust are only on this phone.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
+}
 
 /** The question that matters: may guardians be told? Asked before anything is, and again when somebody turns it on later. */
 @Composable
@@ -187,8 +201,6 @@ fun FamilyConsentScreen(
         if (joining) "Join $family?" else "Turn on alerts?", onBack,
         "${guardians.together()} would like to know when a high-risk message reaches this phone. It’s up to you.",
     ) {
-        Picture(Actor.Join, 176.dp)
-        Spacer(Modifier.height(20.dp))
         Section(if (guardians.size == 1) "What ${guardians.first()} sees" else "What they see", card = true)
         GuardianPhone(name)
         Text(
@@ -234,8 +246,7 @@ class FamilyActions(
     val notifications: () -> Unit = {},
     val signIn: () -> Unit = {},
     val leave: () -> Unit = {},
-    val signOut: () -> Unit = {},
-    val delete: () -> Unit = {},
+    val account: () -> Unit = {},
     val alert: (FamilyAlert) -> Unit = {},
 )
 
@@ -286,9 +297,9 @@ fun FamilyScreen(
         }
 
         Section("Your account", card = true)
-        RowCard(rows = listOf<@Composable () -> Unit> {
+        RowCard(rows = listOf({
             LinkRow("Leave this family", if (family.guarding && family.guardians.size == 1) "It ends, because you’re the only guardian" else "At once, and nobody has to agree", onClick = actions.leave)
-        } + account(email, actions.signOut, actions.delete))
+        }, { LinkRow("Account", email ?: "Sign out or delete it", onClick = actions.account) }))
     }
 
 /** So that the people of a family stay within reach after a busy month. */
@@ -298,16 +309,17 @@ private fun Member.called(family: Family) = if (id == family.me) "$name (you)" e
 
 private fun describe(member: Member) = if (member.role == Role.GUARDIAN) "Guardian" else if (member.shares) "Shares alerts" else "Doesn’t share alerts"
 
+/** The last alert about somebody, if this phone knows of one. */
+internal fun howIs(member: Member, family: Family, alerts: List<FamilyAlert>, now: Long): String {
+    val last = alerts.filter { it.isAbout(member, family) && it.kind != RiskKind.TEST }.maxByOrNull { it.at } ?: return describe(member)
+    return "Last alert: " + ago(last.at, now).let { if (it.endsWith("min") || it.endsWith("hr")) "$it ago" else it }
+}
+
 /** The guardians' page is about people, so it begins with them, and with how it went for each one. */
 @Composable
 private fun People(family: Family, alerts: List<FamilyAlert>, now: Long, invites: List<Invite>, actions: FamilyActions) {
     Rows(family.members.sortedBy { it.role == Role.GUARDIAN }, Member::id) { member ->
-        val last = alerts.filter { it.isAbout(member, family) && it.kind != RiskKind.TEST }.maxByOrNull { it.at }
-        val how = when {
-            last != null -> "Last alert: " + ago(last.at, now).let { if (it.endsWith("min") || it.endsWith("hr")) "$it ago" else it }
-            member.role == Role.MEMBER && member.shares -> "No alerts in 30 days"
-            else -> describe(member)
-        }
+        val how = if (member.role == Role.MEMBER && member.shares && alerts.none { it.isAbout(member, family) && it.kind != RiskKind.TEST }) "No alerts in 30 days" else howIs(member, family, alerts, now)
         if (member.id == family.me) FaceRow(member, member.called(family), how)
         else LinkRow(member.name, how, leading = { Avatar(member.name, member.id) }) { actions.person(member) }
     }

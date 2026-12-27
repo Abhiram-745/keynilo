@@ -117,14 +117,18 @@ class MainActivity : ComponentActivity() {
         }
         if (intent.getBooleanExtra(EXTRA_CHECK, false)) return Request.OpenCheck
         if (intent.getBooleanExtra(EXTRA_ASK, false)) return Request.AskSomeone
-        if (intent.hasCategory(Notification.INTENT_CATEGORY_NOTIFICATION_PREFERENCES) || intent.action == Intent.ACTION_APPLICATION_PREFERENCES) return Request.OpenTab(Tab.Settings)
+        if (intent.hasCategory(Notification.INTENT_CATEGORY_NOTIFICATION_PREFERENCES) || intent.action == Intent.ACTION_APPLICATION_PREFERENCES) return Request.OpenSettings
         if (intent.action == TileService.ACTION_QS_TILE_PREFERENCES) return Request.OpenConnections
+        if (intent.getStringExtra(EXTRA_TAB) == SETTINGS) return Request.OpenSettings
         return Tab.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_TAB) }?.let { Request.OpenTab(it) }
     }
 
     companion object {
         const val EXTRA_ALERT = "alert"
         const val EXTRA_TAB = "tab"
+
+        /** Not a tab, but asked for in the same way. */
+        const val SETTINGS = "Settings"
         const val EXTRA_FAMILY = "family"
         const val EXTRA_CHECK = "check"
         const val EXTRA_ASK = "ask"

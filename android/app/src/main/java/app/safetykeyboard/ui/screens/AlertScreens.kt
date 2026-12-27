@@ -1,5 +1,6 @@
 package app.safetykeyboard.ui.screens
 
+import app.safetykeyboard.data.StatsStore
 import app.safetykeyboard.ui.art.Actor
 import app.safetykeyboard.detect.Verdict
 import app.safetykeyboard.detect.Policy
@@ -75,9 +76,13 @@ import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetyType
 
 @Composable
-fun AlertListScreen(alerts: List<Alert>, now: Long, onBack: () -> Unit, onOpen: (Alert) -> Unit) =
+fun AlertListScreen(alerts: List<Alert>, now: Long, onBack: () -> Unit, week: List<StatsStore.Day> = emptyList(), onOpen: (Alert) -> Unit) =
     DetailPage("Alerts", onBack, "Flagged messages from the last 30\u00A0days. They are only on this phone.") {
         if (alerts.isEmpty()) NothingYet() else Rows(alerts, Alert::id) { AlertRow(it, now) { onOpen(it) } }
+        if (week.any { it.checked > 0 }) {
+            Spacer(Modifier.height(24.dp))
+            WeekCard(week, alerts.count { now - it.time < 7 * 86_400_000L })
+        }
     }
 
 class AlertActions(

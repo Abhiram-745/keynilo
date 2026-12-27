@@ -91,20 +91,19 @@ class FamilyFlowTest {
     @Test
     fun aFamilyIsMadeAndSomebodyInvited() {
         openFamily()
-        tap("Create a family")
-        sees("So that your family knows it’s you")
+        tap("Set up my family")
+        sees("If you’re new, we make your account")
         signInByEmail()
-        sees("You’ll be its first guardian")
+        sees("One tap makes it")
         type(0, "Priya")
         sees("Priya’s family")   // a name to start with
+        tap("Change")
         rule.onAllNodes(hasSetTextAction())[1].performTextReplacement("The Shahs")
         tap("Create my family")
-        sees("Who is it for?")   // the next step opens by itself
+        sees("K7M4-XQ2P")   // the invitation is there without another tap
         assertTrue(server.calls.toString(), "create The Shahs as Priya" in server.calls)
-        rule.onNodeWithText("Someone to look out for").performClick()
-        sees("K7M4-XQ2P")
         assertTrue("invite member" in server.calls)
-        rule.onNodeWithText("Send the invitation").performClick()
+        rule.onNodeWithText("Send the invitation").performScrollTo().performClick()
         rule.runOnIdle {
             @Suppress("DEPRECATION") val letter = shadowOf(app).nextStartedActivity.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!.getStringExtra(Intent.EXTRA_TEXT)!!
             assertTrue(letter, "K7M4-XQ2P" in letter && "The Shahs" in letter && "/join#K7M4XQ2P" in letter)
@@ -115,7 +114,7 @@ class FamilyFlowTest {
     @Test
     fun theCodePageComesBack() {
         val scenario = openFamily()
-        tap("Create a family")
+        tap("Set up my family")
         type(0, "priya@example.com")
         tap("Email me a code")
         sees("We sent a six-digit code")
@@ -124,7 +123,7 @@ class FamilyFlowTest {
         type(0, "111111")
         sees(Trouble.CODE.words)
         rule.onNode(hasSetTextAction()).performTextReplacement("424242")
-        sees("You’ll be its first guardian")
+        sees("One tap makes it")
     }
 
     @Test
@@ -133,9 +132,8 @@ class FamilyFlowTest {
         openFamily()
         tap("I have an invitation")
         tap("Continue with Google")
-        sees("You’ll see whose family it is before you join")
-        type(0, "k7m4-xq2p")   // the name came with Google
-        tap("Carry on")
+        sees("Or type in the code")
+        type(0, "k7m4-xq2p")   // the name came with Google, and the last letter sends it
         sees("Priya and Dev would like to know when a high-risk message reaches this phone.")
         assertFalse("nobody has joined yet", server.calls.any { it.startsWith("join") })
         tap("Join without alerts")
@@ -180,13 +178,11 @@ class FamilyFlowTest {
         server.invited = Invitation("The Shahs", Role.MEMBER, listOf("Priya"))
         open("${BuildConfig.INVITE_URL}#K7M4XQ2P")
         tap("Continue with Google")
-        sees("You’re invited!")
-        tap("Carry on")
-        sees("Join The Shahs?")
+        sees("Join The Shahs?")   // the name is known, so nothing has to be typed
         assertFalse("opening it joins nothing", server.calls.any { it.startsWith("join") })
         tap("Join and share alerts")
         sees("Priya is your guardian.")
-        assertTrue(server.calls.toString(), "join K7M4-XQ2P as Sam, sharing" in server.calls)
+        assertTrue(server.calls.toString(), "join K7M4XQ2P as Sam, sharing" in server.calls)
     }
 
     @Test
@@ -196,24 +192,83 @@ class FamilyFlowTest {
         sees("Your invitation is waiting")
         assertTrue(app.graph.settings.familyWanted)
         assertEquals(emptyList<String>(), account.calls + server.calls)
+        server.invited = Invitation("The Shahs", Role.MEMBER, listOf("Priya"))
+        rule.onNodeWithText("Continue with Google").performClick()
+        sees("Join The Shahs?")   // nobody asks who it is for: the invitation says so
+        tap("Join and share alerts")
+        rule.waitUntil(PATIENCE) { rule.onAllNodesWithContentDescription("Turn on in 3 steps", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        assertTrue("whoever is looked out for gets the simple app", app.graph.settings.simpleHome)
+        repeat(2) { rule.onNodeWithText("Do this later").performClick() }
+        rule.onNodeWithText("Add Priya’s number").performClick()
+        type(1, "07700 900123")   // the name is there already
+        tap("Save")
+        rule.waitUntil(PATIENCE) { app.graph.people.items.value.size == 1 }
+        rule.onNodeWithText("Go to home").performClick()
+        sees("Call Priya")
+    }
+
+    /** From the first page to an invitation in four taps, and nothing to type. */
+    @Test
+    fun aFamilyIsMadeInFourTaps() {
+        app.graph.settings.onboarded = false
+        launch()
+        rule.onNodeWithText("Continue with Google").performClick()
+        sees("Set up my family")
+        rule.onNodeWithText("Set up my family").performClick()
+        sees("It’s called “Sam’s family”.")
+        tap("Create my family")
+        sees("K7M4-XQ2P")
+        assertTrue(server.calls.toString(), "create Sam’s family as Sam" in server.calls)
+        tap("Carry on")
+        rule.waitUntil(PATIENCE) { rule.onAllNodesWithContentDescription("Protect this", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Do this later").performClick()
+        rule.onNodeWithText("Go to home").performClick()
+        sees("Invite your family")
+        assertFalse(app.graph.settings.familyWanted)
+        assertFalse(app.graph.settings.simpleHome)
     }
 
     @Test
-    fun aFamilyCanBeMadeWhileSettingUp() {
+    fun whoeverComesBackWithAFamilyIsNotAskedAgain() {
         app.graph.settings.onboarded = false
-        app.graph.settings.setupBegun = true
-        app.graph.settings.familyWanted = true
-        account.arrive()
+        server.family = Shahs.seenBy(Shahs.priya)
         launch()
-        repeat(3) { rule.onNodeWithText("Do this later").performClick() }
-        tap("Create a family")
-        type(0, "Priya")
-        tap("Create my family")
-        sees("Who is it for?")
-        rule.waitUntil(PATIENCE) { rule.onAllNodesWithText("Carry on").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("Carry on").performClick()
-        rule.waitUntil(PATIENCE) { rule.onAllNodesWithContentDescription("You’re all set", substring = true).fetchSemanticsNodes().isNotEmpty() }
-        assertFalse(app.graph.settings.familyWanted)
+        rule.onNodeWithText("Continue with Google").performClick()
+        sees("Welcome back to The Shahs")
+        rule.waitUntil(PATIENCE) { rule.onAllNodesWithContentDescription("Protect this", substring = true).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** Opening the page twice must not use up two of the ten codes, but a code that went out belongs to somebody. */
+    @Test
+    fun onlyASentCodeIsUsedUp() {
+        inFamily(Shahs.priya)
+        launchInFamily("You’re a guardian here.")
+        fun invite() {
+            tap("Invite somebody")
+            sees("Send the invitation")
+        }
+        invite()
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.waitUntil(PATIENCE) { !there("Send the invitation") }
+        invite()
+        assertEquals(1, server.calls.count { it == "invite member" })
+        tap("Send the invitation")
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.waitUntil(PATIENCE) { !there("Send the invitation") }
+        invite()
+        rule.waitUntil(PATIENCE) { server.calls.count { it == "invite member" } == 2 }
+    }
+
+    @Test
+    fun theAccountIsInSettings() {
+        launch()
+        rule.onNodeWithContentDescription("Settings").performClick()
+        tap("Account")
+        tap("Continue with Google")
+        sees("Your account stays")
+        tap("Sign out")
+        rule.onAllNodesWithText("Sign out").onLast().performClick()
+        rule.waitUntil(PATIENCE) { "sign out" in account.calls && there("Sign in with Google or your email") }
     }
 
     @Test
@@ -236,13 +291,12 @@ class FamilyFlowTest {
         launchInFamily("You’re a guardian here.")
         tap("Invite somebody")
         rule.onNodeWithText("Another guardian").performClick()
-        sees("K7M4-XQ2P")
-        assertTrue("invite guardian" in server.calls)
+        rule.waitUntil(PATIENCE) { "invite guardian" in server.calls && there("K7M4-XQ2P") }
         server.open = emptyList()
         server.family = server.family!!.let { it.copy(members = it.members + Member("9", "Aunt Mia", Role.GUARDIAN)) }
         rule.waitUntil(PATIENCE) {
             shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
-            there("Aunt Mia joined The Shahs")
+            there("Aunt Mia joined!")
         }
         assertFalse(there("Send the invitation"))
     }
@@ -254,9 +308,8 @@ class FamilyFlowTest {
         account.arrive()
         openFamily()
         tap("I have an invitation")
-        type(0, "AAAA2222")
         type(1, "Sam")
-        tap("Carry on")
+        type(0, "AAAA2222")
         sees(Trouble.INVITE.words)
         rule.onNodeWithContentDescription("Back").performClick()
         rule.waitUntil(PATIENCE) { !there(Trouble.INVITE.words) }
@@ -290,10 +343,12 @@ class FamilyFlowTest {
     fun theAccountCanBeDeletedInTheApp() {
         inFamily(Shahs.sam)
         launchInFamily("Priya and Dev are your guardians.")
+        tap("Account")
+        sees("And everything the server knows about you")
         tap("Delete my account")
         sees("You can’t undo it")
         rule.onNodeWithText("Delete it").performClick()
-        sees("This is the only part that needs an account")
+        sees("Families are the only part that needs an account")
         assertEquals("delete", account.calls.last())
         assertTrue("leave" in server.calls)
     }

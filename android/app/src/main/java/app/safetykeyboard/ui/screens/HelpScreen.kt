@@ -1,5 +1,6 @@
 package app.safetykeyboard.ui.screens
 
+import app.safetykeyboard.ui.components.BackRow
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.getValue
@@ -59,7 +60,8 @@ private val tips = listOf(
 
 /** 09 */
 @Composable
-fun HelpScreen(onCheck: () -> Unit = {}, onOpen: (Intent) -> Unit) = ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
+fun HelpScreen(onCheck: () -> Unit = {}, onBack: (() -> Unit)? = null, onOpen: (Intent) -> Unit) = ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
+    BackRow(onBack)
     PageTop("You’re not alone", "Unkind or upsetting messages are not your fault.")
     // The sofa stands on the card, with no gap.
     HelpScene(Modifier.fillMaxWidth().height(154.dp))

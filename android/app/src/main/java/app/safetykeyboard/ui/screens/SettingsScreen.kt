@@ -27,15 +27,12 @@ import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.DetailPage
 import app.safetykeyboard.ui.components.Divider
 import app.safetykeyboard.ui.components.LinkRow
-import app.safetykeyboard.ui.components.PageTop
 import app.safetykeyboard.ui.components.RowCard
 import app.safetykeyboard.ui.components.SafetyButton
-import app.safetykeyboard.ui.components.ScrollPage
 import app.safetykeyboard.ui.components.Section
 import app.safetykeyboard.ui.components.SegmentedControl
 import app.safetykeyboard.ui.components.SwitchRow
 import app.safetykeyboard.ui.theme.SafetyColor
-import app.safetykeyboard.ui.theme.SafetySpace
 import app.safetykeyboard.ui.theme.SafetyType
 
 class SettingsActions(
@@ -65,14 +62,14 @@ class SettingsActions(
     val island: () -> Unit = {},
     val connect: () -> Unit = {},
     val keep: () -> Unit = {},
+    val account: () -> Unit = {},
+    val simpleHome: (Boolean) -> Unit = {},
 )
 
-/** 10. What people change often is here. Everything else is one tap away, under a plain name. */
+/** 10. The two switches that matter, and everything else one tap away under a plain name. [account] says who is signed in, or is null in a build without accounts. */
 @Composable
-fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, actions: SettingsActions, mayStop: Boolean = false) =
-    ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
-        PageTop("Settings")
-        Spacer(Modifier.height(20.dp))
+fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, actions: SettingsActions, onBack: () -> Unit, mayStop: Boolean = false, account: String? = null) =
+    DetailPage("Settings", onBack) {
         val stops = mayStop && choices.checkIncoming && setup.notifications
         if (!setup.done || stops) {
             RowCard(rows = buildList {
@@ -86,22 +83,15 @@ fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, actions: Sett
             { SwitchRow("Keyboard warnings", "Show a nudge while you type", choices.checkOutgoing && setup.keyboardChosen, onChange = actions.keyboardWarnings) },
             { SwitchRow("Check notifications", "Check chat and email previews", choices.checkIncoming && setup.notifications, onChange = actions.checkNotifications) },
         ))
-
-        Section("How careful should we be?", card = true)
-        SegmentedControl(Carefulness.entries.map { it to it.label }, choices.carefulness, onSelect = actions.carefulness)
-        Spacer(Modifier.height(12.dp))
-        Crossfade(choices.carefulness, animationSpec = tween(200), label = "careful") { Text(it.help, style = SafetyType.bodySmall, color = SafetyColor.Grey) }
-
-        Section("More", card = true)
-        RowCard(rows = listOf(
-            { Place("Checking", "Apps, AI checker, practice", Spot.Shield, actions.checking) },
-            { Place("Typing", "Suggestions, slips and swiping", Spot.Words, actions.typing) },
-            { Place("Look and language", "Colours and text size", Spot.Saved, actions.look) },
-            { Place("Island", if (choices.island) "On, at the top of your screen" else "See checks at the top of your screen", Spot.Bell, actions.island) },
-            { Place("Around your phone", "Check messages from any app", Spot.Device, actions.connect) },
-            { Place("Your privacy", "What we check and never do", Spot.Lock, actions.privacy) },
-            { Place("Delete alert history", "Every saved alert and count", Spot.Delete, actions.clearHistory) },
-        ))
+        Spacer(Modifier.height(16.dp))
+        RowCard(rows = buildList {
+            if (account != null) add { Place("Account", account, Spot.Key, actions.account) }
+            add { Place("Checking", "Apps, AI checker, how careful", Spot.Shield, actions.checking) }
+            add { Place("Typing", "Suggestions, slips and swiping", Spot.Words, actions.typing) }
+            add { Place("Look and language", "Colours, text size, simple home", Spot.Saved, actions.look) }
+            add { Place("Around your phone", "The island, widgets and more", Spot.Device, actions.connect) }
+            add { Place("Your privacy", "What we check and never do", Spot.Lock, actions.privacy) }
+        })
     }
 
 @Composable
@@ -132,11 +122,18 @@ fun CheckingScreen(
         if (vision !is ModelState.Unsupported) add { Place("Screenshot reader", describe(vision, offline, visionBytes), Spot.Device, actions.vision) }
         if (choices.checkIncoming && setup.notifications) add { Place("Keep it running", "Carries on when the app is closed", Spot.Clock, actions.keep) }
     })
+    Section("How careful should we be?", card = true)
+    SegmentedControl(Carefulness.entries.map { it to it.label }, choices.carefulness, onSelect = actions.carefulness)
+    Spacer(Modifier.height(12.dp))
+    Crossfade(choices.carefulness, animationSpec = tween(200), label = "careful") { Text(it.help, style = SafetyType.bodySmall, color = SafetyColor.Grey) }
+
     Section("Try it", card = true)
     RowCard(rows = listOf(
         { Place("Check a message", "An email, a letter or a screenshot", Spot.Saved, actions.checkMessage) },
         { Place("See an example warning", "Try it before you need it", Spot.Shield, actions.example) },
     ))
+    Spacer(Modifier.height(16.dp))
+    RowCard(rows = listOf { Place("Delete alert history", "Every saved alert and count", Spot.Delete, actions.clearHistory) })
 }
 
 /** 10b */
@@ -158,6 +155,7 @@ fun LookScreen(choices: Settings.Snapshot, actions: SettingsActions, onBack: () 
     Spacer(Modifier.height(16.dp))
     RowCard(rows = listOf(
         { SwitchRow("Larger text", "Easier to read warnings", choices.largerText, onChange = actions.largerText) },
+        { SwitchRow("Simple home", "One page with big buttons, and no tabs", choices.simpleHome, onChange = actions.simpleHome) },
         { Place("Language", "English (UK)", Spot.Words, actions.language) },
     ))
     Spacer(Modifier.height(24.dp))

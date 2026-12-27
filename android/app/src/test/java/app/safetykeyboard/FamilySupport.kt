@@ -54,8 +54,15 @@ class FakeAccount : Account {
 
     override suspend fun enterCode(code: String) = if (code == "424242") arrive() else throw FamilyException(Trouble.CODE)
 
+    /** What the next try with Google runs into. */
+    var trouble: Trouble? = null
+
     override suspend fun withGoogle(): Boolean {
         calls += "google"
+        trouble?.let {
+            trouble = null
+            throw FamilyException(it)
+        }
         email = "sam@example.com"
         arrive("Sam")
         return true
@@ -152,7 +159,7 @@ class FakeBackend : FamilyBackend {
         answer()
     }
 
-    override suspend fun invite(role: Role): Invite = asked("invite ${role.id}").let { Shahs.invite.copy(role = role) }.also { open = listOf(it) + open }
+    override suspend fun invite(role: Role): Invite = asked("invite ${role.id}").let { Shahs.invite.copy(role = role, until = System.currentTimeMillis() + 7 * 86_400_000L) }.also { open = listOf(it) + open }
     override suspend fun look(code: String): Invitation = asked("look $code").let { invited ?: throw FamilyException(Trouble.INVITE) }
 
     override suspend fun join(code: String, me: String, share: Boolean) {

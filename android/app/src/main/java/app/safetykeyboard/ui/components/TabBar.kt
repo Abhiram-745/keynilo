@@ -95,7 +95,6 @@ enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: Image
     Home("Home", SafetyIcons.Home, SafetyIcons.HomeFilled),
     People("People", SafetyIcons.People, SafetyIcons.PeopleFilled),
     Help("Help", SafetyIcons.Heart, SafetyIcons.HeartFilled),
-    Settings("Settings", SafetyIcons.Sliders, SafetyIcons.SlidersFilled),
 }
 
 private val tabLabels = Tab.entries.map { it.label }

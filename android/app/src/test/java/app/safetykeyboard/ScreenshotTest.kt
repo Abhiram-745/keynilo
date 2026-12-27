@@ -1,5 +1,11 @@
 package app.safetykeyboard
 
+import app.safetykeyboard.ui.screens.AccountScreen
+import app.safetykeyboard.ui.screens.SimpleHomeScreen
+import app.safetykeyboard.ui.screens.InviteScreen
+import app.safetykeyboard.ui.screens.InviteActions
+import app.safetykeyboard.ui.screens.WhoScreen
+import app.safetykeyboard.ui.screens.WelcomeActions
 import androidx.activity.ComponentActivity
 import android.util.SizeF
 import androidx.compose.foundation.background
@@ -119,15 +125,16 @@ class ScreenshotTest {
     private val home = HomeData("Sam", Protection.On, Sample.week, Sample.alerts, unseen = true, now = Sample.NOW, people = Sample.people)
     private fun choices(larger: Boolean = false) = Settings.Snapshot(true, "Sam", true, true, Carefulness.BALANCED, larger, setOf("com.whatsapp"), 0, false, true, true, true, true)
 
-    @Test fun s01_welcome() = shoot("01 Welcome") { WelcomeScreen({}, {}) }
+    @Test fun s01_welcome() = shoot("01 Welcome") { WelcomeScreen(WelcomeActions()) }
     @Test fun s02a_how() = shoot("02a How it works 1") { HowScreen({}, {}, 0) }
     @Test fun s02b_how() = shoot("02b How it works 2") { HowScreen({}, {}, 1) }
     @Test fun s02c_how() = shoot("02c How it works 3") { HowScreen({}, {}, 2) }
     @Test fun s03_promise() = shoot("03 Privacy promise") { PromiseScreen({}, {}) }
-    @Test fun s03b_family() = shoot("03b Family mode") { PromiseScreen({}, {}, startWithFamily = true) }
-    @Test @Config(qualifiers = "+night") fun d_s03b_family() = shoot("dark 03b Family mode") { PromiseScreen({}, {}, startWithFamily = true) }
-    @Test @Config(qualifiers = SMALL) fun h_promise() = shoot("huge 03 Privacy promise", fontScale = 2f) { PromiseScreen({}, {}) }
+    @Test fun s03b_family() = shoot("02 Who is it for") { WhoScreen({}) {} }
+    @Test @Config(qualifiers = "+night") fun d_s03b_family() = shoot("dark 02 Who is it for") { WhoScreen({}) {} }
+    @Test @Config(qualifiers = SMALL) fun h_promise() = shoot("huge 02 Who is it for", fontScale = 2f) { WhoScreen({}) {} }
     @Test fun s04c_allSetWithSomebody() = shoot("04c All set, with somebody") { AllSetScreen("Sam", {}, {}, {}, trusted = "Mum") }
+    @Test fun s04f_allSetFamily() = shoot("04f All set, looked out for") { AllSetScreen("Joe", {}, {}, {}, add = "Add Priya’s number", text = "With Priya’s number, calling them is one tap.") }
     @Test fun s04d_keep() = shoot("04d Keep it running") { KeepSetupScreen(KeepStatus(false), {}, {}) {} }
     @Test fun s04d_keepXiaomi() = shoot("04d Keep it running, Xiaomi") { KeepSetupScreen(KeepStatus(true, xiaomi = true, autostart = false, saver = false), {}, {}) {} }
     @Test @Config(qualifiers = SMALL) fun h_s04d_keep() = shoot("huge 04d Keep it running", fontScale = 2f) { KeepSetupScreen(KeepStatus(false), {}, {}) {} }
@@ -141,6 +148,12 @@ class ScreenshotTest {
     @Test fun s04_turnOn() = shoot("04 Turn on") { TurnOnScreen(SetupStatus(true, false, false), {}, {}, {}, {}) }
     @Test fun s04b_allSet() = shoot("04b All set") { AllSetScreen("Sam", {}, {}, {}) }
     @Test fun s05_home() = shoot("05 Home") { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
+    private val looked = home.copy(name = "Joe", unseen = false, alerts = Sample.alerts.take(1), family = Shahs.seenBy(Shahs.sam))
+    @Test fun s05b_simple() = shoot("05b Simple home") { MainTabs(Tab.Home, {}, bar = false) { SimpleHomeScreen(looked, HomeActions()) } }
+    @Test @Config(qualifiers = "+night") fun d_s05b_simple() = shoot("dark 05b Simple home") { MainTabs(Tab.Home, {}, bar = false) { SimpleHomeScreen(looked, HomeActions()) } }
+    @Test @Config(qualifiers = SMALL) fun h_s05b_simple() = shoot("huge 05b Simple home", fontScale = 2f) { MainTabs(Tab.Home, {}, bar = false) { SimpleHomeScreen(looked, HomeActions()) } }
+    @Test fun s05b_simpleNew() = shoot("05b Simple home, nobody to call yet") { MainTabs(Tab.Home, {}, bar = false) { SimpleHomeScreen(looked.copy(people = emptyList(), alerts = emptyList()), HomeActions()) } }
+    @Test fun s05c_guardian() = shoot("05c Home of a guardian") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(name = "Priya", people = emptyList(), family = Shahs.seenBy(Shahs.priya), familyAlerts = Shahs.alerts), HomeActions()) } }
     @Test fun s05_homeLarger() = shoot("05 Home, larger text", larger = true) { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
     @Test fun s06_alert() = shoot("06 Alert detail") { AlertDetailScreen(Sample.bank, marks(), AlertActions()) }
     @Test fun s06_alertLarger() = shoot("06 Alert detail, larger text", larger = true) { AlertDetailScreen(Sample.bank, marks(), AlertActions()) }
@@ -148,13 +161,13 @@ class ScreenshotTest {
     @Test fun s07_warningLarger() = shoot("07 Keyboard warning, larger text", larger = true) { PracticeScreen("Mum", {}, startDelay = 0) }
     @Test fun s08_people() = shoot("08 Trusted people") { MainTabs(Tab.People, {}) { PeopleScreen(Sample.people, {}, null, {}) {} } }
     @Test fun s09_help() = shoot("09 Get help") { MainTabs(Tab.Help, {}) { HelpScreen {} } }
-    @Test fun s10_settings() = shoot("10 Settings") { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), on, SettingsActions()) } }
+    @Test fun s10_settings() = shoot("10 Settings") { SettingsScreen(choices(), on, SettingsActions(), {}, account = "sam@example.com") }
 
     // Not in the design, but in the same style.
     @Test fun s10a_checking() = shoot("10a Checking") { CheckingScreen(choices(), on, 1, ModelState.Ready, SettingsActions(), {}, vision = ModelState.NotDownloaded) }
     @Test fun s10b_typing() = shoot("10b Typing") { TypingScreen(choices(), 12, SettingsActions(), {}) }
     @Test fun s10c_look() = shoot("10c Look and language") { LookScreen(choices(), SettingsActions(), {}) }
-    @Test fun s10d_setup() = shoot("10d Settings, not finished") { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), SetupStatus(true, false, false), SettingsActions()) } }
+    @Test fun s10d_setup() = shoot("10d Settings, not finished") { SettingsScreen(choices(), SetupStatus(true, false, false), SettingsActions(), {}, account = "sam@example.com") }
     @Test fun s04a_turnedOn() = shoot("04a Turned on") { TurnOnScreen(SetupStatus(true, true, true), {}, {}, {}, {}) }
     @Test @Config(qualifiers = "+night") fun d_s04a_turnedOn() = shoot("dark 04a Turned on") { TurnOnScreen(SetupStatus(true, true, true), {}, {}, {}, {}) }
     @Test fun s04b_allSetNew() = shoot("04b All set, no name yet") { AllSetScreen("", {}, {}, {}) }
@@ -165,7 +178,7 @@ class ScreenshotTest {
         }
     }
     @Test fun e_model() = shoot("extra Smarter checker") { ModelScreen(ModelState.Downloading(520_000_000), 807_690_944, Connection.WIFI, true, ModelActions()) }
-    @Test fun e_alerts() = shoot("extra Alerts") { AlertListScreen(Sample.alerts, Sample.NOW, {}, {}) }
+    @Test fun e_alerts() = shoot("extra Alerts") { AlertListScreen(Sample.alerts, Sample.NOW, {}, Sample.week) {} }
     @Test fun e_alertChat() = shoot("extra Unkind message") { AlertDetailScreen(Sample.chat, emptyList(), AlertActions()) }
     @Test fun e_privacy() = shoot("extra About your privacy") { AboutPrivacyScreen(true, true, {}) {} }
     @Test fun e_check() = shoot("extra Check a message") {
@@ -181,18 +194,18 @@ class ScreenshotTest {
     @Test @Config(qualifiers = SMALL) fun h_privacy() = shoot("huge About your privacy", fontScale = 2f) { AboutPrivacyScreen(true, true, {}) {} }
     @Test fun e_icons() = shoot("extra Icons") { Box(Modifier.fillMaxSize(), Alignment.TopStart) { IconSheet() } }
 
-    @Test @Config(qualifiers = SMALL) fun h_welcome() = shoot("huge 01 Welcome", fontScale = 2f) { WelcomeScreen({}, {}) }
+    @Test @Config(qualifiers = SMALL) fun h_welcome() = shoot("huge 01 Welcome", fontScale = 2f) { WelcomeScreen(WelcomeActions()) }
     @Test @Config(qualifiers = SMALL) fun h_how() = shoot("huge 02b How it works", fontScale = 2f) { HowScreen({}, {}, 1) }
     @Test @Config(qualifiers = SMALL) fun h_turnOn() = shoot("huge 04 Turn on", fontScale = 2f) { TurnOnScreen(SetupStatus(true, false, false), {}, {}, {}, {}) }
     @Test @Config(qualifiers = SMALL) fun h_home() = shoot("huge 05 Home", fontScale = 2f) { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
     @Test @Config(qualifiers = SMALL) fun h_alert() = shoot("huge 06 Alert detail", fontScale = 2f) { AlertDetailScreen(Sample.bank, marks(), AlertActions()) }
     @Test @Config(qualifiers = SMALL) fun h_warning() = shoot("huge 07 Keyboard warning", fontScale = 2f) { PracticeScreen("Mum", {}, startDelay = 0) }
-    @Test @Config(qualifiers = SMALL) fun h_settings() = shoot("huge 10 Settings", fontScale = 2f) { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), on, SettingsActions()) } }
+    @Test @Config(qualifiers = SMALL) fun h_settings() = shoot("huge 10 Settings", fontScale = 2f) { SettingsScreen(choices(), on, SettingsActions(), {}, account = "sam@example.com") }
     @Test @Config(qualifiers = "w800dp-h1280dp-hdpi") fun t_home() = shoot("tablet 05 Home") { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
-    @Test @Config(qualifiers = "w800dp-h1280dp-hdpi") fun t_welcome() = shoot("tablet 01 Welcome") { WelcomeScreen({}, {}) }
+    @Test @Config(qualifiers = "w800dp-h1280dp-hdpi") fun t_welcome() = shoot("tablet 01 Welcome") { WelcomeScreen(WelcomeActions()) }
 
     @Test fun e_people() = shoot("empty People") { MainTabs(Tab.People, {}) { PeopleScreen(emptyList(), {}, null, {}) {} } }
-    @Test fun e_noAlerts() = shoot("empty Alerts") { AlertListScreen(emptyList(), Sample.NOW, {}, {}) }
+    @Test fun e_noAlerts() = shoot("empty Alerts") { AlertListScreen(emptyList(), Sample.NOW, {}) {} }
     @Test fun e_download() = shoot("error Download") { ModelScreen(ModelState.Failed(app.safetykeyboard.model.Failure.NETWORK, 260_000_000), 807_690_944, Connection.WIFI, false, ModelActions()) }
     @Test fun e_offline() = shoot("error Offline") { ModelScreen(ModelState.Waiting(260_000_000, wifiOnly = true), 807_690_944, Connection.OFFLINE, false, ModelActions()) }
     @Test fun e_homeOffline() = shoot("error Home, offline") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(model = ModelState.Waiting(260_000_000, wifiOnly = true), offline = true), HomeActions()) } }
@@ -202,16 +215,18 @@ class ScreenshotTest {
     @Test fun e_start() = shoot("extra Download on mobile data") { ModelScreen(ModelState.NotDownloaded, 807_690_944, Connection.MOBILE, true, ModelActions()) }
     @Test fun e_done() = shoot("extra Blocked alert") { AlertDetailScreen(Sample.bank.copy(state = app.safetykeyboard.data.AlertState.BLOCKED), marks(), AlertActions()) }
 
-    @Test fun f_intro() = shoot("family 1 About") { FamilyIntroScreen(null, {}, {}, {}, {}, {}) {} }
+    @Test fun f_intro() = shoot("family 1 About") { FamilyIntroScreen(null, {}, {}, {}, {}) }
     @Test fun f_signIn() = shoot("family 2 Sign in") { SignInScreen(false, null, {}, {}) {} }
     @Test fun f_create() = shoot("family 2b Create") { CreateFamilyScreen("Priya", false, null, {}) { _, _ -> } }
-    @Test fun f_invite() = shoot("family 2c Invitation") { Column(Modifier.background(SafetyColor.Page).padding(24.dp)) { InviteContent(Shahs.invite, false, null, {}, {}, {}) } }
-    @Test fun f_inviteWho() = shoot("family 2d Who is it for") { Column(Modifier.background(SafetyColor.Page).padding(24.dp)) { InviteContent(null, false, null, {}, {}, {}) } }
+    @Test fun f_invite() = shoot("family 2c Invitation") { InviteScreen(Role.MEMBER, Shahs.invite, emptyList(), null, InviteActions()) }
+    @Test fun f_inviteWho() = shoot("family 2d Somebody joined") { InviteScreen(Role.MEMBER, null, listOf("Grandad Joe"), null, InviteActions()) }
+    @Test fun f_joinCode() = shoot("family 2g Join") { JoinScreen("Sam", "", false, null, {}, onLater = {}) { _, _ -> } }
+    @Test fun f_account() = shoot("family 8 Account") { AccountScreen(app.safetykeyboard.family.User("1", "sam@example.com"), null, {}, {}, {}) {} }
     @Test fun f_join() = shoot("family 2e Invited") { JoinScreen("Sam", "K7M4XQ2P", false, null, {}) { _, _ -> } }
     @Test @Config(qualifiers = "+night") fun d_signIn() = shoot("dark family 2 Sign in") { SignInScreen(false, null, {}, {}) {} }
     @Test fun f_code() = shoot("family 2f Check your email") { CodeScreen("priya@example.com", false, null, {}, {}) {} }
     @Test fun f_guardianQuiet() = shoot("family 5b A guardian, all quiet") { FamilyScreen(Shahs.seenBy(Shahs.priya), emptyList(), "priya@example.com", Sample.NOW, instant = true, mayNotify = true, null, FamilyActions()) }
-    @Test @Config(qualifiers = "+night") fun d_about() = shoot("dark family 1 About") { FamilyIntroScreen(null, {}, {}, {}, {}, {}) {} }
+    @Test @Config(qualifiers = "+night") fun d_about() = shoot("dark family 1 About") { FamilyIntroScreen(null, {}, {}, {}, {}) }
     @Test @Config(qualifiers = "+night") fun d_create() = shoot("dark family 2b Create") { CreateFamilyScreen("Priya", false, null, {}) { _, _ -> } }
     @Test @Config(qualifiers = "+night") fun d_code() = shoot("dark family 2f Check your email") { CodeScreen("priya@example.com", false, null, {}, {}) {} }
     @Test @Config(qualifiers = "+night") fun d_consent() = shoot("dark family 3 May guardians be told") { FamilyConsentScreen("The Shahs", listOf("Priya", "Dev"), "Sam", Role.MEMBER, joining = true, false, null, {}) {} }
@@ -297,7 +312,7 @@ class ScreenshotTest {
     }
 
     // The same screens on a phone that is set to its dark theme.
-    @Test @Config(qualifiers = "+night") fun d_s01_welcome() = shoot("dark 01 Welcome") { WelcomeScreen({}, {}) }
+    @Test @Config(qualifiers = "+night") fun d_s01_welcome() = shoot("dark 01 Welcome") { WelcomeScreen(WelcomeActions()) }
     @Test @Config(qualifiers = "+night") fun d_s02a_how() = shoot("dark 02a How it works 1") { HowScreen({}, {}, 0) }
     @Test @Config(qualifiers = "+night") fun d_s02b_how() = shoot("dark 02b How it works 2") { HowScreen({}, {}, 1) }
     @Test @Config(qualifiers = "+night") fun d_s02c_how() = shoot("dark 02c How it works 3") { HowScreen({}, {}, 2) }
@@ -309,7 +324,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "+night") fun d_s07_warning() = shoot("dark 07 Keyboard warning") { PracticeScreen("Mum", {}, startDelay = 0) }
     @Test @Config(qualifiers = "+night") fun d_s08_people() = shoot("dark 08 Trusted people") { MainTabs(Tab.People, {}) { PeopleScreen(Sample.people, {}, null, {}) {} } }
     @Test @Config(qualifiers = "+night") fun d_s09_help() = shoot("dark 09 Get help") { MainTabs(Tab.Help, {}) { HelpScreen {} } }
-    @Test @Config(qualifiers = "+night") fun d_s10_settings() = shoot("dark 10 Settings") { MainTabs(Tab.Settings, {}) { SettingsScreen(choices(), on, SettingsActions()) } }
+    @Test @Config(qualifiers = "+night") fun d_s10_settings() = shoot("dark 10 Settings") { SettingsScreen(choices(), on, SettingsActions(), {}, account = "sam@example.com") }
     @Test @Config(qualifiers = "+night") fun d_e_model() = shoot("dark extra Smarter checker") { ModelScreen(ModelState.Downloading(520_000_000), 807_690_944, Connection.WIFI, true, ModelActions()) }
     @Test @Config(qualifiers = "+night") fun d_e_alertChat() = shoot("dark extra Unkind message") { AlertDetailScreen(Sample.chat, emptyList(), AlertActions()) }
     @Test @Config(qualifiers = "+night") fun d_e_privacy() = shoot("dark extra About your privacy") { AboutPrivacyScreen(true, true, {}) {} }
@@ -317,7 +332,7 @@ class ScreenshotTest {
         CheckScreen(Sample.BANK, {}, {}) { text, _ -> CheckResult(Sample.bank.verdict, text, marks()) }
     }
     @Test @Config(qualifiers = "+night") fun d_e_people() = shoot("dark empty People") { MainTabs(Tab.People, {}) { PeopleScreen(emptyList(), {}, null, {}) {} } }
-    @Test @Config(qualifiers = "+night") fun d_e_noAlerts() = shoot("dark empty Alerts") { AlertListScreen(emptyList(), Sample.NOW, {}, {}) }
+    @Test @Config(qualifiers = "+night") fun d_e_noAlerts() = shoot("dark empty Alerts") { AlertListScreen(emptyList(), Sample.NOW, {}) {} }
 
     private val note = Note.of(Sample.bank, "WhatsApp")
     private fun island(face: Face, place: Place = Place(390.dp, 48.dp, Hole(195.dp, 25.dp, 20.dp, 20.dp)), rests: Boolean = false): @Composable () -> Unit = {
@@ -375,9 +390,9 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "+night") fun d_q_risky() = shoot("dark connect 1 Quick check", content = quick(Given.Words(Sample.BANK), Sample.bank.verdict))
     @Test @Config(qualifiers = SMALL) fun h_q_risky() = shoot("huge connect 1 Quick check", fontScale = 2f, content = quick(Given.Words(Sample.BANK), Sample.bank.verdict))
 
-    @Test @Config(qualifiers = "w390dp-h1100dp-xhdpi") fun c_page() = shoot("connect 5 Around your phone") { ConnectScreen({}, {}) {} }
-    @Test @Config(qualifiers = "w390dp-h1100dp-night-xhdpi") fun d_c_page() = shoot("dark connect 5 Around your phone") { ConnectScreen({}, {}) {} }
-    @Test @Config(qualifiers = SMALL) fun h_c_page() = shoot("huge connect 5 Around your phone", fontScale = 2f) { ConnectScreen({}, {}) {} }
+    @Test @Config(qualifiers = "w390dp-h1100dp-xhdpi") fun c_page() = shoot("connect 5 Around your phone") { ConnectScreen(island = false, {}, {}, {}) {} }
+    @Test @Config(qualifiers = "w390dp-h1100dp-night-xhdpi") fun d_c_page() = shoot("dark connect 5 Around your phone") { ConnectScreen(island = false, {}, {}, {}) {} }
+    @Test @Config(qualifiers = SMALL) fun h_c_page() = shoot("huge connect 5 Around your phone", fontScale = 2f) { ConnectScreen(island = false, {}, {}, {}) {} }
 
     /** A widget as a launcher draws it: with Android's own views, and round corners. */
     @Composable

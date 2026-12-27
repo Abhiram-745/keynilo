@@ -1,5 +1,6 @@
 package app.safetykeyboard.ui.screens
 
+import app.safetykeyboard.ui.components.SegmentedControl
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -48,8 +49,6 @@ import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.DetailPage
-import app.safetykeyboard.ui.components.LinkRow
-import app.safetykeyboard.ui.components.RowCard
 import app.safetykeyboard.ui.components.SafetyButton
 import app.safetykeyboard.ui.components.SafetyField
 import app.safetykeyboard.ui.components.TextLink
@@ -70,7 +69,7 @@ internal const val LONGEST_FAMILY_NAME = 40
 
 @Composable
 fun SignInScreen(busy: Boolean, trouble: Trouble?, onBack: () -> Unit, onGoogle: () -> Unit, onEmail: (String) -> Unit) = DetailPage(
-    "Sign in or sign up", onBack, "So that your family knows it’s you. If you’re new, we make your account along the way.",
+    "Sign in or sign up", onBack, "If you’re new, we make your account along the way.",
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var google by remember { mutableStateOf(false) }
@@ -131,10 +130,10 @@ fun CodeScreen(email: String, busy: Boolean, trouble: Trouble?, onBack: () -> Un
 
 private const val CODE = 6
 
-/** With a name there is a family name as well, so that one tap can be enough. */
+/** With a name there is a family name as well, so that one tap is enough. [onLater] is there while setting up. */
 @Composable
-fun CreateFamilyScreen(name: String, busy: Boolean, trouble: Trouble?, onBack: () -> Unit, onCreate: (family: String, me: String) -> Unit) =
-    DetailPage("Create a family", onBack, "You’ll be its first guardian. Next, you invite the others.") {
+fun CreateFamilyScreen(name: String, busy: Boolean, trouble: Trouble?, onBack: () -> Unit, onLater: (() -> Unit)? = null, onCreate: (family: String, me: String) -> Unit) =
+    DetailPage("Your family", onBack, "One tap makes it. Next, you invite them.") {
         var me by rememberSaveable { mutableStateOf(name) }
         var own by rememberSaveable { mutableStateOf<String?>(null) }   // null until they think of one themselves
         val family = own ?: if (me.isBlank()) "" else "${me.trim()}’s family"
@@ -146,30 +145,51 @@ fun CreateFamilyScreen(name: String, busy: Boolean, trouble: Trouble?, onBack: (
         Spacer(Modifier.height(20.dp))
         MyName(me, { me = it }, ::create)
         Spacer(Modifier.height(16.dp))
-        SafetyField(
+        if (own != null) SafetyField(
             "Family name", family, { own = it.take(LONGEST_FAMILY_NAME) }, hint = "The Shahs",
             options = KeyboardOptions(KeyboardCapitalization.Words, imeAction = ImeAction.Done), actions = KeyboardActions { create() },
-        )
+        ) else if (family.isNotEmpty()) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Text("It’s called “$family”.", Modifier.weight(1f), style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+            TextLink("Change") { own = family }
+        }
         Spacer(Modifier.height(24.dp))
         Problem(trouble)
         SafetyButton(if (busy) "One moment…" else "Create my family", Modifier.fillMaxWidth(), enabled = ready, onClick = ::create)
+        Later(onLater)
     }
 
-/** [invited] is the code from an invitation that was opened, or empty. */
 @Composable
-fun JoinScreen(name: String, invited: String, busy: Boolean, trouble: Trouble?, onBack: () -> Unit, onLook: (code: String, me: String) -> Unit) =
+private fun Later(onLater: (() -> Unit)?) {
+    if (onLater == null) return
+    Spacer(Modifier.height(12.dp))
+    SafetyButton("Do this later", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onLater)
+}
+
+/** [invited] is the code from an invitation that was opened, or empty. The last letter of a code sends it, so nobody has to look for the button. */
+@Composable
+fun JoinScreen(name: String, invited: String, busy: Boolean, trouble: Trouble?, onBack: () -> Unit, onCamera: () -> Unit = {}, onLater: (() -> Unit)? = null, onLook: (code: String, me: String) -> Unit) =
     DetailPage(
-        if (invited.isEmpty()) "Join a family" else "You’re invited!", onBack,
-        if (invited.isEmpty()) "Open the invitation that a guardian sent you, or type in its code. You’ll see whose family it is before you join."
+        if (invited.isEmpty()) "Join your family" else "You’re invited!", onBack,
+        if (invited.isEmpty()) "On their phone, they tap “Invite somebody”. Point your camera at the code, and tap the link that comes up."
         else "Tell the family what to call you. You’ll see whose family it is before you join.",
     ) {
-        var code by rememberSaveable { mutableStateOf(invited.chunked(INVITE / 2).joinToString("-")) }
+        var code by rememberSaveable(invited) { mutableStateOf(invited.chunked(INVITE / 2).joinToString("-")) }
         var me by rememberSaveable { mutableStateOf(name) }
-        val ready = !busy && code.count { it.isLetterOrDigit() } == INVITE && me.isNotBlank()
+        fun whole(code: String) = code.count { it.isLetterOrDigit() } == INVITE
+        val ready = !busy && whole(code) && me.isNotBlank()
         Picture(Actor.Invite, 176.dp)
         Spacer(Modifier.height(20.dp))
+        if (invited.isEmpty()) {
+            SafetyButton("Open my camera", Modifier.fillMaxWidth(), icon = SafetyIcons.DeviceCheck, onClick = onCamera)
+            Spacer(Modifier.height(20.dp))
+        }
         SafetyField(
-            "The code", code, { code = it.uppercase(Locale.ROOT).take(INVITE + 3) }, hint = "ABCD-2345",
+            if (invited.isEmpty()) "Or type in the code" else "The code", code, { typed ->
+                val now = typed.uppercase(Locale.ROOT).take(INVITE + 3)
+                val done = whole(now) && !whole(code)
+                code = now
+                if (done && !busy && me.isNotBlank()) onLook(now, me.trim())
+            }, hint = "ABCD-2345",
             options = KeyboardOptions(KeyboardCapitalization.Characters, autoCorrectEnabled = false, imeAction = ImeAction.Next),
         )
         Spacer(Modifier.height(16.dp))
@@ -177,6 +197,7 @@ fun JoinScreen(name: String, invited: String, busy: Boolean, trouble: Trouble?, 
         Spacer(Modifier.height(24.dp))
         Problem(trouble)
         SafetyButton(if (busy) "One moment…" else "Carry on", Modifier.fillMaxWidth(), enabled = ready) { onLook(code, me.trim()) }
+        Later(onLater)
     }
 
 private const val INVITE = 8
@@ -190,31 +211,49 @@ private fun MyName(name: String, onChange: (String) -> Unit, onDone: () -> Unit)
     Text("The others in the family see it.", Modifier.padding(top = 6.dp), style = SafetyType.bodySmall, color = SafetyColor.Grey)
 }
 
-/** First who it is for, which is one tap, and then the invitation: to scan, to send or to read out. */
+class InviteActions(val back: () -> Unit = {}, val role: (Role) -> Unit = {}, val share: (Invite) -> Unit = {}, val again: () -> Unit = {}, val done: () -> Unit = {})
+
+/** The invitation is there at once: to scan, to send or to read out. [joined] are the names of who came in while this page was open. */
 @Composable
-fun InviteContent(invite: Invite?, busy: Boolean, trouble: Trouble?, onMake: (Role) -> Unit, onShare: (Invite) -> Unit, onDone: () -> Unit) {
-    if (invite == null) {
-        Picture(Actor.Together, 180.dp)
-        Spacer(Modifier.height(20.dp))
-        Text(if (busy) "One moment…" else "Who is it for?", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+fun InviteScreen(role: Role, invite: Invite?, joined: List<String>, trouble: Trouble?, actions: InviteActions, done: String = "Done") = if (joined.isNotEmpty()) {
+    DetailPage("${joined.joinToString(" and ")} joined!", actions.back, if (role == Role.GUARDIAN) "They hear about risky messages too." else "If they said yes to alerts, you’ll hear when something risky reaches them.") {
+        Picture(Actor.Together, 200.dp)
+        Spacer(Modifier.height(24.dp))
+        SafetyButton(done, Modifier.fillMaxWidth(), onClick = actions.done)
+        Spacer(Modifier.height(12.dp))
+        SafetyButton("Invite someone else", Modifier.fillMaxWidth(), ButtonKind.Secondary, SafetyIcons.Plus, onClick = actions.again)
+    }
+} else {
+    DetailPage("Invite somebody", actions.back) {
+        SegmentedControl(listOf(Role.MEMBER to "To look out for", Role.GUARDIAN to "Another guardian"), role, onSelect = actions.role)
+        Spacer(Modifier.height(12.dp))
+        Text(
+            if (role == Role.MEMBER) "They decide for themselves whether you get alerts about them." else "They get alerts too, and can invite and remove people.",
+            style = SafetyType.bodySmall, color = SafetyColor.Grey,
+        )
+        Spacer(Modifier.height(16.dp))
+        Column(Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (invite == null) Box(Modifier.heightIn(min = 232.dp), Alignment.Center) {
+                Text(if (trouble == null) "Making a code…" else "No code yet", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+            } else {
+                QrCode(invite.link, Modifier.size(200.dp))
+                Spacer(Modifier.height(12.dp))
+                Text(invite.spoken, Modifier.semantics { contentDescription = invite.code.toList().joinToString(" ") }, style = SafetyType.titleMedium, color = SafetyColor.Title)
+            }
+        }
         Spacer(Modifier.height(16.dp))
         Problem(trouble)
-        RowCard(rows = listOf(
-            { LinkRow("Someone to look out for", "They decide for themselves whether guardians get alerts about them") { if (!busy) onMake(Role.MEMBER) } },
-            { LinkRow("Another guardian", "They get alerts too, and can invite and remove people") { if (!busy) onMake(Role.GUARDIAN) } },
-        ))
-    } else {
-        Text("Next to each other? Let their camera look at this. It’s for one ${invite.role.id}, until ${day(invite.until)}.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
-        Spacer(Modifier.height(16.dp))
-        Column(Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            QrCode(invite.link, Modifier.size(200.dp))
+        if (invite != null) {
+            Text("Together? Point their camera at the code. This page tells you when they’re in.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
             Spacer(Modifier.height(16.dp))
-            Text(invite.spoken, Modifier.semantics { contentDescription = invite.code.toList().joinToString(" ") }, style = SafetyType.titleMedium, color = SafetyColor.Title)
-        }
-        Spacer(Modifier.height(20.dp))
-        SafetyButton("Send the invitation", Modifier.fillMaxWidth(), icon = SafetyIcons.Chat) { onShare(invite) }
+            SafetyButton("Send the invitation", Modifier.fillMaxWidth(), icon = SafetyIcons.Chat) { actions.share(invite) }
+        } else SafetyButton("Try again", Modifier.fillMaxWidth(), icon = SafetyIcons.Refresh, enabled = trouble != null, onClick = actions.again)
         Spacer(Modifier.height(12.dp))
-        SafetyButton("Done", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onDone)
+        SafetyButton(done, Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = actions.done)
+        if (invite != null) {
+            Spacer(Modifier.height(16.dp))
+            Text("It works once, until ${day(invite.until)}. On a phone without Keynilo, the link says how to get it.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
+        }
     }
 }
 
@@ -253,7 +292,7 @@ internal fun removal(member: Member) =
 
 /** Google wants its own colours, a light ground and these words: https://developers.google.com/identity/branding-guidelines */
 @Composable
-private fun GoogleButton(words: String, enabled: Boolean, onClick: () -> Unit) = Row(
+internal fun GoogleButton(words: String, enabled: Boolean, onClick: () -> Unit) = Row(
     Modifier.fillMaxWidth().pressable(SafetyShape.Pill, enabled, onClick = onClick).heightIn(min = 56.dp)
         .background(Color.White, SafetyShape.Pill).border(1.dp, Color(0xFF747775), SafetyShape.Pill).padding(horizontal = 16.dp, vertical = 8.dp),
     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,

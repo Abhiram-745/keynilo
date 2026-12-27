@@ -40,7 +40,7 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w390dp-h2400dp-xhdpi")
+@Config(qualifiers = "w390dp-h2640dp-xhdpi")
 class ContrastTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
@@ -102,7 +102,7 @@ class ContrastTest {
             behind = colour
             rule.waitForIdle()
             val seen = look().filter { it.first in tabs }
-            assertEquals(4, seen.size)
+            assertEquals(tabs.size, seen.size)
             for ((tab, contrast) in seen) {
                 val least = if (tab == Tab.Help.label) open else 4.5f
                 assertTrue("$tab over $what is %.2f:1".format(contrast), contrast >= least)

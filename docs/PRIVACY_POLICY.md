@@ -2,7 +2,7 @@
 
 Last updated: 27 December 2026
 
-**In short: your messages never leave your phone. You need no account, and there are no ads and no analytics. If you
+**In short: your messages never leave your phone. You can use the app without an account, and there are no ads and no analytics. If you
 choose to join a family and agree to alerts, guardians get the kind of risk, your first name and the time. Nothing else.**
 
 ## Who we are
@@ -70,11 +70,24 @@ Your messages never do. Other things only do if you start them, or if you agreed
 - **Opening this policy or a help page, or writing to us.** Your browser or your email app does that, like for any other page
   or letter.
 - **Calling a helpline.** The app opens your dialler with the number filled in. You press call.
-- **A family,** if you make one or join one. The next part is about that.
+- **An account,** if you make one. The app offers it at the start, and you can carry on without one. The next part is about that.
+- **A family,** if you make one or join one. That has its own part below.
+
+## An account, if you want one
+
+The keyboard and all the checks work the same with an account and without one. You need one to make or join a family, and nothing
+else in the app asks for it. You sign in with Google or with a code that comes by email.
+
+Clerk, the service that signs you in, then keeps your email address, and when, on what kind of device and from which internet
+address you signed in. If you sign in with Google, it also keeps the name and picture that Google passes on. The app takes your
+first name from there, so that you don't have to type it. It then asks our database whether you are in a family. If you are in none, the
+database keeps nothing about you.
+
+Making an account sends no message, no alert and no list of the people you trust to anybody.
 
 ## Families, if you want one
 
-The keyboard and all the checks work without this part, and without an account.
+The keyboard and all the checks work without this part.
 
 A family has members and guardians. When a message with a high risk reaches a member, the app can send the guardians a
 short alert. It does so by itself, once the member has agreed to alerts. This is what we made sure of:
@@ -97,7 +110,7 @@ A family needs an account and a few services. This is what they keep:
 
 | What | Who keeps it | How long |
 |---|---|---|
-| Your email address, and when, on what kind of device and from which internet address you signed in. If you sign in with Google, also the name and picture that Google passes on | Clerk, the service that signs you in | Until you delete your account |
+| What an account holds: see the part above | Clerk | Until you delete your account |
 | The family's name, your first name, whether you are a member or a guardian, and whether you share alerts | Supabase, our database, in London | Until you leave the family, a guardian removes you, or the family ends |
 | Alerts: the kind of risk, the time, and which member it was about | Supabase | 30 days, or until that member is no longer in the family |
 | Codes to join with | Supabase | Until they are used or a guardian cancels them, or 7 days |
@@ -120,19 +133,19 @@ advertising.
 
 ## Deleting your data
 
-*Settings > Delete alert history* removes every flagged message and the daily counts at once. *Settings > Clear learned words* does the
+*Settings > Checking > Delete alert history* removes every flagged message and the daily counts at once. *Settings > Typing > Clear learned words* does the
 same for words, and holding a learned word above the keys removes that one. *Learn new words* switches learning off.
 The keyboard learns nothing before you agree to it, in search boxes, from anything with a number in it, or where another app asks
 keyboards not to learn, as browsers do in private tabs. Removing a person deletes their
-details. Uninstalling the app deletes everything that it kept on your phone. It does not delete an account that you made for a family: see
+details. Uninstalling the app deletes everything that it kept on your phone. It does not delete an account that you made: see
 the next part.
 
 ## Deleting your account
 
-This is only for people who made an account for a family.
+This is only for people who made an account.
 
-- **In the app:** *People*, then your family or *Family alerts*, then *Delete my account*. This takes you out of your
-  family, deletes your name and your alerts from our database, and deletes the account and its email address at Clerk.
+- **In the app:** *Settings*, then *Account*, then *Delete my account*. (Up to version 1.6.0 it is at the end of the page about your
+  family, under *People*.) This takes you out of your family, if you are in one, deletes your name and your alerts from our database, and deletes the account and its email address at Clerk.
   It happens at once.
 - **Without the app:** write to **abhiramkakarla1@gmail.com** from the email address of the account, and say that you want
   your Keynilo account deleted. We will do the same for you within 30 days.

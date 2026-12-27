@@ -1,5 +1,12 @@
 package app.safetykeyboard.ui
 
+import app.safetykeyboard.ui.screens.WhoScreen
+import app.safetykeyboard.ui.screens.WelcomeActions
+import app.safetykeyboard.ui.screens.SimpleHomeScreen
+import app.safetykeyboard.family.Role
+import app.safetykeyboard.family.FamilyAlert
+import app.safetykeyboard.family.Family
+import app.safetykeyboard.data.Who
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -17,15 +24,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
@@ -90,7 +92,6 @@ import app.safetykeyboard.ui.components.Confirmations
 import app.safetykeyboard.ui.components.DetailPage
 import app.safetykeyboard.ui.components.GlassTabBar
 import app.safetykeyboard.ui.components.LocalConfirmations
-import app.safetykeyboard.ui.components.ReadingWidth
 import app.safetykeyboard.ui.components.SafetyButton
 import app.safetykeyboard.ui.components.SafetyField
 import app.safetykeyboard.ui.components.SheetHost
@@ -163,6 +164,7 @@ sealed interface Request {
     /** With [ask], somebody wants to tell a person they trust about it. */
     data class OpenAlert(val id: String, val ask: Boolean = false) : Request
     data class OpenTab(val tab: Tab) : Request
+    data object OpenSettings : Request
     data class CheckText(val text: String) : Request
     data class CheckImage(val uri: android.net.Uri) : Request
     /** About one alert, or the page about the family. */
@@ -227,6 +229,8 @@ private val familiesOffered = BuildConfig.SUPABASE_URL.isNotBlank()
 
 private object Routes {
     const val WELCOME = "welcome"
+    const val WHO = "who"
+    const val SETTINGS = "settings"
     const val HOW = "how"
     const val PROMISE = "promise"
     const val TURN_ON = "turn_on"
@@ -249,7 +253,7 @@ private object Routes {
     const val KEEP = "keep"
     const val SETUP_KEEP = "setup_keep"
     const val SETUP_ISLAND = "setup_island"
-    private val setup = setOf(WELCOME, HOW, PROMISE, TURN_ON, SETUP_KEEP, SETUP_ISLAND, ALL_SET)
+    private val setup = setOf(WELCOME, WHO, HOW, PROMISE, FamilyRoutes.CREATE, FamilyRoutes.JOIN, FamilyRoutes.INVITE, TURN_ON, SETUP_KEEP, SETUP_ISLAND, ALL_SET)
 
     fun isSetup(entry: NavBackStackEntry) = entry.destination.route in setup
 }
@@ -298,14 +302,14 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
         settings.onboarded = true
         nav.navigate(Routes.MAIN) { popUpTo(0) }
     }
-    /** On to the next step of setting up that is not done yet. */
+    /** On to the next step of setting up that is not done yet. The family comes before all of it, right after [Routes.WHO]. */
     fun setUpAfter(done: String) {
         val open = listOf(
+            Routes.WHO to true,
             Routes.TURN_ON to true,
             Routes.SETUP_KEEP to (KeepStatus.read(context, settings).next != null),
-            Routes.SETUP_ISLAND to !(settings.island && graph.island.allowed),
-            Routes.MODEL to (model !is ModelState.Unsupported && model !is ModelState.Ready),   // before the family, so that it can arrive in the meantime
-            FamilyRoutes.HOME to (familiesOffered && settings.familyWanted && family == null),
+            Routes.SETUP_ISLAND to (settings.who == Who.SOLO && !(settings.island && graph.island.allowed)),
+            Routes.MODEL to (model !is ModelState.Unsupported && model !is ModelState.Ready),
         )
         go(open.dropWhile { it.first != done }.drop(1).firstOrNull { it.second }?.first ?: Routes.ALL_SET)
     }
@@ -400,6 +404,48 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     val askToNotifyAndGoOn = rememberLauncherForActivityResult(RequestPermission()) { setUpAfter(Routes.TURN_ON) }
 
     val familyFlow = rememberFamilyFlow({ graph.families }, { graph.guardianFeed })
+    fun familyStep(route: String) {
+        familyFlow.value.trouble = null
+        go(familyFlow.value.step(route))
+    }
+
+    /** They look out for others, or are looked out for. The second gets the simple home. */
+    fun joined(role: Role) {
+        settings.who = if (role == Role.GUARDIAN) Who.HELPER else Who.HELPED
+        settings.simpleHome = role == Role.MEMBER
+    }
+
+    /** From the welcome page, with an account or without one. An invitation that was opened answers the question who it is for. */
+    fun begin(found: Family? = null) {
+        val flow = familyFlow.value
+        flow.families.account.user.value?.name?.let { if (settings.name.isBlank()) settings.name = it.take(20) }
+        when {
+            found != null -> {
+                settings.setupBegun = true
+                flow.opened = false
+                joined(if (found.guarding) Role.GUARDIAN else Role.MEMBER)
+                confirmations.show("Welcome back to ${found.name}")
+                setUpAfter(Routes.WHO)
+            }
+            flow.opened && flow.families.account.user.value != null -> {
+                settings.setupBegun = true
+                flow.opened = false
+                familyStep(FamilyRoutes.JOIN)
+            }
+            else -> go(Routes.WHO)
+        }
+    }
+    fun pick(who: Who) {
+        settings.who = who
+        settings.simpleHome = who == Who.HELPED
+        settings.familyWanted = who != Who.SOLO && family == null
+        settings.setupBegun = true
+        when {
+            who == Who.SOLO -> go(Routes.HOW)
+            family != null -> setUpAfter(Routes.WHO)
+            else -> familyStep(if (who == Who.HELPER) FamilyRoutes.CREATE else FamilyRoutes.JOIN)
+        }
+    }
     LaunchedEffect(request) {
         when (request) {
             null -> return@LaunchedEffect
@@ -414,6 +460,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                 }
             }
             is Request.OpenDownload -> go(if (request.reader) Routes.VISION else Routes.MODEL)
+            is Request.OpenSettings -> if (settings.onboarded) go(Routes.SETTINGS)
             is Request.OpenTab -> if (settings.onboarded) show(request.tab)
             is Request.OpenFamily -> if (familiesOffered) {
                 sheet = null
@@ -423,10 +470,17 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
             is Request.JoinFamily -> if (familiesOffered) {
                 familyFlow.value.invited(request.code)
                 val at = nav.currentDestination?.route.orEmpty()
-                if (settings.onboarded || at == Routes.ALL_SET || at.startsWith(FamilyRoutes.HOME)) go(FamilyRoutes.HOME)
-                else {   // the family is one of the last steps of setting up
-                    settings.familyWanted = true
-                    confirmations.show("Set up Keynilo first. Your invitation is waiting")
+                when {
+                    settings.onboarded -> go(FamilyRoutes.HOME)
+                    at.isEmpty() || at == Routes.WELCOME -> {
+                        settings.familyWanted = true
+                        confirmations.show("Sign in first. Your invitation is waiting")
+                    }
+                    else -> {
+                        settings.familyWanted = true
+                        familyFlow.value.opened = false
+                        familyStep(FamilyRoutes.JOIN)
+                    }
                 }
             }
             is Request.OpenCheck -> {
@@ -465,6 +519,10 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
         setup = ::setUp, model = { go(Routes.MODEL) }, vision = { go(Routes.VISION) },
         appearance = { settings.appearance = it }, largerText = { settings.largerText = it }, audience = { settings.audience = it }, language = { sheet = Sheet.Language },
         privacy = { go(Routes.PRIVACY) }, clearHistory = { sheet = Sheet.ClearHistory },
+        simpleHome = {
+            settings.simpleHome = it
+            tab = Tab.Home
+        }, account = { familyStep(FamilyRoutes.ACCOUNT) },
         suggestWords = { settings.suggestWords = it }, fixTypos = { settings.fixTypos = it }, glideTyping = { settings.glideTyping = it }, learnWords = { settings.learnWords = it },
         clearWords = { sheet = Sheet.ClearWords }, island = { go(Routes.ISLAND) }, connect = { go(Routes.CONNECT) }, keep = { go(Routes.KEEP) }, checking = { go(Routes.CHECKING) }, typing = { go(Routes.TYPING) }, look = { go(Routes.LOOK) },
     )
@@ -473,24 +531,36 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     CompositionLocalProvider(LocalConfirmations provides confirmations) {
         Box(Modifier.fillMaxSize().background(SafetyColor.Page)) {
             Column {
-                // The pages about families are the same as later on. While setting up, there is also a way on.
-                val setupFamily = settingUp && entry?.destination?.route == FamilyRoutes.HOME
                 NavHost(
                     nav, startDestination = rememberSaveable { if (settings.onboarded) Routes.MAIN else if (settings.setupBegun) Routes.TURN_ON else Routes.WELCOME },
-                    Modifier.weight(1f).then(if (setupFamily) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
+                    Modifier.weight(1f),
                     enterTransition = { if (still) EnterTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupIn else SafetyTransitions.detailIn },
                     exitTransition = { if (still) ExitTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupOut else SafetyTransitions.behindOut },
                     popEnterTransition = { if (still) EnterTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupIn else SafetyTransitions.behindIn },
                     popExitTransition = { if (still) ExitTransition.None else if (Routes.isSetup(initialState)) SafetyTransitions.setupOut else SafetyTransitions.detailOut },
                 ) {
-                    composable(Routes.WELCOME) { WelcomeScreen(onStart = { go(Routes.HOW) }, onSkip = ::home) }
-                    composable(Routes.HOW) { HowScreen(::back, onDone = { go(Routes.PROMISE) }) }
+                    composable(Routes.WELCOME) {
+                        if (!familiesOffered) WelcomeScreen(WelcomeActions(start = { go(Routes.PROMISE) }), accounts = false) else {
+                            val flow = familyFlow.value
+                            val user by flow.families.account.user.collectAsStateWithLifecycle()
+                            WelcomeScreen(WelcomeActions(
+                                google = { flow.start { if (flow.families.account.withGoogle()) begin(flow.found()) } },
+                                email = {
+                                    flow.next = AFTER_WELCOME
+                                    flow.trouble = null
+                                    go(FamilyRoutes.SIGN_IN)
+                                },
+                                start = { begin(family) },
+                            ), signedIn = user != null, busy = flow.busy, trouble = flow.trouble)
+                        }
+                    }
+                    composable(Routes.WHO) { WhoScreen(::back, ::pick) }
+                    composable(Routes.HOW) { HowScreen(::back, onDone = { go(Routes.TURN_ON) }) }
                     composable(Routes.PROMISE) {
                         PromiseScreen(::back, onNext = {
-                            settings.familyWanted = it
                             settings.setupBegun = true
-                            go(Routes.TURN_ON)
-                        }, familiesOffered, choices.familyWanted)
+                            go(Routes.HOW)
+                        })
                     }
                     composable(Routes.TURN_ON) {
                         // Back from Android's settings with the keyboard switched on: the list to pick it from is all that comes next.
@@ -503,11 +573,15 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                                 SetupIntents.keyboardPicker(context)
                             }
                         }
-                        TurnOnScreen(setup, ::back, ::step, onLater = { if (settingUp) setUpAfter(Routes.TURN_ON) else back() }, onDone = {
+                        TurnOnScreen(setup, ::back, ::step, onLater = {
+                            if (!settingUp) back()
+                            else if (settings.who == Who.HELPER) go(Routes.ALL_SET)   // they came for the others, and this waits on Home
+                            else setUpAfter(Routes.TURN_ON)
+                        }, onDone = {
                             if (!settingUp) back()
                             else if (Build.VERSION.SDK_INT >= 33 && !Warnings.allowed(context)) askToNotifyAndGoOn.launch(Manifest.permission.POST_NOTIFICATIONS)
                             else setUpAfter(Routes.TURN_ON)
-                        })
+                        }, title = if (settingUp && settings.who == Who.HELPER) listOf("Protect this", "phone as well?") else listOf("Turn on in 3 steps"))
                     }
                     composable(Routes.SETUP_KEEP) { KeepSetupScreen(keep, ::back, ::keepStep) { setUpAfter(Routes.SETUP_KEEP) } }
                     composable(Routes.SETUP_ISLAND) {
@@ -554,38 +628,55 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         )
                     }
                     composable(Routes.ALL_SET) {
-                        AllSetScreen(choices.name, { settings.name = it.trim() }, onAddPerson = { sheet = Sheet.EditPerson(null) }, onHome = {
+                        val guardian = family?.takeIf { !it.guarding }?.guardians?.firstOrNull()?.name
+                        val helper = settings.who == Who.HELPER
+                        AllSetScreen(choices.name, { settings.name = it.trim() }, onAddPerson = { sheet = Sheet.EditPerson(null, name = guardian.orEmpty()) }, onHome = {
                             tab = Tab.Home
                             home()
-                        }, trusted = people.firstOrNull()?.name?.substringBefore(' '), audience = choices.audience, onAudience = { settings.audience = it })
+                        }, trusted = people.firstOrNull()?.name?.substringBefore(' '), audience = choices.audience, onAudience = if (helper) null else ({ settings.audience = it }),
+                            add = if (helper) null else if (guardian != null) "Add $guardian’s number" else "Add someone I trust",
+                            text = if (helper) "Your family is waiting on Home." else if (guardian != null && people.isEmpty()) "With $guardian’s number, calling them is one tap." else null)
                     }
                     composable(Routes.MAIN) {
                         val arriving = remember { settingUp }
                         LaunchedEffect(Unit) { settingUp = false }
                         BackHandler(tab != Tab.Home) { tab = Tab.Home }
-                        MainTabs(tab, { tab = it }, arriving) { current ->
+                        val simple = choices.simpleHome
+                        val told by produceState(emptyList<FamilyAlert>(), family?.guarding) { if (family?.guarding == true) graph.families.alerts.collect { value = it } }
+                        val home = HomeData(
+                            choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model, offline, familyWaiting,
+                            mayStop = listening && keep.next != null, people = people, family = family.takeIf { familiesOffered }, familyAlerts = told,
+                        )
+                        val leaveTab = if (simple) ({ tab = Tab.Home }) else null
+                        val doing = HomeActions(
+                            name = { sheet = Sheet.Name }, settings = { go(Routes.SETTINGS) }, alerts = { go(Routes.ALERTS) },
+                            protection = { if (setup.done) go(Routes.SETTINGS) else setUp() },
+                            ask = ::askSomeone, addPerson = { sheet = Sheet.EditPerson(null, name = family?.takeIf { !it.guarding && simple }?.guardians?.firstOrNull()?.name.orEmpty()) },
+                            call = { open(Advice.dial(it.number)) }, askOne = ::ask,
+                            finishFamily = { sheet = Sheet.FamilyMode }, family = { go(FamilyRoutes.HOME) }, invite = { go(FamilyRoutes.INVITE) }, help = { tab = Tab.Help },
+                            model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") }, keep = { go(Routes.KEEP) },
+                        )
+                        MainTabs(tab, { tab = it }, arriving, bar = !simple) { current ->
                             when (current) {
-                                Tab.Home -> HomeScreen(
-                                    HomeData(choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model, offline, familyWaiting, mayStop = listening && keep.next != null, people = people),
-                                    HomeActions(
-                                        name = { sheet = Sheet.Name }, bell = { go(Routes.ALERTS) },
-                                        protection = { if (setup.done) tab = Tab.Settings else setUp() },
-                                        ask = ::askSomeone, addPerson = { sheet = Sheet.EditPerson(null) }, family = { sheet = Sheet.FamilyMode },
-                                        model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") }, keep = { go(Routes.KEEP) },
-                                    ),
-                                )
-                                Tab.People -> PeopleScreen(people, { sheet = Sheet.EditPerson(null, it) }, family, if (familiesOffered) ({ go(FamilyRoutes.HOME) }) else null) { sheet = Sheet.OnePerson(it) }
-                                Tab.Help -> HelpScreen(::checkMessage, ::open)
-                                Tab.Settings -> SettingsScreen(choices, setup, changes, mayStop = keep.next != null)
+                                Tab.Home -> if (simple) SimpleHomeScreen(home, doing) else HomeScreen(home, doing)
+                                Tab.People -> PeopleScreen(people, { sheet = Sheet.EditPerson(null, it) }, family, if (familiesOffered) ({ go(FamilyRoutes.HOME) }) else null, leaveTab) { sheet = Sheet.OnePerson(it) }
+                                Tab.Help -> HelpScreen(::checkMessage, leaveTab, ::open)
                             }
                         }
                     }
-                    if (familiesOffered) familyPages(nav, familyFlow, choices.name, now, model is ModelState.Ready || model is ModelState.Unsupported, if (model is ModelState.Ready) graph.summariser else null, confirmations, ::back, ::open, { go(Routes.MODEL) }, graph.people.items, { name -> sheet = Sheet.EditPerson(null, name = name) }) {
-                        if (Build.VERSION.SDK_INT >= 33) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    composable(Routes.SETTINGS) {
+                        val account = if (!familiesOffered) null else {
+                            val user by graph.families.account.user.collectAsStateWithLifecycle()
+                            user?.let { it.email ?: "Signed in" } ?: if (graph.families.account.known) "Signed in" else "Sign in with Google or your email"
+                        }
+                        SettingsScreen(choices, setup, changes, ::back, mayStop = keep.next != null, account = account)
                     }
+                    if (familiesOffered) familyPages(nav, familyFlow, choices.name, now, model is ModelState.Ready || model is ModelState.Unsupported, if (model is ModelState.Ready) graph.summariser else null, confirmations, ::back, ::open, { go(Routes.MODEL) }, graph.people.items, { name -> sheet = Sheet.EditPerson(null, name = name) },
+                        onAskToNotify = { if (Build.VERSION.SDK_INT >= 33) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                        setUp = if (settingUp) FamilySetUp(signedIn = ::begin, joined = ::joined, goOn = { setUpAfter(Routes.WHO) }) else null)
                     composable(Routes.ALERTS) {
                         LaunchedEffect(alerts) { settings.alertsSeen = System.currentTimeMillis() }
-                        AlertListScreen(alerts, now, ::back) { go("${Routes.ALERT}/${it.id}") }
+                        AlertListScreen(alerts, now, ::back, week) { go("${Routes.ALERT}/${it.id}") }
                     }
                     composable("${Routes.ALERT}/{id}") { page ->
                         val id = page.arguments?.getString("id")
@@ -634,7 +725,9 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     composable("${Routes.LICENCES}/{index}") { LicenceScreen(it.arguments?.getString("index")?.toIntOrNull() ?: 0, ::back) }
                     composable(Routes.CONNECT) {
                         ConnectScreen(
+                            choices.island,
                             ::back,
+                            onIsland = { go(Routes.ISLAND) },
                             onWidgets = { go(Routes.WIDGETS) },
                             onTile = { CheckTile.offer(context) { confirmations.show(it) } },
                         )
@@ -692,14 +785,9 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         }
                     }
                 }
-                if (setupFamily) SafetyButton(
-                    if (family == null) "Do this later" else "Carry on",
-                    Modifier.align(Alignment.CenterHorizontally).navigationBarsPadding().widthIn(max = ReadingWidth).fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-                    if (family == null) ButtonKind.Secondary else ButtonKind.Primary,
-                ) { setUpAfter(FamilyRoutes.HOME) }
             }
             val overTabs = entry?.destination?.route == Routes.MAIN
-            ConfirmationHost(confirmations, Modifier.align(Alignment.BottomCenter).aboveSystemGestures().padding(bottom = if (overTabs) SafetySpace.tabBar + 12.dp else 16.dp))
+            ConfirmationHost(confirmations, Modifier.align(Alignment.BottomCenter).aboveSystemGestures().padding(bottom = if (overTabs && !choices.simpleHome) SafetySpace.tabBar + 12.dp else 16.dp))
         }
     }
 
@@ -766,7 +854,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                 confirmations.show("Marked as blocked", "Undo") { graph.alerts.mark(current.alert.id, AlertState.OPEN) }
             })
             is Sheet.FamilyMode -> {
-                Text("Connect with a guardian you trust, or keep everything on this phone. You can change your mind any time, on the People page.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+                Text("Connect with a guardian you trust, or keep everything on this phone. You can change your mind any time.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
                 Spacer(Modifier.height(24.dp))
                 SafetyButton("Connect my family", Modifier.fillMaxWidth()) {
                     sheet = null
@@ -874,9 +962,9 @@ private fun rememberNow(): Long {
     return now
 }
 
-/** The four tabs, with the glass bar floating over them. */
+/** The tabs, with the glass bar floating over them. Without the [bar], pages have a way back instead. */
 @Composable
-fun MainTabs(tab: Tab, onTab: (Tab) -> Unit, arriving: Boolean = false, content: @Composable (Tab) -> Unit) {
+fun MainTabs(tab: Tab, onTab: (Tab) -> Unit, arriving: Boolean = false, bar: Boolean = true, content: @Composable (Tab) -> Unit) {
     val still = LocalReducedMotion.current
     val backdrop = rememberBackdrop()
     val saved = rememberSaveableStateHolder()
@@ -886,9 +974,9 @@ fun MainTabs(tab: Tab, onTab: (Tab) -> Unit, arriving: Boolean = false, content:
         delay(120)
         up = true
     }
-    val bar by androidx.compose.animation.core.animateFloatAsState(if (up) 1f else 0f, SafetyMotion.pop(), label = "bar")
+    val risen by androidx.compose.animation.core.animateFloatAsState(if (up) 1f else 0f, SafetyMotion.pop(), label = "bar")
     Box(Modifier.fillMaxSize()) {
-        // The bar floats over the page. A screen reader reads the whole page first, and then the four tabs.
+        // The bar floats over the page. A screen reader reads the whole page first, and then the tabs.
         Box(Modifier.fillMaxSize().semantics { isTraversalGroup = true }.backdropSource(backdrop, SafetyColor.Page)) {
             AnimatedContent(
                 tab, label = "tab",
@@ -896,14 +984,14 @@ fun MainTabs(tab: Tab, onTab: (Tab) -> Unit, arriving: Boolean = false, content:
             ) { current -> saved.SaveableStateProvider(current.name) { content(current) } }
             // Rows melt away under the bar, so there is no half a line left between the glass and the edge of the phone.
             val page = SafetyColor.Page
-            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            if (bar) Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
                 Spacer(Modifier.fillMaxWidth().height(SafetySpace.tabBar + 8.dp).background(Brush.verticalGradient(0f to page.copy(alpha = 0f), .5f to page.copy(alpha = .7f), .85f to page)))
                 Spacer(Modifier.fillMaxWidth().background(page).aboveSystemGestures())
             }
         }
-        GlassTabBar(
+        if (bar) GlassTabBar(
             backdrop, tab, onTab,
-            Modifier.align(Alignment.BottomCenter).semantics { isTraversalGroup = true; traversalIndex = 1f }.graphicsLayer { translationY = (1f - bar) * 120.dp.toPx() },
+            Modifier.align(Alignment.BottomCenter).semantics { isTraversalGroup = true; traversalIndex = 1f }.graphicsLayer { translationY = (1f - risen) * 120.dp.toPx() },
         )
     }
 }

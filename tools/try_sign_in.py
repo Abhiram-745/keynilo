@@ -118,16 +118,7 @@ adb("shell", "am", "set-debug-app", "--persistent", "com.android.chrome", check=
 
 adb("logcat", "-c", check=False)
 adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
-for button in ("Get started", "Skip", "Family mode", "Carry on"):
-    tap(button)
-for _ in range(5):   # Android's switches, keep it running, the island, and the smarter checker on a phone that can hold it
-    if find("Create a family", 4):
-        break
-    tap("Do this later")
-picture("0 family in the setup")
-tap("Create a family")
-picture("1 sign in")
-
+picture("1 welcome")
 tap("Continue with Google")
 end = time.time() + 45
 top = ""
@@ -148,49 +139,52 @@ print(words(), flush=True)
 
 mail = f"keynilo-device-{int(time.time())}+clerk_test@example.com"
 print("account", mail, flush=True)   # to delete it by hand if this stops half way
+tap("Use my email")
 sign_in()
 time.sleep(12)
 picture("5 after the code")
 print(words(), flush=True)
-if not find("Create my family", 30):
+if not find("Set up my family", 30):
     log()
     sys.exit("signing in did not work")
-adb("shell", "input", "keyevent", "KEYCODE_BACK")   # the keyboard, if it is there
-time.sleep(1)
-if not find("Create my family", 3):
-    tap("Create a family")
+tap("Set up my family")
 picture("6 create")
 print(words(), flush=True)
 x, y = find("Priya") or find("Your first name")
 adb("shell", "input", "tap", str(x), str(y))
 time.sleep(1)
 adb("shell", "input", "text", "Tester")
-adb("shell", "input", "keyevent", "KEYCODE_BACK")
+adb("shell", "input", "keyevent", "KEYCODE_BACK")   # the keyboard
 tap("Create my family")
 time.sleep(10)
-picture("7 family")
+picture("7 invitation")
 print(words(), flush=True)
+if not find("Send the invitation", 20):
+    wrong.append("no family was made, or no invitation")
+    log()
+tap("Carry on", scroll=True)
 if find("Allow", 5):   # Android asks about notifications
     tap("Allow")
-made = find("Who is it for?", 20)
-if not made:
-    wrong.append("no family was made")
-    log()
-else:
-    tap("Someone to look out for")
-    time.sleep(6)
-    picture("8 invitation")
-    print(words(), flush=True)
-    if not find("Send the invitation", 20):
-        wrong.append("no invitation was made")
-        log()
-    adb("shell", "input", "keyevent", "KEYCODE_BACK")
-    time.sleep(2)
-tap("Sign out", scroll=True)
+tap("Do this later")   # the switches for this phone, which a guardian can leave for another day
+picture("8 all set")
+print(words(), flush=True)
+tap("Go to home")
+if not find("Tester’s family", 20):
+    wrong.append("the family is not on Home")
+picture("9 home")
+print(words(), flush=True)
+
+tap("Settings")
+tap("Account")
+tap("Sign out")
 tap("Sign out")   # the same words on the button of the question
 time.sleep(6)
 picture("9a signed out")
 print(words(), flush=True)
+adb("shell", "input", "keyevent", "KEYCODE_BACK")
+time.sleep(2)
+tap("People")
+tap("Family alerts", scroll=True)
 tap("I’m in a family already", scroll=True)
 sign_in()
 if not find("Tester’s family", 40):
@@ -198,7 +192,8 @@ if not find("Tester’s family", 40):
     log()
 picture("9b back in")
 print(words(), flush=True)
-tap("Delete my account", scroll=True)
+tap("Account", scroll=True)
+tap("Delete my account")
 picture("9c delete")
 print(words(), flush=True)
 tap("Delete it")
@@ -206,13 +201,6 @@ if not find("Your account is gone", 20):
     wrong.append("the account was not deleted")
 picture("10 deleted")
 print(words(), flush=True)
-if not find("Do this later", 10):
-    log()
-    wrong.append("the setup does not go on after the account is deleted")
-else:
-    tap("Do this later")
-    picture("11 all set")
-    print(words(), flush=True)
 if wrong:
     sys.exit("; ".join(wrong))
 print("signing in works")

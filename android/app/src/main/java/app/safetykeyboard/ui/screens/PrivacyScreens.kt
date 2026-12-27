@@ -37,7 +37,7 @@ fun AboutPrivacyScreen(modelOffered: Boolean, familiesOffered: Boolean, onBack: 
     Divider(picture = true)
     InfoRow(SafetyIcons.Keyboard, "What you type", "Checked while you type, then forgotten, unless you skip the app in Settings. Password, PIN, search and address boxes are never checked.")
     Section("What stays on this phone")
-    InfoRow(SafetyIcons.Bookmark, "Flagged messages", "Kept for 30 days, encrypted. You can delete them in Settings.")
+    InfoRow(SafetyIcons.Bookmark, "Flagged messages", "Kept for 30 days, encrypted. You can delete them in Settings, under Checking.")
     Divider(picture = true)
     InfoRow(SafetyIcons.Keyboard, "New words you use", "Such as names, to suggest them while you type. Only the words, encrypted, and never the message. You can clear them in Settings.")
     Divider(picture = true)
@@ -45,16 +45,20 @@ fun AboutPrivacyScreen(modelOffered: Boolean, familiesOffered: Boolean, onBack: 
     Divider(picture = true)
     InfoRow(SafetyIcons.Check, "Daily counts", "How many messages were checked. Not who or what.")
     Section("What we never do")
-    InfoRow(SafetyIcons.CloudOff, "Upload your messages", "No server ever gets them. You need no account, and there are no ads and no tracking.")
+    InfoRow(SafetyIcons.CloudOff, "Upload your messages", "No server ever gets them. The app works without an account, and there are no ads and no tracking.")
     Divider(picture = true)
     InfoRow(SafetyIcons.Lock, "Tell anyone behind your back", "You choose who to ask, and you press send." + if (familiesOffered) " Guardians in a family only get alerts about you if you agree to that." else "")
     if (modelOffered || familiesOffered) Section("When we go online")
     if (modelOffered) InfoRow(SafetyIcons.Download, "To fetch the AI checker or the screenshot reader", "Only when you tap Download. The websites they come from can see your internet address, as any website can.")
     if (modelOffered && familiesOffered) Divider(picture = true)
-    if (familiesOffered) InfoRow(
-        SafetyIcons.People, "For a family, if you want one",
-        "That takes an account with your email address, kept by Clerk. Supabase keeps your first name, and each alert for 30 days. ${BuildConfig.NTFY_URL.substringAfter("//")} can carry the alerts. An alert is the kind of risk, a name and the time. Google can wake a guardian’s phone, and isn’t told why.",
-    )
+    if (familiesOffered) {
+        InfoRow(SafetyIcons.Person, "For an account, if you want one", "Clerk keeps your email address, and your name and picture if you came with Google. Nothing about your messages.")
+        Divider(picture = true)
+        InfoRow(
+            SafetyIcons.People, "For a family, if you want one",
+            "Supabase keeps your first name, and each alert for 30 days. ${BuildConfig.NTFY_URL.substringAfter("//")} can carry the alerts. An alert is the kind of risk, a name and the time. Google can wake a guardian’s phone, and isn’t told why.",
+        )
+    }
     Spacer(Modifier.height(24.dp))
     Text(
         "We can miss things, and we can be wrong. If a message feels off, trust that feeling and ask someone.",
