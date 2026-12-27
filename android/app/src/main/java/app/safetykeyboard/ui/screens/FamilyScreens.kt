@@ -276,7 +276,7 @@ fun FamilyScreen(
         } else {
             RowCard(rows = buildList {
                 add { SwitchRow("Share alerts", if (family.sharing) "Guardians hear about high-risk messages" else "Nobody is told anything", family.sharing, onChange = actions.share) }
-                if (family.sharing && !smart) add { LinkRow("Get the smarter checker", "Without it, guardians hear about threats and cries for help, but not about scams", onClick = actions.model) }
+                if (family.sharing && !smart) add { LinkRow("Get the AI checker", "Without it, guardians hear about threats and cries for help, but not about scams", onClick = actions.model) }
                 if (family.sharing) add { LinkRow("Send a test alert", "See whether it reaches your guardians", onClick = actions.test) }
             })
             Spacer(Modifier.height(12.dp))

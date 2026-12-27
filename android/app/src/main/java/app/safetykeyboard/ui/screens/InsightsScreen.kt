@@ -70,7 +70,7 @@ fun InsightsScreen(insights: Insights, paragraph: String?, writer: Writer, onBac
         if (insights.total == 0) Picture(R.drawable.art_board, 208.dp, Modifier.padding(top = 24.dp))
         if (onModel != null && insights.thisWeek > 0) {
             Spacer(Modifier.height(12.dp))
-            RowCard(rows = listOf { LinkRow("Get the AI summary", "It comes with the smarter checker, and works on this phone", onClick = onModel) })
+            RowCard(rows = listOf { LinkRow("Get the AI summary", "It comes with the AI checker, and works on this phone", onClick = onModel) })
         }
         if (insights.advice.isNotEmpty()) {
             Section("What could help")

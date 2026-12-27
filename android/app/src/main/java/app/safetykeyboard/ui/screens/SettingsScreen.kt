@@ -94,7 +94,7 @@ fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, actions: Sett
 
         Section("More", card = true)
         RowCard(rows = listOf(
-            { Place("Checking", "Apps, smarter checker, practice", Spot.Shield, actions.checking) },
+            { Place("Checking", "Apps, AI checker, practice", Spot.Shield, actions.checking) },
             { Place("Typing", "Suggestions, slips and swiping", Spot.Words, actions.typing) },
             { Place("Look and language", "Colours and text size", Spot.Saved, actions.look) },
             { Place("Island", if (choices.island) "On, at the top of your screen" else "See checks at the top of your screen", Spot.Bell, actions.island) },

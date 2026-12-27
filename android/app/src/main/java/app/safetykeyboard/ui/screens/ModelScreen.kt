@@ -66,7 +66,7 @@ fun ModelScreen(
     settingUp: Boolean,
     actions: ModelActions,
     titleAdd: String = "Add the smarter AI checker",
-    readyBody: String = "The smarter checker is on this phone. It works with no internet.",
+    readyBody: String = "The AI checker is on this phone. It works with no internet.",
     fallbackHint: String = "Built-in rules check your messages until then.",
     /** Null for a download that cannot be tried out like this. */
     trial: Trial? = null,

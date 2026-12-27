@@ -49,7 +49,7 @@ fun AboutPrivacyScreen(modelOffered: Boolean, familiesOffered: Boolean, onBack: 
     Divider(picture = true)
     InfoRow(SafetyIcons.Lock, "Tell anyone behind your back", "You choose who to ask, and you press send." + if (familiesOffered) " Guardians in a family only get alerts about you if you agree to that." else "")
     if (modelOffered || familiesOffered) Section("When we go online")
-    if (modelOffered) InfoRow(SafetyIcons.Download, "To fetch the smarter checker or the screenshot reader", "Only when you tap Download. The websites they come from can see your internet address, as any website can.")
+    if (modelOffered) InfoRow(SafetyIcons.Download, "To fetch the AI checker or the screenshot reader", "Only when you tap Download. The websites they come from can see your internet address, as any website can.")
     if (modelOffered && familiesOffered) Divider(picture = true)
     if (familiesOffered) InfoRow(
         SafetyIcons.People, "For a family, if you want one",
