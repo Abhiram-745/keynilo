@@ -666,31 +666,28 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
 .founders.ready .voices { overflow: clip; cursor: grab; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none }
 .founders.ready .voices:active { cursor: grabbing }
 .track { display: flex }
-/* One card: the words above, who said them at the lower left and their portrait at the lower right. */
+/* One card: the words above, then who said them, then their whole photo. */
 .track figure {
   --gap: 22px; --pad: clamp(26px, 2.6vw, 40px);
-  position: relative; flex: none; width: var(--card); height: clamp(600px, 45vw, 680px); margin-right: var(--gap); padding: var(--pad);
-  display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; isolation: isolate; scroll-snap-align: start;
+  position: relative; flex: none; width: var(--card); height: clamp(660px, 50vw, 720px); margin-right: var(--gap); padding: var(--pad);
+  display: flex; flex-direction: column; overflow: hidden; isolation: isolate; scroll-snap-align: start;
   border-radius: 44px; background: var(--paper); color: var(--text);
 }
 .track figure:last-child { margin-right: var(--side) }
-.track blockquote { margin: 0; padding: 0; background: none; border-radius: 0; font-size: clamp(1.55rem, 2.3vw, 2.2rem); font-weight: 500; line-height: 1.27; letter-spacing: -.022em; text-wrap: pretty }
-/* A short quote is set larger. */
-.track .brief blockquote { font-size: clamp(2rem, 3.1vw, 3rem); line-height: 1.12; letter-spacing: -.035em }
+.track blockquote { margin: 0; padding: 0; background: none; border-radius: 0; font-size: clamp(1.4rem, 1.9vw, 1.8rem); font-weight: 500; line-height: 1.27; letter-spacing: -.022em; text-wrap: pretty }
 .track em { font-style: normal; color: var(--loud) }
-.track figcaption { position: relative; z-index: 1; width: 46%; line-height: 1.3 }
+.track figcaption { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 16px; margin-top: auto; padding-top: 16px; line-height: 1.3 }
 .track figcaption b { display: block; font: 800 1.5rem/1.05 Bricolage, sans-serif; letter-spacing: -.035em; color: var(--loud) }
 .track figcaption span { display: block; margin-top: 6px; font-size: 1rem }
 /* Stands where the logo goes, as a picture 30 px high. */
 /* The company's logo and name, and a line for those who worked on Keynilo itself. */
-.firm { display: flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--loud); font-size: 1.22rem; font-weight: 700; letter-spacing: -.02em; line-height: 1 }
+.firm { display: flex; align-items: center; gap: 8px; grid-column: 2; grid-row: 1 / span 2; color: var(--loud); font-size: 1.22rem; font-weight: 700; letter-spacing: -.02em; line-height: 1 }
 .firm img, .firm > svg:first-child { flex: none; width: 28px; height: 28px; object-fit: contain }
 .firm .word { width: auto; height: 18px }
-.track figcaption .also { margin-top: 12px; font-size: .88rem; line-height: 1.25 }
-/* Every photo sits in the card's lower right corner, cut on a slant where it meets the words. */
-.portrait { position: absolute; z-index: 0; right: 0; bottom: 0; width: 56%; aspect-ratio: .94; overflow: hidden; background: var(--shade); clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%) }
-.portrait > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transition: transform .8s var(--glide) }
-.track figure:hover .portrait > * { transform: scale(1.045) }
+.track figcaption .also { grid-column: 1 / -1; margin-top: 8px; font-size: .88rem; line-height: 1.25 }
+/* Photos are shown whole, at their own shape: nothing is cut off. */
+.portrait { position: relative; flex: none; height: 340px; margin: 16px calc(16px - var(--pad)) calc(16px - var(--pad)) }
+.portrait img { position: absolute; inset: 0; margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%; border-radius: 26px }
 .one { --paper: var(--forest); --text: #cfe3c0; --loud: var(--green); --shade: var(--green); --deep: #163300 }
 .two { --paper: var(--green); --text: #2c4a14; --loud: #102500; --shade: #d0f7b2; --deep: #2f6b1c }
 .three { --paper: #2b50e2; --text: #d3deff; --loud: #fff; --shade: #a9c4ff; --deep: #142a80 }
@@ -731,12 +728,11 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .lead p { margin-top: 16px; font-size: 1.12rem }
   .turn { margin: 0; gap: 8px } .turn button { width: 54px; height: 54px }
   .track { padding-left: var(--gutter) }
-  .track figure { --gap: 14px; height: 540px; border-radius: 36px }
-  .portrait { max-width: 210px }
+  .track figure { --gap: 14px; height: 600px; border-radius: 36px }
+  .portrait { height: 250px }
   .track figcaption b { font-size: 1.32rem }
   .track figure:last-child { margin-right: var(--gutter) }
-  .track blockquote { font-size: min(6.4vw, 1.8rem) }
-  .track .brief blockquote { font-size: min(8.6vw, 2.5rem) }
+  .track blockquote { font-size: min(5.6vw, 1.5rem) }
   .get .wrap > div:first-child { padding-bottom: 28px }
   .five { width: 106%; margin-inline: -3% }
   .end nav { justify-content: start }
