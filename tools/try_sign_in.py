@@ -138,7 +138,7 @@ time.sleep(10)
 picture("2 google")
 seen = words()
 print("in front:", top, "\n", seen, flush=True)
-if not any("Google" in w or "Clerk" in w for w in seen) or "chrome" not in top:
+if not any("accounts.google." in w for w in seen) or "chrome" not in top:
     wrong.append("Google's page did not open")
     log()
 adb("shell", "input", "keyevent", "KEYCODE_BACK")

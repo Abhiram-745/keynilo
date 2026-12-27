@@ -8,9 +8,6 @@ on:
       tag:
         description: A release to try, such as v1.5.0. Empty for this branch, shrunk like a release.
         default: ''
-  push:
-    branches: [claude/project-thread-bvnigc]
-    paths: [tools/try_sign_in.py, .github/workflows/sign-in.yml, android/app/src/main/**]
 
 permissions:
   contents: read

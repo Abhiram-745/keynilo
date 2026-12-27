@@ -143,6 +143,10 @@ minutes. `401` means that step 1 is not finished.
 To try signing in without a mailbox, use any address with `+clerk_test` in it, such as `sam+clerk_test@example.com`. The code is
 always `424242`. This works on the development app of Clerk only.
 
+Before every release, start *Actions > Sign in for real* on GitHub. It signs in with the live services in the app that people
+download, on two emulators, and makes and deletes a family. The unit tests use a made-up account, so they can't see what goes
+wrong there. It opens Google's page, but it can't sign in with a real Google account.
+
 ## 5. Before you publish
 
 - **Clerk:** a development app stops at 100 users and sends email to at most 100 people a day. Whoever comes after that reads that
