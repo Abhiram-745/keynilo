@@ -288,7 +288,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     val keep = rememberKeepStatus(settings)
     val listening = choices.checkIncoming && setup.notifications
     LaunchedEffect(listening) { Keep.follow(context) }
-    LaunchedEffect(choices.checkLinks, choices.checkPages, choices.checkIncoming) { FreshSites.follow(context) }
+    LaunchedEffect(listening, choices.checkLinks && setup.links, choices.checkPages && setup.pages) { FreshSites.follow(context) }
     val nav = rememberNavController()
     val confirmations = remember { Confirmations() }
     val still = LocalReducedMotion.current

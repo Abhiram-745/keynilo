@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS
+import app.safetykeyboard.R
 import app.safetykeyboard.graph
 
 /**
@@ -48,7 +49,11 @@ object LinkGuard {
         fun set(name: ComponentName, on: Boolean) = context.packageManager.setComponentEnabledSetting(
             name, if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP,
         )
-        if (on == (context.packageManager.getComponentEnabledSetting(door(context)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED)) return
+        val now = when (val state = context.packageManager.getComponentEnabledSetting(door(context))) {
+            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> context.resources.getBoolean(R.bool.link_door)
+            else -> state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        }
+        if (on == now) return
         set(door(context), on)
         set(invitations(context), !on)
     }
