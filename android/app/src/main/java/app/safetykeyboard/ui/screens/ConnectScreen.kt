@@ -43,21 +43,21 @@ import app.safetykeyboard.ui.theme.rememberEntrance
 /** The ways to reach a check from the rest of the phone. Two can be added here, and the others are there already. */
 @Composable
 fun ConnectScreen(island: Boolean, onBack: () -> Unit, onIsland: () -> Unit, onWidgets: () -> Unit, onTile: () -> Unit) =
-    DetailPage("Around your phone", onBack, "Check a message from wherever you are. The answer slides up, and you stay where you were.") {
+    DetailPage("Island and widgets", onBack, "Keynilo, without opening the app.") {
         Picture(Actor.Bus, 208.dp)
         Spacer(Modifier.height(24.dp))
         SelectedText()
         Section("Add to your phone", card = true)
         RowCard(rows = listOf(
-            { LinkRow("Island", if (island) "On, at the top of your screen" else "See checks at the top of your screen", leading = { SpotIcon(Spot.Bell, size = 40.dp, delayMs = 70) }, onClick = onIsland) },
-            { LinkRow("Home screen widgets", "Your garden, quick buttons and more", leading = { SpotIcon(Spot.Counts, size = 40.dp, delayMs = 70) }, onClick = onWidgets) },
-            { LinkRow("Quick Settings button", "Swipe down to check copied text", leading = { SpotIcon(Spot.Saved, size = 40.dp, delayMs = 70) }, onClick = onTile) },
+            { LinkRow("Island", if (island) "On" else "Warnings in any app", leading = { SpotIcon(Spot.Bell, size = 40.dp, delayMs = 70) }, onClick = onIsland) },
+            { LinkRow("Home screen widgets", "Big buttons and tips", leading = { SpotIcon(Spot.Counts, size = 40.dp, delayMs = 70) }, onClick = onWidgets) },
+            { LinkRow("Quick Settings button", "Swipe down to check", leading = { SpotIcon(Spot.Saved, size = 40.dp, delayMs = 70) }, onClick = onTile) },
         ))
         Section("Ready to use")
-        InfoRow(SafetyIcons.Chat, "Select some text", "Then tap “Check this message” in the menu. It may be behind the three dots.")
-        InfoRow(SafetyIcons.Swap, "Share it", "A message, a screenshot or a photo. Choose Keynilo in the list.")
-        InfoRow(SafetyIcons.DeviceCheck, "Hold our app icon", "For copied text, someone you trust, or help.")
-        InfoRow(SafetyIcons.Lock, "All of it stays here", "We only look at what you copied when you ask us to, and it isn’t saved.")
+        InfoRow(SafetyIcons.Chat, "Select some text", "Then tap “Check this message”. It may be behind the three dots.")
+        InfoRow(SafetyIcons.Swap, "Share it", "Then choose Keynilo in the list.")
+        InfoRow(SafetyIcons.DeviceCheck, "Hold our app icon", "For quick checks and help.")
+        InfoRow(SafetyIcons.Lock, "All of it stays here", "We only look when you ask, and nothing is saved.")
     }
 
 /** A message in somebody's chat, with the menu that Android puts over selected text. */

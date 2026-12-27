@@ -103,15 +103,6 @@ fun WelcomeScene(modifier: Modifier = Modifier) = Scene(360.dp, 306.dp, modifier
         translationX = size.width * .26f * it
         rotationZ = 7f * it
     }) { Acting(Actor.Gran, Modifier.fillMaxWidth().aspectRatio(860f / 920f)) }
-    Box(Modifier.align(Alignment.Center).offset((-3).dp * fit, (-42).dp * fit).size(104.dp * fit), Alignment.Center) {
-        StarBurst(Modifier.matchParentSize(), 630)
-        PopIn(405, Modifier.width(92.dp * fit), from = {
-            rotationY = 70 * it
-            rotationZ = -10f + 28 * it
-            scaleX = 1f - it * .65f
-        scaleY = scaleX
-        }) { Mascot() }
-    }
 }
 
 /** Pager art is prefetched. Only start the little story when its page actually becomes current. */
@@ -305,21 +296,6 @@ fun PeopleScene(modifier: Modifier = Modifier) = Scene(340.dp, 143.dp, modifier,
             ribbon.getSegment(0f, ribbon.length * loop.value, part, true)
             drawPath(part, SafetyColor.Green, style = Stroke(5.8f, cap = StrokeCap.Round))
         }
-    }
-}
-
-/** Family mode: the people who look out for you, with the mascot over them. */
-@Composable
-fun FamilyScene(modifier: Modifier = Modifier) = Scene(340.dp, 222.dp, modifier) { fit ->
-    PeopleScene(Modifier.align(Alignment.BottomCenter).size(340.dp * fit, 143.dp * fit))
-    Box(Modifier.align(Alignment.TopCenter).size(100.dp * fit), Alignment.Center) {
-        StarBurst(Modifier.matchParentSize(), 420)
-        PopIn(260, Modifier.width(94.dp * fit), from = {
-            translationY = size.height * .6f * it
-            rotationZ = -12f * it
-            scaleX = 1f - .6f * it
-            scaleY = scaleX
-        }) { Mascot() }
     }
 }
 

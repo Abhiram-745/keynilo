@@ -149,6 +149,9 @@ class Settings private constructor(context: Context) {
     var sawAutostart by Flag("saw_autostart")
     var sawBatterySaver by Flag("saw_battery_saver")
 
+    /** Home offers the island until its page was opened once. */
+    var sawIsland by Flag("saw_island")
+
     /** How far the person has moved the island from where the phone says its camera is, in dp. */
     data class Nudge(val x: Int = 0, val y: Int = 0, val size: Int = 0) {
         fun within() = Nudge(x.coerceIn(-40, 40), y.coerceIn(-30, 30), size.coerceIn(-20, 30))

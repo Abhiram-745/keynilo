@@ -1,0 +1,9 @@
+<!-- The flat shield: in a list, and on the first screen while the app starts. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <group android:rotation="-6" android:pivotX="32" android:pivotY="32">
+        <path android:fillColor="#60B978" android:pathData="M32,4 Q42,13 57,14 V31 Q57,51 32,61 Q7,51 7,31 V14 Q22,13 32,4 Z"/>
+        <path android:fillColor="#9FE870" android:pathData="M32,4 Q42,13 57,14 V31 Q57,51 32,61 Z"/>
+        <path android:strokeColor="#163300" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M21,33 L29,41 L44,24"/>
+    </group>
+</vector>

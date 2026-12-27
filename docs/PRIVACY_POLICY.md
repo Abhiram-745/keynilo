@@ -133,7 +133,7 @@ advertising.
 
 ## Deleting your data
 
-*Settings > Checking > Delete alert history* removes every flagged message and the daily counts at once. *Settings > Typing > Clear learned words* does the
+*Settings > Message checks > Delete alert history* removes every flagged message and the daily counts at once. *Settings > Keyboard > Clear learned words* does the
 same for words, and holding a learned word above the keys removes that one. *Learn new words* switches learning off.
 The keyboard learns nothing before you agree to it, in search boxes, from anything with a number in it, or where another app asks
 keyboards not to learn, as browsers do in private tabs. Removing a person deletes their

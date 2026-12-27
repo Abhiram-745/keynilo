@@ -116,6 +116,8 @@ data class HomeData(
     val familyWaiting: Boolean = false,
     /** This phone may still stop us when the app is closed. */
     val mayStop: Boolean = false,
+    /** The island is off, and its page was never opened. */
+    val offerIsland: Boolean = false,
     /** Whoever this phone's owner turns to. */
     val people: List<Person> = emptyList(),
     val family: Family? = null,
@@ -144,6 +146,7 @@ class HomeActions(
     val model: () -> Unit = {},
     val alert: (Alert) -> Unit = {},
     val keep: () -> Unit = {},
+    val island: () -> Unit = {},
 )
 
 @Composable
@@ -200,9 +203,9 @@ fun SimpleHomeScreen(data: HomeData, actions: HomeActions) = ScrollPage(top = 8.
             )
         }
         if (data.family != null) add {
-            LinkRow(data.family.name, if (data.family.guarding) "You’re a guardian" else if (data.family.sharing) "They hear when something is risky" else "They aren’t told anything", leading = { SpotIcon(Spot.People) }, onClick = actions.family)
+            LinkRow(data.family.name, if (data.family.guarding) "You’re a guardian" else if (data.family.sharing) "They hear about risky messages" else "They aren’t told anything", leading = { SpotIcon(Spot.People) }, onClick = actions.family)
         }
-        add { LinkRow("Get help", "People to talk to, day or night", leading = { SpotIcon(Spot.Support) }, onClick = actions.help) }
+        add { LinkRow("Get help", "Someone to talk to", leading = { SpotIcon(Spot.Support) }, onClick = actions.help) }
     })
 }
 
@@ -230,9 +233,10 @@ private fun Greeting(name: String, actions: HomeActions) {
 @Composable
 private fun NextThing(data: HomeData, actions: HomeActions) {
     val row: @Composable () -> Unit = when {
-        data.familyWaiting -> ({ LinkRow("Finish family mode", "Nobody is told anything until you connect", leading = { SpotIcon(Spot.People) }, onClick = actions.finishFamily) })
-        data.mayStop -> ({ LinkRow("Keep it running", "Your phone may stop Keynilo when you close it", leading = { SpotIcon(Spot.Clock) }, onClick = actions.keep) })
+        data.familyWaiting -> ({ LinkRow("Finish your family", "Invite them, or join them", leading = { SpotIcon(Spot.People) }, onClick = actions.finishFamily) })
+        data.mayStop -> ({ LinkRow("Keep it running", "So checks don’t stop", leading = { SpotIcon(Spot.Clock) }, onClick = actions.keep) })
         data.model !is ModelState.Unsupported && data.model !is ModelState.Ready -> ({ ModelRow(data.model, data.offline, actions.model) })
+        data.offerIsland -> ({ LinkRow("Warnings in any app", "Turn on the island", leading = { SpotIcon(Spot.Bell) }, onClick = actions.island) })
         else -> return
     }
     Spacer(Modifier.height(12.dp))
@@ -246,7 +250,7 @@ private fun FamilyCard(family: Family, alerts: List<FamilyAlert>, now: Long, act
     RowCard(rows = buildList {
         if (others.isEmpty()) add { LinkRow("Invite your family", "Show them a code, or send a link", leading = { SpotIcon(Spot.People) }, onClick = actions.invite) }
         for (member in others.take(3)) add { LinkRow(member.name, howIs(member, family, alerts, now), leading = { Avatar(member.name, member.id) }, onClick = actions.family) }
-        add { LinkRow(family.name, if (others.size > 3) "See all ${family.members.size} people" else "Alerts, invitations and insights", leading = { SpotIcon(Spot.Bell) }, onClick = actions.family) }
+        add { LinkRow(family.name, if (others.size > 3) "See all ${family.members.size} people" else "Alerts and invitations", leading = { SpotIcon(Spot.Bell) }, onClick = actions.family) }
     })
 }
 
@@ -287,7 +291,7 @@ private fun ProtectionCard(protection: Protection, help: String, onClick: () -> 
 @Composable
 private fun TrustedCard(people: List<Person>, actions: HomeActions) {
     if (people.isEmpty()) {
-        RowCard(rows = listOf { LinkRow("Who do you turn to?", "Add someone to ask when a message feels off", leading = { SpotIcon(Spot.People) }, onClick = actions.addPerson) })
+        RowCard(rows = listOf { LinkRow("Who do you turn to?", "Add someone you trust", leading = { SpotIcon(Spot.People) }, onClick = actions.addPerson) })
         return
     }
     val names = people.map { it.name.trim().substringBefore(' ') }

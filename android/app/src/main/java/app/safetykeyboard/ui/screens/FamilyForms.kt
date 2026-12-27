@@ -68,8 +68,8 @@ internal const val LONGEST_NAME = 30
 internal const val LONGEST_FAMILY_NAME = 40
 
 @Composable
-fun SignInScreen(busy: Boolean, trouble: Trouble?, onBack: () -> Unit, onGoogle: () -> Unit, onEmail: (String) -> Unit) = DetailPage(
-    "Sign in or sign up", onBack, "If you’re new, we make your account along the way.",
+fun SignInScreen(busy: Boolean, trouble: Trouble?, onBack: () -> Unit, onGoogle: (() -> Unit)?, onEmail: (String) -> Unit) = DetailPage(
+    "Sign in or sign up", onBack,
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var google by remember { mutableStateOf(false) }
@@ -81,11 +81,11 @@ fun SignInScreen(busy: Boolean, trouble: Trouble?, onBack: () -> Unit, onGoogle:
     Picture(Actor.SignIn, 176.dp)
     Spacer(Modifier.height(20.dp))
     Problem(trouble)
-    GoogleButton(if (busy && google) "Opening Google…" else "Continue with Google", enabled = !busy) {
+    if (onGoogle != null) GoogleButton(if (busy && google) "Opening Google…" else "Continue with Google", enabled = !busy) {
         google = true
         onGoogle()
     }
-    Row(Modifier.fillMaxWidth().padding(vertical = 20.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+    if (onGoogle != null) Row(Modifier.fillMaxWidth().padding(vertical = 20.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         Box(Modifier.weight(1f).height(1.dp).background(SafetyColor.Line))
         Text("or with your email", style = SafetyType.bodySmall, color = SafetyColor.Grey)
         Box(Modifier.weight(1f).height(1.dp).background(SafetyColor.Line))
@@ -98,7 +98,7 @@ fun SignInScreen(busy: Boolean, trouble: Trouble?, onBack: () -> Unit, onGoogle:
     SafetyButton(if (busy && !google) "One moment…" else "Email me a code", Modifier.fillMaxWidth(), enabled = !busy && email.isNotBlank(), onClick = ::send)
     Spacer(Modifier.height(20.dp))
     Text(
-        "No password to remember. Clerk looks after the accounts: it keeps your email address, and with Google also your name and picture. It learns nothing about your messages. You can delete the account at any time, right here in the app. Accounts are for people who are 13 or older.",
+        "No password needed. For people of 13 or older. Clerk keeps the account, and sees nothing of your messages.",
         style = SafetyType.bodySmall, color = SafetyColor.Grey,
     )
 }
@@ -170,7 +170,7 @@ private fun Later(onLater: (() -> Unit)?) {
 fun JoinScreen(name: String, invited: String, busy: Boolean, trouble: Trouble?, onBack: () -> Unit, onCamera: () -> Unit = {}, onLater: (() -> Unit)? = null, onLook: (code: String, me: String) -> Unit) =
     DetailPage(
         if (invited.isEmpty()) "Join your family" else "You’re invited!", onBack,
-        if (invited.isEmpty()) "On their phone, they tap “Invite somebody”. Point your camera at the code, and tap the link that comes up."
+        if (invited.isEmpty()) "Point your camera at the code on their phone."
         else "Tell the family what to call you. You’ll see whose family it is before you join.",
     ) {
         var code by rememberSaveable(invited) { mutableStateOf(invited.chunked(INVITE / 2).joinToString("-")) }

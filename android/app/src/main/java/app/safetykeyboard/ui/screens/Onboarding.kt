@@ -65,7 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import app.safetykeyboard.ui.art.AllSetScene
 import app.safetykeyboard.ui.art.ChooseScene
-import app.safetykeyboard.ui.art.FamilyScene
+import app.safetykeyboard.ui.art.PeopleScene
 import app.safetykeyboard.ui.art.LightsOnScene
 import app.safetykeyboard.ui.art.NudgeScene
 import app.safetykeyboard.ui.art.PrivacyScene
@@ -160,21 +160,14 @@ fun WelcomeScreen(actions: WelcomeActions, accounts: Boolean = true, signedIn: B
                 if (trouble != null) Problem(trouble)
                 GoogleButton(if (busy) "Opening Google…" else "Continue with Google", enabled = !busy, onClick = actions.google)
                 SafetyButton("Use my email", Modifier.fillMaxWidth(), ButtonKind.Secondary, enabled = !busy, onClick = actions.email)
-                Box(Modifier.fillMaxWidth(), Alignment.Center) { TextLink("Carry on without an account", onClick = actions.start) }
+                Box(Modifier.fillMaxWidth(), Alignment.Center) { TextLink("Skip for now", onClick = actions.start) }
             }
         }
     },
 ) {
     RevealHeadline(listOf("CHAT SAFELY.", "STAY YOU."), SafetyType.displayLarge)
     Spacer(Modifier.height(16.dp))
-    Text("A gentle nudge when a message looks risky. Your messages never leave your phone.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
-    if (accounts) {
-        Spacer(Modifier.height(8.dp))
-        Text(
-            if (signedIn) "You’re signed in." else "For people of 13 or older. Clerk looks after the accounts, and learns nothing about your messages.",
-            style = SafetyType.bodySmall, color = SafetyColor.Grey,
-        )
-    }
+    Text(if (signedIn) "You’re signed in." else "We tell you when a message looks risky.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
 }
 
 // ── 02 ────────────────────────────────────────────────────────────────────────────────────────────
@@ -183,16 +176,17 @@ fun WelcomeScreen(actions: WelcomeActions, accounts: Boolean = true, signedIn: B
 @Composable
 fun WhoScreen(onBack: () -> Unit, onPick: (Who) -> Unit) = SetupPage(
     top = { BackButton(onClick = onBack) },
-    art = { FamilyScene(it) },
+    artHeight = 176.dp,
+    art = { PeopleScene(it.padding(horizontal = 12.dp)) },
     buttonGap = 8.dp,
     buttons = {},
 ) {
     RevealHeadline(listOf("Who is it for?"), SafetyType.headlineLarge)
     Spacer(Modifier.height(16.dp))
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        PickCard("Just me", "It checks my messages, and nobody is told.", Spot.Lock) { onPick(Who.SOLO) }
-        PickCard("Set up my family", "I look out for someone, and hear when something is risky.", Spot.People) { onPick(Who.HELPER) }
-        PickCard("Someone looks out for me", "A simpler app, with them one tap away.", Spot.Support) { onPick(Who.HELPED) }
+        PickCard("Just me", "Check my messages", Spot.Lock) { onPick(Who.SOLO) }
+        PickCard("Set up my family", "I look out for someone", Spot.People) { onPick(Who.HELPER) }
+        PickCard("Someone helps me", "A simpler app", Spot.Support) { onPick(Who.HELPED) }
     }
 }
 
@@ -206,9 +200,9 @@ private fun PickCard(title: String, help: String, picture: Spot, onPick: () -> U
 private class HowPage(val title: List<String>, val text: String, val art: @Composable (Modifier, Boolean) -> Unit)
 
 private val howPages = listOf(
-    HowPage(listOf("We spot the signs"), "Scams, money or password asks, people pretending to be someone else, pressure and bullying.") { modifier, active -> ReadScene(modifier, active) },
-    HowPage(listOf("You get a calm", "heads-up"), "A short note says why a message looks risky. No alarms. No blame.") { modifier, active -> NudgeScene(modifier, active) },
-    HowPage(listOf("You stay in charge"), "Block, ask someone you trust, or say it’s fine. You always decide.") { modifier, active -> ChooseScene(modifier, active) },
+    HowPage(listOf("We spot the signs"), "Scams, pressure and bullying. It all happens on your phone.") { modifier, active -> ReadScene(modifier, active) },
+    HowPage(listOf("You get a calm", "heads-up"), "A short note says what looks risky, and why.") { modifier, active -> NudgeScene(modifier, active) },
+    HowPage(listOf("You stay in charge"), "Block them, ask someone, or say it’s fine.") { modifier, active -> ChooseScene(modifier, active) },
 )
 
 @Composable
@@ -305,9 +299,9 @@ fun PromiseScreen(onBack: () -> Unit, onNext: () -> Unit) = SetupPage(
 internal class Step(val title: String, val help: String, val button: String)
 
 private val steps = listOf(
-    Step("Turn on the keyboard", "In Settings, switch on Keynilo.", "Open keyboard settings"),
-    Step("Make it your keyboard", "Choose it from the keyboard list.", "Open keyboard list"),
-    Step("Allow notification access", "So new messages can be checked, here on your phone.", "Open notification access"),
+    Step("Turn on the keyboard", "Switch on Keynilo in the list.", "Open keyboard settings"),
+    Step("Make it your keyboard", "Pick Keynilo in the list.", "Open keyboard list"),
+    Step("Let it check messages", "Switch on Keynilo in the list.", "Open notification access"),
 )
 
 @Composable
@@ -355,7 +349,7 @@ internal fun StepCard(index: Int, step: Step, done: Boolean, current: Boolean, o
             }
             DrawnTick(done, wide)
         }
-        TwoLines(step.title, step.help, Modifier.weight(1f))
+        TwoLines(step.title, step.help.takeIf { current }, Modifier.weight(1f))   // only the step that is next needs explaining
     }
 }
 
@@ -404,7 +398,7 @@ fun AllSetScreen(
         }
         if (onAudience != null) {
             Spacer(Modifier.height(20.dp))
-            AudienceChoice(audience, onAudience)
+            AudienceChoice(audience, onAudience, help = false)
         }
     }
 }
