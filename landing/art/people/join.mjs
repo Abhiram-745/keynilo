@@ -20,7 +20,7 @@ scene.part('elbow', { joint: [72, 470], at: (t) => [15 * go(t), 0] })
 part('boy near arm', { parent: 'elbow', joint: [72, 470], turn: (t) => 6.4 * go(t) - 4.6 * hover(t) })
 part('boy sleeve', { parent: 'boy, up', joint: [82, 332], turn: (t) => -6 * go(t) })
 part('mum', { joint: [630, 500], turn: (t) => -.5 * other(t), size: (t) => [100, 100 + .5 * breath(t, .4) + .8 * laugh(t)] })
-part('mum hand', { joint: [625, 478], turn: (t) => 3 * hump(t, 3.9, 4.05, 4.1, 4.25) + 3 * hump(t, 4.3, 4.45, 4.5, 4.65) })
+part('mum hand')
 part('boy mug'); part('mug')
 steam(scene, 'his', { at: [180, 480], k: .85, loop: LOOP, colour: '#eadcc2' })
 /* The tick, over the phone */

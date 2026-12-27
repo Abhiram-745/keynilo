@@ -21,7 +21,7 @@ scene.part('gran holds', { joint: [310, 360], at: phone, turn: (t) => -2 * send(
 part('gran phone', { parent: 'gran holds', joint: [325, 330] })
 part('gran hand', { parent: 'gran holds', joint: [245, 370], turn: (t) => 2.6 * types(t, 0) })
 part('gran far hand', { parent: 'gran holds', joint: [357, 385], turn: (t) => -3 * types(t, 1) })
-part('gran head', { joint: [230, 230], at: (t) => [0, -.7 * breath(t, 0)], turn: (t) => -4 * late(send(SENT), .1)(t) + 3 * hump(t, SENT + .2, SENT + .6, 2.6, 3.4) - 3.4 * late(happy, .08)(t), over: blush(0, 1) })
+part('gran head', { joint: [230, 230], at: (t) => [0, -.7 * breath(t, 0)], turn: (t) => -4 * late(send(SENT), .1)(t) + 3 * hump(t, SENT + .2, SENT + .6, 2.6, 3.4) - 3.4 * late(happy, .08)(t), over: blush(0) })
 part('gran earring', { parent: 'gran head', joint: [190, 183], turn: (t) => 9 * late(happy, .08)(t) - 9 * late(happy, .28)(t) })
 face(part, {
   of: 'gran ', head: 'gran head', eyes: [[248, 174], [287, 180]], brows: [[247, 146], [294, 154]], mouth: [257, 208], gaze: (t) => [1.2 + 2.4 * hump(t, SENT, SENT + .15, 2.5, 2.8), 2.2 - 3.6 * hump(t, SENT, SENT + .15, 2.5, 2.8)],
