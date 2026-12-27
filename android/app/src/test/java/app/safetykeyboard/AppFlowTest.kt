@@ -26,6 +26,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import app.safetykeyboard.data.AlertState
 import app.safetykeyboard.data.Appearance
+import app.safetykeyboard.data.Audience
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.keyboard.SafetyKeyboardService
 import app.safetykeyboard.ui.screens.ComeBack
@@ -379,5 +380,58 @@ class AppFlowTest {
         until { rule.onAllNodesWithText("Hold on a sec").fetchSemanticsNodes().isEmpty() }
         tap("Put it back")
         sees("OK the code is 48")
+    }
+
+    private fun waits(text: String) = until { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+
+    /** A second heads-up while the first is still on the screen. */
+    @Test
+    fun aNewHeadsUpReplacesTheAlertThatIsOpen() {
+        settings.onboarded = true
+        val now = System.currentTimeMillis()
+        app.graph.alerts.add(Sample.chat.copy(time = now - 60_000))
+        app.graph.alerts.add(Sample.bank.copy(time = now))
+        fun note(id: String) = android.content.Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_ALERT, id)
+        val scenario = ActivityScenario.launch<MainActivity>(note("chat"))
+        waits("nobody likes you just leave")
+        tap("Block sender")
+        waits("I’ve blocked them")
+        scenario.onActivity { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, note("bank")) }
+        waits(Sample.BANK)
+        until { rule.onAllNodesWithText("I’ve blocked them").fetchSemanticsNodes().isEmpty() }
+        rule.onNodeWithContentDescription("Back").performClick()
+        waits("Hi there")   // and not the first one again
+    }
+
+    @Test
+    fun askingFromTheHeadsUpStaysWithItsAlert() {
+        settings.onboarded = true
+        app.graph.alerts.add(Sample.bank.copy(time = System.currentTimeMillis()))
+        ActivityScenario.launch<MainActivity>(android.content.Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_ALERT, "bank").putExtra(MainActivity.EXTRA_ASK, true))
+        waits("Add a person")   // there is nobody to ask yet
+        rule.onAllNodes(hasSetTextAction())[0].performTextInput("Mum")
+        rule.onAllNodes(hasSetTextAction())[1].performTextInput("07700 900123")
+        rule.onNodeWithText("Save").performScrollTo().performClick()
+        until { shadowOf(app).peekNextStartedActivity()?.data?.scheme == "smsto" }
+        waits(Sample.BANK)
+    }
+
+    @Test
+    fun anOlderPersonCanCallFirst() {
+        settings.onboarded = true
+        settings.audience = Audience.OLDER
+        app.graph.people.save(Sample.people.first())
+        app.graph.alerts.add(Sample.bank.copy(time = System.currentTimeMillis()))
+        ActivityScenario.launch<MainActivity>(android.content.Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_ALERT, "bank"))
+        waits("Call Mum")
+        tap("Call Mum")
+        assertEquals("tel:07700 900123", shadowOf(app).nextStartedActivity.dataString)
+    }
+
+    @Test
+    fun theDownloadNoteOpensItsPage() {
+        settings.onboarded = true
+        ActivityScenario.launch<MainActivity>(android.content.Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_DOWNLOAD, MainActivity.READER))
+        until { rule.onAllNodesWithText("screenshot", substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty() }
     }
 }

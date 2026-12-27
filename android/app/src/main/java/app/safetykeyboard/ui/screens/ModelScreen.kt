@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.safetykeyboard.detect.Trial
 import app.safetykeyboard.model.Connection
 import app.safetykeyboard.model.Failure
 import app.safetykeyboard.model.ModelState
@@ -53,6 +54,7 @@ class ModelActions(
     val pause: () -> Unit = {},
     val delete: () -> Unit = {},
     val leave: () -> Unit = {},
+    val tryOut: () -> Unit = {},
 )
 
 /** The download. It is optional, and the screen says so: the rules are already checking. */
@@ -63,9 +65,11 @@ fun ModelScreen(
     connection: Connection,
     settingUp: Boolean,
     actions: ModelActions,
-    titleAdd: String = "Add the smarter checker",
+    titleAdd: String = "Add the smarter AI checker",
     readyBody: String = "The smarter checker is on this phone. It works with no internet.",
     fallbackHint: String = "Built-in rules check your messages until then.",
+    /** Null for a download that cannot be tried out like this. */
+    trial: Trial? = null,
 ) {
     val context = LocalContext.current
     fun size(bytes: Long) = Formatter.formatShortFileSize(context, bytes)
@@ -85,7 +89,14 @@ fun ModelScreen(
         is ModelState.Verifying -> "Checking it" to "Making sure that every part arrived safely."
         is ModelState.Paused -> "Paused" to "${here}Carry on whenever you like."
         is ModelState.Failed -> "It stopped" to why(state.why, size(total - done))
-        ModelState.Ready -> "It’s ready" to readyBody
+        ModelState.Ready -> when (trial) {
+            null -> "It’s ready" to readyBody
+            Trial.Busy -> "Trying it out" to "We’ve given it a made-up scam to read. The first time takes a little longer."
+            is Trial.Works -> "It’s working" to "It read a made-up scam and spotted it in ${if (trial.seconds == 1) "a second" else "${trial.seconds} seconds"}. It works on this phone, with no internet."
+            Trial.NoRoom -> "It needs more memory" to "Other apps are using too much right now. Built-in rules check your messages until there’s room. Close a few apps, then try it again."
+            Trial.TooSlow -> "It’s too slow right now" to "It didn’t answer in time, so built-in rules check your messages. Your phone may be busy. Try it again in a minute."
+            Trial.Failed -> "It didn’t work" to "Built-in rules are checking your messages. Try it again in a few minutes. If that doesn’t help, remove it and download it again."
+        }
         else -> titleAdd to "A one-time download of ${size(total)}. " + when (connection) {
             Connection.WIFI -> fallbackHint
             Connection.MOBILE -> "You’re on mobile data, so you may want to wait for Wi‑Fi. $fallbackHint"
@@ -111,6 +122,7 @@ fun ModelScreen(
                 }
                 ModelState.Ready -> {
                     SafetyButton(if (settingUp) "Carry on" else "Done", Modifier.fillMaxWidth(), onClick = actions.leave)
+                    if (trial != null) SafetyButton("Try it again", Modifier.fillMaxWidth(), ButtonKind.Secondary, enabled = trial != Trial.Busy, onClick = actions.tryOut)
                     if (!settingUp) SafetyButton("Remove it", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = actions.delete)
                 }
                 else -> {

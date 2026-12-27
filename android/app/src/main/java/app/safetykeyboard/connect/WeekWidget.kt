@@ -1,7 +1,6 @@
 package app.safetykeyboard.connect
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -15,7 +14,6 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withRotation
 import androidx.core.graphics.withTranslation
-import app.safetykeyboard.MainActivity
 import app.safetykeyboard.R
 import app.safetykeyboard.data.StatsStore
 import app.safetykeyboard.graph
@@ -43,7 +41,7 @@ class WeekWidget : SafetyWidget() {
             val garden = garden(context, size, week, right = if (size.wide) can * CAN + 16 else 0f)
             setImageViewBitmap(R.id.widget_garden, garden)
             setContentDescription(R.id.widget_garden, week.joinToString(", ") { "${it.date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.UK)} ${it.checked}" })
-            setOnClickPendingIntent(android.R.id.background, open(context, 1, Intent(context, MainActivity::class.java)))
+            setOnClickPendingIntent(android.R.id.background, Doors.page(context, "home"))
         }
 
         /** How high the tallest flower is: as high as the words above allow. */

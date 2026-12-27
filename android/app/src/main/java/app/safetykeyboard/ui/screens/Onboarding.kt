@@ -1,5 +1,6 @@
 package app.safetykeyboard.ui.screens
 
+import app.safetykeyboard.data.Audience
 import app.safetykeyboard.ui.components.SafetyField
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.ImeAction
@@ -372,7 +373,7 @@ private fun TextStyle.inCircle() = with(LocalDensity.current) { copy(fontSize = 
 
 /** [trusted] is the first name of somebody they trust, once there is one. */
 @Composable
-fun AllSetScreen(name: String, onName: (String) -> Unit, onAddPerson: () -> Unit, onHome: () -> Unit, trusted: String? = null) {
+fun AllSetScreen(name: String, onName: (String) -> Unit, onAddPerson: () -> Unit, onHome: () -> Unit, trusted: String? = null, audience: Audience = Audience.ANYONE, onAudience: (Audience) -> Unit = {}) {
     var called by rememberSaveable { mutableStateOf(name) }
     val focus = LocalFocusManager.current
     SetupPage(
@@ -397,5 +398,7 @@ fun AllSetScreen(name: String, onName: (String) -> Unit, onAddPerson: () -> Unit
             },
             hint = "Your first name", options = KeyboardOptions(KeyboardCapitalization.Words, imeAction = ImeAction.Done), actions = KeyboardActions { focus.clearFocus() },
         )
+        Spacer(Modifier.height(20.dp))
+        AudienceChoice(audience, onAudience)
     }
 }

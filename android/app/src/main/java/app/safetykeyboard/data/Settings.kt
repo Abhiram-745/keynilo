@@ -13,6 +13,13 @@ enum class Carefulness(val label: String, val help: String) {
     CAREFUL("Careful", "Careful flags anything a bit unusual, so expect a few more nudges."),
 }
 
+/** Who the alerts are written for. A teenager and somebody of eighty need other words, and other people to turn to. */
+enum class Audience(val label: String, val help: String) {
+    YOUNG("Under 19", "Alerts point to Childline and to an adult you trust."),
+    ANYONE("Any age", "Alerts list help for every age."),
+    OLDER("Over 65", "Alerts stay longer, and calling someone you trust comes first."),
+}
+
 /** Light or dark, for the app and the keyboard. [SYSTEM] does what the phone does. */
 enum class Appearance(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK("Dark") }
 
@@ -48,6 +55,7 @@ class Settings private constructor(context: Context) {
         val islandNudge: Nudge = Nudge(),
         val checkEverything: Boolean = false,
         val islandOfPhone: Boolean = true,
+        val audience: Audience = Audience.ANYONE,
     )
 
     /** Went through all of setting up, or said that it was done already. */
@@ -78,6 +86,11 @@ class Settings private constructor(context: Context) {
         set(v) = prefs.edit { putString("carefulness", v.name) }
 
     var largerText by Flag("larger_text")
+
+    /** Who reads the alerts on this phone. It changes their words, who can be called, and nothing about what is checked. */
+    var audience: Audience
+        get() = Audience.entries.firstOrNull { it.name == prefs.getString("audience", null) } ?: Audience.ANYONE
+        set(v) = prefs.edit { putString("audience", v.name) }
 
     var appearance: Appearance
         get() = Appearance.entries.firstOrNull { it.name == prefs.getString("appearance", null) } ?: Appearance.SYSTEM
@@ -158,7 +171,7 @@ class Settings private constructor(context: Context) {
     private fun read() = Snapshot(
         onboarded, name, checkIncoming, checkOutgoing, carefulness, largerText, watchedApps, alertsSeen, mobileDataAllowed,
         suggestWords, fixTypos, glideTyping, learnWords, appearance, checkAllMessages, skippedApps, familyWanted,
-        island, islandChecks, islandRests, islandNudge, checkEverything, islandOfPhone,
+        island, islandChecks, islandRests, islandNudge, checkEverything, islandOfPhone, audience,
     )
 
     private inner class Flag(private val key: String, private val usually: Boolean = false) {

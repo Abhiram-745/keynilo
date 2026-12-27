@@ -32,9 +32,11 @@ class EngineLifeTest {
         val loads = mutableListOf<Boolean>()
         @Volatile var inMemory = false
         @Volatile var stuck = false
+        var fails = false
         override val available = true
         override fun load(path: ByteArray, system: ByteArray, grammar: ByteArray, contextSize: Int, threads: Int, lean: Boolean): Long {
             loads += lean
+            if (fails) return 0
             inMemory = true
             return 7
         }
@@ -188,5 +190,19 @@ class EngineLifeTest {
         room = Room.None
         assertNull(model.write("system", "root ::= [a-z]+", "question", 20, 60_000))
         assertEquals(3, engine.loads.size)
+    }
+
+    /** One bad moment must not switch the AI off until the phone is started again. */
+    @Test
+    fun aModelThatDidNotStartGetsAnotherChanceLater() = runTest {
+        val model = model()
+        engine.fails = true
+        repeat(3) { assertNull(model.classify("hello", Direction.INCOMING)) }
+        assertEquals("but not at every message", 1, engine.loads.size)
+        assertTrue(model.broken)
+        engine.fails = false
+        wait(5.minutes + 1.seconds)
+        assertEquals(Label.SAFE, model.classify("hello", Direction.INCOMING)?.label)
+        assertFalse(model.broken)
     }
 }

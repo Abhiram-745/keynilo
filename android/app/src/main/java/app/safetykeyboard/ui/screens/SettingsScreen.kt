@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.data.Appearance
+import app.safetykeyboard.data.Audience
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.listen.ChatApp
@@ -49,6 +50,7 @@ class SettingsActions(
     val vision: () -> Unit = {},
     val appearance: (Appearance) -> Unit = {},
     val largerText: (Boolean) -> Unit = {},
+    val audience: (Audience) -> Unit = {},
     val language: () -> Unit = {},
     val privacy: () -> Unit = {},
     val clearHistory: () -> Unit = {},
@@ -126,7 +128,7 @@ fun CheckingScreen(
             else -> "$appCount apps"
         }
         add { Place("Apps to check", scope, Spot.Mail, actions.apps) }
-        if (model !is ModelState.Unsupported) add { Place("Smarter checker", describe(model, offline, PhoneModel.of(LocalContext.current).bytes), Spot.Download, actions.model) }
+        if (model !is ModelState.Unsupported) add { Place("Smarter AI checker", describe(model, offline, PhoneModel.of(LocalContext.current).bytes), Spot.Download, actions.model) }
         if (vision !is ModelState.Unsupported) add { Place("Screenshot reader", describe(vision, offline, visionBytes), Spot.Device, actions.vision) }
         if (choices.checkIncoming && setup.notifications) add { Place("Keep it running", "Carries on when the app is closed", Spot.Clock, actions.keep) }
     })
@@ -158,6 +160,18 @@ fun LookScreen(choices: Settings.Snapshot, actions: SettingsActions, onBack: () 
         { SwitchRow("Larger text", "Easier to read warnings", choices.largerText, onChange = actions.largerText) },
         { Place("Language", "English (UK)", Spot.Words, actions.language) },
     ))
+    Spacer(Modifier.height(24.dp))
+    AudienceChoice(choices.audience, actions.audience)
+}
+
+/** Alerts for somebody of fifteen and of eighty need other words, and other people to turn to. Nothing else depends on it, and it stays here. */
+@Composable
+internal fun AudienceChoice(chosen: Audience, onChoose: (Audience) -> Unit) {
+    Text("Who uses this phone?", style = SafetyType.titleSmall, color = SafetyColor.Title)
+    Spacer(Modifier.height(8.dp))
+    SegmentedControl(Audience.entries.map { it to it.label }, chosen, onSelect = onChoose)
+    Spacer(Modifier.height(8.dp))
+    Text(chosen.help, style = SafetyType.bodySmall, color = SafetyColor.Grey)
 }
 
 private const val visionBytes = app.safetykeyboard.BuildConfig.VISION_MODEL_BYTES + app.safetykeyboard.BuildConfig.VISION_MMPROJ_BYTES

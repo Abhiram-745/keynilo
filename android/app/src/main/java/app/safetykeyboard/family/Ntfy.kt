@@ -1,5 +1,8 @@
 package app.safetykeyboard.family
 
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -8,7 +11,14 @@ data class Notice(val kind: RiskKind, val line: String) {
     /** The same alert can come twice: at once through the ntfy app, and again when we look by ourselves. */
     val key: Int get() = listOf(kind, line).hashCode()
 
+    val name: String get() = line.substringBeforeLast(" · ")
+    val time: String get() = line.substringAfterLast(" · ")
+
     companion object {
+        fun of(alert: FamilyAlert) = Notice(
+            alert.kind, "${alert.name} · ${alert.clock ?: Instant.ofEpochMilli(alert.at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))}",
+        )
+
         private val shape = Regex("""[^\n]{1,30} · \d{2}:\d{2}""")
 
         /** Null for anything that our own server would not have written. Everybody in the family knows the topic, so anybody could post there. */

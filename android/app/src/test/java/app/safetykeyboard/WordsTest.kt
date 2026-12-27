@@ -1,5 +1,10 @@
 package app.safetykeyboard
 
+import org.junit.Assert.assertNull
+import app.safetykeyboard.ui.screens.named
+import app.safetykeyboard.data.Person
+import app.safetykeyboard.data.Audience
+import app.safetykeyboard.advice.Advice
 import app.safetykeyboard.advice.Explain
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.detect.Action
@@ -171,5 +176,36 @@ class WordsTest {
         assertTrue(KeyboardState.isDoubleSpace("ok "))
         assertFalse(KeyboardState.isDoubleSpace("ok. "))
         assertFalse(KeyboardState.isDoubleSpace(null))
+    }
+
+    /** Read these out to a teenager and to a grandparent. */
+    @Test
+    fun everyAlertSaysWhatToDoForEveryAge() {
+        val kinds = listOf(
+            verdict(Label.FINANCIAL, "asks for money"), verdict(Label.IMPERSONATION, "claims a new number"), verdict(Label.IMPERSONATION, "asks to keep a secret"),
+            verdict(Label.URGENCY, "scare tactic"), verdict(Label.HARASSMENT, "insults or bullying"), verdict(Label.HARASSMENT, Policy.BLACKMAIL),
+            verdict(Label.HARASSMENT, Policy.ENCOURAGES_SELF_HARM), verdict(Label.HARASSMENT, Policy.MAY_BE_IN_CRISIS),
+        )
+        for (whose in Audience.entries) for (v in kinds) {
+            val advice = Advice.forIncoming(v, whose)
+            val about = "$whose ${v.reasons}"
+            assertTrue("$about: title", advice.title.length <= 32)
+            assertEquals("$about: steps", 3, advice.steps.size)
+            for (step in advice.steps) assertTrue("$about: $step", step.split(' ').size <= 12)
+            val numbers = advice.help.joinToString { it.text }
+            if (whose == Audience.OLDER) assertFalse(about, "Childline" in numbers || "under 18" in numbers)
+            if (whose == Audience.YOUNG) assertFalse(about, "Silver" in numbers)
+            if (v.needsHelp) assertTrue("$about: somebody to call", advice.help.isNotEmpty())
+        }
+    }
+
+    @Test
+    fun onlyAClearNameIsCalled() {
+        fun person(name: String) = Person(name, "Family", "1")
+        val people = listOf(person("Sam Shah"), person("Grandad Joe"), person("Grandad Bill"))
+        assertEquals("Sam Shah", people.named("sam")?.name)
+        assertEquals("Grandad Joe", people.named("Grandad Joe")?.name)
+        assertNull("which one?", people.named("Grandad"))
+        assertNull(people.named("Priya"))
     }
 }

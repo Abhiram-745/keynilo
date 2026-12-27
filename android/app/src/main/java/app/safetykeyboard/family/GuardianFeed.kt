@@ -2,9 +2,6 @@ package app.safetykeyboard.family
 
 import android.content.Context
 import androidx.core.content.edit
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,12 +38,10 @@ class GuardianFeed(
         val until = prefs.getLong(KNOWN, clock() - CLOCKS_DIFFER * 1000)
         // A little overlap, because two alerts at the same moment may not turn up in order. [isNew] sees to it that none is shown
         // twice, but it forgets, so an old one does not get a second chance.
-        alerts.filter { it.sent > until || it.sent > until - OVERLAP_MS && clock() - it.sent < REMEMBER_MS / 2 }.sortedBy { it.sent }.map { Notice(it.kind, "${it.name} · ${it.clock ?: time(it.at)}") }
+        alerts.filter { it.sent > until || it.sent > until - OVERLAP_MS && clock() - it.sent < REMEMBER_MS / 2 }.sortedBy { it.sent }.map { Notice.of(it) }
             .filter(::isNew).takeLast(MOST).forEach(show)
         prefs.edit { putLong(KNOWN, maxOf(until, alerts.maxOfOrNull { it.sent } ?: 0)) }
     }
-
-    private fun time(at: Long): String = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
 
     /** Looks at the topic by itself. Out of reach is not worth a word: there is another look in a quarter of an hour. */
     suspend fun look(topic: String) {
@@ -65,6 +60,9 @@ class GuardianFeed(
     fun pushed(text: String) {
         if (open) Notice.of(text)?.takeIf(::isNew)?.let(show)
     }
+
+    /** This phone has shown it. Any app can ask us to open a page about an alert, so the page asks here first. */
+    fun hasShown(notice: Notice): Boolean = prefs.getStringSet(SEEN, emptySet()).orEmpty().any { it.substringAfter(':') == notice.key.toString() }
 
     @Synchronized
     private fun isNew(notice: Notice): Boolean {

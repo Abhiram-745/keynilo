@@ -3,15 +3,14 @@ package app.safetykeyboard.keep
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
-import app.safetykeyboard.MainActivity
 import app.safetykeyboard.R
+import app.safetykeyboard.connect.Doors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,7 +60,7 @@ class WatchService : Service() {
                 setShowBadge(false)
             },
         )
-        val open = PendingIntent.getActivity(this, ID, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
+        val open = Doors.page(this, "home")
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_shield_check)
             .setColor(getColor(R.color.forest))

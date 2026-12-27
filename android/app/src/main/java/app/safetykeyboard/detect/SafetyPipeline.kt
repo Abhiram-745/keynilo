@@ -9,6 +9,16 @@ import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+
+/** How it went when the model was given an example to read. */
+sealed interface Trial {
+    data object Busy : Trial
+    data class Works(val seconds: Int) : Trial
+    data object NoRoom : Trial
+    data object TooSlow : Trial
+    data object Failed : Trial
+}
 
 /**
  * message -> clean -> regex gate -> model -> verdict
@@ -112,6 +122,19 @@ class SafetyPipeline internal constructor(
         if (open) warmUp()
     }
 
+    /** Gives the model a made-up scam to read, by the same way as a real message, so that people can see whether it works on this phone. */
+    suspend fun tryOut(): Trial {
+        val start = System.nanoTime()
+        val verdict = classifier.classify(TextNormaliser.clean(TRIAL), Direction.INCOMING)
+        val seconds = ((System.nanoTime() - start) / 1_000_000_000.0).roundToInt().coerceAtLeast(1)
+        return when {
+            verdict != null -> if (verdict.action == Action.ALLOW) Trial.Failed else Trial.Works(seconds)
+            classifier.shortOfMemory -> Trial.NoRoom
+            classifier.broken || seconds < 5 -> Trial.Failed
+            else -> Trial.TooSlow
+        }
+    }
+
     val shortOfMemory: Boolean get() = modelDecides && classifier.shortOfMemory
 
     /** The parts of a message that the rules or link inspector reacted to, so the alert screen can mark them. */
@@ -143,6 +166,8 @@ class SafetyPipeline internal constructor(
         if (care == Carefulness.RELAXED && action == Action.WARN && confidence < 0.85 && !isCrisis) Verdict.SAFE else this
 
     companion object {
+        private const val TRIAL = "Hi mum, this is my new number. Can you send £300 today please?"
+
         /** The top one of the three levels that the model was trained on. */
         private const val CERTAIN = 0.95
 

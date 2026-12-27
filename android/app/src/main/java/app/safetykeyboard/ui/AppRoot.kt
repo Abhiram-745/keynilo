@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -68,10 +69,13 @@ import app.safetykeyboard.connect.CheckTile
 import app.safetykeyboard.connect.SafetyWidget
 import app.safetykeyboard.data.Alert
 import app.safetykeyboard.data.AlertState
+import app.safetykeyboard.data.Audience
 import app.safetykeyboard.data.Person
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.detect.SafetyPipeline
+import app.safetykeyboard.detect.Trial
+import app.safetykeyboard.family.Notice
 import app.safetykeyboard.graph
 import app.safetykeyboard.island.PhoneIsland
 import app.safetykeyboard.keep.Keep
@@ -156,11 +160,16 @@ import kotlinx.coroutines.delay
 
 /** What another part of the app, or another app, asked us to open. */
 sealed interface Request {
-    data class OpenAlert(val id: String) : Request
+    /** With [ask], somebody wants to tell a person they trust about it. */
+    data class OpenAlert(val id: String, val ask: Boolean = false) : Request
     data class OpenTab(val tab: Tab) : Request
     data class CheckText(val text: String) : Request
     data class CheckImage(val uri: android.net.Uri) : Request
-    data object OpenFamily : Request
+    /** About one alert, or the page about the family. */
+    data class OpenFamily(val alert: Notice? = null) : Request
+
+    /** The page of a download: the screenshot [reader], or the smarter checker. */
+    data class OpenDownload(val reader: Boolean) : Request
 
     /** From an invitation. */
     data class JoinFamily(val code: String) : Request
@@ -186,7 +195,8 @@ private sealed interface Sheet {
     class OnePerson(val person: Person) : Sheet {
         override val title = person.name
     }
-    class EditPerson(val person: Person?, val likely: String? = null) : Sheet {
+    /** [then] is what the new person was needed for. */
+    class EditPerson(val person: Person?, val likely: String? = null, val name: String = "", val then: (Person) -> Unit = {}) : Sheet {
         override val title = if (person == null) "Add a person" else "Change ${person.name}"
     }
     object Ask : Sheet {
@@ -328,6 +338,9 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
         else -> sheet = Sheet.Ask
     }
 
+    /** The same from the page about an alert, which stays open: whoever has to add somebody first would not find the way back. */
+    fun askHere() = if (graph.people.items.value.isEmpty()) sheet = Sheet.EditPerson(null, then = ::ask) else askSomeone()
+
     // Consent comes first, then the choice of apps, and only then Android's own switch.
     fun turnOnKeyboard(then: () -> Unit) {
         if (settings.checkOutgoing && (settings.checkAllMessages || settings.watchedApps.isNotEmpty())) then() else sheet = Sheet.Consent(notifications = false, then)
@@ -390,9 +403,23 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     LaunchedEffect(request) {
         when (request) {
             null -> return@LaunchedEffect
-            is Request.OpenAlert -> go("${Routes.ALERT}/${android.net.Uri.encode(request.id)}")
+            is Request.OpenAlert -> {
+                // One that is open already is another alert, and so is a question that was asked about that one.
+                sheet = null
+                nav.popBackStack("${Routes.ALERT}/{id}", inclusive = true)
+                go("${Routes.ALERT}/${android.net.Uri.encode(request.id)}")
+                if (request.ask) {
+                    graph.people.loaded()
+                    askHere()
+                }
+            }
+            is Request.OpenDownload -> go(if (request.reader) Routes.VISION else Routes.MODEL)
             is Request.OpenTab -> if (settings.onboarded) show(request.tab)
-            is Request.OpenFamily -> if (familiesOffered) go(FamilyRoutes.HOME)
+            is Request.OpenFamily -> if (familiesOffered) {
+                sheet = null
+                nav.popBackStack(FamilyRoutes.ALERT, inclusive = true)
+                go(request.alert?.let { FamilyRoutes.alert(it) } ?: FamilyRoutes.HOME)
+            }
             is Request.JoinFamily -> if (familiesOffered) {
                 familyFlow.value.invited(request.code)
                 val at = nav.currentDestination?.route.orEmpty()
@@ -436,7 +463,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
         example = { go(Routes.PRACTICE) },
         checkMessage = ::checkMessage,
         setup = ::setUp, model = { go(Routes.MODEL) }, vision = { go(Routes.VISION) },
-        appearance = { settings.appearance = it }, largerText = { settings.largerText = it }, language = { sheet = Sheet.Language },
+        appearance = { settings.appearance = it }, largerText = { settings.largerText = it }, audience = { settings.audience = it }, language = { sheet = Sheet.Language },
         privacy = { go(Routes.PRIVACY) }, clearHistory = { sheet = Sheet.ClearHistory },
         suggestWords = { settings.suggestWords = it }, fixTypos = { settings.fixTypos = it }, glideTyping = { settings.glideTyping = it }, learnWords = { settings.learnWords = it },
         clearWords = { sheet = Sheet.ClearWords }, island = { go(Routes.ISLAND) }, connect = { go(Routes.CONNECT) }, keep = { go(Routes.KEEP) }, checking = { go(Routes.CHECKING) }, typing = { go(Routes.TYPING) }, look = { go(Routes.LOOK) },
@@ -506,9 +533,15 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     }
                     composable(Routes.MODEL) {
                         val leave = { if (settingUp) setUpAfter(Routes.MODEL) else back() }
+                        var tries by rememberSaveable { mutableIntStateOf(0) }
+                        // "Ready" only says that the file is here. Whether this phone can use it is another matter.
+                        val trial by produceState<Trial>(Trial.Busy, model is ModelState.Ready, tries) {
+                            value = Trial.Busy
+                            if (model is ModelState.Ready) value = SafetyPipeline.ready(context).tryOut()
+                        }
                         ModelScreen(
                             model, graph.model.spec.bytes, connection, settingUp,
-                            ModelActions(::back, { graph.model.start(it) }, graph.model::pause, graph.model::delete, leave),
+                            ModelActions(::back, { graph.model.start(it) }, graph.model::pause, graph.model::delete, leave) { tries++ }, trial = trial,
                         )
                     }
                     composable(Routes.VISION) {
@@ -524,7 +557,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         AllSetScreen(choices.name, { settings.name = it.trim() }, onAddPerson = { sheet = Sheet.EditPerson(null) }, onHome = {
                             tab = Tab.Home
                             home()
-                        }, trusted = people.firstOrNull()?.name?.substringBefore(' '))
+                        }, trusted = people.firstOrNull()?.name?.substringBefore(' '), audience = choices.audience, onAudience = { settings.audience = it })
                     }
                     composable(Routes.MAIN) {
                         val arriving = remember { settingUp }
@@ -547,7 +580,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                             }
                         }
                     }
-                    if (familiesOffered) familyPages(nav, familyFlow, choices.name, now, model is ModelState.Ready || model is ModelState.Unsupported, if (model is ModelState.Ready) graph.summariser else null, confirmations, ::back, ::open, { go(Routes.MODEL) }) {
+                    if (familiesOffered) familyPages(nav, familyFlow, choices.name, now, model is ModelState.Ready || model is ModelState.Unsupported, if (model is ModelState.Ready) graph.summariser else null, confirmations, ::back, ::open, { go(Routes.MODEL) }, graph.people.items, { name -> sheet = Sheet.EditPerson(null, name = name) }) {
                         if (Build.VERSION.SDK_INT >= 33) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                     composable(Routes.ALERTS) {
@@ -576,13 +609,14 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                                 confirmations.show(words, "Undo") { graph.alerts.mark(alert.id, AlertState.OPEN) }
                             }
                             AlertDetailScreen(alert, marks, AlertActions(
-                                back = ::back, block = { sheet = Sheet.Block(alert) }, ask = ::askSomeone,
+                                back = ::back, block = { sheet = Sheet.Block(alert) }, ask = ::askHere,
+                                callSomeone = { people.firstOrNull()?.let { open(Advice.dial(it.number)) } },
                                 fine = {
                                     mark(AlertState.FINE, "OK, marked as fine")
                                     back()
                                 },
                                 undo = { graph.alerts.mark(alert.id, AlertState.OPEN) }, call = { open(it.intent()) },
-                            ))
+                            ), choices.audience, people.singleOrNull()?.name ?: people.firstOrNull()?.name.takeIf { choices.audience == Audience.OLDER })
                         } else if (loaded) {
                             DetailPage("That alert is gone", ::back) { NothingYet("Nothing left to see", "Alerts stay for 30 days, unless you delete them first.") }
                         }
@@ -714,7 +748,8 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                 graph.people.save(it)
                 sheet = null
                 confirmations.show(if (current.person == null) "${it.name} added" else "Saved")
-            }, likely = current.likely, onRemove = {
+                current.then(it)
+            }, likely = current.likely, name = current.name, onRemove = {
                 val gone = current.person ?: return@EditPersonContent
                 graph.people.remove(gone.id)
                 sheet = null

@@ -22,6 +22,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import app.safetykeyboard.island.Note
+import app.safetykeyboard.island.PhoneIsland
+import app.safetykeyboard.family.RiskKind
+import app.safetykeyboard.family.Notice
+import app.safetykeyboard.family.FamilyNotes
+import app.safetykeyboard.connect.Doors
 import app.safetykeyboard.connect.CheckActivity
 import app.safetykeyboard.connect.CheckCopiedActivity
 import app.safetykeyboard.connect.CheckTile
@@ -238,14 +244,18 @@ class ConnectTest {
         rule.waitUntil(PATIENCE) { app.graph.alerts.items.value.single().state == AlertState.FINE }
         assertTrue(app.getSystemService(NotificationManager::class.java).activeNotifications.isEmpty())
         note.actions[0].actionIntent.send()
-        assertTrue(shadowOf(app).nextStartedActivity.getBooleanExtra(MainActivity.EXTRA_ASK, false))
+        val asked = shadowOf(app).nextStartedActivity
+        assertTrue(asked.getBooleanExtra(MainActivity.EXTRA_ASK, false))
+        assertEquals("about this very alert", alert.id, asked.getStringExtra(MainActivity.EXTRA_ALERT))
     }
 
     /** Nobody should be able to wave this one off with a stray tap. */
     @Test
     fun aCryForHelpOffersHelp() {
         val crisis = Sample.chat.copy(verdict = Verdict(Label.HARASSMENT, .9, listOf(Policy.ENCOURAGES_SELF_HARM), Action.WARN, Source.MODEL))
-        assertEquals(listOf("Get help"), note(crisis).actions.map { it.title })
+        val help = note(crisis).actions.single()
+        assertEquals("Get help", help.title)
+        assertEquals("the page about it has the numbers", crisis.id, shadowOf(help.actionIntent).savedIntent.getStringExtra(MainActivity.EXTRA_ALERT))
     }
 
     /** A shortcut that points nowhere only shows itself on a phone. */
@@ -267,5 +277,35 @@ class ConnectTest {
         open { putExtra(MainActivity.EXTRA_ASK, true) }.use { waitFor("Add a person") }
         open { putExtra(MainActivity.EXTRA_TAB, "Help") }.use { waitFor("Call Samaritans") }
         open { addCategory(android.app.Notification.INTENT_CATEGORY_NOTIFICATION_PREFERENCES) }.use { waitFor("Keyboard warnings") }
+    }
+
+    /**
+     * Android takes two taps for the same one when only their extras differ. The widget's "Ask someone" and a family alert were
+     * mixed up like that, and so were the widget itself and the phone's own island.
+     */
+    @Test
+    fun noTapChangesWhereAnotherOneLeads() {
+        val first = Doors.alert(app, "first")
+        val second = Doors.alert(app, "second")
+        if (android.os.Build.VERSION.SDK_INT >= 33) shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        FamilyNotes.show(app, Notice(RiskKind.SCAM, "Sam · 14:32"))
+        FamilyNotes.show(app, Notice(RiskKind.THREAT, "Sam · 14:33"))
+        val onIsland = PhoneIsland(app).notification(Note.of(Sample.bank, "WhatsApp")).contentIntent
+        // Every widget is drawn again after every check.
+        val size = SizeF(320f, 150f)
+        HomeWidget.views(app, size, Protection.On, 3)
+        WeekWidget.views(app, size, Sample.week)
+        ButtonsWidget.views(app, size)
+        TipWidget.views(app, size, Tip.entries.first())
+        Doors.alert(app, "first", ask = true)
+
+        fun leads(tap: android.app.PendingIntent, extra: String) = shadowOf(tap).savedIntent.getStringExtra(extra)
+        assertEquals("first", leads(first, MainActivity.EXTRA_ALERT))
+        assertFalse(shadowOf(first).savedIntent.hasExtra(MainActivity.EXTRA_ASK))
+        assertEquals("second", leads(second, MainActivity.EXTRA_ALERT))
+        assertEquals("bank", leads(onIsland, MainActivity.EXTRA_ALERT))
+        val family = app.getSystemService(NotificationManager::class.java).activeNotifications.map { it.notification.contentIntent }
+        assertEquals(setOf("Sam · 14:32", "Sam · 14:33"), family.map { leads(it, MainActivity.EXTRA_LINE) }.toSet())
+        assertTrue(family.none { shadowOf(it).savedIntent.hasExtra(MainActivity.EXTRA_ASK) })
     }
 }

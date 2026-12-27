@@ -26,6 +26,8 @@ import app.safetykeyboard.connect.Given
 import app.safetykeyboard.connect.SafetyWidget
 import app.safetykeyboard.data.Appearance
 import app.safetykeyboard.family.Invite
+import app.safetykeyboard.family.Notice
+import app.safetykeyboard.family.RiskKind
 import app.safetykeyboard.ui.AppRoot
 import app.safetykeyboard.ui.Request
 import app.safetykeyboard.ui.components.Tab
@@ -104,8 +106,15 @@ class MainActivity : ComponentActivity() {
             is Given.Nothing -> Request.OpenCheck
         }
         intent.dataString?.let { link -> return Invite.codeIn(link)?.let { Request.JoinFamily(it) } }
-        intent.getStringExtra(EXTRA_ALERT)?.let { return Request.OpenAlert(it.take(64)) }
-        if (intent.getBooleanExtra(EXTRA_FAMILY, false)) return Request.OpenFamily
+        intent.getStringExtra(EXTRA_ALERT)?.let { return Request.OpenAlert(it.take(64), ask = intent.getBooleanExtra(EXTRA_ASK, false)) }
+        if (intent.getBooleanExtra(EXTRA_FAMILY, false)) {
+            val kind = RiskKind.of(intent.getStringExtra(EXTRA_KIND))
+            return Request.OpenFamily(kind?.let { Notice.of(it.title, intent.getStringExtra(EXTRA_LINE).orEmpty()) })
+        }
+        when (intent.getStringExtra(EXTRA_DOWNLOAD)) {
+            CHECKER -> return Request.OpenDownload(reader = false)
+            READER -> return Request.OpenDownload(reader = true)
+        }
         if (intent.getBooleanExtra(EXTRA_CHECK, false)) return Request.OpenCheck
         if (intent.getBooleanExtra(EXTRA_ASK, false)) return Request.AskSomeone
         if (intent.hasCategory(Notification.INTENT_CATEGORY_NOTIFICATION_PREFERENCES) || intent.action == Intent.ACTION_APPLICATION_PREFERENCES) return Request.OpenTab(Tab.Settings)
@@ -119,5 +128,12 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_FAMILY = "family"
         const val EXTRA_CHECK = "check"
         const val EXTRA_ASK = "ask"
+
+        /** Which family alert, as [Notice] has it. */
+        const val EXTRA_KIND = "kind"
+        const val EXTRA_LINE = "line"
+        const val EXTRA_DOWNLOAD = "download"
+        const val CHECKER = "checker"
+        const val READER = "reader"
     }
 }

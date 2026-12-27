@@ -28,6 +28,7 @@ object Explain {
 
     fun category(v: Verdict): Category = when {
         v.isCrisis -> Category("Someone may need support", SafetyIcons.Heart)
+        Policy.BLACKMAIL in v.reasons -> Category("Looks like blackmail", SafetyIcons.Lock)
         LINK in v.reasons -> Category("Possible scam", SafetyIcons.Parcel)
         v.label == Label.FINANCIAL -> Category("Money or password ask", SafetyIcons.Key)
         v.label == Label.URGENCY -> Category("Pressure", SafetyIcons.Clock)
@@ -42,7 +43,7 @@ object Explain {
     /** The big words on the alert screen. */
     fun headline(v: Verdict): String = when {
         v.isCrisis -> "They may need you"
-        v.label == Label.HARASSMENT -> "You did nothing wrong"
+        v.label == Label.HARASSMENT || Policy.BLACKMAIL in v.reasons -> "You did nothing wrong"
         else -> "Take a moment"
     }
 
@@ -53,6 +54,9 @@ object Explain {
 
     /** One line for a list. */
     fun summary(alert: Alert): String = reasons(alert.verdict, alert.text).first().title
+
+    /** "a message that asks for money", for a note that has little room and must not quote the message. */
+    fun about(v: Verdict): String = if (v.isCrisis) "someone sounds as if they’re struggling" else "this message ${reasons(v).first().inShort}"
 
     /** Chat apps show the number itself when it is not saved, so a number means that it is not a contact. */
     fun sender(alert: Alert): String = when {
@@ -144,7 +148,7 @@ object Explain {
         Policy.BLACKMAIL to Reason(SafetyIcons.Lock, "Threatens to share something", "Don’t pay and don’t reply. It’s not your fault, and people can help.", "threatens to share something private"),
         "hate about identity" to Reason(SafetyIcons.ChatMinus, "Hateful words", "Nobody should be spoken to like this. You can report it in the app.", "is hateful"),
         Policy.ENCOURAGES_SELF_HARM to Reason(SafetyIcons.Heart, "Tells you to hurt yourself", "That is never OK, and it isn’t true. Talk to someone who will listen.", "is not OK"),
-        Policy.MAY_BE_IN_CRISIS to Reason(SafetyIcons.Heart, "They may be struggling", "Reply kindly, stay in touch and tell an adult you trust. In danger now? Call 999.", "sounds like someone is struggling"),
+        Policy.MAY_BE_IN_CRISIS to Reason(SafetyIcons.Heart, "They may be struggling", "Reply kindly, stay in touch and tell someone you trust. In danger now? Call 999.", "sounds like someone is struggling"),
     )
 
     /** What only the app's own rules can say (safety_net.json). The model does not know these. */

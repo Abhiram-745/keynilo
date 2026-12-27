@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,7 +43,9 @@ import app.safetykeyboard.advice.Help
 import app.safetykeyboard.advice.Reason
 import app.safetykeyboard.data.Alert
 import app.safetykeyboard.data.AlertState
+import app.safetykeyboard.data.Audience
 import app.safetykeyboard.detect.Label
+import app.safetykeyboard.detect.Source
 import app.safetykeyboard.listen.ChatApps
 import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.SafetyIcons
@@ -80,6 +84,7 @@ class AlertActions(
     val back: () -> Unit = {},
     val block: () -> Unit = {},
     val ask: () -> Unit = {},
+    val callSomeone: () -> Unit = {},
     val fine: () -> Unit = {},
     val undo: () -> Unit = {},
     val call: (Help) -> Unit = {},
@@ -87,13 +92,14 @@ class AlertActions(
 
 /** 06. The words scroll and the buttons stay put, so the ways out are always in the same place. */
 @Composable
-fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions) {
+fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions, whose: Audience = Audience.ANYONE, trusted: String? = null) {
     val category = Explain.category(alert.verdict)
     val crisis = alert.verdict.isCrisis
-    val help = Advice.forIncoming(alert.verdict).help
+    val advice = Advice.forIncoming(alert.verdict, whose)
+    val help = advice.help
     val pinned = roomForPinnedButtons()
     // Upset or threatened people get someone to talk to. For a scam the screen stays as short as the design.
-    val showHelp = crisis || alert.verdict.label == Label.HARASSMENT || Explain.reasons(alert.verdict).size == 1 && help.isNotEmpty()
+    val showHelp = alert.verdict.needsHelp || alert.verdict.label == Label.HARASSMENT || Explain.reasons(alert.verdict).size == 1 && help.isNotEmpty()
 
     Column(Modifier.fillMaxSize().background(SafetyColor.Page), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.weight(1f)) {
@@ -115,11 +121,23 @@ fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions
                     Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Message).padding(horizontal = 20.dp, vertical = 16.dp)
                         .semantics { contentDescription = "The message" },
                 ) { MarkedText(alert.text, marks) }
-                Spacer(Modifier.height(12.dp))
+                if (alert.state == AlertState.OPEN) WhatToDo(advice.steps)
+                Section("Why we’re telling you", card = true)
                 ReasonCard(Explain.reasons(alert.verdict, alert.text))
+                Spacer(Modifier.height(8.dp))
+                // So that people can see that the AI is at work, and when it is not.
+                Text(
+                    if (alert.verdict.source == Source.MODEL) "Checked by the AI on this phone. It can be wrong." else "Checked by the built-in rules on this phone. They can be wrong.",
+                    style = SafetyType.bodySmall, color = SafetyColor.Grey,
+                )
                 if (showHelp) {
                     Section("Talk to someone")
                     Rows(help, Help::text) { line -> LinkRow(line.text.keepNumbersWhole(), null, leading = { SpotIcon(Spot.Call, size = 44.dp) }) { actions.call(line) } }
+                    // The button at the bottom is for calling somebody.
+                    if (alert.verdict.needsHelp && !crisis && alert.state == AlertState.OPEN) {
+                        Spacer(Modifier.height(16.dp))
+                        SafetyButton("Block sender", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = actions.block)
+                    }
                 }
                 // The warning may have come too late, and then the first hour counts.
                 else if (alert.state != AlertState.FINE && Explain.aboutMoney(alert.verdict)) {
@@ -129,7 +147,7 @@ fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions
                     })
                 }
                 Spacer(Modifier.height(24.dp))
-                if (!pinned) AlertButtons(alert, crisis, help, actions)
+                if (!pinned) AlertButtons(alert, help, actions, whose, trusted)
             }
             // Shows that there is more to read underneath.
             if (pinned) Box(
@@ -138,7 +156,7 @@ fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions
             )
         }
         if (pinned) {
-            Box(Modifier.widthIn(max = ReadingWidth).fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp)) { AlertButtons(alert, crisis, help, actions) }
+            Box(Modifier.widthIn(max = ReadingWidth).fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp)) { AlertButtons(alert, help, actions, whose, trusted) }
         }
     }
 }
@@ -152,15 +170,23 @@ private fun company(verdict: Verdict) = when {
 }
 
 @Composable
-private fun AlertButtons(alert: Alert, crisis: Boolean, help: List<Help>, actions: AlertActions) = Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun AlertButtons(alert: Alert, help: List<Help>, actions: AlertActions, whose: Audience, trusted: String?) = Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    // Most older people would rather talk to somebody than write, and somebody else's view is the best help against a scam.
+    val callFirst = whose == Audience.OLDER && trusted != null
+    @Composable fun Ask(kind: ButtonKind) =
+        if (callFirst) SafetyButton("Call $trusted", Modifier.fillMaxWidth(), kind, SafetyIcons.Phone, onClick = actions.callSomeone)
+        else SafetyButton(if (trusted != null) "Ask $trusted" else "Ask someone I trust", Modifier.fillMaxWidth(), kind, onClick = actions.ask)
     if (alert.state == AlertState.OPEN) {
-        if (crisis) {
-            SafetyButton("Call Samaritans", Modifier.fillMaxWidth(), icon = SafetyIcons.Phone) { actions.call(help.first()) }
+        val callHelp = alert.verdict.needsHelp
+        if (callHelp) {
+            SafetyButton(help.first().button, Modifier.fillMaxWidth(), icon = SafetyIcons.Phone) { actions.call(help.first()) }
+        } else if (callFirst) {
+            Ask(ButtonKind.Primary)
         } else {
             SafetyButton("Block sender", Modifier.fillMaxWidth(), onClick = actions.block)
         }
         Spacer(Modifier.height(12.dp))
-        SafetyButton("Ask someone I trust", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = actions.ask)
+        if (callFirst && !callHelp) SafetyButton("Block sender", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = actions.block) else Ask(ButtonKind.Secondary)
         Spacer(Modifier.height(12.dp))
         TextLink("It’s fine", onClick = actions.fine)
     } else {
@@ -173,7 +199,7 @@ private fun AlertButtons(alert: Alert, crisis: Boolean, help: List<Help>, action
             TextLink("Undo", onClick = actions.undo)
         }
         Spacer(Modifier.height(12.dp))
-        SafetyButton("Ask someone I trust", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = actions.ask)
+        Ask(ButtonKind.Secondary)
     }
     if (alert.state != AlertState.OPEN) Spacer(Modifier.height(8.dp))
 }
@@ -216,6 +242,21 @@ private fun DrawScope.drawMark(layout: TextLayoutResult, mark: IntRange, yellow:
             yellow, Offset(minOf(left, right) - before, middle - height / 2), Size(kotlin.math.abs(right - left) + before + after, height),
             CornerRadius(6.dp.toPx()),
         )
+    }
+}
+
+/** The first things to do, in order. Short enough to read out to somebody over the phone. */
+@Composable
+internal fun WhatToDo(steps: List<String>) {
+    if (steps.isEmpty()) return
+    Section("What to do now", card = true)
+    Column(Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(horizontal = 20.dp, vertical = 18.dp), Arrangement.spacedBy(16.dp)) {
+        steps.forEachIndexed { i, step ->
+            Row(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                Box(Modifier.sizeIn(36.dp, 36.dp).background(SafetyColor.Green, CircleShape), Alignment.Center) { Text("${i + 1}", style = SafetyType.titleMedium, color = SafetyColor.Forest) }
+                WholeWords(step.keepNumbersWhole(), SafetyType.titleMedium, SafetyColor.Ink, Modifier.weight(1f))
+            }
+        }
     }
 }
 

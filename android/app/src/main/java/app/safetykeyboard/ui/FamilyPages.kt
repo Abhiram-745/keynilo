@@ -1,6 +1,7 @@
 package app.safetykeyboard.ui
 
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -22,15 +23,20 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import app.safetykeyboard.BuildConfig
+import app.safetykeyboard.advice.Advice
 import app.safetykeyboard.advice.open
+import app.safetykeyboard.data.Person
 import app.safetykeyboard.family.Families
 import app.safetykeyboard.family.Family
+import app.safetykeyboard.family.FamilyAlert
 import app.safetykeyboard.family.FamilyException
 import app.safetykeyboard.family.GuardianFeed
 import app.safetykeyboard.family.Invitation
 import app.safetykeyboard.family.Invite
 import app.safetykeyboard.family.Member
+import app.safetykeyboard.family.Notice
 import app.safetykeyboard.family.Push
+import app.safetykeyboard.family.RiskKind
 import app.safetykeyboard.family.Role
 import app.safetykeyboard.family.Trouble
 import app.safetykeyboard.insights.Insights
@@ -41,10 +47,13 @@ import app.safetykeyboard.ui.components.SheetHost
 import app.safetykeyboard.ui.screens.CodeScreen
 import app.safetykeyboard.ui.screens.CreateFamilyScreen
 import app.safetykeyboard.ui.screens.FamilyActions
+import app.safetykeyboard.ui.screens.FamilyAlertActions
+import app.safetykeyboard.ui.screens.FamilyAlertScreen
 import app.safetykeyboard.ui.screens.FamilyConsentScreen
 import app.safetykeyboard.ui.screens.FamilyIntroScreen
 import app.safetykeyboard.ui.screens.FamilyScreen
 import app.safetykeyboard.ui.screens.FamilyWaitScreen
+import app.safetykeyboard.ui.screens.GuardianAdvice
 import app.safetykeyboard.ui.screens.InsightsScreen
 import app.safetykeyboard.ui.screens.InstantScreen
 import app.safetykeyboard.ui.screens.InviteContent
@@ -53,11 +62,14 @@ import app.safetykeyboard.ui.screens.LONGEST_NAME
 import app.safetykeyboard.ui.screens.SignInScreen
 import app.safetykeyboard.ui.screens.SureContent
 import app.safetykeyboard.ui.screens.Writer
+import app.safetykeyboard.ui.screens.ago
 import app.safetykeyboard.ui.screens.invitation
+import app.safetykeyboard.ui.screens.named
 import app.safetykeyboard.ui.screens.removal
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -72,6 +84,10 @@ object FamilyRoutes {
     const val CONSENT = "family_consent"
     const val INSTANT = "family_instant"
     const val INSIGHTS = "family_insights"
+    const val ALERT = "family_alert/{kind}/{line}/{at}"
+
+    /** [at] is when it was, or 0 for whoever only has the notification. */
+    fun alert(notice: Notice, at: Long = 0) = "family_alert/${notice.kind.id}/${Uri.encode(notice.line)}/$at"
 }
 
 private sealed interface Sure {
@@ -184,6 +200,8 @@ fun NavGraphBuilder.familyPages(
     onBack: () -> Unit,
     onOpen: (Intent) -> Unit,
     onModel: () -> Unit,
+    people: StateFlow<List<Person>>,
+    onAddPerson: (String) -> Unit,
     onAskToNotify: () -> Unit,
 ) {
     fun go(route: String) {
@@ -302,6 +320,7 @@ fun NavGraphBuilder.familyPages(
                             go(FamilyRoutes.SIGN_IN)
                         },
                         leave = { sheet = Sure.Leave(family) }, signOut = { sheet = Sure.SignOut }, delete = { sheet = Sure.Delete }, model = onModel,
+                        alert = { go(FamilyRoutes.alert(Notice.of(it), it.at)) },
                     ), smart, invites, rings, signedOut,
                 )
             }
@@ -315,6 +334,38 @@ fun NavGraphBuilder.familyPages(
             sheet = null
             flow.trouble = null
         }
+    }
+    composable(FamilyRoutes.ALERT) { page ->
+        val flow = lazyFlow.value
+        val saved by flow.families.saved.collectAsStateWithLifecycle()
+        val alerts by flow.families.alerts.collectAsStateWithLifecycle()
+        val known by people.collectAsStateWithLifecycle()
+        LifecycleResumeEffect(Unit) {
+            flow.look()   // Android may have closed the app, and the alerts are only in memory
+            onPauseOrDispose {}
+        }
+        val loaded by produceState(false) {
+            flow.families.current()
+            value = true
+        }
+        val line = page.arguments?.getString("line").orEmpty()
+        val at = page.arguments?.getString("at")?.toLongOrNull() ?: 0
+        val notice = RiskKind.of(page.arguments?.getString("kind"))?.let { Notice.of(it.title, line) }
+        val alert = alerts.filter { Notice.of(it) == notice && (at == 0L || it.at == at) }.maxByOrNull { it.at }
+        // Any app can send somebody here, so it has to be an alert that we know.
+        val ours = notice != null && (alert != null || flow.feed.hasShown(notice))
+        if (loaded && (saved.firstOrNull()?.guarding != true || !ours && (flow.looked || flow.trouble != null))) {
+            LaunchedEffect(Unit) { home() }
+            return@composable
+        }
+        if (notice == null || !ours) return@composable   // for a moment, while the family is read
+        FamilyAlertScreen(
+            notice, if (alert != null) sent(alert, now) else "At ${notice.time}", known.named(notice.name),
+            FamilyAlertActions(
+                back = onBack, call = { onOpen(Advice.dial(it.number)) }, text = { onOpen(Advice.text(it.number, GuardianAdvice.of(notice.kind, notice.name).text)) },
+                add = { onAddPerson(notice.name) }, help = { onOpen(it.intent()) }, family = ::home,
+            ),
+        )
     }
     composable(FamilyRoutes.SIGN_IN) {
         val flow = lazyFlow.value
@@ -431,6 +482,9 @@ fun NavGraphBuilder.familyPages(
         }
     }
 }
+
+/** "Yesterday at 14:32". */
+private fun sent(alert: FamilyAlert, now: Long): String = ago(alert.at, now).let { if (it.endsWith("min") || it.endsWith("hr")) "$it ago" else it } + ", at ${Notice.of(alert).time}"
 
 private data class Written(val text: String?, val busy: Boolean = false)
 

@@ -1,12 +1,10 @@
 package app.safetykeyboard.connect
 
 import android.content.Context
-import android.content.Intent
 import android.util.SizeF
 import android.view.Gravity
 import android.view.View
 import android.widget.RemoteViews
-import app.safetykeyboard.MainActivity
 import app.safetykeyboard.R
 import app.safetykeyboard.graph
 import app.safetykeyboard.ui.protection
@@ -47,8 +45,8 @@ class HomeWidget : SafetyWidget() {
             setHelp(context, help, room, size.height - 2 * 16 - 3 - title - under)
             // On a small one the picture needs the room, and Quick buttons has the same button.
             setViewVisibility(R.id.widget_check, if (size.wide) View.VISIBLE else View.GONE)
-            setOnClickPendingIntent(android.R.id.background, open(context, 1, Intent(context, MainActivity::class.java)))
-            setOnClickPendingIntent(R.id.widget_check, open(context, 2, Intent(context, CheckCopiedActivity::class.java)))
+            setOnClickPendingIntent(android.R.id.background, Doors.page(context, "home"))
+            setOnClickPendingIntent(R.id.widget_check, checkCopied(context))
         }
 
         private const val PAD = 20f
