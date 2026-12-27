@@ -15,6 +15,7 @@ import android.service.notification.NotificationListenerService
 import app.safetykeyboard.detect.FreshSites
 import app.safetykeyboard.graph
 import app.safetykeyboard.listen.MessageListenerService
+import app.safetykeyboard.web.LinkGuard
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -118,6 +119,7 @@ class StartReceiver : BroadcastReceiver() {
         // Another app can send us anything, but not one of these two.
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             Keep.follow(context)
+            LinkGuard.tidy(context)
             FreshSites.follow(context)
         }
     }

@@ -52,8 +52,8 @@ class KeepTest {
             StartReceiver().onReceive(app, Intent(what))
             assertEquals(WatchService::class.java.name, started?.component?.className)
         }
-        assertEquals("planned once", 1, jobs.size)
-        assertTrue("also after a restart", jobs.single().isPersisted && jobs.single().isPeriodic)
+        assertEquals("each planned once: the look, and the list of websites", listOf(3, 5), jobs.map { it.id }.sorted())
+        assertTrue("also after a restart", jobs.all { it.isPersisted && it.isPeriodic })
     }
 
     @Test
