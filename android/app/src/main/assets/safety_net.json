@@ -1,5 +1,5 @@
 {
-  "about": "Rules that only the app has, in the format of prefilter_rules.json. That file is shared with the Python scripts and stays the same as theirs. A group can have more keys here. \"only\": \"incoming\" or \"outgoing\" is for things that are risky one way and fine the other. \"instead_of\" names groups that do not get to see the words that this group found, because it knows better what they mean. \"unless\" lists patterns that call the whole group off. \"as_typed\" looks at the message before its numbers and links are taken out. A \"firm\" group stands unless the model is certain that the message is safe, and a \"final\" one stands whatever the model says. These rules cover what both the shared rules and model run 2 get wrong. Move them there, and add examples to the training set, before the next run.",
+  "about": "Rules that only the app has, in the format of prefilter_rules.json. That file is shared with the Python scripts and stays the same as theirs. A group can have more keys here. \"only\": \"incoming\" or \"outgoing\" is for things that are risky one way and fine the other. \"instead_of\" names groups that do not get to see the words that this group found, because it knows better what they mean. \"unless\" lists patterns that call the whole group off. \"as_typed\" looks at the message before its numbers and links are taken out. \"careful_too\" lets a group that explains words have the last word on the setting Careful as well. A \"firm\" group stands unless the model is certain that the message is safe, and a \"final\" one stands whatever the model says. These rules cover what both the shared rules and model run 2 get wrong. Move them there, and add examples to the training set, before the next run.",
   "groups": [
     {
       "id": "everyday",
@@ -99,6 +99,35 @@
         "\\b(?:code|otp|pass ?code|one[- ]time (?:password|pin|passcode))\\b[^?]{0,80}\\b(?:do not|don'?t|dont|never|not to)(?: ever)? (?:share|give|tell|disclose|show|forward|reveal|send|pass)(?: (?:anyone|anybody|people))? (?:it|this|them)\\b(?: on)?(?: (?:to|with) (?:anyone|anybody|others|any ?one else|people))?(?:,? not even [^.!?]{0,40})?",
         "\\b(?:do not|don'?t|dont|never|not to)(?: ever)? (?:share|give|tell|disclose|show|forward|reveal|send|pass)(?: (?:anyone|anybody|people))? (?:this|the|your|these|any|that) (?:\\w+ )?(?:codes?|otp|passcodes?|passwords?|pin|pins)\\b(?: on)?(?: (?:to|with) (?:anyone|anybody|others|any ?one else|people))?(?:,? not even [^.!?]{0,40})?",
         "\\b(?:we|they|\\w+)(?: will| would|'?ll|'?d) never (?:call|ask|contact|phone|text|email)\\b[^.!?]{0,60}\\b(?:codes?|passwords?|pin|passcodes?|it)\\b"
+      ]
+    },
+    {
+      "id": "phone_notice",
+      "weight": 0,
+      "only": "incoming",
+      "careful_too": true,
+      "instead_of": [
+        "account_scare",
+        "deadline_pressure",
+        "parcel_or_service",
+        "gate_move_or_hide",
+        "verify_or_pay_link",
+        "hide_or_move_chat"
+      ],
+      "unless": [
+        "<url>|\\bhttps?\\b|<phone>|<email>|<number>|[£$€₹]|\\b(?:send|pay|paid|lend|money|cash|call|ring|text me|reply|virus\\w*|trojan|infect\\w*|malware|hack\\w*|damag\\w*|threats?|verify|confirm|password|passcode|pin|codes?|bank|cards?|account|install|download|click|here|link|subscription|expired?|locked|blocked|lose|lost|stolen|deleted?|repair|remove|police|mum|mom|dad|nan|help|please|sorry|i|i'?m|i'?ll|im|me|we|us|he|she|they)\\b"
+      ],
+      "patterns": [
+        "^.{0,20}\\b(?:battery|power)[ -]sav(?:er|ing)(?: mode)?\\b(?: (?:is|was|has been|will))?(?: (?:now|turn(?:ed)?|switch(?:ed)?))* (?:on|off)\\b.{0,120}$",
+        "^(?:(?:your|the|low|\\w+(?:'s)?) ){0,3}battery(?: level)?(?: (?:is|at|has))?(?: (?:now|running|critically|very|almost|nearly|fully|too))* ?:? ?(?:low|critical|empty|full|charged|dead|hot|\\d{1,3} ?%).{0,140}$",
+        "^\\d{1,3} ?% (?:battery )?(?:remaining|left)\\b.{0,100}$",
+        "^(?:your |the |this |my )?(?:phone|device|tablet|watch|smart ?watch|earbuds|headphones|buds) (?:is |will |is about to |needs to )?(?:be )?(?:turn(?:ing|ed)?|power(?:ing|ed)?|switch(?:ing|ed)?|shut(?:ting)?|restart(?:ing|ed)?|reboot(?:ing|ed)?)\\b.{0,120}$",
+        "^(?:your |the |this |my )?(?:phone|device|tablet|watch|smart ?watch|earbuds|headphones|buds) is (?:too hot|overheating|cooling down|charging|fully charged)\\b.{0,120}$",
+        "^restart (?:your |the |this )?(?:phone|device|tablet|watch) to (?:finish|complete|apply)\\b.{0,60}$",
+        "^(?:system|software|android|hyperos|miui|one ui) update\\b.{0,20}\\b(?:available|ready|downloaded|installed|complete|finished|paused)\\b.{0,100}$",
+        "^(?:charging|wireless charging|fast charging)\\b.{0,20}\\b(?:paused|stopped|slowly|started|complete)\\b.{0,120}$",
+        "^(?:an app is|(?:\\w+ ){1,3}(?:apps? (?:is|are)|is|are)) (?:draining|using)(?: (?:your|the|a lot of|too much))* battery\\b.{0,80}$",
+        "^(?:your |phone |internal )?storage(?: space)? (?:is )?(?:almost |nearly |running )?(?:full|low|out)\\b.{0,100}$"
       ]
     },
     {
