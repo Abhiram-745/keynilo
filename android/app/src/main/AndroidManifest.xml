@@ -285,11 +285,14 @@
                 tools:node="remove" />
         </provider>
 
-        <!-- The sign-in library could share an account between apps. There is nobody to share ours with. -->
+        <!-- The sign-in library could share an account between apps. There is nobody to share ours with, so it is off and closed.
+             It has to be here all the same: the library switches it off by itself when it starts, and crashes if it can't find it. -->
         <provider
             android:name="com.clerk.api.sharedsession.SharedSessionSyncProvider"
             android:authorities="${applicationId}.clerk.shared-session-sync"
-            tools:node="remove" />
+            android:enabled="false"
+            android:exported="false"
+            tools:replace="android:exported" />
 
         <!-- Downloads the model, and nothing else. -->
         <service
