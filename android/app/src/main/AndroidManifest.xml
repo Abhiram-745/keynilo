@@ -289,6 +289,10 @@
             android:name=".keep.WatchJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service
+            android:name=".detect.SitesJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver
             android:name=".keep.StartReceiver"
             android:exported="false">

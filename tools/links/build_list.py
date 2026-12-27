@@ -2,6 +2,7 @@
 """Makes android/app/src/main/assets/bad_sites.bin, the list of reported fake websites that the app carries.
 
     python3 tools/links/build_list.py            downloads both lists
+    python3 tools/links/build_list.py --out list.bin   writes it somewhere else
     python3 tools/links/build_list.py bad.txt top.csv
 
 The sites come from Phishing.Database (MIT licence, https://github.com/Phishing-Database/Phishing.Database). Names that very many
@@ -12,6 +13,7 @@ The file holds the first 5 bytes of the SHA-256 of each name, sorted. That is al
 the size. detect/KnownSites.kt reads it.
 """
 
+import argparse
 import hashlib
 import io
 import re
@@ -43,17 +45,23 @@ def names(bad: str, top: str) -> set[str]:
 
 
 def main() -> None:
-    if len(sys.argv) == 3:
-        bad, top = (Path(p).read_text(encoding="utf-8") for p in sys.argv[1:])
+    asked = argparse.ArgumentParser()
+    asked.add_argument("lists", nargs="*", type=Path)
+    asked.add_argument("--out", type=Path, default=OUT)
+    given = asked.parse_args()
+    if given.lists:
+        bad, top = (path.read_text(encoding="utf-8") for path in given.lists)
     else:
         bad = fetch(BAD).decode()
         top = zipfile.ZipFile(io.BytesIO(fetch(TOP))).read("top-1m.csv").decode()
+    if top.count("\n") < 900_000:
+        sys.exit("The list of popular sites is not whole, so nothing would keep them off ours.")
     found = names(bad, top)
     if len(found) < 100_000:
         sys.exit(f"Only {len(found)} names. Something is wrong with the list, so the old file stays.")
     marks = sorted({hashlib.sha256(name.encode()).digest()[:BYTES] for name in found})
-    OUT.write_bytes(b"".join(marks))
-    print(f"{len(found)} sites, {OUT.stat().st_size / 1e6:.1f} MB")
+    given.out.write_bytes(b"".join(marks))
+    print(f"{len(found)} sites, {given.out.stat().st_size / 1e6:.1f} MB")
 
 
 if __name__ == "__main__":

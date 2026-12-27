@@ -50,7 +50,9 @@ fun AboutPrivacyScreen(modelOffered: Boolean, familiesOffered: Boolean, onBack: 
     InfoRow(SafetyIcons.CloudOff, "Upload your messages", "No server ever gets them. No ads, and no tracking.")
     Divider(picture = true)
     InfoRow(SafetyIcons.Lock, "Tell anyone behind your back", "You choose who to ask, and you press send." + if (familiesOffered) " Guardians only get alerts if you agree." else "")
-    if (modelOffered || familiesOffered) Section("When we go online")
+    Section("When we go online")
+    InfoRow(SafetyIcons.Swap, "For a fresh list of scam websites", "Once a day, while something is being checked. GitHub sees your internet address, but not which websites you open.")
+    if (modelOffered || familiesOffered) Divider(picture = true)
     if (modelOffered) InfoRow(SafetyIcons.Download, "To fetch the AI checker or the screenshot reader", "Only when you tap Download. Those websites see your internet address.")
     if (modelOffered && familiesOffered) Divider(picture = true)
     if (familiesOffered) {

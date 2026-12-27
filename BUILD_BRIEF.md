@@ -100,7 +100,7 @@ The GGUF is about **808 MB**. **Recommendation: download on first run** (with an
 - Check free storage first (about 1 GB needed).
 - Until the model is ready, the app still works on the regex rules, and the UI says so.
 - Keep a "load from file" option for development only.
-- The download is the **only** network use. It sends no identifiers beyond what any HTTPS request reveals.
+- The download is the **only** network use, next to families and a daily list of scam websites (added later, at the owner's request). It sends no identifiers beyond what any HTTPS request reveals.
 
 ## Privacy (core promise)
 

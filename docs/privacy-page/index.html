@@ -39,7 +39,7 @@
 <li><strong>A contact that you pick</strong>, if you add a trusted person from your contacts. The app gets that one name and number, and cannot see the rest of your contacts.</li>
 </ul>
 <ul>
-<li><strong>The address of a link that you tap</strong>, if you turn on <em>Check links</em>. Android then hands web links to the app first. It compares the address with a list of reported websites that came with the app, looks for signs of a fake one, and passes it on to your usual browser. The address is not saved and not sent to us or anybody else.</li>
+<li><strong>The address of a link that you tap</strong>, if you turn on <em>Check links</em>. Android then hands web links to the app first. It compares the address with a list of reported websites on your phone, looks for signs of a fake one, and passes it on to your usual browser. The address is not saved and not sent to us or anybody else.</li>
 <li><strong>The page that is open in your browser</strong>, if you turn on <em>Check web pages</em>. This uses Android's accessibility permission. The app reads the address and the words on the page, to spot fake virus warnings, fake prizes and scam websites, and then forgets them. Android shows it the browsers on its list and no other app, and it skips boxes that you type in. Pages in a private tab are looked at in the same way. If <em>Check notifications</em> is on too, it also looks at the alerts that websites send through your browser. A fake one is taken out of the list and kept like a flagged message. The app only goes back or closes a page when you tap <em>Leave this page</em> or close its warning.</li>
 </ul>
 <p>All of this checking happens on your phone. It works in flight mode.</p>
@@ -58,9 +58,10 @@
 </table></div>
 <p>Flagged messages, learned words, trusted people and those family details are encrypted with a key that is held by your phone's secure key store. Messages that look safe are not saved. The app switches off Android's backup, so none of this is copied to the cloud or to a new phone.</p>
 <h2 id="what-leaves-your-phone">What leaves your phone</h2>
-<p>Your messages never do. Other things only do if you start them, or if you agreed to family alerts:</p>
+<p>Your messages never do. Other things only do if you start them, if you turned on a check, or if you agreed to family alerts:</p>
 <ul>
 <li><strong>The smarter checker and optional screenshot reader.</strong> If you choose to download them, the app fetches the model files from GitHub (smarter checker) or Hugging Face (screenshot reader). As with any download, those companies, and the networks that deliver their files, see your phone's internet address. The app adds no name, account, identifier, message or picture. You can use the app without either download.</li>
+<li><strong>A fresh list of scam websites.</strong> While <em>Check links</em>, <em>Check web pages</em> or <em>Check notifications</em> is on, the app downloads the list from GitHub about once a day, or once a week on mobile data. Everybody gets the same list. GitHub sees your phone's internet address, but nothing about you, your messages or the websites you open.</li>
 <li><strong>Asking someone you trust.</strong> The app opens your own messaging app with a short text. It leaves out the flagged message, and nothing goes until you press send.</li>
 <li><strong>Opening this policy or a help page, or writing to us.</strong> Your browser or your email app does that, like for any other page or letter.</li>
 <li><strong>Calling a helpline.</strong> The app opens your dialler with the number filled in. You press call.</li>

@@ -21,6 +21,7 @@ import kotlin.concurrent.thread
 import org.junit.After
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
@@ -72,8 +73,10 @@ class WebDeviceTest {
     fun aTappedLinkComesToUsFirst() {
         LinkGuard.ask(app)
         app.graph.settings.checkLinks = true
-        shell("cmd role add-role-holder android.app.role.BROWSER ${app.packageName}")
-        assertTrue("Android takes us for a browser", LinkGuard.chosen(app))
+        val answer = shell("cmd role add-role-holder android.app.role.BROWSER ${app.packageName}")
+        val end = System.currentTimeMillis() + WAIT
+        while (!LinkGuard.chosen(app) && System.currentTimeMillis() < end) Thread.sleep(200)
+        if (!LinkGuard.chosen(app)) fail("Android does not take us for a browser: $answer\n${shell("dumpsys role")}\n${shell("logcat -d -t 300 -s RoleManagerService RoleControllerServiceImpl Role RequestRole PackageManager")}")
         open("https://royalmail-redelivery.com/pay")
         shows("This may be a fake website")
         picture("bad link")

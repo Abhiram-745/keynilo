@@ -19,6 +19,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.safetykeyboard.advice.Explain
 import app.safetykeyboard.detect.Danger
 import app.safetykeyboard.detect.Direction
+import app.safetykeyboard.detect.FreshSites
 import app.safetykeyboard.detect.KnownSites
 import app.safetykeyboard.detect.LinkInspector
 import app.safetykeyboard.detect.Popups
@@ -120,6 +121,58 @@ class WebTest {
         val marks = listOf(0, file.size / 5 / 2, file.size / 5 - 1).map { file.copyOfRange(it * 5, it * 5 + 5).toList() }
         assertEquals("sorted", marks, marks.sortedWith { a, b -> a.zip(b).map { (x, y) -> x.toUByte().compareTo(y.toUByte()) }.firstOrNull { it != 0 } ?: 0 })
         for (site in listOf("google.com", "bbc.co.uk", "gov.uk", "paypal.com", "nhs.uk", "vercel.app", "github.com", "youtube.com")) assertFalse(site, KnownSites.holds(site))
+    }
+
+    @Test
+    fun aFetchedListTakesOverOnlyIfItIsWhole() {
+        val shipped = File("src/main/assets/bad_sites.bin").readBytes()
+        val today = (shipped.toList().chunked(5) + listOf(KnownSites.mark("new-today.example").toList())).sortedWith(Comparator { a, b -> java.util.Arrays.compareUnsigned(a.toByteArray(), b.toByteArray()) }).flatten().toByteArray()
+        val withGoogle = (shipped.toList().chunked(5) + listOf(KnownSites.mark("google.com").toList())).sortedWith(Comparator { a, b -> java.util.Arrays.compareUnsigned(a.toByteArray(), b.toByteArray()) }).flatten().toByteArray()
+        KnownSites.comeFrom(app)
+        assertFalse(KnownSites.holds("new-today.example"))
+        for ((why, broken) in mapOf("half of it" to today.copyOf(300_000), "cut off" to today.copyOf(today.size - 2), "a web page" to ByteArray(1_000_000) { 60 }, "a name everybody uses" to withGoogle)) {
+            assertFalse(why, served(broken) { FreshSites.fetch(app, it) })
+            assertFalse(why, FreshSites.file(app).exists())
+        }
+        assertFalse("not there", served(null) { FreshSites.fetch(app, it) })
+        assertTrue(served(today) { FreshSites.fetch(app, it) })
+        assertTrue("used at once", KnownSites.holds("new-today.example"))
+        FreshSites.file(app).setLastModified(1)
+        KnownSites.comeFrom(app)
+        app.packageManager.getPackageInfo(app.packageName, 0).let { shadowOf(app.packageManager).installPackage(it.apply { lastUpdateTime = 5_000 }) }
+        assertFalse("an update of the app brings a newer one", KnownSites.holds("new-today.example"))
+    }
+
+    @Test
+    fun theListIsFetchedOnlyWhileSomethingIsChecked() {
+        val jobs = app.getSystemService(android.app.job.JobScheduler::class.java)
+        val settings = app.graph.settings
+        settings.checkIncoming = false
+        settings.checkLinks = false
+        settings.checkPages = false
+        FreshSites.follow(app)
+        assertTrue(jobs.allPendingJobs.none { it.id == 5 })
+        settings.checkLinks = true
+        FreshSites.follow(app)
+        assertEquals(24 * 60 * 60_000L, jobs.allPendingJobs.single { it.id == 5 }.intervalMillis)
+        settings.checkLinks = false
+        FreshSites.follow(app)
+        assertTrue(jobs.allPendingJobs.none { it.id == 5 })
+    }
+
+    /** A server for one question. Null: it has no such file. */
+    private fun served(file: ByteArray?, ask: (String) -> Boolean): Boolean = java.net.ServerSocket(0, 5, java.net.InetAddress.getByName("127.0.0.1")).use { server ->
+        kotlin.concurrent.thread {
+            server.accept().use { visitor ->
+                visitor.getInputStream().bufferedReader().let { while (!it.readLine().isNullOrEmpty()) Unit }
+                visitor.getOutputStream().run {
+                    write("HTTP/1.1 ${if (file == null) "404 Not Found" else "200 OK"}\r\nContent-Length: ${file?.size ?: 0}\r\nConnection: close\r\n\r\n".toByteArray())
+                    file?.let(::write)
+                    flush()
+                }
+            }
+        }
+        ask("http://127.0.0.1:${server.localPort}/list")
     }
 
     @Test
