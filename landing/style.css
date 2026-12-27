@@ -688,7 +688,7 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .lead p { margin-top: 16px; font-size: 1.12rem }
   .turn { margin: 0; gap: 8px } .turn button { width: 54px; height: 54px }
   .track { padding-left: var(--gutter) }
-  .track figure { --gap: 14px; height: 600px; border-radius: 36px }
+  .track figure { --gap: 14px; height: 540px; border-radius: 36px }
   .track figcaption b { font-size: 1.32rem }
   .track figcaption i { padding: 8px 12px; font-size: .8rem }
   .track figure:last-child { margin-right: var(--gutter) }
