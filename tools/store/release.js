@@ -10,7 +10,7 @@ const data = (file, type) => `data:${type};base64,${fs.readFileSync(file).toStri
 const cards = [
   ['07 Keyboard warning', 'A calm nudge<br>before you send', '#9FE870', '#163300'],
   ['connect 1 Quick check', 'Check a message<br>from any app', '#163300', '#9FE870'],
-  ['island 1 Its page', 'An island that<br>speaks up', '#CDEFF0', '#163300'],
+  ['web 1 Fake website', 'A warning before<br>a fake website', '#CDEFF0', '#163300'],
   ['05 Home', 'Checked on<br>your phone', '#FFEB99', '#163300'],
 ]
 
