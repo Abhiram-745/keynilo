@@ -1,5 +1,6 @@
 package app.safetykeyboard.ui.screens
 
+import app.safetykeyboard.ui.components.BackRow
 import app.safetykeyboard.ui.art.Actor
 import android.content.Context
 import android.net.Uri
@@ -63,7 +64,8 @@ import app.safetykeyboard.ui.theme.SafetyType
 
 /** 08. [onAdd] gets what the new person is likely to be, if that is clear from what was tapped. Without [onFamily], this app has no families. */
 @Composable
-fun PeopleScreen(people: List<Person>, onAdd: (relation: String?) -> Unit, family: Family? = null, onFamily: (() -> Unit)? = null, onOpen: (Person) -> Unit) = ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
+fun PeopleScreen(people: List<Person>, onAdd: (relation: String?) -> Unit, family: Family? = null, onFamily: (() -> Unit)? = null, onBack: (() -> Unit)? = null, onOpen: (Person) -> Unit) = ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
+    BackRow(onBack)
     PageTop("Trusted people", "Pick who to ask when something feels off. They only see what you send them.")
     PeopleScene(Modifier.fillMaxWidth().height(137.dp))
     Spacer(Modifier.height(20.dp))

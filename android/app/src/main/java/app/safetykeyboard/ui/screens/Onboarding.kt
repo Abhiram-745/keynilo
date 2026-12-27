@@ -1,5 +1,10 @@
 package app.safetykeyboard.ui.screens
 
+import app.safetykeyboard.ui.components.TextLink
+import app.safetykeyboard.ui.components.RowCard
+import app.safetykeyboard.ui.components.LinkRow
+import app.safetykeyboard.family.Trouble
+import app.safetykeyboard.data.Who
 import app.safetykeyboard.data.Audience
 import app.safetykeyboard.ui.components.SafetyField
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -8,18 +13,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -41,8 +40,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -55,12 +52,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -88,7 +83,6 @@ import app.safetykeyboard.ui.components.ReadingWidth
 import app.safetykeyboard.ui.components.RevealHeadline
 import app.safetykeyboard.ui.components.SafetyButton
 import app.safetykeyboard.ui.components.TwoLines
-import app.safetykeyboard.ui.components.focusRing
 import app.safetykeyboard.ui.components.pressable
 import app.safetykeyboard.ui.components.roomForPinnedButtons
 import app.safetykeyboard.ui.components.roomForTwo
@@ -151,18 +145,61 @@ private fun Buttons(content: @Composable ColumnScope.() -> Unit) = Column(
 
 // ── 01 ────────────────────────────────────────────────────────────────────────────────────────────
 
+class WelcomeActions(val google: () -> Unit = {}, val email: () -> Unit = {}, val start: () -> Unit = {})
+
+/** Signing up comes first, and never stands in the way: without an account, or without a connection, the checks still work. */
 @Composable
-fun WelcomeScreen(onStart: () -> Unit, onSkip: () -> Unit) = SetupPage(
+fun WelcomeScreen(actions: WelcomeActions, accounts: Boolean = true, signedIn: Boolean = false, busy: Boolean = false, trouble: Trouble? = null) = SetupPage(
     art = { WelcomeScene(it) },
+    buttonGap = 20.dp,
     buttons = {
-        SafetyButton("Get started", Modifier.fillMaxWidth(), onClick = onStart)
-        SafetyButton("I already set it up", Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onSkip)
+        when {
+            !accounts -> SafetyButton("Get started", Modifier.fillMaxWidth(), onClick = actions.start)
+            signedIn -> SafetyButton("Carry on", Modifier.fillMaxWidth(), onClick = actions.start)
+            else -> {
+                if (trouble != null) Problem(trouble)
+                GoogleButton(if (busy) "Opening Google…" else "Continue with Google", enabled = !busy, onClick = actions.google)
+                SafetyButton("Use my email", Modifier.fillMaxWidth(), ButtonKind.Secondary, enabled = !busy, onClick = actions.email)
+                Box(Modifier.fillMaxWidth(), Alignment.Center) { TextLink("Carry on without an account", onClick = actions.start) }
+            }
+        }
     },
 ) {
     RevealHeadline(listOf("CHAT SAFELY.", "STAY YOU."), SafetyType.displayLarge)
-    Spacer(Modifier.height(20.dp))
-    Text("A keyboard that gives you a gentle nudge when a message looks risky.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+    Spacer(Modifier.height(16.dp))
+    Text("A gentle nudge when a message looks risky. Your messages never leave your phone.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+    if (accounts) {
+        Spacer(Modifier.height(8.dp))
+        Text(
+            if (signedIn) "You’re signed in." else "For people of 13 or older. Clerk looks after the accounts, and learns nothing about your messages.",
+            style = SafetyType.bodySmall, color = SafetyColor.Grey,
+        )
+    }
 }
+
+// ── 02 ────────────────────────────────────────────────────────────────────────────────────────────
+
+/** The one question that shapes the rest. A tap is the whole answer. */
+@Composable
+fun WhoScreen(onBack: () -> Unit, onPick: (Who) -> Unit) = SetupPage(
+    top = { BackButton(onClick = onBack) },
+    art = { FamilyScene(it) },
+    buttonGap = 8.dp,
+    buttons = {},
+) {
+    RevealHeadline(listOf("Who is it for?"), SafetyType.headlineLarge)
+    Spacer(Modifier.height(16.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        PickCard("Just me", "It checks my messages, and nobody is told.", Spot.Lock) { onPick(Who.SOLO) }
+        PickCard("Set up my family", "I look out for someone, and hear when something is risky.", Spot.People) { onPick(Who.HELPER) }
+        PickCard("Someone looks out for me", "A simpler app, with them one tap away.", Spot.Support) { onPick(Who.HELPED) }
+    }
+}
+
+@Composable
+private fun PickCard(title: String, help: String, picture: Spot, onPick: () -> Unit) = RowCard(rows = listOf {
+    LinkRow(title, help, leading = { SpotIcon(picture) }, onClick = onPick)
+})
 
 // ── 02a, 02b, 02c ─────────────────────────────────────────────────────────────────────────────────
 
@@ -246,63 +283,20 @@ private fun PageDots(pager: PagerState) {
 
 // ── 03 ────────────────────────────────────────────────────────────────────────────────────────────
 
-/** The promise, and the one choice that goes with it. Without [familiesOffered], there is nothing to choose. */
+/** The promise, in a build without families. With them, the welcome page makes it. */
 @Composable
-fun PromiseScreen(onBack: () -> Unit, onNext: (family: Boolean) -> Unit, familiesOffered: Boolean = true, startWithFamily: Boolean = false) {
-    var family by rememberSaveable { mutableStateOf(startWithFamily && familiesOffered) }
-    val still = LocalReducedMotion.current
-    SetupPage(
-        top = { BackButton(onClick = onBack) },
-        art = { room ->
-            AnimatedContent(
-                family, room, label = "who is it for",
-                transitionSpec = { fadeIn(if (still) snap() else tween(180, 90)) togetherWith fadeOut(if (still) snap() else tween(90)) },
-            ) { if (it) FamilyScene(Modifier.fillMaxSize()) else PrivacyScene(Modifier.fillMaxSize()) }
-        },
-        buttonGap = 24.dp,
-        buttons = { SafetyButton(if (familiesOffered) "Carry on" else "Sounds good", Modifier.fillMaxWidth()) { onNext(family) } },
-    ) {
-        RevealHeadline(listOf("Your messages never", "leave your phone"), SafetyType.headlineMedium)
-        if (familiesOffered) {
-            Spacer(Modifier.height(8.dp))
-            Text("Who should know when one looks risky?", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
-            Spacer(Modifier.height(16.dp))
-            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ChoiceCard("Just me", "Everything stays on this phone. No account.", Spot.Lock, !family) { family = false }
-                ChoiceCard("Family mode", "Someone you trust gets an alert, never the message.", Spot.People, family) { family = true }
-            }
-        } else {
-            Spacer(Modifier.height(24.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                InfoRow(SafetyIcons.DeviceCheck, "Checked on your phone", "Even with no internet.", air = 0.dp)
-                InfoRow(SafetyIcons.CloudOff, "Nothing is uploaded", "We don’t see your messages.", air = 0.dp)
-                InfoRow(SafetyIcons.People, "Sharing is your choice", "Nobody is told unless you choose it.", air = 0.dp)
-            }
-        }
-    }
-}
-
-/** One of a few answers. The outline and the tick both say which one is picked. */
-@Composable
-private fun ChoiceCard(title: String, help: String, picture: Spot, picked: Boolean, onPick: () -> Unit) {
-    val still = LocalReducedMotion.current
-    val source = remember { MutableInteractionSource() }
-    val outline by animateDpAsState(if (picked) 2.dp else 0.dp, if (still) snap() else SafetyMotion.pop(), label = "outline")
-    val fill by animateColorAsState(if (picked) SafetyColor.Page else SafetyColor.Card, label = "card")
-    Row(
-        Modifier
-            .focusRing(source, SafetyShape.Card)
-            .clip(SafetyShape.Card)
-            .selectable(picked, source, null, role = Role.RadioButton, onClick = onPick)
-            .fillMaxWidth()
-            .background(fill)
-            .then(if (outline > 0.dp) Modifier.border(outline, SafetyColor.Accent, SafetyShape.Card) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (roomForTwo()) SpotIcon(picture)
-        TwoLines(title, help, Modifier.weight(1f))
-        DrawnTick(picked, 28.dp, empty = SafetyColor.Page)
+fun PromiseScreen(onBack: () -> Unit, onNext: () -> Unit) = SetupPage(
+    top = { BackButton(onClick = onBack) },
+    art = { PrivacyScene(it) },
+    buttonGap = 24.dp,
+    buttons = { SafetyButton("Sounds good", Modifier.fillMaxWidth(), onClick = onNext) },
+) {
+    RevealHeadline(listOf("Your messages never", "leave your phone"), SafetyType.headlineMedium)
+    Spacer(Modifier.height(24.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        InfoRow(SafetyIcons.DeviceCheck, "Checked on your phone", "Even with no internet.", air = 0.dp)
+        InfoRow(SafetyIcons.CloudOff, "Nothing is uploaded", "We don’t see your messages.", air = 0.dp)
+        InfoRow(SafetyIcons.People, "Sharing is your choice", "Nobody is told unless you choose it.", air = 0.dp)
     }
 }
 
@@ -317,7 +311,7 @@ private val steps = listOf(
 )
 
 @Composable
-fun TurnOnScreen(status: SetupStatus, onBack: () -> Unit, onStep: (Int) -> Unit, onLater: () -> Unit, onDone: () -> Unit) = SetupPage(
+fun TurnOnScreen(status: SetupStatus, onBack: () -> Unit, onStep: (Int) -> Unit, onLater: () -> Unit, onDone: () -> Unit, title: List<String> = listOf("Turn on in 3 steps")) = SetupPage(
     top = { BackButton(onClick = onBack) },
     art = { if (status.done) LightsOnScene(it.padding(bottom = 20.dp)) else TurnOnScene(it) },
     buttonGap = 24.dp,
@@ -330,7 +324,7 @@ fun TurnOnScreen(status: SetupStatus, onBack: () -> Unit, onStep: (Int) -> Unit,
         }
     },
 ) {
-    RevealHeadline(listOf("Turn on in 3 steps"), SafetyType.headlineLarge)
+    RevealHeadline(title, SafetyType.headlineLarge)
     Spacer(Modifier.height(16.dp))
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         steps.forEachIndexed { i, step -> StepCard(i, step, done = status.isDone(i), current = status.next == i) { onStep(i) } }
@@ -371,34 +365,46 @@ private fun TextStyle.inCircle() = with(LocalDensity.current) { copy(fontSize = 
 
 // ── 04b ───────────────────────────────────────────────────────────────────────────────────────────
 
-/** [trusted] is the first name of somebody they trust, once there is one. */
+/**
+ * [trusted] is the first name of somebody they trust, once there is one. Until then [add] offers to add one, or null does not.
+ * Only what we don't know yet is asked: a [name] often came with the account, and [onAudience] is null for whoever looks out for others.
+ */
 @Composable
-fun AllSetScreen(name: String, onName: (String) -> Unit, onAddPerson: () -> Unit, onHome: () -> Unit, trusted: String? = null, audience: Audience = Audience.ANYONE, onAudience: (Audience) -> Unit = {}) {
+fun AllSetScreen(
+    name: String, onName: (String) -> Unit, onAddPerson: () -> Unit, onHome: () -> Unit, trusted: String? = null,
+    audience: Audience = Audience.ANYONE, onAudience: ((Audience) -> Unit)? = {}, add: String? = "Add someone I trust", text: String? = null,
+) {
+    val ask = rememberSaveable { name.isBlank() }
     var called by rememberSaveable { mutableStateOf(name) }
     val focus = LocalFocusManager.current
+    val offer = add.takeIf { trusted == null }
     SetupPage(
         art = { AllSetScene(it) },
         buttons = {
-            if (trusted == null) SafetyButton("Add someone I trust", Modifier.fillMaxWidth(), onClick = onAddPerson)
-            SafetyButton("Go to home", Modifier.fillMaxWidth(), if (trusted == null) ButtonKind.Secondary else ButtonKind.Primary, onClick = onHome)
+            if (offer != null) SafetyButton(offer, Modifier.fillMaxWidth(), onClick = onAddPerson)
+            SafetyButton("Go to home", Modifier.fillMaxWidth(), if (offer != null) ButtonKind.Secondary else ButtonKind.Primary, onClick = onHome)
         },
     ) {
         RevealHeadline(called.trim().let { if (it.isEmpty()) listOf("You’re all set!") else listOf("You’re all set,", "$it!") }, if (called.isBlank()) SafetyType.displayMedium else SafetyType.headlineLarge)
         Spacer(Modifier.height(12.dp))
         Text(
-            if (trusted == null) "We’ll only pop up when something looks off." else "We’ll only pop up when something looks off. Then you can ask $trusted.",
+            text ?: if (trusted == null) "We’ll only pop up when something looks off." else "We’ll only pop up when something looks off. Then you can ask $trusted.",
             style = SafetyType.bodyLarge, color = SafetyColor.Grey,
         )
-        Spacer(Modifier.height(20.dp))
-        SafetyField(
-            "What should we call you?", called,
-            {
-                called = it.take(20)
-                onName(called)
-            },
-            hint = "Your first name", options = KeyboardOptions(KeyboardCapitalization.Words, imeAction = ImeAction.Done), actions = KeyboardActions { focus.clearFocus() },
-        )
-        Spacer(Modifier.height(20.dp))
-        AudienceChoice(audience, onAudience)
+        if (ask) {
+            Spacer(Modifier.height(20.dp))
+            SafetyField(
+                "What should we call you?", called,
+                {
+                    called = it.take(20)
+                    onName(called)
+                },
+                hint = "Your first name", options = KeyboardOptions(KeyboardCapitalization.Words, imeAction = ImeAction.Done), actions = KeyboardActions { focus.clearFocus() },
+            )
+        }
+        if (onAudience != null) {
+            Spacer(Modifier.height(20.dp))
+            AudienceChoice(audience, onAudience)
+        }
     }
 }

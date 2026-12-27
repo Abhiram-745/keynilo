@@ -1,5 +1,6 @@
 package app.safetykeyboard
 
+import app.safetykeyboard.ui.screens.HelpScreen
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -143,11 +144,11 @@ class LayoutTest {
     /** Rows lie under the glass bar, so by position alone a screen reader would jump between the two. */
     @Test
     fun theTabsAreReadAfterThePage() {
-        rule.setContent { Frame { MainTabs(Tab.Settings, {}) { SettingsScreen(choices, setup, SettingsActions()) } } }
+        rule.setContent { Frame { MainTabs(Tab.Help, {}) { HelpScreen {} } } }
         fun group(node: SemanticsNode): SemanticsNode? = generateSequence(node) { it.parent }.firstOrNull { it.config.getOrElse(SemanticsProperties.IsTraversalGroup) { false } }
         fun turn(node: SemanticsNode?) = node?.config?.getOrElse(SemanticsProperties.TraversalIndex) { 0f }
-        val tab = group(rule.onAllNodesWithText("Help").onFirst().fetchSemanticsNode())
-        val row = group(rule.onNodeWithText("Delete alert history").fetchSemanticsNode())
+        val tab = group(rule.onAllNodesWithText("People").onFirst().fetchSemanticsNode())
+        val row = group(rule.onNodeWithText("Your bank").fetchSemanticsNode())
         assertTrue("two groups", tab != null && row != null && tab.id != row.id)
         assertTrue("the page comes first", turn(row)!! < turn(tab)!!)
     }
@@ -160,8 +161,8 @@ class LayoutTest {
 
     @Test
     fun theLastRowScrollsClearOfTheTabBar() {
-        rule.setContent { Frame { MainTabs(Tab.Settings, {}) { SettingsScreen(choices, setup, SettingsActions()) } } }
-        val row = rule.onNodeWithText("Delete alert history").scrollClear(rule).fetchSemanticsNode().boundsInRoot
+        rule.setContent { Frame { MainTabs(Tab.Help, {}) { HelpScreen {} } } }
+        val row = rule.onNodeWithText("Your bank").scrollClear(rule).fetchSemanticsNode().boundsInRoot
         val bar = rule.onAllNodesWithText("Home").onFirst().fetchSemanticsNode().boundsInRoot
         assertTrue("row ends at ${row.bottom}, bar starts at ${bar.top}", row.bottom <= bar.top)
     }

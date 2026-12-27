@@ -80,9 +80,9 @@ with tempfile.TemporaryDirectory() as folder:
 
 adb("logcat", "-b", "crash", "-c", check=False)
 adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
-tap("Get started")
+tap("Carry on without an account")
+tap("Just me")
 tap("Skip")
-tap("Carry on")
 tap("Do this later")   # Android's three switches
 tap("Do this later")   # keep it running
 tap("Do this later")   # the island
@@ -96,7 +96,7 @@ tap("Go to home")
 tap("People")
 adb("shell", "input", "swipe", "500", "1500", "500", "700", "400")   # the family is further down
 tap("Family alerts")
-tap("Create a family")
+tap("Set up my family")
 tap("Continue with Google")
 time.sleep(15)
 picture("release 1b signing in")

@@ -20,6 +20,9 @@ enum class Audience(val label: String, val help: String) {
     OLDER("Over 65", "Alerts stay longer, and calling someone you trust comes first."),
 }
 
+/** What somebody has Keynilo for. It is asked once, while setting up, and decides which steps they get. */
+enum class Who { SOLO, HELPER, HELPED }
+
 /** Light or dark, for the app and the keyboard. [SYSTEM] does what the phone does. */
 enum class Appearance(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK("Dark") }
 
@@ -56,6 +59,7 @@ class Settings private constructor(context: Context) {
         val checkEverything: Boolean = false,
         val islandOfPhone: Boolean = true,
         val audience: Audience = Audience.ANYONE,
+        val simpleHome: Boolean = false,
     )
 
     /** Went through all of setting up, or said that it was done already. */
@@ -66,6 +70,18 @@ class Settings private constructor(context: Context) {
 
     /** Chose family mode while setting up, and is not in a family yet. By itself this sends nothing and needs no account. */
     var familyWanted by Flag("family_wanted")
+
+    var who: Who
+        get() = Who.entries.firstOrNull { it.name == prefs.getString("who", null) } ?: Who.SOLO
+        set(v) = prefs.edit { putString("who", v.name) }
+
+    /** One page with big buttons and no tabs, for somebody who is looked out for. */
+    var simpleHome by Flag("simple_home")
+
+    /** Open invitations that went out to somebody, so that the next person gets another one. Only good for telling them apart. */
+    var sentInvites: Set<String>
+        get() = prefs.getStringSet("sent_invites", emptySet()).orEmpty().toSet()
+        set(v) = prefs.edit { putStringSet("sent_invites", v) }
 
     /** What to call the person on the home screen. Optional. */
     var name by Text("name")
@@ -171,7 +187,7 @@ class Settings private constructor(context: Context) {
     private fun read() = Snapshot(
         onboarded, name, checkIncoming, checkOutgoing, carefulness, largerText, watchedApps, alertsSeen, mobileDataAllowed,
         suggestWords, fixTypos, glideTyping, learnWords, appearance, checkAllMessages, skippedApps, familyWanted,
-        island, islandChecks, islandRests, islandNudge, checkEverything, islandOfPhone, audience,
+        island, islandChecks, islandRests, islandNudge, checkEverything, islandOfPhone, audience, simpleHome,
     )
 
     private inner class Flag(private val key: String, private val usually: Boolean = false) {

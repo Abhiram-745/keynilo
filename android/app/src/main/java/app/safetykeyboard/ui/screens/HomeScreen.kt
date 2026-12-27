@@ -1,5 +1,11 @@
 package app.safetykeyboard.ui.screens
 
+import app.safetykeyboard.ui.components.TextLink
+import app.safetykeyboard.ui.components.CircleButton
+import app.safetykeyboard.ui.components.ButtonKind
+import app.safetykeyboard.family.Role
+import app.safetykeyboard.family.FamilyAlert
+import app.safetykeyboard.family.Family
 import app.safetykeyboard.ui.art.Actor
 import app.safetykeyboard.ui.components.roomForTwo
 import app.safetykeyboard.ui.components.TwoLines
@@ -18,7 +24,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -113,6 +118,9 @@ data class HomeData(
     val mayStop: Boolean = false,
     /** Whoever this phone's owner turns to. */
     val people: List<Person> = emptyList(),
+    val family: Family? = null,
+    /** What a guardian was told, as far as this phone has it at hand. */
+    val familyAlerts: List<FamilyAlert> = emptyList(),
 ) {
     /** What was done for this very person today, once there is something to tell. */
     val today: String? get() = week.lastOrNull()?.checked?.takeIf { protection == Protection.On && it > 0 }
@@ -122,11 +130,17 @@ data class HomeData(
 
 class HomeActions(
     val name: () -> Unit = {},
-    val bell: () -> Unit = {},
+    val settings: () -> Unit = {},
+    val alerts: () -> Unit = {},
     val protection: () -> Unit = {},
     val ask: () -> Unit = {},
     val addPerson: () -> Unit = {},
+    val call: (Person) -> Unit = {},
+    val askOne: (Person) -> Unit = {},
+    val finishFamily: () -> Unit = {},
     val family: () -> Unit = {},
+    val invite: () -> Unit = {},
+    val help: () -> Unit = {},
     val model: () -> Unit = {},
     val alert: (Alert) -> Unit = {},
     val keep: () -> Unit = {},
@@ -134,57 +148,106 @@ class HomeActions(
 
 @Composable
 fun HomeScreen(data: HomeData, actions: HomeActions) = ScrollPage(top = 8.dp, bottom = SafetySpace.tabBarClearance) {
+    val guarded = data.family?.takeIf { it.guarding }
+    Greeting(data.name, actions)
+    ProtectionCard(data.protection, data.today ?: data.protection.help, actions.protection)
+    Spacer(Modifier.height(12.dp))
+    if (guarded != null) {
+        FamilyCard(guarded, data.familyAlerts, data.now, actions)
+        Spacer(Modifier.height(12.dp))
+    }
+    if (guarded == null || data.people.isNotEmpty()) TrustedCard(data.people, actions)
+    NextThing(data, actions)
+    Section(data.alertsTitle, card = data.alerts.isEmpty(), link = if (data.alerts.isEmpty()) null else "See all", onLink = actions.alerts)
+    if (data.alerts.isEmpty()) NothingYet() else Rows(data.alerts.take(3), Alert::id) { AlertRow(it, data.now) { actions.alert(it) } }
+}
+
+private val HomeData.alertsTitle get() = if (unseen && alerts.isNotEmpty()) "New alert" else "Recent alerts"
+
+/**
+ * For somebody who is looked out for: one page and no tabs. It says whether all is well, who to call, and where help is.
+ * Whatever else the app can do is behind the button at the top.
+ */
+@Composable
+fun SimpleHomeScreen(data: HomeData, actions: HomeActions) = ScrollPage(top = 8.dp, bottom = 32.dp) {
+    Greeting(data.name, actions)
+    ProtectionCard(data.protection, data.today ?: data.protection.help, actions.protection)
+    Spacer(Modifier.height(12.dp))
+    val first = data.people.firstOrNull()
+    val guardian = data.family?.guardians?.firstOrNull { it.id != data.family.me }?.name
+    Column(Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionTitle("Something feels off?")
+        if (first == null) {
+            Text(if (guardian == null) "Add someone you can call." else "Add $guardian’s number, and calling is one tap.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+            SafetyButton(if (guardian == null) "Add someone" else "Add $guardian’s number", Modifier.fillMaxWidth(), icon = SafetyIcons.Plus, onClick = actions.addPerson)
+        } else {
+            val name = first.name.trim().substringBefore(' ')
+            SafetyButton("Call $name", Modifier.fillMaxWidth(), icon = SafetyIcons.Phone) { actions.call(first) }
+            SafetyButton("Ask $name to call me", Modifier.fillMaxWidth(), ButtonKind.Outline, SafetyIcons.Chat) { actions.askOne(first) }
+            if (data.people.size > 1) Box(Modifier.fillMaxWidth(), Alignment.Center) { TextLink("Someone else", onClick = actions.ask) }
+        }
+    }
+    NextThing(data, actions)
+    Spacer(Modifier.height(12.dp))
+    RowCard(rows = buildList {
+        add {
+            LinkRow(
+                if (data.unseen && data.alerts.isNotEmpty()) "New alert" else "Alerts", when (data.alerts.size) {
+                    0 -> "Nothing risky so far"
+                    1 -> "1 message looked risky"
+                    else -> "${data.alerts.size} messages looked risky"
+                }, leading = { SpotIcon(Spot.Bell, delayMs = if (data.unseen) 180 else null) }, onClick = actions.alerts,
+            )
+        }
+        if (data.family != null) add {
+            LinkRow(data.family.name, if (data.family.guarding) "You’re a guardian" else if (data.family.sharing) "They hear when something is risky" else "They aren’t told anything", leading = { SpotIcon(Spot.People) }, onClick = actions.family)
+        }
+        add { LinkRow("Get help", "People to talk to, day or night", leading = { SpotIcon(Spot.Support) }, onClick = actions.help) }
+    })
+}
+
+@Composable
+private fun Greeting(name: String, actions: HomeActions) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier.weight(1f).pressable(CircleShape, label = "Change your name", onClick = actions.name),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(48.dp).background(SafetyColor.Green, CircleShape), Alignment.Center) {
-                val initial = data.name.firstOrNull()?.uppercase()
+                val initial = name.firstOrNull()?.uppercase()
                 if (initial == null) Icon(SafetyIcons.Person, null, Modifier.size(24.dp), SafetyColor.Forest)
                 else DisplayText(initial, style = SafetyType.titleLarge, color = SafetyColor.Forest)
             }
-            DisplayText("Hi ${data.name.ifEmpty { "there" }}", style = SafetyType.titleLarge, color = SafetyColor.Title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            DisplayText("Hi ${name.ifEmpty { "there" }}", style = SafetyType.titleLarge, color = SafetyColor.Title, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(12.dp))
-        Box(
-            Modifier.pressable(CircleShape, onClick = actions.bell).size(48.dp).semantics {
-                contentDescription = if (data.unseen) "Alerts, something new" else "Alerts"
-            }, Alignment.Center,
-        ) {
-            SpotIcon(Spot.Bell, size = 39.dp, delayMs = if (data.unseen) 180 else null)
-            if (data.unseen) {
-                Box(Modifier.align(Alignment.TopEnd).offset((-2).dp, 4.dp).size(14.dp).background(SafetyColor.Page, CircleShape), Alignment.Center) {
-                    Box(Modifier.size(10.dp).background(Color(0xFFEB5739), CircleShape))
-                }
-            }
-        }
+        CircleButton(SafetyIcons.Sliders, "Settings", onClick = actions.settings)
     }
     Spacer(Modifier.height(18.dp))
-    ProtectionCard(data.protection, data.today ?: data.protection.help, actions.protection)
-    Spacer(Modifier.height(12.dp))
-    TrustedCard(data.people, actions)
-    Spacer(Modifier.height(12.dp))
-    if (data.mayStop) {
-        RowCard(rows = listOf {
-            LinkRow("Keep it running", "Your phone may stop Keynilo when you close it", leading = { SpotIcon(Spot.Clock) }, onClick = actions.keep)
-        })
-        Spacer(Modifier.height(12.dp))
+}
+
+/** What is still to do, one thing at a time and the most important one first. */
+@Composable
+private fun NextThing(data: HomeData, actions: HomeActions) {
+    val row: @Composable () -> Unit = when {
+        data.familyWaiting -> ({ LinkRow("Finish family mode", "Nobody is told anything until you connect", leading = { SpotIcon(Spot.People) }, onClick = actions.finishFamily) })
+        data.mayStop -> ({ LinkRow("Keep it running", "Your phone may stop Keynilo when you close it", leading = { SpotIcon(Spot.Clock) }, onClick = actions.keep) })
+        data.model !is ModelState.Unsupported && data.model !is ModelState.Ready -> ({ ModelRow(data.model, data.offline, actions.model) })
+        else -> return
     }
-    if (data.model !is ModelState.Unsupported && data.model !is ModelState.Ready) {
-        ModelRow(data.model, data.offline, actions.model)
-        Spacer(Modifier.height(12.dp))
-    }
-    if (data.familyWaiting) RowCard(rows = listOf {
-        LinkRow("Finish family mode", "Nobody is told anything until you connect", leading = { SpotIcon(Spot.People) }, onClick = actions.family)
+    Spacer(Modifier.height(12.dp))
+    RowCard(rows = listOf(row))
+}
+
+/** For a guardian: how everybody is, without having to look for it. */
+@Composable
+private fun FamilyCard(family: Family, alerts: List<FamilyAlert>, now: Long, actions: HomeActions) {
+    val others = family.members.filter { it.id != family.me }.sortedBy { it.role == Role.GUARDIAN }
+    RowCard(rows = buildList {
+        if (others.isEmpty()) add { LinkRow("Invite your family", "Show them a code, or send a link", leading = { SpotIcon(Spot.People) }, onClick = actions.invite) }
+        for (member in others.take(3)) add { LinkRow(member.name, howIs(member, family, alerts, now), leading = { Avatar(member.name, member.id) }, onClick = actions.family) }
+        add { LinkRow(family.name, if (others.size > 3) "See all ${family.members.size} people" else "Alerts, invitations and insights", leading = { SpotIcon(Spot.Bell) }, onClick = actions.family) }
     })
-    Section("Recent alerts", card = data.alerts.isEmpty(), link = if (data.alerts.isEmpty()) null else "See all", onLink = actions.bell)
-    if (data.alerts.isEmpty()) NothingYet() else Rows(data.alerts.take(3), Alert::id) { AlertRow(it, data.now) { actions.alert(it) } }
-    // An empty chart says nothing to someone who has only just begun.
-    if (data.week.any { it.checked > 0 }) {
-        Spacer(Modifier.height(24.dp))
-        WeekCard(data.week, data.flagged)
-    }
 }
 
 @Composable
@@ -245,8 +308,9 @@ private fun TrustedCard(people: List<Person>, actions: HomeActions) {
     }
 }
 
+/** For the page with all alerts. An empty chart says nothing to someone who has only just begun. */
 @Composable
-private fun WeekCard(week: List<StatsStore.Day>, flagged: Int) {
+internal fun WeekCard(week: List<StatsStore.Day>, flagged: Int) {
     val total = week.sumOf { it.checked }
     Column(Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(20.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -315,9 +379,7 @@ private fun ModelRow(state: ModelState, offline: Boolean, onClick: () -> Unit) {
         is ModelState.Failed -> "The download stopped" to "Built-in rules are still checking. Tap to try again"
         else -> "Add the smarter AI checker" to if (offline) "Built-in rules are checking. You can add it when you’re online" else "Built-in rules are checking for now"
     }
-    RowCard(rows = listOf {
-        LinkRow(title, help, leading = { DownloadChip(if (state is ModelState.Verifying) 1f else state.percent(total) / 100f) }, onClick = onClick)
-    })
+    LinkRow(title, help, leading = { DownloadChip(if (state is ModelState.Verifying) 1f else state.percent(total) / 100f) }, onClick = onClick)
 }
 
 /** The chip wears the ring from the download page. The words next to it say the same for people who do not see it. */

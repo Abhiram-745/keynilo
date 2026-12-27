@@ -1,5 +1,6 @@
 package app.safetykeyboard
 
+import app.safetykeyboard.family.Trouble
 import android.content.Intent
 import android.graphics.drawable.ColorDrawable
 import android.os.Looper
@@ -68,11 +69,11 @@ class AppFlowTest {
         settings.onboarded = true
         Android.Global.putFloat(app.contentResolver, Android.Global.ANIMATOR_DURATION_SCALE, 1f)
         launch().use {
-            tap("Settings")
+            openSettings()
             rule.onNodeWithText("Your privacy").scrollClear(rule).performClick()
             sees("About your privacy")
             rule.onNodeWithContentDescription("Back").performClick()
-            rule.onAllNodesWithText("Settings").onLast().assertIsSelected()
+            sees("Keyboard warnings")
         }
     }
 
@@ -80,15 +81,17 @@ class AppFlowTest {
     fun firstRun() {
         launch()
         rule.onNodeWithContentDescription("CHAT SAFELY. STAY YOU.").assertIsDisplayed()
-        tap("Get started")
+        sees("Continue with Google")   // signing up is the first thing, for everybody
+        tap("Continue with Google")
+        waits("Just me")
+        assertEquals("Sam", settings.name)
+        tap("Just me")
         tap("Next")
         tap("Next")
         rule.onNodeWithText("Skip").assertDoesNotExist()
         tap("Got it")
-        rule.onNodeWithContentDescription("Your messages never leave your phone").assertIsDisplayed()
-        rule.onNodeWithText("Just me").assertIsSelected()
-        tap("Carry on")
         assertFalse(settings.familyWanted)
+        assertFalse(settings.simpleHome)
         // Consent comes before Android's switch, and nothing is on until then.
         assertFalse(settings.checkOutgoing)
         tap("Open keyboard settings")
@@ -115,16 +118,66 @@ class AppFlowTest {
         assertFalse("not before the last page", settings.onboarded)
         rule.onNodeWithContentDescription("You’re all set", substring = true).assertIsDisplayed()
         tap("Add someone I trust")
-        rule.onAllNodes(hasSetTextAction())[1].performTextInput("Mum")
-        rule.onAllNodes(hasSetTextAction())[2].performTextInput("07700 900123")
+        rule.onAllNodes(hasSetTextAction())[0].performTextInput("Mum")   // their own name came with the account
+        rule.onAllNodes(hasSetTextAction())[1].performTextInput("07700 900123")
         rule.onNodeWithText("Save").performScrollTo().performClick()
         until { app.graph.people.items.value.size == 1 }
         sees("Then you can ask Mum")
         tap("Go to home")
         assertTrue(settings.onboarded)
-        sees("Hi there")
+        sees("Hi Sam")
         rule.onNodeWithText("Tap to finish setting up").assertIsDisplayed()
     }
+
+    /** No connection, no room or no wish for an account: none of that may leave somebody without the checks. */
+    @Test
+    fun nobodyNeedsAnAccount() {
+        app.account.trouble = Trouble.OFFLINE
+        launch()
+        tap("Continue with Google")
+        waits(Trouble.OFFLINE.words)
+        tap("Carry on without an account")
+        tap("Just me")
+        tap("Skip")
+        rule.onNodeWithContentDescription("Turn on in 3 steps", substring = true).assertIsDisplayed()
+        assertEquals(emptyList<String>(), app.server.calls)
+    }
+
+    /** Signed in, but the family server is asleep. */
+    @Test
+    fun aSleepingServerDoesNotHoldUpTheSetup() {
+        app.server.trouble = Trouble.OFFLINE
+        launch()
+        tap("Continue with Google")
+        waits("Just me")
+    }
+
+    @Test
+    fun theSimpleHomeHasOnePageAndNoTabs() {
+        settings.onboarded = true
+        settings.simpleHome = true
+        app.graph.people.save(Sample.people.first())
+        launch()
+        waits("Call Mum")
+        rule.onNodeWithText("People").assertDoesNotExist()
+        tap("Call Mum")
+        assertEquals("tel:07700 900123", shadowOf(app).nextStartedActivity.dataString)
+        tap("Ask Mum to call me")
+        assertEquals(Intent.ACTION_SENDTO, shadowOf(app).nextStartedActivity.action)
+        rule.onNodeWithText("Get help").scrollClear(rule).performClick()
+        sees("Call Samaritans")
+        rule.onNodeWithContentDescription("Back").performClick()
+        openSettings()
+        rule.onNodeWithText("Look and language").scrollClear(rule).performClick()
+        rule.onNodeWithText("Simple home").scrollClear(rule).performClick()
+        assertFalse(settings.simpleHome)
+        rule.onNodeWithContentDescription("Back").performScrollTo().performClick()
+        sees("Keyboard warnings")
+        rule.onNodeWithContentDescription("Back").performScrollTo().performClick()   // the page is still where they left it
+        waits("People")   // the tabs are back
+    }
+
+    private fun openSettings() = rule.onNodeWithContentDescription("Settings").performClick()
 
     @Test
     fun whoeverClosesTheAppWhileSettingUpCarriesOnThere() {
@@ -132,7 +185,7 @@ class AppFlowTest {
         launch()
         rule.onNodeWithContentDescription("Turn on in 3 steps", substring = true).assertIsDisplayed()
         rule.onNodeWithContentDescription("Back").performClick()
-        tap("Get started")
+        sees("Continue with Google")
     }
 
     @Test
@@ -174,16 +227,16 @@ class AppFlowTest {
     @Test
     fun familyModeWaitsOnHomeUntilItIsFinishedOrDropped() {
         launch()
-        tap("Get started")
-        tap("Skip")
-        tap("Family mode")
-        tap("Carry on")
-        repeat(3) { tap("Do this later") }
-        // The family is a step of setting up as well, and can wait like all the others.
-        sees("A guardian gets a short note")
+        tap("Carry on without an account")
+        tap("Set up my family")
+        sees("Sign in or sign up")   // a family is the one thing that takes an account
         assertTrue(settings.familyWanted)
         assertEquals("choosing it contacts nobody", emptyList<String>(), app.account.calls + app.server.calls)
-        tap("Do this later")
+        tap("Continue with Google")
+        waits("Create my family")
+        rule.onNodeWithText("Do this later").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Protect this", substring = true).assertIsDisplayed()
+        tap("Do this later")   // they came for the others, so this is not asked again and again
         tap("Go to home")
         rule.onNodeWithText("Finish family mode").scrollClear(rule).performClick()
         tap("Connect my family")
@@ -216,9 +269,9 @@ class AppFlowTest {
 
     @Test
     fun decliningLeavesEverythingOff() {
+        settings.onboarded = true
         launch()
-        tap("I already set it up")
-        rule.onNodeWithText("Settings").performClick()
+        openSettings()
         tap("Check notifications")
         sees("Before you turn this on")
         tap("Not now")
@@ -263,9 +316,9 @@ class AppFlowTest {
             rule.onNodeWithContentDescription("Back").performClick()
         }
         read("+44 7700 900482")
-        rule.onNodeWithContentDescription("Alerts, something new").assertExists()
+        rule.onNodeWithText("New alert").assertExists()
         read("Year 10 chat")
-        rule.onNodeWithContentDescription("Alerts, something new").assertDoesNotExist()
+        rule.onNodeWithText("New alert").assertDoesNotExist()
     }
 
     @Test
@@ -318,10 +371,12 @@ class AppFlowTest {
     fun choicesAreKept() {
         settings.onboarded = true
         launch()
-        rule.onNodeWithText("Settings").performClick()
+        openSettings()
+        rule.onNodeWithText("Checking").scrollClear(rule).performClick()
         rule.onNodeWithText("Careful").scrollClear(rule).performClick().assertIsSelected()
         assertEquals(Carefulness.CAREFUL, settings.carefulness)
         sees("Careful flags anything")
+        rule.onNodeWithContentDescription("Back").performClick()
         rule.onNodeWithText("Look and language").scrollClear(rule).performClick()
         rule.onNodeWithText("Larger text").scrollClear(rule).performClick()
         assertTrue(settings.largerText)
@@ -331,7 +386,7 @@ class AppFlowTest {
     fun theWholeAppTurnsDark() {
         settings.onboarded = true
         launch().use { app ->
-            rule.onNodeWithText("Settings").performClick()
+            openSettings()
             rule.onNodeWithText("Look and language").scrollClear(rule).performClick()
             rule.onNodeWithText("System").assertIsSelected()
             rule.onNodeWithText("Dark").performClick().assertIsSelected()
@@ -351,7 +406,8 @@ class AppFlowTest {
         settings.onboarded = true
         app.graph.alerts.add(Sample.bank.copy(time = System.currentTimeMillis()))
         launch()
-        rule.onNodeWithText("Settings").performClick()
+        openSettings()
+        rule.onNodeWithText("Checking").scrollClear(rule).performClick()
         rule.onNodeWithText("Delete alert history").scrollClear(rule).performClick()
         assertEquals(1, runBlocking { app.graph.alerts.loaded() }.size)
         tap("Delete it")
@@ -372,7 +428,7 @@ class AppFlowTest {
     fun theExampleWarningWorks() {
         settings.onboarded = true
         launch()
-        rule.onNodeWithText("Settings").performClick()
+        openSettings()
         rule.onNodeWithText("Checking").scrollClear(rule).performClick()
         rule.onNodeWithText("See an example warning").scrollClear(rule).performClick()
         until { rule.onAllNodesWithText("Hold on a sec").fetchSemanticsNodes().isNotEmpty() }

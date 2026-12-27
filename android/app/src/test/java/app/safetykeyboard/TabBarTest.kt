@@ -109,7 +109,7 @@ class TabBarTest {
     fun pastTheLastTabIsTheLastTab() {
         show()
         slide(Tab.Home, Offset(rule.onRoot().fetchSemanticsNode().boundsInRoot.right - 1, place(Tab.Home).center.y))
-        assertEquals(listOf(Tab.Settings), chosen)
+        assertEquals(listOf(Tab.Help), chosen)
     }
 
     @Test
@@ -154,7 +154,7 @@ class TabBarTest {
     @Test
     fun itFollowsTheFingerFromRightToLeftToo() {
         show(direction = LayoutDirection.Rtl)
-        assertTrue("the first tab is on the right", place(Tab.Home).left > place(Tab.Settings).left)
+        assertTrue("the first tab is on the right", place(Tab.Home).left > place(Tab.Help).left)
         slide(Tab.Home, place(Tab.Help).center)
         assertEquals(listOf(Tab.Help), chosen)
     }
@@ -162,8 +162,8 @@ class TabBarTest {
     @Test
     fun itWorksWithAnimationsOff() {
         show(still = true)
-        slide(Tab.Home, place(Tab.Settings).center)
-        assertEquals(listOf(Tab.Settings), chosen)
+        slide(Tab.Home, place(Tab.Help).center)
+        assertEquals(listOf(Tab.Help), chosen)
     }
 
     @Test
@@ -188,5 +188,5 @@ class TabBarTest {
         assertEquals(306f, width(), .6f)
     }
 
-    private fun width() = (place(Tab.Settings).right - place(Tab.Home).left) / rule.density.density + 2 * 4
+    private fun width() = (place(Tab.Help).right - place(Tab.Home).left) / rule.density.density + 2 * 4
 }

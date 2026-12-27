@@ -42,13 +42,14 @@ import app.safetykeyboard.ui.theme.rememberEntrance
 
 /** The ways to reach a check from the rest of the phone. Two can be added here, and the others are there already. */
 @Composable
-fun ConnectScreen(onBack: () -> Unit, onWidgets: () -> Unit, onTile: () -> Unit) =
+fun ConnectScreen(island: Boolean, onBack: () -> Unit, onIsland: () -> Unit, onWidgets: () -> Unit, onTile: () -> Unit) =
     DetailPage("Around your phone", onBack, "Check a message from wherever you are. The answer slides up, and you stay where you were.") {
         Picture(Actor.Bus, 208.dp)
         Spacer(Modifier.height(24.dp))
         SelectedText()
         Section("Add to your phone", card = true)
         RowCard(rows = listOf(
+            { LinkRow("Island", if (island) "On, at the top of your screen" else "See checks at the top of your screen", leading = { SpotIcon(Spot.Bell, size = 40.dp, delayMs = 70) }, onClick = onIsland) },
             { LinkRow("Home screen widgets", "Your garden, quick buttons and more", leading = { SpotIcon(Spot.Counts, size = 40.dp, delayMs = 70) }, onClick = onWidgets) },
             { LinkRow("Quick Settings button", "Swipe down to check copied text", leading = { SpotIcon(Spot.Saved, size = 40.dp, delayMs = 70) }, onClick = onTile) },
         ))

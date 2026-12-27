@@ -109,6 +109,14 @@ fun roomForPinnedButtons(): Boolean = !LocalLargerText.current || LocalWindowInf
 @Composable
 fun roomForTwo(): Boolean = LocalWindowInfo.current.containerDpSize.width / LocalDensity.current.fontScale >= 250.dp
 
+/** On a page that is a tab for most people, and one of its own for whoever has no tabs. */
+@Composable
+fun BackRow(onBack: (() -> Unit)?) {
+    if (onBack == null) return
+    BackButton(onClick = onBack)
+    Spacer(Modifier.height(20.dp))
+}
+
 /** A page of its own, with a back button and a title. */
 @Composable
 fun DetailPage(title: String, onBack: () -> Unit, intro: String? = null, content: @Composable ColumnScope.() -> Unit) = ScrollPage(top = 8.dp, bottom = 32.dp) {

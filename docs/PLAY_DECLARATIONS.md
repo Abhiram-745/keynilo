@@ -143,7 +143,7 @@ advertising ID.
 > • Type by tapping or by sliding over the keys, with suggestions that learn on your phone only
 >
 > PRIVATE BY DESIGN
-> Messages are checked on your phone and never sent to us. No account needed, no ads, no tracking.
+> Messages are checked on your phone and never sent to us. Works without an account. No ads, no tracking.
 >
 > FAMILY ALERTS, IF YOU WANT THEM
 > Join a family with a code, and choose whether its guardians hear when a high-risk message reaches you. They get the kind of

@@ -28,7 +28,7 @@ deletes or blocks anything by itself.
 ## Who can use it
 
 You can use the keyboard and the checks without an account. If you are under 18, please read these terms with a parent or
-another adult you trust. An account, which only family mode needs, is for people who are 13 or older.
+another adult you trust. An account, which only a family needs, is for people who are 13 or older.
 
 ## Please use it fairly
 
@@ -44,7 +44,7 @@ time, never the message. A member can stop that at any time.
 Alerts travel over the internet, so they can come late or not at all. Please don't treat family mode as the only way to know
 that somebody is safe. We may close an account that is used to harm people or the service.
 
-You can delete your account in the app: *People*, then your family or *Family alerts*, then *Delete my account*.
+You can delete your account in the app: *Settings*, then *Account*, then *Delete my account*. Up to version 1.6.0 it is at the end of the page about your family.
 
 ## What it costs
 
