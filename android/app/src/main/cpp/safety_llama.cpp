@@ -14,6 +14,8 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstdio>
+#include <functional>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -24,7 +26,6 @@
 #include <android/log.h>
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "SafetyLlama", __VA_ARGS__)
 #else
-#include <cstdio>
 #define LOGE(...) do { std::fprintf(stderr, __VA_ARGS__); std::fprintf(stderr, "\n"); } while (0)
 #endif
 
@@ -98,6 +99,26 @@ llama_token pick(Engine & e) {
     return best;
 }
 
+// Reads the system prompt, or fetches what an earlier start made of it. Android makes us let go of the model all the time, and on
+// a slow phone reading those few hundred words again takes longer than the message itself. The file holds the system prompt and
+// nothing else: no message has been seen yet when it is written. One that does not fit exactly is made again.
+bool read_prefix(Engine & e, const std::vector<llama_token> & prefix, const std::string & kept) {
+    llama_memory_t memory = llama_get_memory(e.ctx);
+    std::vector<llama_token> found(prefix.size());
+    size_t n = 0;
+    if (FILE * f = std::fopen(kept.c_str(), "rb")) {
+        std::fclose(f);
+        if (llama_state_seq_load_file(e.ctx, kept.c_str(), 0, found.data(), found.size(), &n) > 0 && n == prefix.size() && found == prefix &&
+            llama_memory_seq_pos_max(memory, 0) == (llama_pos) prefix.size() - 1) return true;
+        llama_memory_seq_rm(memory, 0, -1, -1);
+        std::remove(kept.c_str());
+    }
+    if (!decode(e, prefix, 0)) return false;
+    const std::string half = kept + ".new";   // so that a phone that dies half way leaves nothing broken
+    if (llama_state_seq_save_file(e.ctx, half.c_str(), 0, prefix.data(), prefix.size()) == 0 || std::rename(half.c_str(), kept.c_str()) != 0) std::remove(half.c_str());
+    return true;
+}
+
 std::string bytes_to_string(JNIEnv * env, jbyteArray a) {
     std::string s(env->GetArrayLength(a), '\0');
     env->GetByteArrayRegion(a, 0, (jsize) s.size(), reinterpret_cast<jbyte *>(&s[0]));
@@ -122,7 +143,8 @@ Java_app_safetykeyboard_detect_NativeLlama_load(
     // llama.cpp likes to make a second copy of the weights, laid out for this processor. It is faster, but it is memory
     // that Android cannot take back. Without it the weights stay in the mapped file, which can be dropped at any time.
     mp.use_extra_bufts = !lean;
-    e->model = llama_model_load_from_file(bytes_to_string(env, j_path).c_str(), mp);
+    const std::string path = bytes_to_string(env, j_path);
+    e->model = llama_model_load_from_file(path.c_str(), mp);
     if (!e->model) { LOGE("could not load the model file"); delete e; return 0; }
     e->vocab = llama_model_get_vocab(e->model);
 
@@ -151,7 +173,9 @@ Java_app_safetykeyboard_detect_NativeLlama_load(
     e->before = tokenize(e->vocab, chatml ? "<|im_start|>user\n" : "<|start_header_id|>user<|end_header_id|>\n\n", false, true);
     e->after = tokenize(e->vocab, chatml ? "<|im_end|>\n<|im_start|>assistant\n"
                                          : "<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n", false, true);
-    if (!decode(*e, prefix, 0)) { LOGE("could not process the system prompt"); delete e; return 0; }
+    // One file for each prompt: checks and family insights each have their own.
+    const std::string kept = path + ".read-" + std::to_string(std::hash<std::string>{}(system));
+    if (!read_prefix(*e, prefix, kept)) { LOGE("could not process the system prompt"); delete e; return 0; }
     e->n_prefix = (int) prefix.size();
     return reinterpret_cast<jlong>(e);
 }

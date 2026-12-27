@@ -5,9 +5,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import androidx.core.content.edit
 import app.safetykeyboard.MainActivity
+import app.safetykeyboard.connect.Doors
 import app.safetykeyboard.listen.Warnings
 
 /** The notification on a guardian's phone: the kind of risk, a name and a time. There is nothing more to show. */
@@ -17,14 +17,31 @@ object FamilyNotes {
     private const val STOPPED = "stopped"
 
     fun show(context: Context, notice: Notice) =
-        post(context, notice.key, notice.kind.title, notice.line, "Keynilo has a family alert")
+        post(
+            context, notice.key, about(notice.kind, notice.name),
+            if (notice.kind == RiskKind.TEST) "Alerts reach this phone. Sent at ${notice.time}." else "At ${notice.time}. Tap to see what you can do.",
+            "Keynilo has a family alert", Doors.page(context, "family alert ${notice.kind.id} ${notice.line}") {
+                putExtra(MainActivity.EXTRA_FAMILY, true)
+                putExtra(MainActivity.EXTRA_KIND, notice.kind.id)
+                putExtra(MainActivity.EXTRA_LINE, notice.line)
+            },
+        )
+
+    /** Says who first, because that is what a guardian wants to know. It is about a message that somebody got, never about what they did, and we can be wrong. */
+    fun about(kind: RiskKind, name: String) = when (kind) {
+        RiskKind.SCAM -> "$name may have got a scam message"
+        RiskKind.SECRECY -> "$name may have got a “keep this secret” message"
+        RiskKind.THREAT -> "$name may have got a threatening or bullying message"
+        RiskKind.DISTRESS -> "$name may have got a cry for help"
+        RiskKind.TEST -> "$name sent a test alert"
+    }
 
     /** This phone was signed out without anybody asking for it. Said once: silence would look like good news. */
     fun stopped(context: Context) {
         val prefs = prefs(context)
         if (prefs.getBoolean(STOPPED, false) || !Warnings.allowed(context)) return
         prefs.edit { putBoolean(STOPPED, true) }
-        post(context, STOPPED.hashCode(), "Family alerts have stopped", "Tap to sign in again.", "Keynilo has a note for you")
+        post(context, STOPPED.hashCode(), "Family alerts have stopped", "Tap to sign in again.", "Keynilo has a note for you", Doors.page(context, "family") { putExtra(MainActivity.EXTRA_FAMILY, true) })
     }
 
     /** The server knows us, so the next time is worth a word again. */
@@ -37,7 +54,7 @@ object FamilyNotes {
 
     private fun prefs(context: Context) = context.getSharedPreferences("family_notes", Context.MODE_PRIVATE)
 
-    private fun post(context: Context, id: Int, title: String, text: String, locked: String) {
+    private fun post(context: Context, id: Int, title: String, text: String, locked: String, open: PendingIntent) {
         if (!Warnings.allowed(context)) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
@@ -46,14 +63,10 @@ object FamilyNotes {
                 lockscreenVisibility = Notification.VISIBILITY_PRIVATE
             },
         )
-        val open = PendingIntent.getActivity(
-            context, 3, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_FAMILY, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
         val hidden = Warnings.base(context, CHANNEL).setContentTitle(locked).build()
         manager.notify(
             CHANNEL, id,
-            Warnings.base(context, CHANNEL).setContentTitle(title).setContentText(text).setContentIntent(open)
+            Warnings.base(context, CHANNEL).setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(open)
                 .setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(hidden).build(),
         )
     }

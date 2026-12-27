@@ -1,6 +1,6 @@
 # Keynilo privacy policy
 
-Last updated: 25 December 2026
+Last updated: 27 December 2026
 
 **In short: your messages never leave your phone. You need no account, and there are no ads and no analytics. If you
 choose to join a family and agree to alerts, guardians get the kind of risk, your first name and the time. Nothing else.**
@@ -67,7 +67,8 @@ Your messages never do. Other things only do if you start them, or if you agreed
   use the app without either download.
 - **Asking someone you trust.** The app opens your own messaging app with a short text. It leaves out the
   flagged message, and nothing goes until you press send.
-- **Opening this policy, or writing to us.** Your browser or your email app does that, like for any other page or letter.
+- **Opening this policy or a help page, or writing to us.** Your browser or your email app does that, like for any other page
+  or letter.
 - **Calling a helpline.** The app opens your dialler with the number filled in. You press call.
 - **A family,** if you make one or join one. The next part is about that.
 

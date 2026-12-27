@@ -134,8 +134,8 @@ internal fun isPhoneNumber(number: String) = number.count { it.isDigit() } in 3.
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ColumnScope.EditPersonContent(person: Person?, onSave: (Person) -> Unit, likely: String? = null, onRemove: () -> Unit) {
-    var name by rememberSaveable { mutableStateOf(person?.name.orEmpty()) }
+fun ColumnScope.EditPersonContent(person: Person?, onSave: (Person) -> Unit, likely: String? = null, name: String = "", onRemove: () -> Unit) {
+    var name by rememberSaveable { mutableStateOf(person?.name ?: name) }
     var number by rememberSaveable { mutableStateOf(person?.number.orEmpty()) }
     var relation by rememberSaveable { mutableStateOf(person?.relation ?: likely ?: relations.first()) }
     var tried by rememberSaveable { mutableStateOf(false) }

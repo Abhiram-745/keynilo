@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -13,6 +12,7 @@ import android.os.Bundle
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import app.safetykeyboard.MainActivity
+import app.safetykeyboard.connect.Doors
 import app.safetykeyboard.listen.Warnings
 import org.json.JSONArray
 import org.json.JSONObject
@@ -73,11 +73,7 @@ class PhoneIsland(private val context: Context) {
     }
 
     internal fun notification(note: Note): Notification {
-        val why = PendingIntent.getActivity(
-            context, ID,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).apply { note.alert?.let { putExtra(MainActivity.EXTRA_ALERT, it.id) } },
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        val why = note.alert?.let { Doors.alert(context, it.id) } ?: Doors.page(context, "home")
         val face = Warnings.face(context)
         return Warnings.base(context, CHANNEL)
             .setContentTitle(note.title)

@@ -39,6 +39,7 @@ import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.R
 import app.safetykeyboard.family.Family
 import app.safetykeyboard.family.FamilyAlert
+import app.safetykeyboard.family.FamilyNotes
 import app.safetykeyboard.family.Invite
 import app.safetykeyboard.family.Member
 import app.safetykeyboard.family.RiskKind
@@ -46,6 +47,7 @@ import app.safetykeyboard.family.Role
 import app.safetykeyboard.family.Trouble
 import app.safetykeyboard.family.User
 import app.safetykeyboard.ui.art.Actor
+import app.safetykeyboard.ui.art.AdviceIcon
 import app.safetykeyboard.ui.art.Picture
 import app.safetykeyboard.ui.art.SafetyIcons
 import app.safetykeyboard.ui.components.Avatar
@@ -234,6 +236,7 @@ class FamilyActions(
     val leave: () -> Unit = {},
     val signOut: () -> Unit = {},
     val delete: () -> Unit = {},
+    val alert: (FamilyAlert) -> Unit = {},
 )
 
 /**
@@ -259,7 +262,7 @@ fun FamilyScreen(
             var all by rememberSaveable { mutableStateOf(false) }
             Section("Recent alerts", card = alerts.isEmpty(), link = if (alerts.size > FEW && !all) "See all" else null, onLink = { all = true })
             if (alerts.isEmpty()) NothingYet("All quiet", "When a high-risk message reaches somebody who shares alerts, you’ll see it here.", Actor.Garden)
-            else Rows(if (all) alerts else alerts.take(FEW), { it }) { FamilyAlertRow(it, now) }
+            else Rows(if (all) alerts else alerts.take(FEW), { it }) { FamilyAlertRow(it, now) { actions.alert(it) } }
             Spacer(Modifier.height(12.dp))
             Text("We can miss things, and we can be wrong. No alert doesn’t mean that all is well.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
             Spacer(Modifier.height(20.dp))
@@ -273,7 +276,7 @@ fun FamilyScreen(
         } else {
             RowCard(rows = buildList {
                 add { SwitchRow("Share alerts", if (family.sharing) "Guardians hear about high-risk messages" else "Nobody is told anything", family.sharing, onChange = actions.share) }
-                if (family.sharing && !smart) add { LinkRow("Get the smarter checker", "Without it, guardians hear about threats and cries for help, but not about scams", onClick = actions.model) }
+                if (family.sharing && !smart) add { LinkRow("Get the AI checker", "Without it, guardians hear about threats and cries for help, but not about scams", onClick = actions.model) }
                 if (family.sharing) add { LinkRow("Send a test alert", "See whether it reaches your guardians", onClick = actions.test) }
             })
             Spacer(Modifier.height(12.dp))
@@ -338,16 +341,9 @@ private fun FaceRow(member: Member, name: String, text: String) = Row(
 }
 
 @Composable
-private fun FamilyAlertRow(alert: FamilyAlert, now: Long) = InfoRow(icon(alert.kind), about(alert), ago(alert.at, now))
+private fun FamilyAlertRow(alert: FamilyAlert, now: Long, onOpen: () -> Unit) = LinkRow(about(alert), ago(alert.at, now), leading = { AdviceIcon(icon(alert.kind)) }, onClick = onOpen)
 
-/** Says who first, because that is what a guardian wants to know. It is about a message that somebody got, never about what they did, and we can be wrong. */
-internal fun about(alert: FamilyAlert) = when (alert.kind) {
-    RiskKind.SCAM -> "${alert.name} may have got a scam message"
-    RiskKind.SECRECY -> "${alert.name} may have got a “keep this secret” message"
-    RiskKind.THREAT -> "${alert.name} may have got a threatening or bullying message"
-    RiskKind.DISTRESS -> "${alert.name} may have got a cry for help"
-    RiskKind.TEST -> "${alert.name} sent a test alert"
-}
+internal fun about(alert: FamilyAlert) = FamilyNotes.about(alert.kind, alert.name)
 
 internal fun icon(kind: RiskKind): ImageVector = when (kind) {
     RiskKind.SCAM -> SafetyIcons.Key

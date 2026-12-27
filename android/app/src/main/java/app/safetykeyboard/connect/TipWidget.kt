@@ -7,7 +7,6 @@ import android.util.SizeF
 import android.widget.RemoteViews
 import androidx.annotation.DrawableRes
 import androidx.core.content.edit
-import app.safetykeyboard.MainActivity
 import app.safetykeyboard.R
 import java.time.LocalDate
 
@@ -37,7 +36,7 @@ class TipWidget : SafetyWidget() {
             val room = size.width - PAD - if (beside) ARROW + art + 10 else PAD
             val title = setHeadline(context, R.id.widget_title, tip.title, if (size.tall) 28f else if (beside) 21f else 18f, room, size.height * if (beside) .36f else .4f, lines = if (beside) 2 else 3)
             setHelp(context, tip.help, room, size.height - 30 - title - 3 - if (beside) 0f else art + 14)
-            setOnClickPendingIntent(android.R.id.background, open(context, 5, Intent(context, MainActivity::class.java)))
+            setOnClickPendingIntent(android.R.id.background, Doors.page(context, "home"))
             setOnClickPendingIntent(R.id.widget_next, PendingIntent.getBroadcast(context, 6, Intent(context, TipWidget::class.java).setAction(NEXT), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
         }
 

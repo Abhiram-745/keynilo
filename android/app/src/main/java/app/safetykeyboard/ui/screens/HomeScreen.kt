@@ -307,13 +307,13 @@ private val BAR_MAX: Dp = 78.dp
 private fun ModelRow(state: ModelState, offline: Boolean, onClick: () -> Unit) {
     val total = PhoneModel.of(LocalContext.current).bytes
     val (title, help) = when (state) {
-        is ModelState.Downloading -> "Getting the smarter checker" to "${state.percent(total)}% done. Built-in rules are checking until then"
-        is ModelState.Waiting -> "Smarter checker waiting" to
+        is ModelState.Downloading -> "Getting the smarter AI checker" to "${state.percent(total)}% done. Built-in rules are checking until then"
+        is ModelState.Waiting -> "AI checker waiting" to
             (if (offline) "You’re offline. " else "") + if (state.wifiOnly) "It will carry on when you’re on Wi‑Fi" else "It will carry on when you’re online"
         is ModelState.Verifying -> "Checking the download" to "Nearly done"
-        is ModelState.Paused -> "Smarter checker paused" to "${state.percent(total)}% done. Tap to carry on"
+        is ModelState.Paused -> "AI checker paused" to "${state.percent(total)}% done. Tap to carry on"
         is ModelState.Failed -> "The download stopped" to "Built-in rules are still checking. Tap to try again"
-        else -> "Add the smarter checker" to if (offline) "Built-in rules are checking. You can add it when you’re online" else "Built-in rules are checking for now"
+        else -> "Add the smarter AI checker" to if (offline) "Built-in rules are checking. You can add it when you’re online" else "Built-in rules are checking for now"
     }
     RowCard(rows = listOf {
         LinkRow(title, help, leading = { DownloadChip(if (state is ModelState.Verifying) 1f else state.percent(total) / 100f) }, onClick = onClick)

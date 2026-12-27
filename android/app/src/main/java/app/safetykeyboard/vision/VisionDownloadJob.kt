@@ -3,14 +3,13 @@ package app.safetykeyboard.vision
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.job.JobParameters
 import android.app.job.JobService
-import android.content.Intent
 import android.os.Build
 import androidx.annotation.RequiresApi
 import app.safetykeyboard.MainActivity
 import app.safetykeyboard.R
+import app.safetykeyboard.connect.Doors
 import app.safetykeyboard.graph
 import app.safetykeyboard.model.ModelState
 import java.util.concurrent.atomic.AtomicBoolean
@@ -74,7 +73,7 @@ class VisionDownloadJob : JobService() {
             NotificationChannel(CHANNEL, "Screenshot checker download", NotificationManager.IMPORTANCE_LOW),
         )
         val percent = percent(state)
-        val open = PendingIntent.getActivity(this, 3, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val open = Doors.page(this, "screenshot reader") { putExtra(MainActivity.EXTRA_DOWNLOAD, MainActivity.READER) }
         val notification = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_shield_check)
             .setColor(getColor(R.color.forest))

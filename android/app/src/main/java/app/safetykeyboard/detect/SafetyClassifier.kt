@@ -36,6 +36,9 @@ interface SafetyClassifier {
 
     /** The last question got no answer because there was no room for the model. */
     val shortOfMemory: Boolean get() = false
+
+    /** The model could not be started a moment ago. */
+    val broken: Boolean get() = false
 }
 
 /** What the classifier needs from the native code. Tests put a pretend engine in its place. */
@@ -86,9 +89,9 @@ class LlamaCppClassifier(
     private val modelFile: File,
     private val grammar: String,
     private val systemPrompt: String = SafetyContract.SYSTEM_PROMPT,
-    private val timeoutMs: Long = 12_000,
+    private val timeoutMs: Long = 30_000,
     private val draftTimeoutMs: Long = 5_000,
-    private val arrivedTimeoutMs: Long = 20_000,
+    private val arrivedTimeoutMs: Long = 45_000,
     private val idleUnloadMs: Long = 5 * 60_000,
     private val closedUnloadMs: Long = 60_000,
     private val room: () -> Room = { Room.Plenty },
@@ -101,7 +104,9 @@ class LlamaCppClassifier(
     private val scope = CoroutineScope(SupervisorJob() + background)
     private val engine = Mutex()   // [worker] is free for a moment while a check ends, and nobody may unload then
     @Volatile private var handle = 0L
-    @Volatile private var broken = false
+    @Volatile private var closed = false
+    @Volatile private var failedUntil = Long.MIN_VALUE
+    override val broken: Boolean get() = closed || clock() < failedUntil
     @Volatile private var keyboardOpen = false
     @Volatile private var tiredUntil = Long.MIN_VALUE
     @Volatile override var shortOfMemory = false
@@ -168,8 +173,9 @@ class LlamaCppClassifier(
             modelFile.path.encodeToByteArray(), systemPrompt.encodeToByteArray(), grammar.encodeToByteArray(),
             CONTEXT_TOKENS, threads, lean = space == Room.Lean,
         )
-        broken = handle == 0L   // a damaged file will not fix itself, so do not retry on every message
-        return !broken
+        // Not again at every message. But the phone may just have been short of something, so not never either.
+        if (handle == 0L) failedUntil = clock() + FAILED_MS
+        return handle != 0L
     }
 
     private fun unloadLater() {
@@ -254,7 +260,7 @@ class LlamaCppClassifier(
     fun close() {
         scope.launch {
             withContext(worker) {
-                broken = true   // a message that is already waiting must not open the file again
+                closed = true   // a message that is already waiting must not open the file again
                 engine.withLock {
                     unload?.cancel()
                     release()
@@ -272,5 +278,6 @@ class LlamaCppClassifier(
         const val CONTEXT_TOKENS = 1024
         const val MAX_ANSWER_TOKENS = 96
         const val REST_MS = 60_000L
+        const val FAILED_MS = 5 * 60_000L
     }
 }

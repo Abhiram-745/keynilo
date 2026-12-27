@@ -1,7 +1,6 @@
 package app.safetykeyboard.connect
 
 import android.content.Context
-import android.content.Intent
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
@@ -23,9 +22,9 @@ class ButtonsWidget : SafetyWidget() {
             val side = size.width - GAP - first - 28 - 52
             setHeadline(context, R.id.widget_ask_title, "Ask someone", 17f, side, (size.height - GAP) / 2 - 12)
             setHeadline(context, R.id.widget_help_title, "Get help", 17f, side, (size.height - GAP) / 2 - 12)
-            setOnClickPendingIntent(R.id.widget_check, open(context, 2, Intent(context, CheckCopiedActivity::class.java)))
-            setOnClickPendingIntent(R.id.widget_ask, open(context, 3, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_ASK, true)))
-            setOnClickPendingIntent(R.id.widget_get_help, open(context, 4, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Tab.Help.name)))
+            setOnClickPendingIntent(R.id.widget_check, checkCopied(context))
+            setOnClickPendingIntent(R.id.widget_ask, Doors.page(context, "ask") { putExtra(MainActivity.EXTRA_ASK, true) })
+            setOnClickPendingIntent(R.id.widget_get_help, Doors.page(context, "help") { putExtra(MainActivity.EXTRA_TAB, Tab.Help.name) })
         }
 
         /** As in widget_buttons.xml. */

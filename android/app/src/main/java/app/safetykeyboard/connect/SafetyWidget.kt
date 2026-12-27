@@ -79,8 +79,9 @@ abstract class SafetyWidget : AppWidgetProvider() {
             return manager.isRequestPinAppWidgetSupported && manager.requestPinAppWidget(ComponentName(context, widget), null, null)
         }
 
-        internal fun open(context: Context, code: Int, page: Intent): PendingIntent =
-            PendingIntent.getActivity(context, code, page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        internal fun checkCopied(context: Context): PendingIntent = PendingIntent.getActivity(
+            context, 0, Intent(context, CheckCopiedActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
     }
 }
 

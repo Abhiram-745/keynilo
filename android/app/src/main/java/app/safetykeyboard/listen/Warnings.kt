@@ -4,9 +4,7 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
 import android.os.Build
@@ -14,6 +12,8 @@ import android.os.Bundle
 import app.safetykeyboard.MainActivity
 import app.safetykeyboard.R
 import app.safetykeyboard.advice.Advice
+import app.safetykeyboard.advice.Explain
+import app.safetykeyboard.connect.Doors
 import app.safetykeyboard.connect.NoteReceiver
 import app.safetykeyboard.data.Alert
 import app.safetykeyboard.graph
@@ -41,20 +41,17 @@ object Warnings {
             },
         )
         // Android does not let a background service open a screen by itself, so the person taps to see why.
-        val open = PendingIntent.getActivity(
-            context, alert.app.hashCode(),
-            Intent(context, MainActivity::class.java)
-                .putExtra(MainActivity.EXTRA_ALERT, alert.id)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val advice = Advice.forIncoming(alert.verdict)
+        val open = Doors.alert(context, alert.id)
+        val advice = Advice.forIncoming(alert.verdict, context.graph.settings.audience)
         val channel = if (quiet) QUIET else CHANNEL
+        // Which app it was in and what it does, then the first thing to do. The rest is one tap away, on the page about this alert.
+        val why = "${ChatApps.displayName(alert.app, context)}: ${Explain.about(alert.verdict)}."
+        val whole = (listOf(why) + advice.steps.take(2)).joinToString("\n")
         val hidden = base(context, channel).setContentTitle("Keynilo has a note for you").build()   // all that the lock screen says
         val notification = base(context, channel)
             .setContentTitle(advice.title)
-            .setContentText(advice.summary)
-            .setStyle(Notification.BigTextStyle().bigText(advice.summary))
+            .setContentText(why)
+            .setStyle(Notification.BigTextStyle().bigText(whole))
             .setContentIntent(open)
             .setAutoCancel(true)
             .addExtras(Bundle().apply { putString(MainActivity.EXTRA_ALERT, alert.id) })

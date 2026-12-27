@@ -11,7 +11,6 @@ import app.safetykeyboard.MainActivity
 import app.safetykeyboard.R
 import app.safetykeyboard.data.Alert
 import app.safetykeyboard.data.AlertState
-import app.safetykeyboard.detect.Policy
 import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.graph
 import app.safetykeyboard.listen.Warnings
@@ -40,15 +39,10 @@ class NoteReceiver : BroadcastReceiver() {
         /** The buttons under a heads-up. When somebody may be in danger there is one, for help, and no way to wave it off. */
         fun buttons(context: Context, alert: Alert): List<Notification.Action> {
             val code = alert.app.hashCode()   // like the note itself, one set for each app
-            fun page(label: String, change: Intent.() -> Unit) = button(context, label, PendingIntent.getActivity(
-                context, code + label.hashCode(), Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).apply(change), FLAGS,
-            )).build()
-            if (alert.verdict.isCrisis || Policy.ENCOURAGES_SELF_HARM in alert.verdict.reasons || Policy.BLACKMAIL in alert.verdict.reasons) {
-                return listOf(page("Get help") { putExtra(MainActivity.EXTRA_TAB, "Help") })
-            }
+            if (alert.verdict.needsHelp) return listOf(button(context, "Get help", Doors.alert(context, alert.id)).build())   // the numbers are on that page
             val fine = button(context, "It’s fine", PendingIntent.getBroadcast(context, code, Intent(context, NoteReceiver::class.java).putExtra(MainActivity.EXTRA_ALERT, alert.id), FLAGS))
             if (Build.VERSION.SDK_INT >= 31) fine.setAuthenticationRequired(true)   // not for whoever picks up a locked phone
-            return listOf(page("Ask someone") { putExtra(MainActivity.EXTRA_ASK, true) }, fine.build())
+            return listOf(button(context, "Ask someone", Doors.alert(context, alert.id, ask = true)).build(), fine.build())
         }
 
         private fun button(context: Context, label: String, does: PendingIntent) = Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_shield_check), label, does)

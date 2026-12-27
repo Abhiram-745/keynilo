@@ -30,6 +30,14 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import app.safetykeyboard.family.RiskKind
+import app.safetykeyboard.family.Notice
+import app.safetykeyboard.detect.Trial
+import app.safetykeyboard.detect.Source
+import app.safetykeyboard.detect.Policy
+import app.safetykeyboard.detect.Label
+import app.safetykeyboard.detect.Action
+import app.safetykeyboard.data.Audience
 import app.safetykeyboard.connect.Given
 import app.safetykeyboard.connect.ButtonsWidget
 import app.safetykeyboard.connect.HomeWidget
@@ -86,6 +94,7 @@ import org.robolectric.annotation.GraphicsMode
 class ScreenshotTest {
     private companion object {
         const val SMALL = "w320dp-h568dp-xhdpi"
+        const val TALL = "w390dp-h1300dp-xhdpi"
     }
 
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
@@ -423,4 +432,16 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w390dp-h1500dp-night-xhdpi") fun d_w_page() = shoot("dark connect 10 Widgets page") { WidgetsScreen({}) {} }
 
     private fun marks() = app.safetykeyboard.detect.SafetyPipeline.get(rule.activity).highlights(Sample.BANK)
+
+    // Alerts for every age, and what a guardian sees.
+    @Test @Config(qualifiers = TALL) fun a_older() = shoot("alert Over 65", larger = true) { AlertDetailScreen(Sample.bank, marks(), AlertActions(), Audience.OLDER, "Mum") }
+    @Test @Config(qualifiers = TALL) fun a_any() = shoot("alert Any age") { AlertDetailScreen(Sample.bank, marks(), AlertActions()) }
+    @Test @Config(qualifiers = TALL) fun a_young() = shoot("alert Under 19") {
+        AlertDetailScreen(Sample.chat.copy(text = "Send me £50 or everyone sees your photos", verdict = Verdict(Label.HARASSMENT, .95, listOf(Policy.BLACKMAIL), Action.BLOCK_AND_PAUSE, Source.MODEL)), emptyList(), AlertActions(), Audience.YOUNG)
+    }
+    @Test @Config(qualifiers = TALL) fun a_family() = shoot("alert Family") { FamilyAlertScreen(Notice(RiskKind.SCAM, "Grandad Joe · 14:32"), "10 min ago, at 14:32", Sample.people[1], FamilyAlertActions()) }
+    @Test @Config(qualifiers = "w390dp-h1300dp-night-xhdpi") fun d_a_family() = shoot("dark alert Family") { FamilyAlertScreen(Notice(RiskKind.DISTRESS, "Sam · 21:15"), "Yesterday, at 21:15", null, FamilyAlertActions()) }
+    @Test @Config(qualifiers = SMALL) fun h_a_family() = shoot("huge alert Family", fontScale = 2f) { FamilyAlertScreen(Notice(RiskKind.SCAM, "Grandad Joe · 14:32"), "10 min ago, at 14:32", Sample.people[1], FamilyAlertActions()) }
+    @Test fun e_working() = shoot("extra AI checker, working") { ModelScreen(ModelState.Ready, 986_054_688, Connection.WIFI, false, ModelActions(), trial = Trial.Works(4)) }
+    @Test fun e_noRoom() = shoot("error AI checker, no memory") { ModelScreen(ModelState.Ready, 986_054_688, Connection.WIFI, false, ModelActions(), trial = Trial.NoRoom) }
 }

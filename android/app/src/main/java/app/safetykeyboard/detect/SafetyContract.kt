@@ -43,6 +43,9 @@ data class Verdict(
     /** Someone may be struggling. Show support, and never stop them from sending. */
     val isCrisis: Boolean get() = Policy.MAY_BE_IN_CRISIS in reasons
 
+    /** Somebody may be in danger, so the way to help comes first, and there is no quick way to wave it off. */
+    val needsHelp: Boolean get() = isCrisis || Policy.ENCOURAGES_SELF_HARM in reasons || Policy.BLACKMAIL in reasons
+
     companion object {
         val SAFE = Verdict(Label.SAFE, 1.0, listOf("everyday chat"), Action.ALLOW, Source.PRE_FILTER)
     }

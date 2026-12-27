@@ -399,8 +399,8 @@ internal fun Answer(result: CheckResult, rulesOnly: Boolean, onAsk: () -> Unit, 
             Text("Visual note: ${result.visualCue}", Modifier.padding(top = 8.dp), style = SafetyType.bodySmall, color = SafetyColor.Ink)
         }
         if (rulesOnly || result.shortOfMemory) Text(
-            if (rulesOnly) "Checked by the built-in rules. The smarter checker notices more, and you can add it in Settings."
-            else "Checked by the built-in rules, because this phone is short of memory. Close a few apps to use the smarter checker.",
+            if (rulesOnly) "Checked by the built-in rules. The AI checker notices more, and you can add it in Settings."
+            else "Checked by the built-in rules, because this phone is short of memory. Close a few apps to use the AI checker.",
             Modifier.padding(top = 16.dp), style = SafetyType.bodySmall, color = if (safe) SafetyColor.Grey else SafetyColor.Ink,
         )
         if (BuildConfig.DEBUG && result.raw != null) Text("Test build, model says: ${produceState("…") { value = result.raw() }.value}", Modifier.padding(top = 8.dp), style = SafetyType.bodySmall, color = SafetyColor.Grey)

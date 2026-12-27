@@ -84,7 +84,7 @@ class ModelManager internal constructor(
     init {
         // A model from an older version of the app is of no use any more, and it takes up close to 1 GB.
         io.launch {
-            context.filesDir.listFiles { f -> f.name.startsWith("model") && ".gguf" in f.name && f != target && f != downloader.part }?.forEach { it.delete() }
+            context.filesDir.listFiles { f -> f.name.startsWith("model") && ".gguf" in f.name && f != downloader.part && !f.name.startsWith(target.name) }?.forEach { it.delete() }
         }
     }
 
@@ -133,6 +133,7 @@ class ModelManager internal constructor(
         io.launch {
             while (running.get()) kotlinx.coroutines.delay(50)
             downloader.delete()
+            context.filesDir.listFiles { f -> f.name.startsWith(target.name) }?.forEach { it.delete() }   // what the engine keeps next to it
             state.value = atRest()
         }
     }

@@ -3,6 +3,7 @@ package app.safetykeyboard.listen
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.ComponentName
+import android.os.PowerManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
@@ -110,7 +111,7 @@ class MessageListenerService : NotificationListenerService() {
         val watching = free && graph.island.checking(kind)
         var flagged = false
         val verdict = try {
-            SafetyPipeline.ready(this).check(message.text, Direction.INCOMING, message.from).also { flagged = it.action != Action.ALLOW }
+            awake { SafetyPipeline.ready(this).check(message.text, Direction.INCOMING, message.from) }.also { flagged = it.action != Action.ALLOW }
         } finally {
             if (watching && !flagged) graph.island.fine()
         }
@@ -124,6 +125,17 @@ class MessageListenerService : NotificationListenerService() {
         val onIsland = free && graph.island.warn(alert, hold = bannerUntil - now)
         Warnings.show(this, alert, quiet = onIsland)
         graph.guardianAlerts.about(verdict)   // nothing, unless this person is in a family and said yes. Look at what goes in: not the message
+    }
+
+    /** A phone in a pocket goes back to sleep at once, and the check would stand still until somebody picks it up. */
+    private suspend fun <T> awake(work: suspend () -> T): T {
+        val lock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Keynilo:check")
+        lock.acquire(60_000)   // longer than any check may take
+        return try {
+            work()
+        } finally {
+            if (lock.isHeld) lock.release()
+        }
     }
 
     /** [time] tells two equal messages in one chat apart. It is 0 when the app does not say. */

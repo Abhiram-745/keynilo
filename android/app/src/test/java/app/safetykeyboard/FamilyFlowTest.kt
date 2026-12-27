@@ -2,6 +2,9 @@ package app.safetykeyboard
 
 import android.content.Intent
 import android.provider.Settings as Android
+import app.safetykeyboard.data.Person
+import app.safetykeyboard.family.FamilyAlert
+import app.safetykeyboard.family.RiskKind
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -378,5 +381,52 @@ class FamilyFlowTest {
         inFamily(Shahs.sam)
         launchInFamily("Guardians hear about high-risk messages")
         assertFalse(there("Family insights"))
+    }
+
+    private fun tapNotification(line: String, kind: RiskKind = RiskKind.SCAM) = ActivityScenario.launch<MainActivity>(
+        Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_FAMILY, true).putExtra(MainActivity.EXTRA_KIND, kind.id).putExtra(MainActivity.EXTRA_LINE, line),
+    )
+
+    @Test
+    fun aFamilyAlertOpensWithWhatToDo() {
+        inFamily(Shahs.priya)
+        runBlocking {
+            app.graph.families.refresh()
+            app.graph.people.save(Person("Sam", "Family", "07700 900123")).join()
+        }
+        server.past = listOf(FamilyAlert(RiskKind.SCAM, "Sam", System.currentTimeMillis() - 60_000, clock = "14:32", member = "3"))
+        tapNotification("Sam · 14:32")
+        sees("What to do now")
+        sees("Sam may have got a scam message")
+        tap("Call Sam")
+        assertEquals("tel:07700 900123", shadowOf(app).nextStartedActivity.dataString)
+        tap("See all family alerts")
+        sees("You’re a guardian here.")
+        tap("Sam may have got a scam message")   // the row leads to the same page
+        sees("What to do now")
+    }
+
+    @Test
+    fun withoutANumberItCanBeAdded() {
+        inFamily(Shahs.priya)
+        runBlocking { app.graph.families.refresh() }
+        server.past = listOf(FamilyAlert(RiskKind.DISTRESS, "Grandad Joe", System.currentTimeMillis(), clock = "09:05"))
+        tapNotification("Grandad Joe · 09:05", RiskKind.DISTRESS)
+        sees("Who can help")
+        tap("Add Grandad Joe’s number")
+        sees("Add a person")
+        type(1, "07700 900456")   // the name is there already
+        tap("Save")
+        sees("Call Grandad Joe")
+    }
+
+    /** Any app can start our page. It must not get us to say something about somebody. */
+    @Test
+    fun anAlertThatNobodySentIsNotShown() {
+        inFamily(Shahs.priya)
+        runBlocking { app.graph.families.refresh() }
+        tapNotification("Sam · 03:33")
+        sees("You’re a guardian here.")
+        assertFalse(there("What to do now"))
     }
 }

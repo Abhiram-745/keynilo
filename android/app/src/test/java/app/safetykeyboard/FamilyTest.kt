@@ -365,10 +365,12 @@ class FamilyTest {
         FamilyNotes.show(app, Notice(RiskKind.THREAT, "Sam · 14:32"))
         val manager = app.getSystemService(NotificationManager::class.java)
         val note = shadowOf(manager).allNotifications.single()
-        assertEquals("Possible threat or bullying in a message", note.extras.getCharSequence(Notification.EXTRA_TITLE))
-        assertEquals("Sam · 14:32", note.extras.getCharSequence(Notification.EXTRA_TEXT))
+        assertEquals("Sam may have got a threatening or bullying message", note.extras.getCharSequence(Notification.EXTRA_TITLE))
+        assertEquals("At 14:32. Tap to see what you can do.", note.extras.getCharSequence(Notification.EXTRA_TEXT))
         assertEquals("the lock screen names nobody", null, note.publicVersion.extras.getCharSequence(Notification.EXTRA_TEXT))
-        assertTrue(shadowOf(note.contentIntent).savedIntent.getBooleanExtra(MainActivity.EXTRA_FAMILY, false))
+        val tap = shadowOf(note.contentIntent).savedIntent
+        assertTrue(tap.getBooleanExtra(MainActivity.EXTRA_FAMILY, false))
+        assertEquals("this very alert", "threat" to "Sam · 14:32", tap.getStringExtra(MainActivity.EXTRA_KIND) to tap.getStringExtra(MainActivity.EXTRA_LINE))
         assertNotEquals("its own switch in Android's settings", "warnings", note.channelId)
     }
 
