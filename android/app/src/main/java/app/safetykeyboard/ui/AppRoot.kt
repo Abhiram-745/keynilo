@@ -74,6 +74,7 @@ import app.safetykeyboard.data.AlertState
 import app.safetykeyboard.data.Audience
 import app.safetykeyboard.data.Person
 import app.safetykeyboard.data.Settings
+import app.safetykeyboard.detect.FreshSites
 import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.detect.Trial
@@ -287,6 +288,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     val keep = rememberKeepStatus(settings)
     val listening = choices.checkIncoming && setup.notifications
     LaunchedEffect(listening) { Keep.follow(context) }
+    LaunchedEffect(choices.checkLinks, choices.checkPages, choices.checkIncoming) { FreshSites.follow(context) }
     val nav = rememberNavController()
     val confirmations = remember { Confirmations() }
     val still = LocalReducedMotion.current

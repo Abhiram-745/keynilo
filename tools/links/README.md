@@ -11,6 +11,14 @@ also among the million most visited sites of [Tranco](https://tranco-list.eu) is
 Fake websites come and go within days, so the list is out of date soon after it is made. The rules in `detect/LinkInspector.kt` do not
 depend on it.
 
+## Every day
+
+`.github/workflows/scam-list.yml` makes the list each morning and puts it on the release `scam-list`. Phones that check links, web pages or
+messages fetch it (`detect/FreshSites.kt`): daily on Wi-Fi, weekly on mobile data. They keep the old one if the new one is broken. Everybody downloads
+the same file, so nothing about a person or a link goes out.
+
+GitHub stops scheduled jobs in a public repository after 60 days without any activity. It sends an email first, and one click starts them again.
+
 ## Measured on 27 December 2026
 
 - The rules by themselves, before the last names were added to them, stopped 26 of the million most visited sites, 6 of those among the

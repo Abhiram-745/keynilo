@@ -23,15 +23,15 @@ class PrivacyTest {
     private fun filesWith(pattern: String) = code.filterValues { Regex(pattern).containsMatchIn(it) }.keys
 
     @Test
-    fun onlyTheModelAndFamiliesGoOnline() {
+    fun onlyDownloadsAndFamiliesGoOnline() {
         assertTrue(code.size > 20)
-        assertEquals("our own connections", setOf("ModelDownloader.kt", "Web.kt"), filesWith("""HttpURLConnection|openConnection|java\.net|Socket|WebView|okhttp|DownloadManager"""))
+        assertEquals("our own connections", setOf("ModelDownloader.kt", "Web.kt", "FreshSites.kt"), filesWith("""HttpURLConnection|openConnection|java\.net|Socket|WebView|okhttp|DownloadManager"""))
         assertEquals("the sign-in library goes online by itself, so one file holds it", setOf("ClerkAccount.kt"), filesWith("""com\.clerk"""))
         assertEquals("and so can Google's push service", setOf("GooglePush.kt"), filesWith("""com\.google\.(firebase|android\.gms)"""))
         assertEquals("the family server, and ntfy", setOf("SupabaseBackend.kt", "Ntfy.kt"), filesWith("""\bWeb\.(get|post)\("""))
         assertEquals("web pages open in the browser: the policy, where to get the ntfy app, a helpline's page, and a link that somebody tapped. PhoneItself opens none, it asks Android which app is a browser", setOf("PolicyPage.kt", "Push.kt", "Advice.kt", "LinkGuard.kt", "LinkActivity.kt", "PhoneItself.kt"), filesWith("ACTION_VIEW"))
         assertEquals("no address is hidden in the code", setOf("PolicyPage.kt", "Push.kt", "FamilyScreens.kt", "Advice.kt", "PhoneItself.kt"), filesWith("https?://"))
-        for (name in listOf("safety.privacy.url", "safety.model.url", "vision.model.url", "vision.mmproj.url", "supabase.url", "ntfy.server.url", "family.invite.url")) {
+        for (name in listOf("safety.privacy.url", "safety.model.url", "vision.model.url", "vision.mmproj.url", "sites.list.url", "supabase.url", "ntfy.server.url", "family.invite.url")) {
             val address = File("../gradle.properties").readLines().single { it.startsWith("$name=") }.substringAfter('=')
             assertTrue("$name: empty, or a safe address: $address", address.isEmpty() || address.startsWith("https://"))
         }

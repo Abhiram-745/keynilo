@@ -37,7 +37,7 @@ skip an app or switch to only the apps you pick in Settings. This is what the ap
   cannot see the rest of your contacts.
 
 - **The address of a link that you tap**, if you turn on *Check links*. Android then hands web links to the app first. It compares the
-  address with a list of reported websites that came with the app, looks for signs of a fake one, and passes it on to your usual
+  address with a list of reported websites on your phone, looks for signs of a fake one, and passes it on to your usual
   browser. The address is not saved and not sent to us or anybody else.
 - **The page that is open in your browser**, if you turn on *Check web pages*. This uses Android's accessibility permission. The app reads
   the address and the words on the page, to spot fake virus warnings, fake prizes and scam websites, and then forgets them. Android shows it the
@@ -68,12 +68,15 @@ the cloud or to a new phone.
 
 ## What leaves your phone
 
-Your messages never do. Other things only do if you start them, or if you agreed to family alerts:
+Your messages never do. Other things only do if you start them, if you turned on a check, or if you agreed to family alerts:
 
 - **The smarter checker and optional screenshot reader.** If you choose to download them, the app fetches the model files from
   GitHub (smarter checker) or Hugging Face (screenshot reader). As with any download, those companies, and the networks that
   deliver their files, see your phone's internet address. The app adds no name, account, identifier, message or picture. You can
   use the app without either download.
+- **A fresh list of scam websites.** While *Check links*, *Check web pages* or *Check notifications* is on, the app downloads the list from
+  GitHub about once a day, or once a week on mobile data. Everybody gets the same list. GitHub sees your phone's internet address, but nothing about
+  you, your messages or the websites you open.
 - **Asking someone you trust.** The app opens your own messaging app with a short text. It leaves out the
   flagged message, and nothing goes until you press send.
 - **Opening this policy or a help page, or writing to us.** Your browser or your email app does that, like for any other page

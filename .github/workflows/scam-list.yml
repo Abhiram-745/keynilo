@@ -1,0 +1,30 @@
+name: List of scam websites
+
+# Makes the list of reported websites every day, and puts it where phones fetch it. See tools/links/README.md.
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # to put the file on the release
+
+concurrency: scam-list
+
+jobs:
+  publish:
+    name: Make and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      # It stops here if a list is missing or looks wrong. Phones then keep the one they have.
+      - run: python3 tools/links/build_list.py --out bad_sites.bin
+      # A pre-release never counts as the latest one, so the download button still leads to the app.
+      - name: Publish
+        run: |
+          gh release view scam-list > /dev/null 2>&1 || gh release create scam-list --prerelease --latest=false \
+            --title "List of scam websites" --notes "Not the app. Keynilo fetches this file by itself, and it is made again every day."
+          gh release upload scam-list bad_sites.bin --clobber
