@@ -687,14 +687,10 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
 .firm img, .firm > svg:first-child { flex: none; width: 28px; height: 28px; object-fit: contain }
 .firm .word { width: auto; height: 18px }
 .track figcaption .also { margin-top: 12px; font-size: .88rem; line-height: 1.25 }
-/* Every portrait has a window of its own shape. */
-.portrait { position: absolute; z-index: 0; overflow: hidden; background: var(--shade); transition: transform .8s var(--glide) }
+/* Every photo sits in the card's lower right corner, cut on a slant where it meets the words. */
+.portrait { position: absolute; z-index: 0; right: 0; bottom: 0; width: 56%; aspect-ratio: .94; overflow: hidden; background: var(--shade); clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%) }
 .portrait > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transition: transform .8s var(--glide) }
 .track figure:hover .portrait > * { transform: scale(1.045) }
-.one .portrait { right: var(--pad); bottom: 0; width: 47%; aspect-ratio: .7; border-radius: 999px 999px 0 0 }
-.two .portrait { right: 0; bottom: 0; width: 56%; aspect-ratio: .94; clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%) }
-.three .portrait { right: -9%; bottom: -9%; width: 56%; aspect-ratio: 1; border-radius: 50% }
-.four .portrait { right: var(--pad); bottom: var(--pad); width: 43%; aspect-ratio: .74; border-radius: 34px 34px 34px 6px }
 .one { --paper: var(--forest); --text: #cfe3c0; --loud: var(--green); --shade: var(--green); --deep: #163300 }
 .two { --paper: var(--green); --text: #2c4a14; --loud: #102500; --shade: #d0f7b2; --deep: #2f6b1c }
 .three { --paper: #2b50e2; --text: #d3deff; --loud: #fff; --shade: #a9c4ff; --deep: #142a80 }
