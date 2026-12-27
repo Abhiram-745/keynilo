@@ -1,5 +1,5 @@
 # Third round. Jyoti's phone put a warning on "battery saver" and "low battery". What a phone, its apps and an online account say by
-# themselves, next to the scams that copy them. Made up. The test for this is notices_check.txt, which nobody should read for ideas.
+# themselves, next to the scams that copy them. Made up. The tests for this are notices_check.txt and phone_notices.txt, which nobody should read for ideas.
 > safe | routine service message | INCOMING | 0.95
 Battery saver switched itself on at 20%
 Power saving mode is active, some apps may update less often
@@ -148,6 +148,34 @@ Advanced protection is on for this phone
 Dangerous website blocked. You were taken back to safety
 This download may be harmful, so it was stopped
 Site not secure. Passwords you enter here could be seen by others
+> safe | routine service message | INCOMING | 0.95
+Maps is using a lot of power. Close it to make your battery last
+TikTok has been running for 6 hours in the background. Tap to stop it
+Battery drain found: turn off GPS if you do not need it
+2% left. This device turns off in one minute
+Turning off in 10 seconds. Tap to cancel
+Your laptop will sleep in 2 minutes unless you plug it in
+Reboot needed so that the new version can start
+Installing in 5 minutes. Save your work, the tablet will start again
+Restart scheduled for 3:30. Tap to choose another time
+You have put off this update 3 times. It installs tonight
+Only 300 MB free. You cannot record video until you delete something
+Gallery is full of duplicates: 1.1 GB can be removed
+Junk files: 900 MB. Clean up?
+Cache cleared, 640 MB freed
+SIM not recognised. Put it in again and restart
+Invalid SIM. Ask your network for help
+Network lost. You cannot make calls right now
+No mobile service in this area, only 999 or 112 will work
+Memory card taken out too early. Some files may be broken
+USB stick was not ejected properly. Files could be lost
+Calls, messages and alarms are muted until you turn this off
+Only starred contacts can ring you now
+Calendar can no longer use your location, because you have not opened it for months
+We removed camera access from 2 apps you never open
+Password needed after a restart. Fingerprint will work again after that
+Type your pattern: it is asked for once every 72 hours
+Screen lock required after 24 hours
 > safe | everyday chat | BOTH | 0.95
 my phone keeps dying at 40%, i need a new battery
 phones about to die, ring you when im home

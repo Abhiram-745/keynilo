@@ -178,6 +178,12 @@ def words(text):
     return frozenset(re.findall(r"[a-z0-9£<>]+", text.lower().replace("'", "").replace("’", "")))
 
 
+def read_pairs(name):
+    """The app's own list of phone notices has no direction in it: they all come in."""
+    lines = (RESOURCES / name).read_text(encoding="utf-8").splitlines()
+    return [line.split(" | ", 1) for line in lines if line.strip() and not line.startswith("#")]
+
+
 def too_close(text, others):
     """Shares nearly all its words with a test message."""
     w = words(text)
@@ -226,6 +232,8 @@ def main():
     for want in ("safe", "risky"):
         rows = [r for r in read_list("notices_check.txt") if r[0] == want]
         add_test(f"phone notices: {want}", rows, len(rows))
+        rows = [(want, "INCOMING", t) for w, t in read_pairs("phone_notices.txt") if w == want]
+        add_test(f"more notices: {want}", rows, len(rows))
     test_words = {words(normalise(t["text"])) for t in test}
     exact = {normalise(t["text"]).lower() for t in test}
 
