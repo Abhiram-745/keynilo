@@ -1,4 +1,5 @@
-"""Writes the reading pages of the site: privacy.html and terms.html, out of docs/, install.html and 404.html.
+"""Writes the reading pages of the site: privacy.html and terms.html, out of docs/, install.html, questions.html
+and 404.html.
 
     python3 landing/art/pages.py      run it again after a change to docs/PRIVACY_POLICY.md or docs/TERMS.md
 
@@ -28,6 +29,23 @@ INSTALL = """
 <p>You need Android 10 or newer and a 64-bit phone. The AI needs at least 4 GB of memory. On a phone with less, the built-in rules do the checking. There is no iPhone version.</p>
 <h2>Something not working?</h2>
 <p><a href="https://github.com/Abhiram-745/keynilo/issues">Tell us on GitHub</a>. Please leave out private messages, because everyone can read it.</p>
+"""
+
+QUESTIONS = """
+<h2>Will it work on my phone?</h2>
+<p>Keynilo is free for Android 10 and up. Our <a href="install.html">installation guide</a> walks you through getting the early release from GitHub.</p>
+<h2>Can I choose the apps?</h2>
+<p>Yes. Pick individual apps or include all your chats, email and social apps. Turn on “Check every app” to include most other alerts, like those from your bank.</p>
+<h2>Can Keynilo see my screen?</h2>
+<p>No. It checks only the notifications and drafts you allow, plus text and pictures you share with it. It can’t browse your chats and skips password and PIN fields.</p>
+<h2>Can I keep my usual keyboard?</h2>
+<p>Yes. You can still check notifications, share a screenshot or select text to check it. Warnings as you type need the Keynilo keyboard.</p>
+<h2>Do I need the AI download?</h2>
+<p>No. Basic message and QR code checks work straight away. The optional AI helps pick up subtler signs of pressure. A separate download reads text in screenshots and photos. All these checks work offline.</p>
+<h2>How do family alerts work?</h2>
+<p>Join a family with a code and opt in to automatic alerts for high-risk messages. You can turn sharing off anytime, or use Keynilo on your own without an account.</p>
+<h2>Can it miss a scam?</h2>
+<p>Yes. It can also flag a safe message by mistake. If you’re unsure, pause and contact the person or organisation using a number you already trust.</p>
 """
 
 
@@ -91,6 +109,7 @@ def document(file, name, about):
 document("PRIVACY_POLICY.md", "privacy", "What Keynilo looks at, what it keeps, and what family mode sends. Your messages never leave your phone.")
 document("TERMS.md", "terms", "The terms for using Keynilo, in plain words.")
 page("install", "Install Keynilo", "How to put Keynilo on your Android phone, step by step.", "<p>It takes four steps, on your Android phone.</p>", INSTALL)
+page("questions", "Got questions?", "Which phones Keynilo works on, what it can see, and how family alerts work.", "<p>Short answers to what people ask most.</p>", QUESTIONS)
 page("404", "Lost page", "There is nothing at this address.", "<p>There’s nothing at this address.</p>", """
 <div class="lost"><img src="img/art-choose.webp" alt="" width="944" height="972"><div><p>The link may be old, or have a typing mistake in it.</p><a class="button" href="./">Go to the start</a></div></div>
 """)
