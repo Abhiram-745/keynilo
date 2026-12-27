@@ -8,7 +8,8 @@ Plain HTML, CSS and JavaScript. There is nothing to install or build.
 
 | Path | What it is |
 | --- | --- |
-| `index.html`, `style.css`, `main.js` | The page |
+| `index.html`, `style.css`, `main.js` | Select any of the four examples in “Spot the signs” with its icon. The selection stays put while the page scrolls. |
+| `carousel.js` | Embla Carousel and Auto Scroll 8.6.0 (MIT, in `vendor/`) move eight diagonal panels continuously while in view. Tap to pause or resume, swipe to browse, or focus the row and use the arrow keys. Reduced motion keeps the row manual. Without scripts it scrolls horizontally. |
 | `tour.html`, `tour.css`, `tour.js` | The tour: the app recording, played in the phone one part at a time |
 | `video/` | The recording in seven clips, with a first picture of each. The app's real screens, drawn from its code, with made-up names and messages. The clips are cut from the app walkthrough, which is not in this repository |
 | `flight.js` | The aeroplane's route round the headline. It never leaves the page |
@@ -16,17 +17,19 @@ Plain HTML, CSS and JavaScript. There is nothing to install or build.
 | `privacy.html`, `terms.html`, `install.html`, `404.html`, `read.css` | The pages to read. `python3 landing/art/pages.py` writes them from `docs/PRIVACY_POLICY.md`, `docs/TERMS.md` and the footer of `tour.html`: run it after a change to any of these |
 | `get.js` | Makes the download button start the newest APK at once on Android. On other devices it leads to `install.html` |
 | `img/art-*` | The people. All but `art-spot` were made for this page |
-| `img/art-lens`, `art-parcel`, `art-chat` | Change with the picked message in "We spot the signs". The grandfather (`art-lens`) also stands in for messages without a picture |
+| `img/art-lens`, `art-parcel`, `art-chat` | Change with the picked message in "Spot the signs". The reply uses the bus scene from `art/people/paintings/` |
 | `img/art-nan`, `art-train`, `art-letter` | The pink, blue and coral cards. The table under the letter is drawn wider than the original, so it runs from edge to edge |
 | `img/balloon`, `wild-flowers` | Stand on the line between two sections (`.bridge` in `style.css`) |
 | `img/bubble`, `trap`, `table`, `pasta`, `art-selfie` | Not used at the moment |
-| `people.js`, `people/`, `art/people/` | The people, drawn in parts with joints. `art/people/<name>.mjs` draws one (`rig.mjs` is the kit, `act.mjs` the acting: movements with weight, heads that turn, eyes and mouths that laugh), `node art/people/build.mjs` writes the Lottie files into `people/`, and `data-person` in `index.html` plays one over its picture, which stays for people who ask their device for less motion. `vendor/lottie.min.js` is lottie-web 5.13.0, canvas only (MIT). Most of the app's people are traced from the paintings instead: `paintings/` holds them, `cuts/<name>.json` says where to cut, `python3 trace.py <name>` (needs OpenCV and scikit-image) writes `shapes/`, `painting.mjs` turns those into parts, and `node art/people/app.mjs` writes the app's Lottie files |
+| `people.js`, `people/`, `art/people/` | The people, drawn in parts with joints. `art/people/<name>.mjs` draws one (`rig.mjs` is the kit, `act.mjs` the acting: movements with weight, heads that turn, eyes and mouths that laugh), `node art/people/build.mjs` writes the Lottie files into `people/`, and `data-person` in `index.html` plays one over its picture, which stays for people who ask their device for less motion. The landing page has 21 scenes. The eight shared paintings use the original dimensions from `cuts/` plus the player’s standard padding on each side. To refresh just the web animations, run `node art/people/build.mjs` from `landing/`. The people on the pink, blue and coral cards (`nan`, `commute`, `scan`) are the pictures themselves, cut along the lines in `cutouts/<name>.json` by `cutout.py` and put on joints by `cutout.mjs`. `vendor/lottie.min.js` is lottie-web 5.13.0, canvas only (MIT). Most of the app's people are traced from the paintings instead: `paintings/` holds them, `cuts/<name>.json` says where to cut, `python3 trace.py <name>` (needs OpenCV and scikit-image) writes `shapes/`, `painting.mjs` turns those into parts, and `node art/people/app.mjs` writes the app's Lottie files |
 | `alive.js`, `img/parts-*`, `art/parts.py` | Not used any more. They bent the flat pictures before the people were redrawn |
 | `img/spot-*` | Icons copied from the app (`android/app/src/main/res/drawable-nodpi`) |
+| `.meet` in `index.html`, `style.css`, `main.js` | Three scenes follow a text from someone pretending to be Gran’s grandson. The new number and urgent payment buttons switch the explanation on the illustrated phone. The web Lottie build includes the mailbox, the ringing clock (`alarm.mjs`) and the conversation on the sofa. |
 | `img/guardian/` | The guardian, modelled and rendered in Blender by the scripts in `art/3d` (how to run them is at the top of `render.py`; `night.py` makes the one with the lantern, and `app.py` the parts for the Android app). Each loop has a `-still` picture for people who ask their device for less motion |
 | `img/phone*` | The phone's frame and camera, from `art/3d/phone.py`. The screen inside it is HTML in `index.html`, in the app's own sizes. The walkthrough video uses the same phone |
-| `art/roofs.mjs` | Draws the town that leads from day to night (rooftops and small windows) straight into `index.html`. `node art/roofs.mjs` writes it again |
-| `img/window`, `window-box`, `street-lamp`, `front-door` | The big window at the bottom of the night and what stands around it. Drawn by `art/window.mjs`; `node art/window.mjs` writes them again (needs Playwright) |
+| `aurora.js` | The previous privacy section (no longer loaded) used a night sky with stars, and northern lights that hang over the lake and shine in it. A small WebGL drawing without any library. It stands still for people who ask for less motion |
+| `img/night-range` | The mountains, from `art/mountains.py` (needs NumPy and Pillow) |
+| `art/roofs.mjs`, `art/window.mjs`, `img/window`, `window-box`, `street-lamp`, `front-door` | Not used any more. The town that stood where the northern lights are |
 | `img/day-*`, `img/night-*`, `sun`, `moon`, `cloud-*` | Landscapes, drawn by `art/scenery.html`. `node art/render.mjs` writes them again (needs Playwright) |
 | `fonts/` | Bricolage Grotesque and DM Sans, cut down to the letters that English needs. Both are under the SIL Open Font License |
 
