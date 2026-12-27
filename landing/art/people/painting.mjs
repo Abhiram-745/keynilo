@@ -2,12 +2,22 @@
 import { readFileSync } from 'node:fs'
 import { FPS, Scene, ease, fade, fill, hump, oval } from './rig.mjs'
 
+/* Light that the brush left as speckles at an edge (cream on grey hair, olive on dark green wool) turns into a hard patch
+   once it is a clean shape, so it gets the colour that it lies on. */
+const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
+const calm = (shapes) => {
+  if (!shapes.length) return shapes
+  const base = shapes[0].c, [r, g, b] = rgb(base), grey = r > 185 && Math.max(r, g, b) - Math.min(r, g, b) < 34 && b > 170, wool = g > r + 20 && g > b + 15 && g < 85
+  const speckle = ([x, y, z]) => grey ? x > r + 8 && y > 150 && z > 100 && x - z > 14 : wool && y > g + 6 && y > z + 34 && x > y - 38 && (Math.hypot(x - r, y - g, z - b) < 78 || (y > x && x > y - 30 && z < 62))
+  return shapes.map((s, k) => k && speckle(rgb(s.c)) ? { ...s, c: base } : s)
+}
+
 /* room: how much space there is around the picture, for whatever leaves it: [left, top, right, bottom] */
 export function painting(name, title, seconds, [left, top, right, bottom] = [0, 0, 0, 0]) {
   const read = (folder) => JSON.parse(readFileSync(new URL(`./${folder}/${name}.json`, import.meta.url), 'utf8'))
   const cut = read('cuts'), shapes = read('shapes'), scene = new Scene(title, cut.size[0] + left + right, cut.size[1] + top + bottom, seconds)
   scene.start = [left, top]
-  const painted = (part) => { if (!shapes[part]) throw new Error(`${name} has no part ${part}`); return shapes[part].map(({ c, p }) => fill(c, ...p)) }
+  const painted = (part) => { if (!shapes[part]) throw new Error(`${name} has no part ${part}`); return calm(shapes[part]).map(({ c, p }) => fill(c, ...p)) }
   /* Adds a part of the painting. over and under: more shapes, in front of the painted ones or behind them. */
   const part = (key, { from = key, over = [], under = [], ...how } = {}) => scene.part(key, { ...how, shapes: [...under, ...painted(from), ...over] })
   /* The blushes were taken out of the picture: they are soft. */
@@ -16,7 +26,7 @@ export function painting(name, title, seconds, [left, top, right, bottom] = [0, 
 }
 
 /* Parts of another painting, such as a face for a portrait. */
-export const borrowed = (name, ...parts) => { const shapes = JSON.parse(readFileSync(new URL(`./shapes/${name}.json`, import.meta.url), 'utf8')); return parts.flatMap((part) => shapes[part].map(({ c, p }) => fill(c, ...p))) }
+export const borrowed = (name, ...parts) => { const shapes = JSON.parse(readFileSync(new URL(`./shapes/${name}.json`, import.meta.url), 'utf8')); return parts.flatMap((part) => calm(shapes[part]).map(({ c, p }) => fill(c, ...p))) }
 
 /* Time that starts again */
 export const looped = (seconds) => {

@@ -3,7 +3,7 @@ import { brush, curve, fill, hump } from './rig.mjs'
 import { face, looped, painting, spring, steps } from './painting.mjs'
 
 const LOOP = 8, STOP = 2.15, { late, wave, blink } = looped(LOOP)
-const { scene, part, blush } = painting('wait', 'Wait a moment', LOOP, [4, 6, 40, 2])
+const { scene, part, blush } = painting('wait', 'Wait a moment', LOOP, [4, 6, 54, 2])
 const ring = (from) => (t) => hump(t, from, from + .04, from + .4, from + .45), buzz = (t) => (ring(.4)(t) + ring(1.05)(t)) * Math.sin(t * 2 * Math.PI * 14)
 const press = steps([1.35, 0], [1.6, -.9], [1.85, 1], [2.05, .8], [6.4, .8], [7.2, 0])
 /* The raised hand rests lower, dips a little, and then goes up quickly; the palm arrives last. */
@@ -18,7 +18,7 @@ const swing = (t) => 11 * (1 - up(t)) - 2.6 * spring(t, STOP, { quick: 11, fade:
 scene.part('raised', { joint: [408, 474], turn: swing })
 part('forearm', { parent: 'raised', joint: [408, 474], over: [fill('#cd682e', curve([[376, 452], [398, 424], [424, 432], [440, 474], [428, 496], [408, 502], [388, 490]]))] })
 part('upper arm', { joint: [408, 480] })
-part('palm', { parent: 'raised', joint: [464, 355], turn: (t) => 13 * (1 - late(up, .07)(t)) - 6 * spring(t, STOP + .05, { quick: 11, fade: 3.6 }) + 1.2 * wave(t, 2), size: (t) => { const s = 100 + 4 * hump(t, STOP - .1, STOP + .1, STOP + .2, STOP + .7); return [s, s] } })
+part('palm', { parent: 'raised', joint: [464, 355], turn: (t) => 13 * (1 - late(up, .07)(t)) - 6 * spring(t, STOP + .05, { quick: 11, fade: 3.6 }), size: (t) => { const s = 100 + 4 * hump(t, STOP - .1, STOP + .1, STOP + .2, STOP + .7); return [s, s] } })
 part('far sleeve', { parent: 'up', joint: [360, 330] })
 part('phone', { joint: [322, 548], at: (t) => [2 * buzz(t), -Math.abs(buzz(t))], turn: (t) => .8 * buzz(t) })
 part('arm', { joint: [66, 480], turn: (t) => 1.5 * press(t) + .3 * buzz(t), over: [fill('#cd6931', curve([[72, 440, 1], [120, 440, 1], [120, 462, 1], [72, 462, 1]])), fill('#652d13', brush([[78, 452], [98, 450.5], [117, 455]], 4.6, [.2, .7]))] })

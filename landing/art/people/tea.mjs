@@ -6,7 +6,6 @@ import { steam } from './cast.mjs'
 const LOOP = 9, { late, wave, blink } = looped(LOOP)
 const { scene, part, blush } = painting('tea', 'Tea in the good chair', LOOP, [4, 6, 6, 4])
 const lift = steps([.8, 0], [1.05, -.06], [1.9, 1], [4.6, 1], [5.7, 0]), smell = steps([1.9, 0], [2.5, 1], [3.9, 1], [4.5, 0]), happy = steps([4, 0], [4.5, 1], [7.6, 1], [8.6, 0]), breath = (t) => .5 - .5 * Math.cos(t * 2 * Math.PI / 3)
-const tap = (t, k) => hump(t, 6.1 + k * .34, 6.24 + k * .34, 6.26 + k * .34, 6.4 + k * .34)
 
 part('room')
 part('body', { joint: [290, 400], size: (t) => [100, 100 + .5 * breath(t) + .9 * smell(t)], over: [
@@ -24,7 +23,7 @@ part('mug', { parent: 'holds', joint: [262, 342] })
 part('hand', { parent: 'holds', joint: [262, 342] })
 steam(scene, 'mug', { at: [334, 284], k: 1, loop: LOOP, colour: '#dcc8a2', parent: 'holds' })
 steam(scene, 'pot', { at: [140, 408], k: .8, loop: LOOP, colour: '#dcc8a2' })
-part('far hand', { joint: [500, 355], turn: (t) => -5 * (tap(t, 0) + tap(t, 1) + tap(t, 2)) })
+part('far hand')
 part('head', { joint: [275, 178], at: (t) => [0, -.7 * breath(t) + 3 * smell(t)], turn: (t) => 6 * late(smell, .06)(t) + 1.5 * lift(t) - 3.6 * late(happy, .06)(t) + .7 * wave(t, 1), over: blush(0, 1) })
 part('earring', { parent: 'head', joint: [223, 121], turn: (t) => 9 * late(smell, .06)(t) - 9 * late(smell, .26)(t) - 9 * late(happy, .06)(t) + 9 * late(happy, .26)(t) })
 face(part, {

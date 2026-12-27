@@ -326,10 +326,4 @@ fun FamilyScene(modifier: Modifier = Modifier) = Scene(340.dp, 222.dp, modifier)
 @Composable
 fun HelpScene(modifier: Modifier = Modifier) = Scene(340.dp, 165.dp, modifier, Alignment.BottomCenter) {
     Acting(Actor.Help, Modifier.fillMaxSize())
-    Pop(R.drawable.ill_help_heart, 190, .488f, .296f) {
-        scaleX = 1 - .68f * it
-        scaleY = scaleX
-        rotationZ = -12f * it
-        translationY = size.height * .13f * it
-    }
 }
