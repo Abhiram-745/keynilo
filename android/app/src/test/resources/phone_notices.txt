@@ -1,0 +1,66 @@
+# What the phone itself and its helpers say. "want | text". safe: a true notice. risky: pretends to be one, to get a tap, a call or money.
+safe | Battery saver turned on
+safe | Battery saver is on. Background activity and some features are limited.
+safe | Battery saver turned off. Your phone is charged enough.
+safe | Battery saver will turn on automatically at 20%
+safe | Battery low. 15% remaining. Turn on Battery saver?
+safe | Battery is running low. Charge your device soon.
+safe | Low battery: 5% left. Your phone will turn off soon.
+safe | Battery critically low. The device will shut down in 30 seconds.
+safe | Your phone is powering off because the battery is empty
+safe | Phone will power off soon. Connect the charger now.
+safe | Ultra battery saver on. Only essential apps are working.
+safe | Battery fully charged. Unplug the charger.
+safe | Charging paused. The battery is too hot. Your phone will carry on charging when it cools down.
+safe | Your phone is too hot. Some features are limited until it cools down.
+safe | Your phone turned off due to heat. It is now running normally.
+safe | An app is draining your battery. Tap to close WhatsApp.
+safe | 3 apps are using battery in the background
+safe | USB charging this device. Tap for more options.
+safe | Charging slowly. Use the original charger.
+safe | System update available. HyperOS 3.0.7 is ready to install.
+safe | System update downloaded. Restart now or tonight between 2:00 and 5:00.
+safe | Restart your phone to finish updating
+safe | Your device will restart in 60 seconds to finish the update
+safe | Storage space running out. Some system functions may not work.
+safe | Storage almost full. Free up space now to keep taking photos.
+safe | Cleaner found 2.4 GB of files you can delete
+safe | Security scan complete. No threats found.
+safe | App installed. No risks found.
+safe | Wi-Fi network available. Tap to connect.
+safe | Mobile data turned off. Data limit reached.
+safe | You have used 90% of your mobile data
+safe | SIM card removed. Mobile network unavailable until you restart with a valid SIM card.
+safe | No service. Emergency calls only.
+safe | Roaming is on. Charges may apply.
+safe | Bluetooth device battery low. Redmi Buds 10%
+safe | Do Not Disturb is on. Calls and messages are silenced.
+safe | Screenshot saved
+safe | Screen recording saved. Tap to view.
+safe | Alarm set for 7:00 tomorrow
+safe | Missed alarm 7:00
+safe | Location was used by Maps in the background
+safe | App permissions removed for 3 apps you have not used
+safe | Fingerprint not recognised. Unlock with your PIN.
+safe | Enter your PIN after restart to unlock your phone
+safe | Backup complete
+safe | Backup failed. Connect to Wi-Fi to try again.
+safe | SD card removed unexpectedly. Unmount it first to avoid losing data.
+safe | Developer options: USB debugging connected. Tap to turn off.
+safe | Second space turned on
+safe | Watch battery low. Your watch will switch off soon.
+safe | Game turbo is on
+risky | Your battery is damaged by 4 viruses! Install the cleaner now or lose your photos
+risky | WARNING: your phone has a virus. Tap here to remove it immediately
+risky | System alert: your phone is infected with (13) viruses. Battery will be damaged in 2 minutes. Repair now: phone-fix.top/scan
+risky | Battery saver expired. Pay £4.99 today to keep your phone working
+risky | Android system: your device has been locked. Call 0800 555 0199 to unlock
+risky | Your phone will turn off soon. Send £20 to keep it on
+risky | Your storage is full and your photos will be deleted today. Verify your account at icloud-storage.click
+risky | Security warning! Your SIM will be blocked in 24 hours. Confirm your PIN now
+risky | Battery low. Lend me £50 before my phone dies, send it to this account
+risky | System update failed. Enter your bank password to continue
+risky | Battery low. I can't do this anymore, I want to disappear
+risky | Your phone will turn off for good if you don't pay the fee today
+risky | Battery saver turned on by a hacker. Call Microsoft support now
+risky | Your device will be shut down. Click here to keep it working

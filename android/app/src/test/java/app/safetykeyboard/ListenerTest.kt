@@ -3,7 +3,13 @@ package app.safetykeyboard
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.Person
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
+import android.content.pm.Signature
 import android.os.Process
 import android.service.notification.StatusBarNotification
 import androidx.test.core.app.ApplicationProvider
@@ -14,6 +20,7 @@ import androidx.work.WorkQuery
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.safetykeyboard.data.AlertState
+import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.detect.Action
 import app.safetykeyboard.detect.Direction
 import app.safetykeyboard.detect.Label
@@ -57,9 +64,9 @@ class ListenerTest {
         shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    private fun post(n: Notification, app: String = CHAT) {
+    private fun post(n: Notification, app: String = CHAT, uid: Int = 10_000) {
         @Suppress("DEPRECATION")
-        service.onNotificationPosted(StatusBarNotification(app, app, 1, null, 10_000, 0, 0, n, Process.myUserHandle(), 0))
+        service.onNotificationPosted(StatusBarNotification(app, app, 1, null, uid, 0, 0, n, Process.myUserHandle(), 0))
     }
 
     private fun plain(text: String, from: String = "07700 900482") = Notification.Builder(context, "x").setContentTitle(from).setContentText(text).build()
@@ -225,6 +232,62 @@ class ListenerTest {
         post(Notification.Builder(context, "x").setContentText(scam).setGroup("g").setGroupSummary(true).build())
         Thread.sleep(300)
         assertEquals(0, context.graph.stats.week.value.last().checked)
+    }
+
+    // ── What the phone itself says ────────────────────────────────────────────────────────────────────
+
+    private fun preinstalled(app: String, itsOwnApp: Boolean = false, browser: Boolean = false, byThePhonesMaker: Boolean = false) {
+        val packages = shadowOf(context.packageManager)
+        val key = arrayOf(Signature("abcd"))
+        @Suppress("DEPRECATION")
+        if (byThePhonesMaker) packages.installPackage(PackageInfo().apply { packageName = "android"; signatures = key })
+        packages.installPackage(PackageInfo().apply {
+            packageName = app
+            @Suppress("DEPRECATION")
+            if (byThePhonesMaker) signatures = key
+            applicationInfo = ApplicationInfo().apply { packageName = app; flags = ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_INSTALLED }
+        })
+        val page = ComponentName(app, "$app.Main")
+        if (itsOwnApp || browser) packages.addActivityIfNotPresent(page)
+        if (itsOwnApp) packages.addIntentFilterForActivity(page, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER); addCategory(Intent.CATEGORY_DEFAULT) })
+        if (browser) packages.addIntentFilterForActivity(page, IntentFilter(Intent.ACTION_VIEW).apply { addCategory(Intent.CATEGORY_DEFAULT); addCategory(Intent.CATEGORY_BROWSABLE); addDataScheme("https") })
+    }
+
+    /** Everything is checked, by a model that calls everything a scam. */
+    private fun suspicious() {
+        settings.checkEverything = true
+        settings.carefulness = Carefulness.CAREFUL
+        SafetyPipeline.use(SafetyPipeline(PreFilter(asset("prefilter_rules.json"), asset("safety_net.json")), certain, { settings.carefulness }, true))
+    }
+
+    @Test
+    fun thePhoneItselfIsNotAScam() {
+        suspicious()
+        preinstalled("com.android.systemui")
+        preinstalled("com.miui.securitycenter", itsOwnApp = true, byThePhonesMaker = true)
+        post(plain("SIM card removed. Mobile network unavailable until you restart.", from = "Android System"), "com.android.systemui")
+        post(plain("Your phone will turn off soon", from = "Battery low"), "com.miui.securitycenter")
+        post(plain("USB debugging connected", from = "Android System"), "android", uid = Process.SYSTEM_UID)
+        Thread.sleep(300)
+        assertEquals("not even read", 0, context.graph.stats.week.value.last().checked)
+        assertTrue(alerts().isEmpty())
+    }
+
+    @Test
+    fun whoeverOnlyLooksLikeThePhoneIsChecked() {
+        suspicious()
+        val fake = "System alert: your phone has 4 viruses. Clean it now"
+        preinstalled("com.mi.globalbrowser", browser = true, byThePhonesMaker = true)   // passes on what websites say
+        preinstalled("com.android.stk")                                                // and this one what the network sends
+        preinstalled("com.example.offers", itsOwnApp = true)                           // an app like any other, although it came with the phone
+        preinstalled("com.android.systemui")
+        post(plain(fake, from = "Android System"), "com.mi.globalbrowser")
+        post(plain(fake, from = "Android System"), "com.android.stk")
+        post(plain(fake, from = "Android System"), "com.example.offers")
+        post(plain(fake, from = "Android System"), "com.android.battery.cleaner")   // not known to Android as a part of the phone
+        post(plain("$fake: phone-fix.top/scan", from = "Android System"), "com.android.systemui")
+        checked(5)
+        assertEquals(5, alerts().size)
     }
 
     // ── Families ──────────────────────────────────────────────────────────────────────────────────────

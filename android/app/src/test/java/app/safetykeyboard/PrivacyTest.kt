@@ -29,8 +29,8 @@ class PrivacyTest {
         assertEquals("the sign-in library goes online by itself, so one file holds it", setOf("ClerkAccount.kt"), filesWith("""com\.clerk"""))
         assertEquals("and so can Google's push service", setOf("GooglePush.kt"), filesWith("""com\.google\.(firebase|android\.gms)"""))
         assertEquals("the family server, and ntfy", setOf("SupabaseBackend.kt", "Ntfy.kt"), filesWith("""\bWeb\.(get|post)\("""))
-        assertEquals("web pages open in the browser: the policy, where to get the ntfy app, and a helpline's page", setOf("PolicyPage.kt", "Push.kt", "Advice.kt"), filesWith("ACTION_VIEW"))
-        assertEquals("no address is hidden in the code", setOf("PolicyPage.kt", "Push.kt", "FamilyScreens.kt", "Advice.kt"), filesWith("https?://"))
+        assertEquals("web pages open in the browser: the policy, where to get the ntfy app, and a helpline's page. PhoneItself opens none, it asks Android which app is a browser", setOf("PolicyPage.kt", "Push.kt", "Advice.kt", "PhoneItself.kt"), filesWith("ACTION_VIEW"))
+        assertEquals("no address is hidden in the code", setOf("PolicyPage.kt", "Push.kt", "FamilyScreens.kt", "Advice.kt", "PhoneItself.kt"), filesWith("https?://"))
         for (name in listOf("safety.privacy.url", "safety.model.url", "vision.model.url", "vision.mmproj.url", "supabase.url", "ntfy.server.url", "family.invite.url")) {
             val address = File("../gradle.properties").readLines().single { it.startsWith("$name=") }.substringAfter('=')
             assertTrue("$name: empty, or a safe address: $address", address.isEmpty() || address.startsWith("https://"))

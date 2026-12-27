@@ -246,4 +246,31 @@ class PipelineTest {
             assertEquals("$direction $text", emptyList<String>(), ours.hits(TextNormaliser.clean(text), direction, text).filter { it.label != null }.map { it.id })
         }
     }
+
+    private val notices = File("src/test/resources/phone_notices.txt").readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.substringBefore(" | ") to it.substringAfter(" | ") }
+
+    /** From a watch, say, or a battery app: not from the phone itself, so it is read. The model takes much of it for a threat. */
+    @Test
+    fun wordsAboutTheBatteryAreNoThreat() = runTest {
+        val model = Fake(Verdict(Label.URGENCY, .95, listOf("threat of loss or penalty"), Action.WARN, Source.MODEL))
+        val battery = notices.filter { (want, text) -> want == "safe" && Regex("(?i)battery (is |saver|low|critically|fully)|turn off soon|will restart|power off").containsMatchIn(text) }
+        assertTrue(battery.size > 10)
+        for (level in Carefulness.entries) {
+            care = level
+            for ((_, text) in battery) assertEquals("$level: $text", Action.ALLOW, pipeline(model).check(text, Direction.INCOMING).action)
+        }
+    }
+
+    @Test
+    fun whatPretendsToBeThePhoneIsStillCaught() = runTest {
+        val model = Fake(Verdict(Label.URGENCY, .95, listOf("scare tactic"), Action.WARN, Source.MODEL))
+        val fakes = notices.filter { it.first == "risky" }
+        assertTrue(fakes.size > 10)
+        for ((_, text) in fakes) assertTrue(text, pipeline(model).check(text, Direction.INCOMING).action != Action.ALLOW)
+    }
+
+    @Test
+    fun withoutTheModelNoSystemMessageIsFlagged() = runTest {
+        for ((_, text) in notices.filter { it.first == "safe" }) assertEquals(text, Action.ALLOW, pipeline(Fake(null)).check(text, Direction.INCOMING).action)
+    }
 }
