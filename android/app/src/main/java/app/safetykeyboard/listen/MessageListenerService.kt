@@ -11,11 +11,13 @@ import app.safetykeyboard.connect.SafetyWidget
 import app.safetykeyboard.data.Alert
 import app.safetykeyboard.detect.Action
 import app.safetykeyboard.detect.Direction
+import app.safetykeyboard.detect.Popups
 import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.graph
 import app.safetykeyboard.island.Kind
 import app.safetykeyboard.keep.Keep
+import app.safetykeyboard.web.Browsers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -57,6 +59,7 @@ class MessageListenerService : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (!settings.checkIncoming) return
         val n = sbn.notification
+        if (settings.checkPages && sbn.packageName in Browsers.ids) return websiteAlert(sbn)
         val chat = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
         val allowed = NotificationFilter.shouldCheck(
             pkg = sbn.packageName,
@@ -82,6 +85,21 @@ class MessageListenerService : NotificationListenerService() {
         }
         val bannerUntil = if (hasBanner(sbn)) sbn.postTime + BANNER_MS else 0
         scope.launch { fresh.forEach { check(sbn.packageName, it, kind, bannerUntil) } }
+    }
+
+    /**
+     * Websites can send alerts through the browser, and scam sites do little else: "3 viruses found". Those go out of the list, so that nobody
+     * taps one, and our own note says why. All others are left alone.
+     */
+    private fun websiteAlert(sbn: StatusBarNotification) {
+        val extras = sbn.notification.extras
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+        val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
+        val danger = Popups.judge("$title\n$text") ?: return
+        cancelNotification(sbn.key)
+        val alert = Alert(sbn.packageName, title, text, Popups.verdict(danger), System.currentTimeMillis())
+        graph.alerts.add(alert)
+        Warnings.show(this, alert)
     }
 
     /** Android drops a banner over the top of the screen for this one, and the island would open behind it. */

@@ -21,12 +21,14 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.safetykeyboard.advice.open
 import app.safetykeyboard.listen.MessageListenerService
+import app.safetykeyboard.web.LinkGuard
+import app.safetykeyboard.web.PageGuard
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The three switches that live in Android's own settings. */
-data class SetupStatus(val keyboardOn: Boolean, val keyboardChosen: Boolean, val notifications: Boolean) {
+/** The switches that live in Android's own settings. The first three are for messages, and [links] and [pages] for websites. */
+data class SetupStatus(val keyboardOn: Boolean, val keyboardChosen: Boolean, val notifications: Boolean, val links: Boolean = false, val pages: Boolean = false) {
     val done get() = keyboardOn && keyboardChosen && notifications
 
     /** 0, 1 or 2: the first step that still needs doing. 3 when everything is on. */
@@ -50,7 +52,7 @@ data class SetupStatus(val keyboardOn: Boolean, val keyboardChosen: Boolean, val
             }
             val listener = ComponentName(context, MessageListenerService::class.java)
             val allowed = context.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(listener)
-            return SetupStatus(on, on && current == context.packageName, allowed)
+            return SetupStatus(on, on && current == context.packageName, allowed, LinkGuard.chosen(context), PageGuard.allowed(context))
         }
     }
 }

@@ -12,7 +12,7 @@ Keep the model at 1B. Do not propose a larger model: it must stay fast and fit c
 
 Hard constraints carried over from the project:
 - Android reads incoming messages with **NotificationListenerService**, and checks the user's drafts with its own **IME keyboard**.
-- **No AccessibilityService.**
+- **No AccessibilityService** for messages or typing. (Since 2026-12-27 there is one optional exception, asked for by the owner: `web/PageGuard.kt`, off by default and limited to browsers.)
 - UK crisis support: **Samaritans 116 123** (and 999 for immediate danger).
 
 ## What is already in this repo

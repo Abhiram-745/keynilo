@@ -244,9 +244,16 @@ class AppFlowTest {
 
     /** The island is no step of setting up. Home offers it, and not again to somebody who had a look and said no. */
     @Test
-    fun homeOffersTheIslandOnce() {
+    fun homeOffersOneThingAtATimeAndEachOnce() {
         settings.onboarded = true
         launch()
+        rule.onNodeWithText("Warnings in any app").assertDoesNotExist()
+        rule.onNodeWithText("Stop scam websites").scrollClear(rule).performClick()
+        waits("Check links")
+        rule.onNodeWithContentDescription("Back").performClick()
+        waits("Hi ")
+        rule.onNodeWithText("Stop scam websites").assertDoesNotExist()
+        assertFalse("looking turns nothing on", settings.checkLinks || settings.checkPages)
         rule.onNodeWithText("Warnings in any app").scrollClear(rule).performClick()
         waits("Show the island")
         rule.onNodeWithContentDescription("Back").performClick()

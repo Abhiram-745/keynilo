@@ -29,7 +29,7 @@ class PrivacyTest {
         assertEquals("the sign-in library goes online by itself, so one file holds it", setOf("ClerkAccount.kt"), filesWith("""com\.clerk"""))
         assertEquals("and so can Google's push service", setOf("GooglePush.kt"), filesWith("""com\.google\.(firebase|android\.gms)"""))
         assertEquals("the family server, and ntfy", setOf("SupabaseBackend.kt", "Ntfy.kt"), filesWith("""\bWeb\.(get|post)\("""))
-        assertEquals("web pages open in the browser: the policy, where to get the ntfy app, and a helpline's page. PhoneItself opens none, it asks Android which app is a browser", setOf("PolicyPage.kt", "Push.kt", "Advice.kt", "PhoneItself.kt"), filesWith("ACTION_VIEW"))
+        assertEquals("web pages open in the browser: the policy, where to get the ntfy app, a helpline's page, and a link that somebody tapped. PhoneItself opens none, it asks Android which app is a browser", setOf("PolicyPage.kt", "Push.kt", "Advice.kt", "LinkGuard.kt", "LinkActivity.kt", "PhoneItself.kt"), filesWith("ACTION_VIEW"))
         assertEquals("no address is hidden in the code", setOf("PolicyPage.kt", "Push.kt", "FamilyScreens.kt", "Advice.kt", "PhoneItself.kt"), filesWith("https?://"))
         for (name in listOf("safety.privacy.url", "safety.model.url", "vision.model.url", "vision.mmproj.url", "supabase.url", "ntfy.server.url", "family.invite.url")) {
             val address = File("../gradle.properties").readLines().single { it.startsWith("$name=") }.substringAfter('=')
@@ -46,6 +46,14 @@ class PrivacyTest {
         assertEquals("a verdict goes in at one place", setOf("RiskKind.kt", "Families.kt"), family.filterValues { "Verdict" in it }.keys)
         assertEquals("and only the listener hands one over", setOf("MessageListenerService.kt"), filesWith("""guardianAlerts\.about\("""))
         assertTrue("with nothing else", "guardianAlerts.about(verdict)" in code.getValue("MessageListenerService.kt"))
+    }
+
+    /** Websites that somebody opens are looked at and forgotten. Only a fake alert that a website sent is kept, like a flagged message. */
+    @Test
+    fun websitesAreNotKept() {
+        val web = File("src/main/java/app/safetykeyboard/web").listFiles()!!.associate { it.name to it.readText().withoutComments() } + ("Popups.kt" to code.getValue("Popups.kt"))
+        assertTrue(web.size >= 5)
+        assertEquals(emptySet<String>(), web.filterValues { Regex("""graph\.(alerts|stats|famil|guardian)|Vault|\bFile\(|Families|Web\.|SafetyPipeline""").containsMatchIn(it) }.keys)
     }
 
     /** The clipboard can hold anything. One place reads it, after a tap, and no other app can set that off. */
@@ -84,7 +92,8 @@ class PrivacyTest {
         val afterClosing = setOf("FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS")   // keep/
         val inTheBackground = setOf("WAKE_LOCK", "RECEIVE_BOOT_COMPLETED")   // a look every 15 minutes, also after a restart: keep/, and WorkManager for families
         assertEquals("libraries included", ours + afterClosing + inTheBackground + "com.google.android.c2dm.permission.RECEIVE" + "${app.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION", asked)
-        assertFalse("AccessibilityService" in manifest || "BIND_ACCESSIBILITY" in manifest)
+        assertEquals("one service sees the screen, and only browsers: WebTest.onlyBrowsersAreSeen", setOf("PageGuard.kt"), filesWith("""AccessibilityService\b|rootInActiveWindow"""))
+        assertEquals(1, Regex("BIND_ACCESSIBILITY_SERVICE").findAll(manifest).count())
         assertTrue("""android:allowBackup="false"""" in manifest)
         assertTrue("cleartextTrafficPermitted=\"false\"" in File("src/main/res/xml/network_security.xml").readText())
     }
