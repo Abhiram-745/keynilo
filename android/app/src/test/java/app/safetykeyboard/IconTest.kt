@@ -1,34 +1,23 @@
 package app.safetykeyboard
 
-import android.graphics.BitmapFactory
 import android.graphics.RectF
 import androidx.core.graphics.PathParser
-import app.safetykeyboard.ui.art.GuardianPart
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.GraphicsMode
 
-/** The mascot and the icons are drawn by numbers, so their balance can be measured. */
+/** The icons are drawn by numbers, so their balance can be measured. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class MascotTest {
+class IconTest {
     private fun points(data: String): List<Pair<Float, Float>> =
         PathParser.createPathFromPathData(data).approximate(.01f).toList().chunked(3).map { it[1] to it[2] }
 
     private fun box(data: String) = points(data).let { p -> RectF(p.minOf { it.first }, p.minOf { it.second }, p.maxOf { it.first }, p.maxOf { it.second }) }
-
-    @Test
-    fun thePartsFitTheirBoxes() {
-        for (part in GuardianPart.entries) {
-            val image = BitmapFactory.decodeResource(RuntimeEnvironment.getApplication().resources, part.image)
-            assertEquals("$part", part.box.width to part.box.height, image.width to image.height)
-        }
-    }
 
     @Test
     fun theLauncherIconsUseTheSameDrawing() {

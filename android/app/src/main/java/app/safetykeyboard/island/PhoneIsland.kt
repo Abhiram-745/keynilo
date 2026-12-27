@@ -74,8 +74,9 @@ class PhoneIsland(private val context: Context) {
 
     internal fun notification(note: Note): Notification {
         val why = note.alert?.let { Doors.alert(context, it.id) } ?: Doors.page(context, "home")
-        val face = Warnings.face(context)
+        val face = Warnings.shield(context, careful = !note.calm)
         return Warnings.base(context, CHANNEL)
+            .setLargeIcon(face)
             .setContentTitle(note.title)
             .setContentText("${note.app}: ${note.about}")
             .setContentIntent(why)
@@ -92,7 +93,7 @@ class PhoneIsland(private val context: Context) {
             .build()
     }
 
-    /** Small, it is the guardian with a few words. Open, it says what the message seems to want, and never quotes it. */
+    /** Small, it is the shield with a few words. Open, it says what the message seems to want, and never quotes it. */
     internal fun describe(note: Note): JSONObject {
         val picture = JSONObject().put("type", 1).put("pic", FACE)
         return JSONObject().put("param_v2", JSONObject()
