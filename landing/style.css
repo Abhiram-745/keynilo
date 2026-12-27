@@ -371,11 +371,11 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
 .card-train .alive { width: 88%; margin-bottom: 7% }
 .pair :is(.card-clock,.card-invite,.card-train) p { margin-bottom: 24px }
 /* Large colour fields with the same type and baseline as the opening. */
-:is(.privacy,.questions,.get) .wrap {
+:is(.privacy,.get) .wrap {
   display: grid; align-items: center; grid-template-columns: repeat(2,minmax(0,1fr));
   gap: 0 clamp(44px,6vw,90px); padding-block: clamp(76px,8vw,120px);
 }
-:is(.privacy,.questions,.get) h2 { font-size: min(6.55vw, 5.4rem); line-height: .91 }
+:is(.privacy,.get) h2 { font-size: min(6.55vw, 5.4rem); line-height: .91 }
 .rays,.spark { position: absolute; pointer-events: none; height: auto }
 .rays { width: 17%; top: 0; right: 7%; aspect-ratio: 106/92; rotate: 8deg }
 .spark { width: 13%; left: 0; top: 14%; aspect-ratio: 68/86; fill: white; animation: gleam 3s ease-in-out infinite }
@@ -564,7 +564,7 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
 .switch input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 4px }
 .sharing { max-width: 25em; min-height: 4.5em; text-wrap: pretty }
 .sharing p { animation: arrive .38s var(--glide) }
-.privacy a, .answers a, .get p a { font-weight: 700; text-underline-offset: 4px }
+.privacy a, .get p a { font-weight: 700; text-underline-offset: 4px }
 .privacy a { display: inline-flex; gap: 8px; align-items: center; margin-top: 22px }
 .privacy a svg { width: 1em; transition: translate .35s var(--spring) }
 .privacy a:hover svg { translate: 3px -3px }
@@ -596,56 +596,67 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
 .notice svg { flex: none; width: 16%; aspect-ratio: 55/59; fill: #226b36 }
 .notice b { display: block; font: 800 1.36em/1.1 Bricolage,sans-serif; letter-spacing: -.035em; margin-bottom: 4px }
 
-/* The questions start on a diagonal, like the interactive story above. */
-.questions {
+/* Words from founders. The heading stays, and a row of large cards runs past the right edge of the window.
+   It starts on a diagonal, like the interactive story above. */
+.founders {
   --edge: min(6vw,96px);
-  position: relative; color: var(--forest); background: #ffe270; margin-top: calc(-1 * var(--edge));
-  clip-path: polygon(0 var(--edge),100% 0,100% 100%,0 100%);
+  --side: calc(var(--gutter) + max(0px, (100vw - 1320px) / 2));
+  --card: clamp(400px, 36vw, 540px);
+  position: relative; display: grid; grid-template-columns: minmax(0, clamp(330px, 32vw, 500px)) minmax(0, 1fr); gap: clamp(28px, 4vw, 64px);
+  margin-top: calc(-1 * var(--edge)); padding: calc(clamp(64px,7vw,108px) + var(--edge)) 0 clamp(76px,8vw,120px) var(--side);
+  background: #fff; clip-path: polygon(0 var(--edge),100% 0,100% 100%,0 100%);
 }
-.questions .wrap {
-  grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr); align-items: start;
-  padding-top: calc(clamp(64px,7vw,102px) + var(--edge) * .6);
+.lead { display: flex; flex-direction: column }
+.lead h2 { font-size: min(6.1vw, 5.6rem); line-height: .91 }
+.lead p { margin-top: 24px; max-width: 15em; font-size: clamp(1.18rem,1.6vw,1.45rem); line-height: 1.4; color: var(--grey) }
+.turn { display: flex; gap: 12px; margin-top: 34px }
+.turn button { display: grid; place-items: center; width: 66px; height: 66px; border: 0; border-radius: 50%; background: var(--green); color: var(--forest); cursor: pointer; transition: transform .5s var(--spring), background .25s, color .25s }
+.turn button:hover { transform: scale(1.07) }
+.turn button:active { transform: scale(.95) }
+.turn button:disabled { background: #ecefe8; color: #8d9588; transform: none; cursor: default }
+.turn svg { width: 28px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round }
+.voices { position: relative; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none }
+.voices:focus-visible { outline-offset: -4px }
+.founders.ready .voices { overflow: clip; cursor: grab; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none }
+.founders.ready .voices:active { cursor: grabbing }
+.track { display: flex }
+/* One card: the words above, who said them at the lower left and their portrait at the lower right. */
+.track figure {
+  --gap: 22px; --pad: clamp(26px, 2.6vw, 40px);
+  position: relative; flex: none; width: var(--card); height: clamp(600px, 45vw, 680px); margin-right: var(--gap); padding: var(--pad);
+  display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; isolation: isolate; scroll-snap-align: start;
+  border-radius: 44px; background: var(--paper); color: var(--text);
 }
-.faq-intro { position: relative; margin-top: 28px }
-.questions .faq-intro h2 { font-size: min(5.85vw,4.85rem) }
-.bubbles { position: absolute; width: 32%; top: -7%; left: 40%; rotate: -6deg; animation: bob 4s ease-in-out infinite }
-.grandad { width: 96%; margin: 46px auto 0 }
-.answers { border-top: 2px solid #16330050 }
-.answers details { border-bottom: 2px solid #16330050 }
-.answers summary {
-  cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between;
-  gap: 16px; padding: clamp(16px,1.45vw,22px) 0;
-  font: 800 clamp(1.35rem,2vw,1.85rem)/1.12 Bricolage,sans-serif; letter-spacing: -.035em;
-}
-summary::-webkit-details-marker { display: none }
-.answers summary::after {
-  content: ''; flex: 0 0 42px; height: 42px; border-radius: 50%;
-  background: linear-gradient(currentColor 0 0) center / 18px 3px no-repeat, linear-gradient(currentColor 0 0) center / 3px 18px no-repeat, #fff3b3;
-  transition: transform .4s var(--spring), background-color .25s, background-size .3s;
-}
-.answers [open] summary { padding-bottom: 10px }
-.answers summary:hover::after { transform: scale(1.1); background-color: #fffdf3 }
-.answers [open] summary::after { color: #ffe270; background-color: var(--forest); background-size: 18px 3px, 3px 0; transform: rotate(180deg) }
-.answers details p {
-  position: relative; margin: 15px 7% 26px 0; padding: 20px 26px;
-  border-radius: 26px; background: #fffdf3; line-height: 1.48;
-  animation: message .42s var(--spring); transform-origin: 6% 0;
-}
-.answers details p::before {
-  content: ''; position: absolute; bottom: calc(100% - 1px); left: 34px;
-  width: 25px; height: 13px; background: inherit; clip-path: polygon(0 0,100% 100%,0 100%);
-}
+.track figure:last-child { margin-right: var(--side) }
+.track blockquote { margin: 0; padding: 0; background: none; border-radius: 0; font-size: clamp(1.55rem, 2.3vw, 2.2rem); font-weight: 500; line-height: 1.27; letter-spacing: -.022em; text-wrap: pretty }
+/* A short quote is set larger. */
+.track .brief blockquote { font-size: clamp(2rem, 3.1vw, 3rem); line-height: 1.12; letter-spacing: -.035em }
+.track em { font-style: normal; color: var(--loud) }
+.track figcaption { position: relative; z-index: 1; width: 46%; line-height: 1.3 }
+.track figcaption b { display: block; font: 800 1.5rem/1.05 Bricolage, sans-serif; letter-spacing: -.035em; color: var(--loud) }
+.track figcaption span { display: block; margin-top: 6px; font-size: 1rem }
+/* Stands where the logo goes, as a picture 30 px high. */
+.track figcaption i { display: inline-block; margin-top: 20px; padding: 9px 16px; border: 1.5px dashed currentColor; border-radius: 99px; font: 700 .86rem/1 'DM Sans', sans-serif; white-space: nowrap }
+/* Every portrait has a window of its own shape. */
+.portrait { position: absolute; z-index: 0; overflow: hidden; background: var(--shade); transition: transform .8s var(--glide) }
+.portrait > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transition: transform .8s var(--glide) }
+.track figure:hover .portrait > * { transform: scale(1.045) }
+.portrait svg { top: 9% }
+.one .portrait { right: var(--pad); bottom: 0; width: 47%; aspect-ratio: .7; border-radius: 999px 999px 0 0 }
+.two .portrait { right: 0; bottom: 0; width: 58%; aspect-ratio: .86; clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%) }
+.three .portrait { right: -9%; bottom: -9%; width: 56%; aspect-ratio: 1; border-radius: 50% }
+.four .portrait { right: var(--pad); bottom: var(--pad); width: 43%; aspect-ratio: .74; border-radius: 34px 34px 34px 6px }
+.one { --paper: var(--forest); --text: #cfe3c0; --loud: var(--green); --shade: var(--green); --deep: #163300 }
+.two { --paper: var(--green); --text: #2c4a14; --loud: #102500; --shade: #d0f7b2; --deep: #2f6b1c }
+.three { --paper: #2b50e2; --text: #d3deff; --loud: #fff; --shade: #a9c4ff; --deep: #142a80 }
+.four { --paper: #dbd1ff; --text: #533a75; --loud: #301550; --shade: #b7a4fb; --deep: #301550 }
+/* Stand-ins until the real photos are here. */
+.portrait g { fill: color-mix(in srgb, var(--shade) 64%, var(--deep)) } .portrait text { fill: var(--shade); font: 700 17px 'DM Sans', sans-serif; text-anchor: middle }
 @media (prefers-reduced-motion: no-preference) {
-  @supports (interpolate-size: allow-keywords) {
-    .answers details::details-content {
-      interpolate-size: allow-keywords; block-size: 0; overflow: clip;
-      transition: block-size .32s var(--glide), content-visibility .32s allow-discrete;
-    }
-    .answers [open]::details-content { block-size: auto }
+  @supports (animation-timeline: view()) {
+    .track { animation: arrive-row linear both; animation-timeline: view(); animation-range: cover 0% cover 40% }
+    @keyframes arrive-row { from { translate: 14vw 0 } }
   }
-}
-@media (min-width: 861px) and (min-height: 760px) {
-  .faq-intro { position: sticky; top: 7vh }
 }
 .get { background: var(--green); color: var(--forest); overflow: clip }
 .get .wrap { grid-template-columns: .82fr 1.18fr; padding-bottom: 0 }
@@ -664,21 +675,25 @@ summary::-webkit-details-marker { display: none }
 .end a:hover { color: var(--green) }
 
 @media (max-width: 860px) {
-  :is(.privacy,.questions,.get) .wrap { grid-template-columns: minmax(0,1fr); max-width: 650px; row-gap: 32px }
-  :is(.privacy,.questions,.get) h2 { font-size: min(12vw,5.5rem) }
+  :is(.privacy,.get) .wrap { grid-template-columns: minmax(0,1fr); max-width: 650px; row-gap: 32px }
+  :is(.privacy,.get) h2 { font-size: min(12vw,5.5rem) }
   .privacy .wrap { row-gap: 46px; padding-block: 60px calc(48px + 6vw) }
   .scene { grid-area: auto; width: min(94%,440px); justify-self: center }
   .notice { font-size: clamp(.77rem,3.6vw,1.08rem); border-radius: 18px 18px 18px 4px; width: 74%; left: -1% }
   .switch { gap: 9px; margin: 24px 0 18px }
   .switch span { font-size: min(4.2vw,1.08rem); padding: 14px 4vw; gap: 7px }
-  .questions .wrap { padding-block: 58px 64px; row-gap: 30px }
-  .faq-intro { display: flex; justify-content: space-between; align-items: center; margin-top: 0 }
-  .questions .faq-intro h2 { font-size: min(8.7vw,3.5rem) }
-  .bubbles { width: 18%; left: 22%; top: -8% }
-  .grandad { margin: 0; width: 42% }
-  .answers summary { padding: 18px 0; font-size: clamp(1.25rem,5.55vw,1.6rem); gap: 10px }
-  .answers summary::after { flex-basis: 36px; height: 36px }
-  .answers details p { margin: 15px 0 20px; padding: 18px 20px; font-size: 1.04rem }
+  .founders { --card: min(84vw, 460px); display: block; padding: calc(56px + var(--edge)) 0 64px }
+  .lead { padding-inline: var(--gutter); margin-bottom: 30px; display: grid; grid-template-columns: 1fr auto; align-items: end }
+  .lead h2 { grid-column: 1 / 3; font-size: min(14vw, 6rem) }
+  .lead p { margin-top: 16px; font-size: 1.12rem }
+  .turn { margin: 0; gap: 8px } .turn button { width: 54px; height: 54px }
+  .track { padding-left: var(--gutter) }
+  .track figure { --gap: 14px; height: 600px; border-radius: 36px }
+  .track figcaption b { font-size: 1.32rem }
+  .track figcaption i { padding: 8px 12px; font-size: .8rem }
+  .track figure:last-child { margin-right: var(--gutter) }
+  .track blockquote { font-size: min(6.4vw, 1.8rem) }
+  .track .brief blockquote { font-size: min(8.6vw, 2.5rem) }
   .get .wrap > div:first-child { padding-bottom: 28px }
   .five { width: 106%; margin-inline: -3% }
   .end nav { justify-content: start }
