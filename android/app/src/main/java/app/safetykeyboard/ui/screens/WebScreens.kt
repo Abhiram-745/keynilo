@@ -13,6 +13,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.data.Audience
 import app.safetykeyboard.detect.Danger
@@ -28,6 +32,7 @@ import app.safetykeyboard.ui.components.SafetyButton
 import app.safetykeyboard.ui.components.Section
 import app.safetykeyboard.ui.components.SwitchRow
 import app.safetykeyboard.ui.components.TextLink
+import app.safetykeyboard.ui.components.roomForTwo
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetyType
@@ -71,9 +76,10 @@ fun ColumnScope.WarningContent(danger: Danger, host: String, whose: Audience, pe
 private fun Address(host: String) = Row(
     Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Card).padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
-    SpotIcon(Spot.Pause, delayMs = 70)   // not the shield: its tick would say that this one is fine
-    // The end of an address says whose it is, so a very long one loses its beginning.
-    Text(if (host.length > 60) "…" + host.takeLast(60) else host, Modifier.weight(1f), style = SafetyType.titleMedium, color = SafetyColor.Title)
+    if (roomForTwo()) SpotIcon(Spot.Pause, delayMs = 70)   // not the shield: its tick would say that this one is fine
+    // The end of an address says whose it is, so a very long one loses its beginning. It goes on to the next line after a dot or a dash.
+    val shown = if (host.length > 60) "…" + host.takeLast(60) else host
+    Text(shown.replace(Regex("[.-]"), "$0\u200B"), Modifier.weight(1f).semantics { text = AnnotatedString(shown) }, style = SafetyType.titleMedium.copy(lineBreak = LineBreak.Simple), color = SafetyColor.Title)
 }
 
 /** Asked once more, because it is easily tapped by accident. */
