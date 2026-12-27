@@ -29,6 +29,8 @@ import app.safetykeyboard.family.SupabaseBackend
 import app.safetykeyboard.family.Trouble
 import java.time.ZoneId
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
@@ -449,6 +451,22 @@ class FamilyTest {
         assertTrue(app.server.phones.isEmpty())
         assertEquals("sign out", app.account.calls.last())
         assertFalse(app.graph.guardianFeed.open)
+        assertNull(kept())
+    }
+
+    @Test
+    fun aPhoneIsNotToldAboutAfterItsOwnerLeft() = runBlocking {
+        app.server.family = Shahs.seenBy(Shahs.sam)
+        val arrives = CompletableDeferred<Unit>().also { app.server.slowPhone = it }
+        val look = launch(Dispatchers.Default) { families.refresh() }
+        app.server.phoneOnItsWay.await()
+        val leaving = launch(Dispatchers.Default) { families.leave() }
+        delay(100)
+        arrives.complete(Unit)
+        look.join()
+        leaving.join()
+        assertEquals("leave", app.server.calls.last())
+        assertTrue(app.server.phones.isEmpty())
         assertNull(kept())
     }
 

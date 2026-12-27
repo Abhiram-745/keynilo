@@ -178,8 +178,14 @@ class Families(
     }
 
     suspend fun leave() {
-        backend.leave()
+        backendLeave()
         know(null)
+    }
+
+    /** Waits for a phone that is just telling the server about itself, and lets none do so afterwards. */
+    private suspend fun backendLeave() = telling.withLock {
+        turns.incrementAndGet()
+        backend.leave()
     }
 
     /** The place in the family stays. But this phone tells nobody any more, and nobody tells this phone. */
@@ -197,7 +203,7 @@ class Families(
     }
 
     suspend fun deleteAccount() {
-        backend.leave()
+        backendLeave()
         know(null)
         account.delete()
     }
