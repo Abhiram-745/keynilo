@@ -596,7 +596,7 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
 .notice svg { flex: none; width: 16%; aspect-ratio: 55/59; fill: #226b36 }
 .notice b { display: block; font: 800 1.36em/1.1 Bricolage,sans-serif; letter-spacing: -.035em; margin-bottom: 4px }
 
-/* Words from founders. The heading stays, and a row of large cards runs past the right edge of the window.
+/* Founders and their teams. The heading stays, and a row of large cards runs past the right edge of the window.
    It starts on a diagonal, like the interactive story above. */
 .founders {
   --edge: min(6vw,96px);
@@ -636,12 +636,15 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
 .track figcaption b { display: block; font: 800 1.5rem/1.05 Bricolage, sans-serif; letter-spacing: -.035em; color: var(--loud) }
 .track figcaption span { display: block; margin-top: 6px; font-size: 1rem }
 /* Stands where the logo goes, as a picture 30 px high. */
-.track figcaption i { display: inline-block; margin-top: 20px; padding: 9px 16px; border: 1.5px dashed currentColor; border-radius: 99px; font: 700 .86rem/1 'DM Sans', sans-serif; white-space: nowrap }
+/* The company's logo and name, and a line for those who worked on Keynilo itself. */
+.firm { display: flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--loud); font-size: 1.22rem; font-weight: 700; letter-spacing: -.02em; line-height: 1 }
+.firm img, .firm > svg:first-child { flex: none; width: 28px; height: 28px; object-fit: contain }
+.firm .word { width: auto; height: 18px }
+.track figcaption .also { margin-top: 12px; font-size: .88rem; line-height: 1.25 }
 /* Every portrait has a window of its own shape. */
 .portrait { position: absolute; z-index: 0; overflow: hidden; background: var(--shade); transition: transform .8s var(--glide) }
 .portrait > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transition: transform .8s var(--glide) }
 .track figure:hover .portrait > * { transform: scale(1.045) }
-.portrait svg { top: 9% }
 .one .portrait { right: var(--pad); bottom: 0; width: 47%; aspect-ratio: .7; border-radius: 999px 999px 0 0 }
 .two .portrait { right: 0; bottom: 0; width: 56%; aspect-ratio: .94; clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%) }
 .three .portrait { right: -9%; bottom: -9%; width: 56%; aspect-ratio: 1; border-radius: 50% }
@@ -650,8 +653,6 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
 .two { --paper: var(--green); --text: #2c4a14; --loud: #102500; --shade: #d0f7b2; --deep: #2f6b1c }
 .three { --paper: #2b50e2; --text: #d3deff; --loud: #fff; --shade: #a9c4ff; --deep: #142a80 }
 .four { --paper: #dbd1ff; --text: #533a75; --loud: #301550; --shade: #b7a4fb; --deep: #301550 }
-/* Stand-ins until the real photos are here. */
-.portrait g { fill: color-mix(in srgb, var(--shade) 64%, var(--deep)) } .portrait text { fill: var(--shade); font: 700 17px 'DM Sans', sans-serif; text-anchor: middle }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     .track { animation: arrive-row linear both; animation-timeline: view(); animation-range: cover 0% cover 40% }
@@ -691,7 +692,6 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .track figure { --gap: 14px; height: 540px; border-radius: 36px }
   .portrait { max-width: 210px }
   .track figcaption b { font-size: 1.32rem }
-  .track figcaption i { padding: 8px 12px; font-size: .8rem }
   .track figure:last-child { margin-right: var(--gutter) }
   .track blockquote { font-size: min(6.4vw, 1.8rem) }
   .track .brief blockquote { font-size: min(8.6vw, 2.5rem) }
