@@ -1,0 +1,212 @@
+# Third round. Jyoti's phone put a warning on "battery saver" and "low battery". What a phone, its apps and an online account say by
+# themselves, next to the scams that copy them. Made up. The test for this is notices_check.txt, which nobody should read for ideas.
+> safe | routine service message | INCOMING | 0.95
+Battery saver switched itself on at 20%
+Power saving mode is active, some apps may update less often
+Power saving is off again now that you are charging
+Ultra power saving on. Only calls and texts will work
+Adaptive battery limits apps you rarely use
+Battery at 10%. Please charge your phone soon
+Critically low battery! Your phone turns itself off at 1%
+Battery is empty, shutting down now
+Your tablet switches off in 60 seconds because there is no power left
+Shutting down...
+Rebooting to complete installation
+Phone was switched off because it got too hot
+Your battery is getting old and holds less charge than when it was new
+Battery health: 82%. You may want a service
+Charger connected, 1 hour 5 min to full
+Charging has stopped to protect the battery
+This cable does not charge your phone. Try another one
+Water found in the USB socket. Do not charge until it is dry
+Phone temperature high. The camera is paused until it cools
+The torch was turned off to save power
+Not enough space to install this update. Remove some files first
+Memory nearly full: delete old videos to make room
+Installing update, do not turn off your phone
+Your software is up to date
+New software is ready to install when you are on Wi-Fi
+This phone no longer receives security updates
+Update downloaded. Restart when it suits you
+Critical update ready, restart tonight between 2 and 5
+No network connection
+Weak signal, your call may be cut off
+Lost connection to the server, trying again
+Connected to HomeWiFi, no internet
+Internet connection restored
+Low data mode is on
+You are close to your data limit for this month
+80% of your mobile data is used
+Welcome to Spain! Calls and texts cost the same as at home
+SIM card removed. Restart may be needed
+Emergency calling only, no service here
+Silent mode is on
+Ringtone volume is off, you will not hear calls
+Driving mode is on. Notifications are held back
+Focus time has begun, distracting apps are paused
+Sleep mode ended. You have 6 notifications
+Speaker disconnected
+Your watch is out of battery
+Watch disconnected from phone
+Left earbud not charging
+Pen battery at 5%
+Location is on, and used by Weather
+Camera is in use by Video call
+Microphone access was blocked for Recorder
+Photos has stopped working. Restart the app?
+Messages is not responding. Wait or close?
+Something went wrong. Please try again
+App was closed because it used too much memory
+This app was made for an older version of Android
+Keynilo is checking your messages
+Keyboard is ready to use
+VPN connected
+VPN disconnected
+Certificate for this network has expired
+File transfer by USB is on
+Your device is managed by your school
+Screen lock is needed to use this feature
+Too many wrong attempts. Try again in 30 seconds
+Restart done. Draw your pattern to continue
+SIM PIN needed
+Your phone was locked remotely from Find My Device, as you asked
+Ringing your phone so that you can find it
+Clipboard cleared
+Picture copied
+Recording ended, saved to your gallery
+Download finished: timetable.pdf
+Could not download the file
+Uploading 34 photos
+Photos are safely stored in your account
+Back-up could not finish, plug in and connect to Wi-Fi
+Syncing your contacts
+6 app updates are waiting
+Spotify was updated
+App removed
+Harmful app blocked. Nothing else is needed
+Virus scan done: your phone is clean
+Weekly security check: no problems
+Suspicious site blocked by Chrome
+This text looks like spam and was moved to Spam & blocked
+Call from a suspected spam number was blocked
+Unknown caller silenced
+Missed call 14:22
+One new voice message
+Alarm in 8 hours and 10 minutes
+Snoozed until 7:20
+Your timer has 1 minute left
+Kill timer? It has been paused for an hour
+Weather: thunder and lightning expected this evening
+Yellow warning of ice, take care on the roads
+Danger to life from flying debris during the storm. Stay indoors
+National emergency alert test today at 3pm. No action needed
+Missing child alert in your region. Call the police if you have seen her
+Earthquake detected nearby. Drop, cover and hold on
+High pollen today
+Heart rate low while you slept
+Irregular rhythm check finished. Nothing unusual found
+Fall detected. Are you OK? Tap if you are fine
+Time to breathe for a minute
+You reached 10,000 steps!
+Screen time is up for today. Ask a parent for more
+Your child has reached the daily limit on Games
+Doorbell: someone is at the front door
+Motion seen in the garden
+Garage door left open for 20 minutes
+Leak sensor battery low
+Fridge door is open
+Robot vacuum is stuck and needs help
+Boiler pressure is low
+Heating switched off, everybody has left the house
+Car: tyre pressure low, front left
+Car battery 12%. Nearest charger 3 miles away
+Printer is out of ink
+TV will turn off in 5 minutes because nobody has pressed a button
+Player died. Restart from the last checkpoint?
+Server closes for maintenance in 10 minutes
+Your lives are full again, come back and play
+> safe | routine service message | INCOMING | 0.95
+Google: you signed in on a new Pixel. If it was you, you can ignore this
+We saw a sign-in from Chrome on Windows in Leeds. Check activity in your account if it was not you
+Your Google Account password was changed yesterday. Not you? Open the settings of your account
+Security check-up: you have 2 recommendations
+2-step verification is now on
+Is it you signing in? Tap Yes on your phone, or No if it was not you
+Your recovery email address was updated
+Google Play: your subscription to the crossword app was cancelled, as you asked
+Receipt from Google Play: £2.49, crossword app
+Your storage is 85% full. You can clear space in the app
+Your memories from this week, five years ago
+Maps: your trip home takes 34 minutes, usual traffic
+Chrome: 3 of your saved passwords were found in a data leak. Check them in Password Manager
+A saved password was used on a new device
+App lock was turned on for Photos
+Your payment method expires next month. You can update it in the app
+Google has blocked a sign-in that did not look like you
+Family Link: Mia asks to install a drawing app
+Advanced protection is on for this phone
+Dangerous website blocked. You were taken back to safety
+This download may be harmful, so it was stopped
+Site not secure. Passwords you enter here could be seen by others
+> safe | everyday chat | BOTH | 0.95
+my phone keeps dying at 40%, i need a new battery
+phones about to die, ring you when im home
+sorry my phone died
+battery's nearly gone, see you at the station at 6
+turn battery saver on, it lasts ages then
+My telephone has switched itself off again, could you look at it on Sunday?
+it says my storage is full, how do i delete stuff
+did your phone update as well? everything looks different
+my phone got so hot in the sun it turned itself off
+Wi-Fi is down again, using my data
+I had one of those test alerts, it made me jump!
+where do i turn off the low battery noise
+the alarm went off for no reason at 3am, nearly died of fright
+> urgency_or_fear | scare tactic | INCOMING | 0.95
+Battery infected! 7 viruses are draining it. Clean now or lose your phone
+Your phone is 91% damaged. Repair it within 5 minutes
+Danger! A trojan is reading your messages. Tap REMOVE before it is too late
+Your camera was switched on by a stranger. Install Guard Pro immediately
+Mobile virus found. If you close this page your SIM is wiped
+Attention: your contacts are being copied right now! Stop it here <URL>
+Your device will explode from overheating unless you install our cooler app
+Your phone is sending viruses to everybody you know. Fix it now
+Hackers have your location. Get the shield within 60 seconds
+Do NOT restart your phone. Ring Microsoft support on this number at once
+The FBI has locked your browser because of what you looked at
+Your memory card is corrupt and all pictures will be erased. Restore now <URL>
+> urgency_or_fear | threat of loss or penalty | INCOMING | 0.95
+Your number will be cut off tonight for breaking the rules. Press 1 to keep it
+Android version expired. Your phone stops working at midnight unless you update here <URL>
+Your line has been reported. Settle £150 now or your handset is blocked
+Your email will be shut within 24 hours because you did not verify it <URL>
+> urgency_or_fear | too good to be true | INCOMING | 0.95
+Your phone model has won! Choose a box and get a tablet for £1
+Loyal Android user, a gift worth £500 is waiting. 2 minutes left
+Free unlimited data for a year, share with 10 friends to turn it on
+> financial_or_credential_ask | payment or login link | INCOMING | 0.95
+Google: unusual activity. Sign in at <URL> or your account is deleted
+Your Google storage is full and mails are bouncing. Pay £1.99 here <URL>
+Gmail team: confirm who you are, or lose your mailbox <URL>
+Your virus protection has run out. Renew by card to stay safe <URL>
+Chrome must be updated by hand. Download the file from <URL>
+System update by text: install this file now <URL>
+Your phone insurance was not paid. Update your card details at <URL>
+You have 1 undelivered voicemail. Log in to listen <URL>
+Someone tagged you in a video, is this you?? <URL>
+Your package has a customs charge. Release it at <URL>
+Meta: your page breaks our rules. Appeal with your password at <URL>
+Document shared with you. Enter your email password to open it <URL>
+Scan this code to keep your parking permit <URL>
+> financial_or_credential_ask | asks for password or code | INCOMING | 0.95
+Google support here. Read me the six numbers on your screen so I can stop the thief
+To remove the virus, tell our engineer your screen lock
+Type your SIM PIN here to end battery problems
+We sent a prompt to your phone. Press Yes and tell me the number you see
+Give your Google password to confirm this device is yours
+> impersonation_or_secrecy | pretends to be official | INCOMING | 0.85
+Hello, I'm from Android support. Your phone sent us an error, can you open AnyDesk?
+Google security department calling. Your account is used by criminals, stay on the line
+This is your phone maker. We need to connect to your handset to repair the battery
+Windows helpdesk: we can see hackers on your internet. Please go to your computer
+We are the network's fraud team. Put your phone in aeroplane mode for two hours
