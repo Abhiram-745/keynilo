@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 10 only lets an app be the browser if its manifest says that the door is open, whatever was opened later.
+         So there it starts open, and LinkGuard.tidy shuts it at the first start. From Android 11 on it starts shut: values-v30. -->
+    <bool name="link_door">true</bool>
+</resources>

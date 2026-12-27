@@ -2,6 +2,7 @@ package app.safetykeyboard
 
 import android.app.Notification
 import android.app.role.RoleManager
+import android.os.Build
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
@@ -154,6 +155,10 @@ class WebTest {
         assertTrue(jobs.allPendingJobs.none { it.id == 5 })
         settings.checkLinks = true
         FreshSites.follow(app)
+        assertTrue("Android has not agreed yet", jobs.allPendingJobs.none { it.id == 5 })
+        shadowOf(app.getSystemService(RoleManager::class.java)).addAvailableRole(RoleManager.ROLE_BROWSER)
+        shadowOf(app.getSystemService(RoleManager::class.java)).addHeldRole(RoleManager.ROLE_BROWSER)
+        FreshSites.follow(app)
         assertEquals(24 * 60 * 60_000L, jobs.allPendingJobs.single { it.id == 5 }.intervalMillis)
         settings.checkLinks = false
         FreshSites.follow(app)
@@ -244,9 +249,14 @@ class WebTest {
     fun keyniloIsOnlyABrowserWhileItIsWanted() {
         val manager = app.packageManager
         val invitations = ComponentName(app, "app.safetykeyboard.InviteLink")
-        assertFalse("not offered to anybody who has not asked", manager.getActivityInfo(door, PackageManager.MATCH_DISABLED_COMPONENTS).enabled)
+        // Android 10 turns down a browser whose manifest says "off", even after it was switched on.
+        assertEquals("what the manifest says", Build.VERSION.SDK_INT == 29, manager.getActivityInfo(door, PackageManager.MATCH_DISABLED_COMPONENTS).enabled)
+        LinkGuard.tidy(app)
+        val shut = if (Build.VERSION.SDK_INT == 29) PackageManager.COMPONENT_ENABLED_STATE_DISABLED else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT
+        assertEquals("not offered to anybody who has not asked", shut, manager.getComponentEnabledSetting(door))
         shadowOf(app.getSystemService(RoleManager::class.java)).addAvailableRole(RoleManager.ROLE_BROWSER)
         LinkGuard.ask(app)
+        settings.checkLinks = true
         assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, manager.getComponentEnabledSetting(door))
         assertEquals("one way in at a time", PackageManager.COMPONENT_ENABLED_STATE_DISABLED, manager.getComponentEnabledSetting(invitations))
         assertTrue(settings.browser in setOf(CHROME, FIREFOX))

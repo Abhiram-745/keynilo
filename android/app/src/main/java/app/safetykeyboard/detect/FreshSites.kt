@@ -9,6 +9,9 @@ import android.content.Context
 import android.net.ConnectivityManager
 import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.graph
+import app.safetykeyboard.keep.Keep
+import app.safetykeyboard.web.LinkGuard
+import app.safetykeyboard.web.PageGuard
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -35,12 +38,17 @@ object FreshSites {
     /** Call this whenever a check was switched on or off. */
     fun follow(context: Context) {
         val jobs = context.getSystemService(JobScheduler::class.java)
-        val wanted = context.graph.settings.let { it.checkLinks || it.checkPages || it.checkIncoming } && BuildConfig.SITES_URL.isNotEmpty()
-        if (!wanted) return jobs.cancel(JOB)
+        if (BuildConfig.SITES_URL.isEmpty() || !wanted(context)) return jobs.cancel(JOB)
         if (jobs.getPendingJob(JOB) != null) return
         jobs.schedule(
             JobInfo.Builder(JOB, ComponentName(context, SitesJob::class.java)).setPeriodic(DAY_MS).setPersisted(true).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build(),
         )
+    }
+
+    /** Something is being checked: the person switched it on here, and allowed it in Android's settings. */
+    private fun wanted(context: Context): Boolean {
+        val settings = context.graph.settings
+        return Keep.wanted(context) || settings.checkLinks && LinkGuard.chosen(context) || settings.checkPages && PageGuard.allowed(context)
     }
 
     /** Every day on Wi-Fi. Where data may cost money, once a week. */

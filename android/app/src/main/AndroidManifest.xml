@@ -121,11 +121,11 @@
         </activity-alias>
 
         <!-- Links that are tapped in other apps, to look at them before they open. Off until somebody asks for it, or Android would
-             offer Keynilo as a browser to everybody. -->
+             offer Keynilo as a browser to everybody. Android 10 needs it to start on: values/bools.xml. -->
         <activity
             android:name=".web.LinkActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
-            android:enabled="false"
+            android:enabled="@bool/link_door"
             android:excludeFromRecents="true"
             android:exported="true"
             android:taskAffinity=""
