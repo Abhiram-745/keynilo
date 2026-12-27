@@ -643,7 +643,7 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
 .track figure:hover .portrait > * { transform: scale(1.045) }
 .portrait svg { top: 9% }
 .one .portrait { right: var(--pad); bottom: 0; width: 47%; aspect-ratio: .7; border-radius: 999px 999px 0 0 }
-.two .portrait { right: 0; bottom: 0; width: 58%; aspect-ratio: .86; clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%) }
+.two .portrait { right: 0; bottom: 0; width: 56%; aspect-ratio: .94; clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%) }
 .three .portrait { right: -9%; bottom: -9%; width: 56%; aspect-ratio: 1; border-radius: 50% }
 .four .portrait { right: var(--pad); bottom: var(--pad); width: 43%; aspect-ratio: .74; border-radius: 34px 34px 34px 6px }
 .one { --paper: var(--forest); --text: #cfe3c0; --loud: var(--green); --shade: var(--green); --deep: #163300 }
@@ -689,6 +689,7 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .turn { margin: 0; gap: 8px } .turn button { width: 54px; height: 54px }
   .track { padding-left: var(--gutter) }
   .track figure { --gap: 14px; height: 540px; border-radius: 36px }
+  .portrait { max-width: 210px }
   .track figcaption b { font-size: 1.32rem }
   .track figcaption i { padding: 8px 12px; font-size: .8rem }
   .track figure:last-child { margin-right: var(--gutter) }
