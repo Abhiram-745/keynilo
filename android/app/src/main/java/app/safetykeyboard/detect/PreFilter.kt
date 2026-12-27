@@ -80,6 +80,8 @@ class RuleGroup(
     val insteadOf: Set<String> = emptySet(),
     /** Looks at the message as it was typed. In the cleaned text every long number is <number>, and a login code has six digits. */
     val asTyped: Boolean = false,
+    /** Explains words on the setting Careful too, where the model otherwise has the last word. */
+    val carefulToo: Boolean = false,
 ) {
     /** Knows that these words are harmless, and has nothing against the message. The model still gets to see it. */
     val explains get() = label == null && insteadOf.isNotEmpty()
@@ -113,6 +115,7 @@ class PreFilter(rulesJson: String, vararg more: String) {
                 unless = g.strings("unless").map(::Regex),
                 insteadOf = g.strings("instead_of").toSet(),
                 asTyped = g.optBoolean("as_typed"),
+                carefulToo = g.optBoolean("careful_too"),
             )
         }
     }
