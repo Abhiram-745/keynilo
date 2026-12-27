@@ -1,4 +1,4 @@
-/* He turns the phone round: look at this. Grandad leans in, reads, nods, and pats the table: we'll sort it out. */
+/* He turns the phone round: look at this. Grandad leans in, reads, and nods: we'll sort it out. */
 import { brush, curve, ease, fill, hump } from './rig.mjs'
 import { face, looped, painting, steps } from './painting.mjs'
 
@@ -6,7 +6,7 @@ const LOOP = 9, { late, wave, blink } = looped(LOOP)
 const { scene, part, blush } = painting('show', 'He shows it to Grandad', LOOP, [4, 6, 6, 2])
 const offer = steps([.5, 0], [.8, -.22], [1.35, 1], [5.6, 1], [6.5, 0]), look = steps([1.15, 0], [1.75, 1], [3.4, 1], [4, 0])
 const nod = (t) => hump(t, 3.5, 3.72, 3.76, 3.98) + .8 * hump(t, 4, 4.2, 4.24, 4.46), sure = steps([3.7, 0], [4.2, 1], [7.6, 1], [8.5, 0])
-const pat = (t) => hump(t, 4.6, 4.78, 4.8, 4.92) + .85 * hump(t, 4.98, 5.14, 5.16, 5.28), glad = steps([4.4, 0], [5, 1], [7.7, 1], [8.6, 0])
+const glad = steps([4.4, 0], [5, 1], [7.7, 1], [8.6, 0])
 const sigh = (t) => hump(t, 4.8, 5.2, 5.4, 6.2), breath = (t, k) => .5 - .5 * Math.cos((t / 3 + k) * 2 * Math.PI)
 
 scene.part('boy, up', { joint: [180, 530], turn: (t) => 1.3 * offer(t) - .6 * glad(t) })
@@ -33,8 +33,8 @@ face((name, o) => part(name, name === 'boy mouth' ? { ...o, alpha: (t) => 100 - 
 })
 
 part('grandad far arm', { joint: [405, 480], turn: (t) => -2.4 * look(t) })
-part('grandad near arm', { joint: [700, 490], turn: (t) => 1.6 * pat(t) })
-part('grandad hand', { parent: 'grandad near arm', joint: [560, 505], turn: (t) => 7 * pat(t) })
+part('grandad near arm')
+part('grandad hand')
 scene.part('grandad, thinks', { parent: 'grandad, up', joint: [540, 250], at: (t) => [-3 * look(t), 2.4 * look(t) - .7 * breath(t, .4)], turn: (t) => -3.2 * late(look, .08)(t) + 2.4 * late(glad, .06)(t) })
 part('grandad head', { parent: 'grandad, thinks', joint: [545, 225], turn: (t) => -5 * nod(t), over: blush(2) })
 face(part, {

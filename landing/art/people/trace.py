@@ -285,7 +285,9 @@ def trace(name):
         spot = np.zeros(shape, np.uint8)
         cv2.ellipse(spot, (int(x * S), int(y * S)), (int(rx * S), int(ry * S)), 0, 0, 360, 1, -1)
         spot = spot.astype(bool)
-        rim = (cv2.dilate(spot.astype(np.uint8), np.ones((5 * S, 5 * S))) > 0) & ~spot & alpha
+        skin = colour[..., 2].astype(int) - colour[..., 0] > 70   # not the hair or the scarf beside a cheek
+        spot &= skin
+        rim = (cv2.dilate(spot.astype(np.uint8), np.ones((5 * S, 5 * S))) > 0) & ~spot & alpha & skin
         lab = cv2.cvtColor(colour, cv2.COLOR_BGR2LAB).astype(np.float32)
         base = np.median(lab[rim], 0)
         light = lab[..., 0] > base[0] - 38   # not the lines that go through it

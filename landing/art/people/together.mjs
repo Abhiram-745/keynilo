@@ -8,8 +8,8 @@ const { scene, part, blush } = painting('together', 'Dinner together', LOOP, [4,
 const breath = (t, k) => .5 - .5 * Math.cos((t / LOOP * 3 + k) * 2 * Math.PI)
 /* She offers the bowl twice: a dip, and then towards him. */
 const offer = steps([.4, 0], [.75, -.12], [1.4, 1.05], [1.7, 1], [4.1, 1], [5, 0]), bowl = (t) => [20 * offer(t), -9 * offer(t) + 3 * hump(t, .45, .75, .8, 1.2)]
-/* His hand: come on, come on. */
-const wants = (t) => hump(t, 1.5, 1.9, 4, 4.7), beckon = (t) => wants(t) * (.5 - .5 * Math.cos((t - 1.5) * 2 * Math.PI / .72))
+/* His hand comes to meet it. */
+const wants = (t) => hump(t, 1.5, 1.9, 4, 4.7)
 const laugh = (t) => hump(t, 5.2, 5.6, 7.4, 8.2), giggle = (t) => laugh(t) * Math.abs(Math.sin((t - 5.2) * 2 * Math.PI * 1.35))
 
 part('room')
@@ -19,9 +19,9 @@ part('boy', { joint: [110, 480], turn: (t) => .8 * offer(t), size: (t) => [100, 
 part('boy far arm', { joint: [215, 395], turn: (t) => .7 * offer(t) })
 part('boy near arm', { joint: [60, 430], turn: (t) => -.6 * offer(t) })
 part('grandad', { joint: [870, 480], turn: (t) => -.9 * wants(t), size: (t) => [100, 100 + .5 * breath(t, .8) + .7 * giggle(t)] })
-const hand = (t) => [-9 * wants(t) - 3 * beckon(t), -6 * wants(t) - 5 * beckon(t)]
+const hand = (t) => [-11 * wants(t), -7 * wants(t)]
 part('grandad arm', aim([770, 380], [662, 365], hand))
-part('grandad hand', { joint: [664, 362], at: hand, turn: (t) => 13 * beckon(t) - 3 * wants(t) })
+part('grandad hand', { joint: [664, 362], at: hand, turn: (t) => -3 * wants(t) })
 part('grandad near sleeve', { joint: [930, 450], turn: (t) => .8 * giggle(t) })
 part('grandad near hand', { joint: [845, 470], turn: (t) => 2 * giggle(t) })
 part('mum arm', aim([318, 345], [406, 348], bowl))
@@ -41,7 +41,7 @@ const people = {
 }
 part('gran head', { joint: [625, 208], at: (t) => [0, -.6 * breath(t, .3) + 1.8 * giggle(t)], turn: (t) => -3.4 * hump(t, 1, 1.5, 3.4, 4.2) + 3.6 * late(laugh, .12)(t) + .8 * wave(t, 1), over: blush(4, 5) })
 part('boy head', { joint: [150, 245], at: (t) => [0, -.6 * breath(t, .6) + 2 * giggle(t)], turn: (t) => 4 * late(offer, .15)(t) - 3.6 * late(laugh, .08)(t), over: blush(0, 1) })
-part('grandad head', { joint: [848, 232], at: (t) => [0, -.6 * breath(t, .8) + 1.8 * late(giggle, .08)(t)], turn: (t) => -3.6 * late(wants, .1)(t) + 1.2 * beckon(t) + 3 * late(laugh, .16)(t), over: blush(6, 7) })
+part('grandad head', { joint: [848, 232], at: (t) => [0, -.6 * breath(t, .8) + 1.8 * late(giggle, .08)(t)], turn: (t) => -3.6 * late(wants, .1)(t) + 3 * late(laugh, .16)(t), over: blush(6, 7) })
 for (const [who, { eyes, brows, mouth, gaze, blinks }] of Object.entries(people)) face(part, {
   of: `${who} `, head: `${who} head`, eyes, brows, mouth, gaze, lift: (t) => 3.6 * laugh(t) + 2.4 * (who === 'grandad' ? wants(t) : offer(t)),
   lids: (t) => (1 - .55 * giggle(t)) * (1 - blink(...blinks)(t)), smile: (t) => 12 * laugh(t) + 5 * giggle(t),

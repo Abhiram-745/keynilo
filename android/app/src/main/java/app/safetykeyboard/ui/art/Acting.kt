@@ -68,8 +68,8 @@ enum class Actor(val key: Float, internal val shape: Float = 1f, private val fro
     /** The people who look out for you wave, one after the other. */
     People(1f),
 
-    /** He tells her what happened, and she has some tea. */
-    Help(4f),
+    /** A heart jumps out of her tea; he catches it, and gives it back. */
+    Help(2.8f),
 
     /** The grandfather turns his key, and the door opens. */
     SignIn(4f, 454f / 608),
