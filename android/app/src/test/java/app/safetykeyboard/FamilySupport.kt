@@ -122,6 +122,10 @@ class FakeBackend : FamilyBackend {
     /** As on a slow connection: the next look at the family is answered when this is done, with how things were when it was asked. */
     var slow: CompletableDeferred<Unit>? = null
 
+    /** Telling the server about a phone only gets there when this is done. */
+    var slowPhone: CompletableDeferred<Unit>? = null
+    val phoneOnItsWay = CompletableDeferred<Unit>()
+
     private fun asked(what: String) {
         calls += what
         trouble?.let {
@@ -187,6 +191,8 @@ class FakeBackend : FamilyBackend {
     }
 
     override suspend fun setPhone(phone: String, signedIn: Boolean, number: String?, address: String?) {
+        phoneOnItsWay.complete(Unit)
+        slowPhone?.await()
         asked("ring at $number, push to $address")
         let(phone.takeUnless { signedIn })
         phones += phone
