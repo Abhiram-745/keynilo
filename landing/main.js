@@ -25,8 +25,43 @@ const entrance = new IntersectionObserver((entries) => {
 }, { threshold: .25 })
 $$('[data-rise], .stolen, .count, .friends, .warning, .diary').forEach((el) => entrance.observe(el))
 
-/* The sorting machine only works while it is on the screen. */
-new IntersectionObserver(([{ isIntersecting, target }]) => target.classList.toggle('near', isIntersecting), { rootMargin: '-60px' }).observe($('.works'))
+/* Stop motion. The clay hook and the clay plane are shown ten pictures a second, like a film made of photos: every movement
+   inside a set is held between two pictures, and the clay itself changes between three takes, name.webp, name.2.webp and name.3.webp. */
+const sets = new Set()
+if (!still.matches) {
+  const pieces = new Map($$('[data-takes]').map((piece) => [piece, [piece.src]]))
+  const onStage = new IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries) {
+      sets[isIntersecting ? 'add' : 'delete'](target)
+      if (!isIntersecting) continue
+      for (const [piece, takes] of pieces) {
+        if (takes.asked || !target.contains(piece)) continue
+        takes.asked = true
+        for (const take of [2, 3]) {
+          const photo = new Image()
+          photo.onload = () => takes.push(photo.src)
+          photo.src = takes[0].replace('.webp', `.${take}.webp`)
+        }
+      }
+    }
+  })
+  $$('.tackle, .airspace').forEach((set) => onStage.observe(set))
+  let picture = 0
+  setInterval(() => {
+    picture++
+    for (const set of sets) {
+      for (const move of set.getAnimations({ subtree: true })) {
+        if (!(move instanceof CSSAnimation) || move.playState === 'finished') continue
+        const next = (move.currentTime ?? 0) + (move.held ? 100 : 0)
+        if (next >= move.effect.getComputedTiming().endTime) { move.finish(); continue }
+        move.held = true
+        move.pause()
+        move.currentTime = next
+      }
+      if (picture % 3 === 0) for (const [piece, takes] of pieces) if (set.contains(piece)) piece.src = takes[picture / 3 % takes.length]
+    }
+  }, 100)
+}
 
 /* What is stolen while somebody reads this page: £659.5 million over the 181 days from January to June 2026. */
 const meter = $('[data-meter]')
