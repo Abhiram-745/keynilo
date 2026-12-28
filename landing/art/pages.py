@@ -129,7 +129,7 @@ page("install", "Install Keynilo", "How to put Keynilo on your Android phone, st
 page("questions", "Got questions?", "Which phones Keynilo works on, what it can see, and how family alerts work.", "<p>Short answers to what people ask most.</p>", QUESTIONS)
 plan("features", "Keynilo features: what it does for you", "What it does for you",
      "Scam warnings, family alerts, QR code checks and more. Eight things Keynilo does on your phone.",
-     "plans.css features.css", ("vendor/embla-carousel.umd.js", "vendor/embla-carousel-auto-scroll.umd.js", "carousel.js"))
+     "plans.css features.css", ("vendor/embla-carousel.umd.js", "vendor/embla-carousel-auto-scroll.umd.js", "carousel.js", "puppets.js"))
 plan("pricing", "Keynilo pricing: free for you and your family", "Free for you and your family",
      "Keynilo is free for people and families. Care homes, charities and other organisations can contact us.")
 plan("enterprise", "Keynilo Enterprise: for care homes and charities", "Help more people spot scams",
