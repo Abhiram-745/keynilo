@@ -57,6 +57,8 @@ import app.safetykeyboard.ui.components.ScrollPage
 import app.safetykeyboard.ui.components.Section
 import app.safetykeyboard.ui.components.TextLink
 import app.safetykeyboard.ui.components.focusRing
+import app.safetykeyboard.ui.art.Spot
+import app.safetykeyboard.ui.art.SpotIcon
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetySpace
@@ -67,6 +69,12 @@ import app.safetykeyboard.ui.theme.SafetyType
 fun PeopleScreen(people: List<Person>, onAdd: (relation: String?) -> Unit, family: Family? = null, onFamily: (() -> Unit)? = null, onBack: (() -> Unit)? = null, onOpen: (Person) -> Unit) = ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
     BackRow(onBack)
     PageTop("Trusted people", "Who to ask when something feels off.")
+    val familyRow = @Composable { LinkRow(family?.name ?: "Family alerts", describe(family), leading = { SpotIcon(Spot.Bell) }, onClick = { onFamily?.invoke() }) }
+    // Whoever is in a family comes here for it. For everybody else it is an offer, and that can wait.
+    if (onFamily != null && family != null) {
+        RowCard(rows = listOf(familyRow))
+        Spacer(Modifier.height(20.dp))
+    }
     PeopleScene(Modifier.fillMaxWidth().height(137.dp))
     Spacer(Modifier.height(20.dp))
     SafetyButton("Add a person", Modifier.fillMaxWidth(), icon = SafetyIcons.Plus) { onAdd(null) }
@@ -77,9 +85,9 @@ fun PeopleScreen(people: List<Person>, onAdd: (relation: String?) -> Unit, famil
         Section("Your people")
         Rows(people, Person::id) { PersonRow(it) { onOpen(it) } }
     }
-    if (onFamily != null) {
+    if (onFamily != null && family == null) {
         Section("Family", card = true)
-        RowCard(rows = listOf { LinkRow(family?.name ?: "Family alerts", describe(family), onClick = onFamily) })
+        RowCard(rows = listOf(familyRow))
     }
 }
 

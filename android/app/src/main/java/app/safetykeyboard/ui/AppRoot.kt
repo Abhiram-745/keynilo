@@ -570,7 +570,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
             tab = Tab.Home
         }, account = { familyStep(FamilyRoutes.ACCOUNT) },
         suggestWords = { settings.suggestWords = it }, fixTypos = { settings.fixTypos = it }, glideTyping = { settings.glideTyping = it }, learnWords = { settings.learnWords = it },
-        clearWords = { sheet = Sheet.ClearWords }, island = { go(Routes.ISLAND) }, connect = { go(Routes.CONNECT) }, keep = { go(Routes.KEEP) }, web = { go(Routes.WEB) }, checking = { go(Routes.CHECKING) }, typing = { go(Routes.TYPING) }, look = { go(Routes.LOOK) },
+        clearWords = { sheet = Sheet.ClearWords }, island = { go(Routes.ISLAND) }, connect = { go(Routes.CONNECT) }, keep = { go(Routes.KEEP) }, web = { go(Routes.WEB) }, people = { show(Tab.People) }, checking = { go(Routes.CHECKING) }, typing = { go(Routes.TYPING) }, look = { go(Routes.LOOK) },
     )
 
     val entry by nav.currentBackStackEntryAsState()
@@ -680,7 +680,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                             protection = { if (!setup.done) setUp() else if (hushed) openOurNotifications() else go(Routes.SETTINGS) }, warnings = ::openOurNotifications,
                             ask = ::askSomeone, addPerson = { sheet = Sheet.EditPerson(null, name = family?.takeIf { !it.guarding && simple }?.guardians?.firstOrNull()?.name.orEmpty()) },
                             call = { open(Advice.dial(it.number)) }, askOne = ::ask,
-                            finishFamily = { sheet = Sheet.FamilyMode }, family = { go(FamilyRoutes.HOME) }, invite = { go(FamilyRoutes.INVITE) }, help = { tab = Tab.Help }, people = { tab = Tab.People },
+                            finishFamily = { sheet = Sheet.FamilyMode }, family = { go(FamilyRoutes.HOME) }, invite = { go(FamilyRoutes.INVITE) }, help = { tab = Tab.Help }, check = ::checkMessage, member = { go(FamilyRoutes.person(it.id)) },
                             model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") }, keep = { go(Routes.KEEP) }, island = { go(Routes.ISLAND) }, web = { go(Routes.WEB) },
                         )
                         MainTabs(tab, { tab = it }, arriving, bar = !simple) { current ->
@@ -703,7 +703,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         setUp = if (settingUp) FamilySetUp(signedIn = ::begin, joined = ::joined, goOn = { setUpAfter(Routes.WHO) }) else null)
                     composable(Routes.ALERTS) {
                         LaunchedEffect(alerts) { settings.alertsSeen = System.currentTimeMillis() }
-                        AlertListScreen(alerts, now, ::back, week) { go("${Routes.ALERT}/${it.id}") }
+                        AlertListScreen(alerts, now, ::back, if (choices.simpleHome) emptyList() else week) { go("${Routes.ALERT}/${it.id}") }
                     }
                     composable("${Routes.ALERT}/{id}") { page ->
                         val id = page.arguments?.getString("id")

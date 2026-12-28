@@ -68,6 +68,9 @@ import app.safetykeyboard.ui.screens.SureContent
 import app.safetykeyboard.ui.screens.Writer
 import app.safetykeyboard.ui.screens.ago
 import app.safetykeyboard.ui.screens.invitation
+import app.safetykeyboard.ui.screens.MemberActions
+import app.safetykeyboard.ui.screens.MemberScreen
+import app.safetykeyboard.ui.screens.isAbout
 import app.safetykeyboard.ui.screens.named
 import app.safetykeyboard.ui.screens.removal
 import kotlinx.coroutines.CoroutineScope
@@ -90,6 +93,10 @@ object FamilyRoutes {
     const val ACCOUNT = "account"
     const val INSTANT = "family_instant"
     const val INSIGHTS = "family_insights"
+    const val PERSON = "family_person/{id}"
+
+    fun person(id: String) = "family_person/${Uri.encode(id)}"
+
     const val ALERT = "family_alert/{kind}/{line}/{at}"
 
     /** [at] is when it was, or 0 for whoever only has the notification. */
@@ -317,7 +324,7 @@ fun NavGraphBuilder.familyPages(
                         },
                         code = { sheet = Sure.Cancel(it) },
                         invite = { go(FamilyRoutes.INVITE) },
-                        person = { sheet = Sure.Remove(it) }, instant = { go(FamilyRoutes.INSTANT) }, insights = { go(FamilyRoutes.INSIGHTS) },
+                        person = { go(FamilyRoutes.person(it.id)) }, instant = { go(FamilyRoutes.INSTANT) }, insights = { go(FamilyRoutes.INSIGHTS) },
                         notifications = {
                             onOpen(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
                         },
@@ -336,6 +343,36 @@ fun NavGraphBuilder.familyPages(
             )
             else -> FamilyWaitScreen(onPage, onBack) { flow.start { families.refresh() } }
         }
+        FamilySheets(sheet, family, flow, confirmations) {
+            sheet = null
+            flow.trouble = null
+        }
+    }
+    composable(FamilyRoutes.PERSON) { page ->
+        val flow = lazyFlow.value
+        val saved by flow.families.saved.collectAsStateWithLifecycle()
+        val alerts by flow.families.alerts.collectAsStateWithLifecycle()
+        val known by people.collectAsStateWithLifecycle()
+        var sheet by remember { mutableStateOf<Sure?>(null) }
+        LifecycleResumeEffect(Unit) {
+            flow.look()
+            onPauseOrDispose {}
+        }
+        val loaded by produceState(false) {
+            flow.families.current()
+            value = true
+        }
+        val family = saved.firstOrNull()
+        val member = family?.takeIf { it.guarding }?.members?.firstOrNull { it.id == page.arguments?.getString("id") && it.id != family.me }
+        if (family != null && member != null) MemberScreen(
+            member, alerts.filter { it.isAbout(member, family) && it.kind != RiskKind.TEST }.sortedByDescending { it.at }, known.named(member.name), now,
+            MemberActions(
+                back = onBack, call = { onOpen(Advice.dial(it.number)) }, text = { onOpen(Advice.text(it.number, "Hi, how are you? Give me a ring when you have a moment.")) },
+                add = { onAddPerson(member.name) }, alert = { go(FamilyRoutes.alert(Notice.of(it), it.at)) }, remove = { sheet = Sure.Remove(member) },
+            ),
+        )
+        // They left, or were just removed.
+        if (loaded && member == null) LaunchedEffect(Unit) { nav.popBackStack(FamilyRoutes.PERSON, inclusive = true) }
         FamilySheets(sheet, family, flow, confirmations) {
             sheet = null
             flow.trouble = null
