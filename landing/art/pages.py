@@ -1,5 +1,5 @@
 """Writes the reading pages of the site: privacy.html and terms.html, out of docs/, install.html, questions.html
-and 404.html, and pricing.html and enterprise.html out of art/pages/.
+and 404.html, and features.html, pricing.html and enterprise.html out of art/pages/.
 
     python3 landing/art/pages.py      run it again after a change to docs/PRIVACY_POLICY.md or docs/TERMS.md
 
@@ -56,7 +56,9 @@ def curly(text):
     return re.sub(r'(<[^>]*>)|"([^"<>]*)"', lambda m: m[1] or f"“{m[2]}”", text)
 
 
-def shell(name, title, headline, about, style, body, scripts=""):
+def shell(name, title, headline, about, style, body, scripts=()):
+    styles = "\n".join(f'<link rel="stylesheet" href="{file}">' for file in style.split())
+    scripts = "".join(f'\n<script src="{file}" defer></script>' for file in scripts)
     (SITE / f"{name}.html").write_text(f"""<!doctype html>
 <html lang="en-GB">
 <head>
@@ -73,10 +75,10 @@ def shell(name, title, headline, about, style, body, scripts=""):
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage_grotesque_extrabold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="{style}">
+{styles}
 <script>document.documentElement.classList.add('js')</script>
 <script src="get.js" defer></script>
-<script src="site.js" defer></script>
+<script src="site.js" defer></script>{scripts}
 </head>
 <body>
 
@@ -104,16 +106,16 @@ def page(name, title, about, lead, body):
 </main>""")
 
 
-def plan(name, title, headline, about):
+def plan(name, title, headline, about, style="plans.css", scripts=()):
     bar = BAR.replace(f'<a href="{name}.html">', f'<a href="{name}.html" aria-current="page">', 1)
     body = (SITE / "art/pages" / f"{name}.html").read_text(encoding="utf-8").strip()
-    shell(name, title, headline, about, "plans.css", f"""<header class="masthead" id="top">
+    shell(name, title, headline, about, style, f"""<header class="masthead" id="top">
 {bar}
 </header>
 
 <main>
 {body}
-</main>""")
+</main>""", scripts)
 
 
 def document(file, name, about):
@@ -125,6 +127,9 @@ document("PRIVACY_POLICY.md", "privacy", "What Keynilo looks at, what it keeps, 
 document("TERMS.md", "terms", "The terms for using Keynilo, in plain words.")
 page("install", "Install Keynilo", "How to put Keynilo on your Android phone, step by step.", "<p>It takes four steps, on your Android phone.</p>", INSTALL)
 page("questions", "Got questions?", "Which phones Keynilo works on, what it can see, and how family alerts work.", "<p>Short answers to what people ask most.</p>", QUESTIONS)
+plan("features", "Keynilo features: what it does for you", "What it does for you",
+     "Scam warnings, family alerts, QR code checks and more. Eight things Keynilo does on your phone.",
+     "plans.css features.css", ("vendor/embla-carousel.umd.js", "vendor/embla-carousel-auto-scroll.umd.js", "carousel.js"))
 plan("pricing", "Keynilo pricing: free for you and your family", "Free for you and your family",
      "Keynilo is free for people and families. Care homes, charities and other organisations can contact us.")
 plan("enterprise", "Keynilo Enterprise: for care homes and charities", "Help more people spot scams",

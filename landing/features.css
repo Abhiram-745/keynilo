@@ -1,0 +1,91 @@
+/* features.html: eight panels in a row that moves by itself, see carousel.js. The page also uses plans.css. */
+.does { background: var(--green) }
+.does .wrap { display: grid; grid-template-columns: max-content 1fr; align-items: end; gap: 20px clamp(30px, 5vw, 80px); padding-block: clamp(104px, 9vw, 150px) clamp(40px, 4vw, 64px) }
+.does h1 { font-size: min(7vw, 6.7rem); white-space: nowrap }
+.does p { margin: 0 0 .4em; max-width: 21em }
+
+/* The track shows three joined panels on desktop and a slice of each
+   neighbour on phones. Each slide keeps a rectangular snap target. */
+.cards {
+  --card-width: min(100vw / 3, 640px);
+  --bleed: calc(var(--card-width) * .085);
+}
+.card-window { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none }
+.card-window:focus-visible { outline-offset: -4px }
+.pair { display: flex }
+.pair > * { flex: 0 0 var(--card-width); min-width: 0; scroll-snap-align: center }
+/* Recycle each looping slide only after its diagonal edge is out of view. */
+.ready .card-window {
+  margin-inline: calc(-1 * var(--bleed)); overflow: clip;
+  cursor: grab; touch-action: pan-y pinch-zoom;
+}
+.ready .card-window:active { cursor: grabbing }
+.ready .pair { user-select: none; -webkit-user-select: none }
+.pair .slide { display: flex }
+.pair article {
+  position: relative; min-width: 0; container-type: inline-size;
+  display: flex; flex-direction: column; overflow: hidden; isolation: isolate;
+  padding: calc(var(--card-width) * .11) calc(var(--card-width) * .08) 0;
+  min-height: calc(var(--card-width) * 1.32); background: var(--paper);
+}
+.slide article {
+  --overlap: calc(2 * var(--bleed) - 2px);
+  flex: none; width: calc(100% + 2 * var(--bleed)); margin-inline: calc(-1 * var(--bleed)); padding-inline: 20% 13%;
+  /* Two pixels of overlap hide subpixel seams while moving. */
+  clip-path: polygon(var(--overlap) 0, 100% 0, calc(100% - var(--overlap)) 100%, 0 100%);
+}
+.pair h2 { font-size: 15cqi; line-height: .9 }
+.pair p { margin-block: 5cqi; font-size: clamp(1.04rem, 5.1cqi, 1.4rem); line-height: 1.36; text-wrap: pretty }
+.pair .alive { margin: auto auto 0 }
+.slide .alive { left: -8% }
+.cards .announce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.charge { --paper: var(--yellow) }
+/* She sits at a table that runs across the card. */
+.charge .alive { width: min(78%, 420px); margin-bottom: clamp(20px, 2.4vw, 32px) }
+.pair .charge p, .pair .call { margin-bottom: 6cqi }
+.charge .alive::before { content: ''; position: absolute; left: -60vw; right: -60vw; top: 89%; height: 40%; background: #f3c93c }
+.help { --paper: var(--forest); color: #e8f3df }
+.help h2 { color: var(--green) }
+.pair .help p { margin-bottom: 0 }
+.call { align-self: start; margin-top: 5cqi; padding: 3cqi 7cqi; border-radius: 99px; background: var(--green); color: var(--forest); font: 800 8cqi/1 Bricolage, sans-serif; letter-spacing: -.03em; text-decoration: none; transition: transform .5s var(--spring) }
+.call:hover { transform: scale(1.05) }
+.pair .help .alive { width: 84%; margin-bottom: -2px }
+.nan { --paper: #ffb8d4; color: #56102f }
+.nan h2 { color: #56102f }
+.chats { --paper: #2b50e2; color: #e6edff }
+.chats h2 { color: #bfe4ff }
+.pair :is(.nan, .chats) .alive { width: 116%; margin-inline: -8%; margin-bottom: -2px }
+.unsure { --paper: #ff8a6b; color: #431105 }
+.unsure h2 { color: #431105 }
+.pair .unsure .alive { width: 158%; margin-inline: -31% -27%; margin-bottom: -2px }
+.card-clock { --paper: #c6b4ff; color: #2f165b }
+.card-invite { --paper: #b2ee94; color: var(--forest) }
+.card-train { --paper: #ffb350; color: #481805 }
+.pair :is(.card-clock,.card-invite,.card-train) h2 { color: inherit }
+.card-clock .alive { width: 60%; margin-bottom: 6% }
+.card-invite .alive { width: 82% }
+.card-train .alive { width: 88%; margin-bottom: 7% }
+.pair :is(.card-clock,.card-invite,.card-train) p { margin-bottom: 24px }
+
+.next { background: #fff }
+.next .wrap { display: grid; grid-template-columns: 1.3fr 1fr; align-items: end; gap: 28px clamp(40px, 6vw, 100px); padding-block: clamp(70px, 8vw, 128px) }
+.next h2 { font-size: min(5.9vw, 5.4rem); line-height: .91 }
+.next p { max-width: 24em; margin-bottom: 26px; font-size: clamp(1.12rem, 1.5vw, 1.35rem); line-height: 1.4; color: var(--grey) }
+.next .button { margin: 0 8px 10px 0; border-radius: 16px }
+.next .pale { background: #e9f6dd }
+
+@media (max-width: 970px) {
+  .cards { --card-width: 50vw }
+}
+@media (max-width: 860px) {
+  .does .wrap, .next .wrap { grid-template-columns: minmax(0, 1fr) }
+  .does .wrap { padding-block: 112px 34px }
+  .does h1 { font-size: min(13.2vw, 6.6rem) }
+  .next h2 { font-size: min(13vw, 5.6rem) }
+  .pair :is(.nan, .chats) .alive { width: 120%; margin-inline: -10% }
+  .pair .unsure .alive { width: 186%; margin-inline: -46% -40% }
+}
+@media (max-width: 659px) {
+  .cards { --card-width: 84vw }
+  .slide article { padding-inline: 20% 18.5% }
+}
