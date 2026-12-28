@@ -131,6 +131,9 @@ class Settings private constructor(context: Context) {
         get() = prefs.getStringSet("watched_apps", emptySet()).orEmpty().toSet()
         set(v) = prefs.edit { putStringSet("watched_apps", v); putLong("listened_until", System.currentTimeMillis()) }
 
+    /** They have chosen before, and none is a choice too. */
+    val appsChosen: Boolean get() = prefs.contains("watched_apps")
+
     /** Protect all messaging, email and social apps automatically, except those in [skippedApps]. */
     var checkAllMessages by Flag("check_all_messages", usually = true)
 

@@ -183,6 +183,9 @@ class ScreenshotTest {
     }
     @Test fun e_checkEmpty() = shoot("extra Check a message, empty") { CheckScreen("", {}, {}, checkImage = { error("not here") }) { text, _ -> CheckResult(Verdict.SAFE, text, emptyList()) } }
     @Test @Config(qualifiers = "+night") fun d_e_icons() = shoot("dark extra Icons") { IconSheet() }
+    @Test fun e_homeHushed() = shoot("extra Home, warnings hidden") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(protection = Protection.Partly, hushed = true), HomeActions()) } }
+    @Test fun s04g_notYet() = shoot("04g All set, nothing on yet") { AllSetScreen("Sam", {}, {}, {}, ready = false, text = "Nothing is checked yet. Finish on Home.") }
+    @Test fun s09_helpYoung() = shoot("09 Get help, under 19") { MainTabs(Tab.Help, {}) { HelpScreen(whose = app.safetykeyboard.data.Audience.YOUNG) {} } }
     @Test fun e_homeOff() = shoot("extra Home, off") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(protection = Protection.Off), HomeActions()) } }
     @Test fun e_homePartly() = shoot("extra Home, partly on") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(protection = Protection.Partly), HomeActions()) } }
     @Test @Config(qualifiers = "+night") fun d_e_homeOff() = shoot("dark extra Home, off") {

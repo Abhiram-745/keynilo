@@ -24,6 +24,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -33,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -63,9 +66,10 @@ import kotlinx.coroutines.delay
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun <T : Any> SheetHost(target: T?, title: (T) -> String, onClose: () -> Unit, onGone: () -> Unit = {}, content: @Composable ColumnScope.(T) -> Unit) {
+fun <T : Any> SheetHost(target: T?, title: (T) -> String, onClose: () -> Unit, onGone: () -> Unit = {}, held: Boolean = false, content: @Composable ColumnScope.(T) -> Unit) {
+    val holds by rememberUpdatedState(held)
     var shown by remember { mutableStateOf(target) }
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { it != SheetValue.Hidden || !holds })
     LaunchedEffect(target) {
         val leaves = target == null && shown != null
         if (target == null) sheet.hide()
@@ -80,6 +84,7 @@ fun <T : Any> SheetHost(target: T?, title: (T) -> String, onClose: () -> Unit, o
         tonalElevation = 0.dp, sheetMaxWidth = 560.dp,
         dragHandle = { Box(Modifier.padding(top = 12.dp, bottom = 8.dp).size(40.dp, 5.dp).background(SafetyColor.Line, CircleShape)) },
         contentWindowInsets = { WindowInsets(0) },
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !held),
     ) { key(now) { SheetBody(title(now)) { content(now) } } }
 }
 

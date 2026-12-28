@@ -33,6 +33,7 @@ import app.safetykeyboard.ui.components.DisplayText
 import app.safetykeyboard.ui.components.LinkRow
 import app.safetykeyboard.ui.components.PageTop
 import app.safetykeyboard.ui.components.Rows
+import app.safetykeyboard.data.Audience
 import app.safetykeyboard.ui.components.SafetyButton
 import app.safetykeyboard.ui.components.ScrollPage
 import app.safetykeyboard.ui.components.Section
@@ -45,12 +46,18 @@ import app.safetykeyboard.ui.theme.SafetyType
 private class Line(val name: String, val about: String, val icon: Spot, val intent: () -> Intent)
 
 /** Free UK numbers. Check them before every release: see docs/RELEASE.md. */
-private val moreLines = listOf(
-    Line("Childline", "Under 19 · 0800 1111", Spot.Call) { Advice.dial("08001111") },
-    Line("Shout", "Text SHOUT to 85258", Spot.Chats) { Advice.text("85258", "SHOUT") },
-    Line("The Silver Line", "Older people · 0800 4 70 80 90", Spot.Call) { Advice.dial("08004708090") },
-    Line("Your bank", "Shared money details? Call 159", Spot.Bank) { Advice.dial("159") },
-)
+private val samaritans = Line("Samaritans", "Any age · 116 123", Spot.Call) { Advice.dial("116123") }
+private val childline = Line("Childline", "Under 19 · 0800 1111", Spot.Call) { Advice.dial("08001111") }
+private val shout = Line("Shout", "Text SHOUT to 85258", Spot.Chats) { Advice.text("85258", "SHOUT") }
+private val silverLine = Line("The Silver Line", "Older people · 0800 4 70 80 90", Spot.Call) { Advice.dial("08004708090") }
+private val bank = Line("Your bank", "Shared money details? Call 159", Spot.Bank) { Advice.dial("159") }
+
+/** Whoever told us their age need not look past the lines for others. */
+private fun moreLines(whose: Audience) = when (whose) {
+    Audience.YOUNG -> listOf(shout, samaritans, bank)
+    Audience.ANYONE -> listOf(childline, shout, silverLine, bank)
+    Audience.OLDER -> listOf(silverLine, bank, shout)
+}
 
 private val tips = listOf(
     Triple("Someone wants money", Spot.Bank, "Pause before paying. Call the person on a number you already know. If you’ve sent money, contact your bank straight away."),
@@ -60,18 +67,19 @@ private val tips = listOf(
 
 /** 09 */
 @Composable
-fun HelpScreen(onCheck: () -> Unit = {}, onBack: (() -> Unit)? = null, onOpen: (Intent) -> Unit) = ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
+fun HelpScreen(onCheck: () -> Unit = {}, onBack: (() -> Unit)? = null, whose: Audience = Audience.ANYONE, onOpen: (Intent) -> Unit) = ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
+    val first = Advice.lifeline(whose)
     BackRow(onBack)
     PageTop("You’re not alone", "Unkind or upsetting messages are not your fault.")
     // The sofa stands on the card, with no gap.
     HelpScene(Modifier.fillMaxWidth().height(154.dp))
     Column(Modifier.fillMaxWidth().background(SafetyColor.Hero, SafetyShape.Hero).padding(20.dp)) {
         Column(Modifier.semantics(mergeDescendants = true) {}) {
-            Text("Samaritans · free, day or night", style = SafetyType.bodyLarge, color = SafetyColor.White)
-            DisplayText("116 123", style = SafetyType.displayMedium, color = SafetyColor.Green)
+            Text("${first.name} · ${first.terms}", style = SafetyType.bodyLarge, color = SafetyColor.White)
+            DisplayText(first.number, style = SafetyType.displayMedium, color = SafetyColor.Green)
         }
         Spacer(Modifier.height(12.dp))
-        SafetyButton("Call Samaritans", Modifier.fillMaxWidth(), icon = SafetyIcons.Phone) { onOpen(Advice.dial("116123")) }
+        SafetyButton("Call ${first.name}", Modifier.fillMaxWidth(), icon = SafetyIcons.Phone) { onOpen(first.dial()) }
     }
     Spacer(Modifier.height(12.dp))
     Row(
@@ -106,5 +114,5 @@ fun HelpScreen(onCheck: () -> Unit = {}, onBack: (() -> Unit)? = null, onOpen: (
         }
     })
     Section("More people who listen")
-    Rows(moreLines) { line -> LinkRow(line.name, line.about.keepNumbersWhole(), leading = { SpotIcon(line.icon, size = 44.dp) }) { onOpen(line.intent()) } }
+    Rows(moreLines(whose)) { line -> LinkRow(line.name, line.about.keepNumbersWhole(), leading = { SpotIcon(line.icon, size = 44.dp) }) { onOpen(line.intent()) } }
 }

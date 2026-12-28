@@ -282,6 +282,7 @@ fun SureContent(text: String, yes: String, no: String, busy: Boolean, trouble: T
     Spacer(Modifier.height(24.dp))
     Problem(trouble)
     SafetyButton(if (busy) "One moment…" else yes, Modifier.fillMaxWidth(), ButtonKind.Strong, enabled = !busy, onClick = onYes)
+    if (busy) return   // too late to say no
     Spacer(Modifier.height(12.dp))
     SafetyButton(no, Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onNo)
 }
