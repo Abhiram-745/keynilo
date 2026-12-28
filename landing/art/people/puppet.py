@@ -10,7 +10,8 @@ puppets/<name>.json says where to cut, in the pixels of "picture". Layers go fro
     under  polygons in which it goes on behind the layers before it, further than that
     paint  [colour, or a place in the picture that has it, polygon] for what is behind another layer and cannot be guessed from what is next to it
     ink    "dark" or "light": take only the line in the area, such as an eyebrow, and close the skin behind it
-    gone   take it out of the painting and keep nothing of it: "file" puts something better there
+    gone   take it out of the painting and keep nothing of it: "file" or "paint" puts something better there. wider: this many
+           pixels more on all sides, so that no edge of it stays behind (0)
     file   a small picture of its own, at [x, y, width]
 "eyes" are [x, y, width, height]. Each becomes the layer eye1, eye2, ... and gets a closed lid: lid1, lid2, ...
 Writes people/<name>.webp with all layers and people/<name>.json with their places.
@@ -76,8 +77,13 @@ def grow(colour, known):
 
 def skin(colour):
     """How sure it is that a pixel is skin and not green, grey or cream. The dark lines between fingers belong to it."""
-    red = np.clip((colour[..., 2].astype(np.float32) - colour[..., 1] - 45) / 30, 0, 1)
+    red = colour[..., 2].astype(np.float32)
+    red = np.clip(((red - colour[..., 1]) / np.maximum(red, 1) - .28) / .12, 0, 1)
     red = cv2.morphologyEx(red, cv2.MORPH_CLOSE, round_brush(4))
+    count, label, stats, _ = cv2.connectedComponentsWithStats((red < .9).astype(np.uint8))
+    for k in range(1, count):
+        if stats[k, cv2.CC_STAT_AREA] < 150:
+            red[label == k] = 1
     return cv2.GaussianBlur(cv2.erode(red, np.ones((2, 2))), (0, 0), .7)
 
 
@@ -144,6 +150,8 @@ def cut(name):
             own = np.ones(shape, np.float32)
         if p.get('skin'):
             own = fill(p['area'], shape) * skin(colour)
+        if p.get('gone'):
+            own = cv2.dilate(own, round_brush(p.get('wider', 0)))
         seen = np.minimum(own * (1 - above), alpha)
         sweep(seen)
         sure = cv2.erode(((own > .97) & (above < .02) & (alpha > .95)).astype(np.uint8), round_brush(2)) > 0

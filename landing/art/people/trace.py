@@ -11,6 +11,7 @@ paintings/<name>.webp is the picture, and cuts/<name>.json says where it is cut:
         only   take just these kinds of colours from the area (see KINDS), such as a hand in front of a jumper;
                'line' is whatever is clearly darker than the rest
         on     the part that it lies on, such as an eye on a face: that part goes on behind it
+        never  polygons in which nothing belongs to it: they are filled from round about, such as the bus behind somebody's hair
         fine   true if it is thin or in many pieces, such as a curl or a plant
         reach  polygons: the part that it goes on in behind others is only there (for a part without an area, or with `only`)
         keep   how many colours it may have (8)
@@ -319,6 +320,7 @@ def trace(name):
         whole = mine | area(part['under'], shape) | hidden.get(part['name'], False) if 'under' in part else mine
         whole = whole if 'under' not in part else cv2.morphologyEx(whole.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((2 * S, 2 * S))).astype(bool)
         sure = cv2.erode(mine.astype(np.uint8), np.ones((2 * S + 1, 2 * S + 1))).astype(bool) if 'under' in part else mine
+        sure &= ~area(part.get('never', []), shape)
         filled = grow(lab, sure) if 'under' in part else lab
         label, colours = regions(filled, whole, part.get('keep', 8), part.get('least', 16))
         size = [((label == i) & whole).sum() for i in range(len(colours))]
