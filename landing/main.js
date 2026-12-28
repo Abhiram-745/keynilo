@@ -2,15 +2,28 @@ const still = matchMedia('(prefers-reduced-motion: reduce)')
 const $ = (selector, root = document) => root.querySelector(selector)
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)]
 
+/* A figure counts up to what it says. */
+function count(figure) {
+  const [, sign, end, unit] = figure.textContent.match(/^(\D*)(\d+)(.*)$/)
+  if (still.matches) return
+  const start = performance.now()
+  requestAnimationFrame(function step(now) {
+    const x = Math.min(1, Math.max(0, (now - start) / 1100))
+    figure.textContent = sign + Math.round(end * (1 - (1 - x) ** 3)) + unit
+    if (x < 1) requestAnimationFrame(step)
+  })
+}
+
 /* Headlines and people come in when they are first seen. */
 const entrance = new IntersectionObserver((entries) => {
   for (const { isIntersecting, target } of entries) {
     if (!isIntersecting) continue
     target.classList.add('in')
     entrance.unobserve(target)
+    target.querySelectorAll('[data-count]').forEach(count)
   }
 }, { threshold: .25 })
-$$('[data-rise], .shown, .friends, .warning, .diary').forEach((el) => entrance.observe(el))
+$$('[data-rise], .fact, .friends, .warning, .diary').forEach((el) => entrance.observe(el))
 
 /* A scam hangs on the hook. The guardian flies by and cuts the line, the scam drops behind the meadow, and another is let down.
    It does so by itself a few times while the page is watched, and at any time when the bait is pressed. */
@@ -51,27 +64,6 @@ new IntersectionObserver(([entry]) => {
     cut()
   }, 7000)
 }, { threshold: .4 }).observe(bait)
-
-/* Keep all four examples in one grid cell so the layout doesn't jump when
-   the text changes. */
-const spot = $('.spot')
-const examples = $$('[data-example]', spot)
-const picks = $$('[data-pick]', spot)
-const shown = $('.shown', spot)
-
-function showExample(index) {
-  const name = picks[index].dataset.pick
-  if (shown.dataset.show === name) return
-  shown.dataset.show = name
-  examples.forEach(example => {
-    const active = example.dataset.example === name
-    example.setAttribute('aria-hidden', !active)
-    example.classList.toggle('fresh', active)
-  })
-  picks.forEach((button, i) => button.setAttribute('aria-pressed', i === index))
-}
-
-picks.forEach((button, index) => button.addEventListener('click', () => showExample(index)))
 
 /* Just me, or family mode. */
 const privacy = $('.privacy')

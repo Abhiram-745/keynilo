@@ -25,7 +25,7 @@ Plain HTML, CSS and JavaScript. There is nothing to install or build.
 | `img/balloon`, `wild-flowers` | Stand on the line between two sections (`.bridge` in `style.css`) |
 | `img/bubble`, `trap`, `table`, `pasta`, `art-selfie` | Not used at the moment |
 | `img/paintings/` | The paintings that pages show, copied from `art/people/paintings/`. Vercel leaves `art/` out (`.vercelignore`), so a page must never point into it |
-| `img/things/`, `art/people/props.py` | The teapot, cat, lamp and plant on the big name in the footer, cut out of the paintings by `props.py` |
+| `img/clay/`, `art/clay.py` | The clay charts in "Why we started" and the floor in the footer, modelled and rendered by `clay.py` (needs `pip install bpy`). `keynilo.webp` is a picture that was given to us |
 | `art/people/bits.py`, `art/people/puppets/*.png` | Things that leave a hand (letter, biscuit) and an open palm for the moment they are in the air, cut from the paintings or painted to match. Run it before `puppet.py` |
 | `puppets.js`, `people/*.puppet.json`, `people/*.webp`, `art/people/puppet.py`, `art/people/puppets/` | The moving people. `puppet.py` cuts the original painting into layers along the polygons in `puppets/<name>.json`, `puppets.js` bends the layers round joints and holds the acting (`cast`). Hands and faces are never drawn again. The painting itself stays for people who ask for less motion, and without WebGL. In the console, `puppets.show('mail', 3)` stops on one moment |
 | `features.html`, `features.css`, `carousel.js` | The eight panels that move by themselves. The words are in `art/pages/features.html`, and `art/pages.py` writes the page |

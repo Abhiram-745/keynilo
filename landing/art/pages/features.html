@@ -54,6 +54,57 @@
   <span class="announce" role="status"></span>
 </section>
 
+<section class="spot" aria-labelledby="spot-title">
+  <div class="wrap">
+    <h2 id="spot-title" data-rise><span class="line"><span>Spot the</span></span> <span class="line"><span>signs.</span></span></h2>
+    <div class="picks" role="group" aria-label="Explore what Keynilo can check">
+      <button type="button" data-pick="bank" aria-pressed="true"><img src="img/spot-key.webp" alt="" width="253" height="267">Email</button>
+      <button type="button" data-pick="parcel" aria-pressed="false"><img src="img/spot-parcel.webp" alt="" width="245" height="245">Photo</button>
+      <button type="button" data-pick="chat" aria-pressed="false"><img src="img/spot-pause.webp" alt="" width="259" height="229">Group chat</button>
+      <button type="button" data-pick="mum" aria-pressed="false"><img src="img/spot-chats.webp" alt="" width="262" height="209">Reply</button>
+    </div>
+    <div class="check" aria-live="polite">
+      <div data-example="bank">
+        <p class="from">Email notification · Account support</p>
+        <blockquote>Your account will close <mark>in 10 minutes.</mark> <mark>Confirm your password</mark> to keep it open.</blockquote>
+        <ul>
+          <li><img src="img/spot-key.webp" alt=""><div><b>Asks for your password</b>Open your usual app to check your account. Keep your password private.</div></li>
+          <li><img src="img/spot-clock.webp" alt=""><div><b>Puts you on the clock</b>That deadline gives you little time to check who sent the email.</div></li>
+        </ul>
+      </div>
+      <div data-example="parcel" aria-hidden="true">
+        <p class="from">Photo of a delivery slip · QR code</p>
+        <blockquote>Missed us? <mark>Scan this code</mark> to pay for redelivery.</blockquote>
+        <ul>
+          <li><img src="img/spot-parcel.webp" alt=""><div><b>A risky link in the code</b>Keynilo checks the address inside a QR code without opening the page.</div></li>
+          <li><img src="img/spot-device.webp" alt=""><div><b>Check with the courier</b>Look up your parcel in the courier’s own app before you pay.</div></li>
+        </ul>
+      </div>
+      <div data-example="chat" aria-hidden="true">
+        <p class="from">Group notification · Year 10</p>
+        <blockquote>lol <mark>nobody wants you here.</mark> just leave the group already</blockquote>
+        <ul>
+          <li><img src="img/spot-pause.webp" alt=""><div><b>This looks like bullying</b>You don’t owe anyone a reply. Keep a screenshot and tell someone you trust.</div></li>
+          <li><img src="img/spot-support.webp" alt=""><div><b>Want to talk?</b>If you’re under 19, you can call Childline free on 0800 1111.</div></li>
+        </ul>
+      </div>
+      <div data-example="mum" aria-hidden="true">
+        <p class="from">Your draft · To Mum</p>
+        <blockquote>Just got on the bus. I’ll pick up some milk on the way home x</blockquote>
+        <ul>
+          <li><img src="img/spot-device.webp" alt=""><div><b>No warning signs</b>The keyboard stays quiet so you can finish your reply.</div></li>
+        </ul>
+      </div>
+    </div>
+    <div class="shown" data-show="bank" aria-hidden="true">
+      <span class="alive as-bank" data-puppet="lens"><img src="img/art-lens.webp" alt="A grandfather looking at the message through a magnifying glass" width="878" height="835" loading="lazy"></span>
+      <span class="alive as-parcel" data-person="parcel"><img src="img/art-parcel.webp" alt="" width="770" height="828" loading="lazy"></span>
+      <span class="alive as-mum" data-person="bus"><img src="img/paintings/bus.webp" alt="A passenger replying to Mum on the bus" width="560" height="652" loading="lazy"></span>
+      <span class="alive as-chat" data-puppet="chat"><img src="img/art-chat.webp" alt="" width="713" height="848" loading="lazy"></span>
+    </div>
+  </div>
+</section>
+
 <section class="next">
   <div class="wrap">
     <h2 data-rise><span class="line"><span>See it on</span></span> <span class="line"><span>a real phone.</span></span></h2>

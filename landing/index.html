@@ -100,54 +100,54 @@
 </header>
 
 <main>
-  <section class="spot" aria-labelledby="spot-title">
+  <section class="why" id="why" aria-labelledby="why-title">
     <div class="wrap">
-      <h2 id="spot-title" data-rise><span class="line"><span>Spot the</span></span> <span class="line"><span>signs.</span></span></h2>
-      <div class="picks" role="group" aria-label="Explore what Keynilo can check">
-        <button type="button" data-pick="bank" aria-pressed="true"><img src="img/spot-key.webp" alt="" width="253" height="267">Email</button>
-        <button type="button" data-pick="parcel" aria-pressed="false"><img src="img/spot-parcel.webp" alt="" width="245" height="245">Photo</button>
-        <button type="button" data-pick="chat" aria-pressed="false"><img src="img/spot-pause.webp" alt="" width="259" height="229">Group chat</button>
-        <button type="button" data-pick="mum" aria-pressed="false"><img src="img/spot-chats.webp" alt="" width="262" height="209">Reply</button>
-      </div>
-      <div class="check" aria-live="polite">
-        <div data-example="bank">
-          <p class="from">Email notification · Account support</p>
-          <blockquote>Your account will close <mark>in 10 minutes.</mark> <mark>Confirm your password</mark> to keep it open.</blockquote>
-          <ul>
-            <li><img src="img/spot-key.webp" alt=""><div><b>Asks for your password</b>Open your usual app to check your account. Keep your password private.</div></li>
-            <li><img src="img/spot-clock.webp" alt=""><div><b>Puts you on the clock</b>That deadline gives you little time to check who sent the email.</div></li>
-          </ul>
+      <h2 id="why-title" data-rise><span class="line"><span>Why we</span></span> <span class="line"><span>started.</span></span></h2>
+      <p class="lead">Scams and bullying land on the same phone as messages from family. We wanted something on that phone that looks at them with you.</p>
+
+      <figure class="fact online">
+        <figcaption>
+          <strong data-count>58%</strong>
+          <h3>of payment scams start online</h3>
+          <p>These are cases where somebody was tricked into sending money themselves. UK, first half of 2026.</p>
+        </figcaption>
+        <ul class="bars">
+          <li><span><img src="img/clay/phone.webp" alt="" width="260" height="403" loading="lazy"><img src="img/clay/bar-online.webp" alt="" width="215" height="509" loading="lazy"></span><b>58%</b>Online</li>
+          <li><span><img src="img/clay/bar-phone.webp" alt="" width="212" height="167" loading="lazy"></span><b>16%</b>Calls and texts</li>
+          <li><span><img src="img/clay/bar-other.webp" alt="" width="212" height="247" loading="lazy"></span><b>26%</b>Email, other or unknown</li>
+        </ul>
+      </figure>
+
+      <figure class="fact crime">
+        <div class="ring"><img src="img/clay/ring.webp" alt="" width="733" height="710" loading="lazy"><strong data-count>46%</strong></div>
+        <figcaption>
+          <h3>Nearly half of crime is fraud</h3>
+          <p>4.5 of the 9.7 million crimes estimated by the Crime Survey for England and Wales, year to June 2026.</p>
+        </figcaption>
+      </figure>
+
+      <figure class="fact cases">
+        <figcaption>
+          <strong data-count>+25%</strong>
+          <h3>more payment scams in a year</h3>
+          <p>138,345 UK cases in the first half of 2026, against the same months of 2025.</p>
+        </figcaption>
+        <div class="stacks" aria-hidden="true">
+          <span><img src="img/clay/coins.webp" alt="" width="354" height="510" loading="lazy">2025</span>
+          <span><img src="img/clay/coins.webp" alt="" width="354" height="510" loading="lazy"><img class="extra" src="img/clay/coin.webp" alt="" width="354" height="510" loading="lazy">2026</span>
         </div>
-        <div data-example="parcel" aria-hidden="true">
-          <p class="from">Photo of a delivery slip · QR code</p>
-          <blockquote>Missed us? <mark>Scan this code</mark> to pay for redelivery.</blockquote>
-          <ul>
-            <li><img src="img/spot-parcel.webp" alt=""><div><b>A risky link in the code</b>Keynilo checks the address inside a QR code without opening the page.</div></li>
-            <li><img src="img/spot-device.webp" alt=""><div><b>Check with the courier</b>Look up your parcel in the courier’s own app before you pay.</div></li>
-          </ul>
-        </div>
-        <div data-example="chat" aria-hidden="true">
-          <p class="from">Group notification · Year 10</p>
-          <blockquote>lol <mark>nobody wants you here.</mark> just leave the group already</blockquote>
-          <ul>
-            <li><img src="img/spot-pause.webp" alt=""><div><b>This looks like bullying</b>You don’t owe anyone a reply. Keep a screenshot and tell someone you trust.</div></li>
-            <li><img src="img/spot-support.webp" alt=""><div><b>Want to talk?</b>If you’re under 19, you can call Childline free on 0800 1111.</div></li>
-          </ul>
-        </div>
-        <div data-example="mum" aria-hidden="true">
-          <p class="from">Your draft · To Mum</p>
-          <blockquote>Just got on the bus. I’ll pick up some milk on the way home x</blockquote>
-          <ul>
-            <li><img src="img/spot-device.webp" alt=""><div><b>No warning signs</b>The keyboard stays quiet so you can finish your reply.</div></li>
-          </ul>
-        </div>
-      </div>
-      <div class="shown" data-show="bank" aria-hidden="true">
-        <span class="alive as-bank" data-puppet="lens"><img src="img/art-lens.webp" alt="A grandfather looking at the message through a magnifying glass" width="878" height="835" loading="lazy"></span>
-        <span class="alive as-parcel" data-person="parcel"><img src="img/art-parcel.webp" alt="" width="770" height="828" loading="lazy"></span>
-        <span class="alive as-mum" data-person="bus"><img src="img/paintings/bus.webp" alt="A passenger replying to Mum on the bus" width="560" height="652" loading="lazy"></span>
-        <span class="alive as-chat" data-puppet="chat"><img src="img/art-chat.webp" alt="" width="713" height="848" loading="lazy"></span>
-      </div>
+      </figure>
+
+      <figure class="fact children">
+        <figcaption>
+          <strong data-count>23%</strong>
+          <h3>Nearly 1 in 4 children</h3>
+          <p>aged 8 to 17 had somebody be nasty or hurtful to them in the past year, online or face to face.</p>
+        </figcaption>
+        <div class="bubbles" aria-hidden="true"><img src="img/clay/bubble-1.webp" alt="" width="342" height="318" loading="lazy"><img src="img/clay/bubble-2.webp" alt="" width="339" height="317" loading="lazy"><img src="img/clay/bubble-3.webp" alt="" width="380" height="353" loading="lazy"><img src="img/clay/bubble-4.webp" alt="" width="343" height="321" loading="lazy"></div>
+      </figure>
+
+      <p class="sources">Sources: <a href="https://www.ukfinance.org.uk/news-and-insight/press-release/ps660-million-stolen-fraudsters-uk-finance-calls-tougher-action">UK Finance</a>, November 2026 (payment scams). <a href="https://www.ons.gov.uk/peoplepopulationandcommunity/crimeandjustice/bulletins/crimeinenglandandwales/yearendingjune2026">Office for National Statistics</a>, October 2026 (crime). <a href="https://www.ofcom.org.uk/siteassets/resources/documents/research-and-data/media-literacy-research/children/2026-children-and-parents-report/children-and-parents-media-use-and-attitudes-report-2025-6.pdf?v=418231">Ofcom</a>, 2026 (children).</p>
     </div>
   </section>
 
@@ -365,6 +365,9 @@
 </main>
 
 <footer>
+  <a class="wordmark" href="#top" aria-label="Keynilo, back to the top"><img src="img/clay/keynilo.webp" alt="" width="2000" height="667" loading="lazy"></a>
+  <div class="floor">
+  <img class="flower" src="img/clay/flower-2.webp" alt="" width="316" height="141" loading="lazy"><img class="flower" src="img/clay/flower-1.webp" alt="" width="230" height="145" loading="lazy">
   <div class="wrap">
     <p class="motto">Stop.<br>Check.<br>Then reply.</p>
     <nav aria-label="More">
@@ -389,7 +392,7 @@
     </nav>
     <p class="caution">Keynilo can miss risks or flag safe messages by mistake. In danger right now? Call 999.</p>
   </div>
-  <a class="wordmark" href="#top" aria-label="Keynilo, back to the top"><img src="img/things/teapot.webp" alt="" width="163" height="116" loading="lazy" style="--n:0;--x:20.2cqw;--w:8.2cqw;--y:calc(100% - 0.5cqw)"><img src="img/things/cat.webp" alt="" width="264" height="141" loading="lazy" style="--n:1;--x:45.3cqw;--w:12.6cqw;--y:calc(100% - 0.75cqw)"><img src="img/things/lamp.webp" alt="" width="162" height="225" loading="lazy" style="--n:2;--x:65.6cqw;--w:8.4cqw;--y:calc(100% - 0.5cqw)"><img src="img/things/plant.webp" alt="" width="168" height="309" loading="lazy" style="--n:3;--x:88.2cqw;--w:5.6cqw;--y:calc(100% - 1.1cqw)"><span aria-hidden="true"><span>K</span><span>e</span><span>y</span><span>n</span><span>i</span><span>l</span><span>o</span></span></a>
+  </div>
 </footer>
 </body>
 </html>
