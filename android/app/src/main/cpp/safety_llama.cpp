@@ -17,6 +17,7 @@
 #include <cstdio>
 #include <functional>
 #include <mutex>
+#include <regex>
 #include <string>
 #include <vector>
 
@@ -42,6 +43,7 @@ struct Engine {
     int n_prefix = 0;                  // tokens of the system prompt that stay in memory
     std::vector<llama_token> before;   // user header
     std::vector<llama_token> after;    // end of user turn + assistant header
+    std::vector<std::vector<llama_token>> usual;   // answers that the grammar allows, to guess the next words from
     std::atomic<bool> cancel{false};
     std::mutex mutex;
 
@@ -60,8 +62,8 @@ std::vector<llama_token> tokenize(const llama_vocab * vocab, const std::string &
     return out;
 }
 
-// Feed tokens to the model in chunks. Only the last token needs an output.
-bool decode(Engine & e, const std::vector<llama_token> & tokens, int pos) {
+// Feed tokens to the model in chunks. Only the last token needs an output, unless they are guesses to check.
+bool decode(Engine & e, const std::vector<llama_token> & tokens, int pos, bool every = false) {
     for (size_t i = 0; i < tokens.size(); i += e.n_batch) {
         const size_t end = std::min(tokens.size(), i + e.n_batch);
         llama_batch_ext_clear(e.batch);
@@ -69,7 +71,7 @@ bool decode(Engine & e, const std::vector<llama_token> & tokens, int pos) {
             const int32_t idx = llama_batch_ext_add_token(e.batch, 0, tokens[j]);
             const llama_pos p = pos + (int) j;
             if (idx < 0 || !llama_batch_ext_set_pos(e.batch, idx, &p)) return false;
-            if (j + 1 == tokens.size()) llama_batch_ext_set_output_logits(e.batch, idx, true);
+            if (every || j + 1 == tokens.size()) llama_batch_ext_set_output_logits(e.batch, idx, true);
         }
         if (llama_process(e.ctx, LLAMA_PROCESS_TYPE_DECODE, e.batch) != 0) return false;
     }
@@ -78,8 +80,9 @@ bool decode(Engine & e, const std::vector<llama_token> & tokens, int pos) {
 
 // The most likely token that the grammar allows. Checking the top token first is cheap, and after
 // fine-tuning it is nearly always allowed, so the slow full check rarely runs.
-llama_token pick(Engine & e) {
-    const float * logits = llama_get_logits_ith(e.ctx, -1);
+llama_token pick(Engine & e, int at = -1) {
+    const float * logits = llama_get_logits_ith(e.ctx, at);
+    if (!logits) return -1;
     const int n_vocab = llama_vocab_n_tokens(e.vocab);
     llama_token best = 0;
     for (llama_token t = 1; t < n_vocab; ++t) if (logits[t] > logits[best]) best = t;
@@ -97,6 +100,45 @@ llama_token pick(Engine & e) {
     float top = -INFINITY;
     for (size_t i = 0; i < cur.size; ++i) if (cur.data[i].logit > top) { top = cur.data[i].logit; best = cur.data[i].id; }
     return best;
+}
+
+// Every check ends in the same few sentences of JSON, and most of their words are certain once the first are there. So they are
+// written out here from the grammar, and the model gets the likely rest in one go in place of word by word. It still chooses
+// each word itself: a guess that is not its own choice is thrown away. Other grammars have no such answers, and nothing changes.
+std::vector<std::vector<llama_token>> usual_answers(const llama_vocab * vocab, const std::string & grammar) {
+    const auto rule = [&](const std::string & name) {
+        std::vector<std::string> words;
+        const size_t start = grammar.find("\n" + name + " ");
+        if (start == std::string::npos) return words;
+        const std::string line = grammar.substr(start + 1, grammar.find('\n', start + 1) - start - 1);
+        static const std::regex phrase("[a-z][a-z_' -]{3,}[a-z]");
+        for (std::sregex_iterator i(line.begin() + (long) line.find("::="), line.end(), phrase), end; i != end; ++i) words.push_back(i->str());
+        return words;
+    };
+    std::vector<std::vector<llama_token>> out;
+    const auto add = [&](const std::string & label, const std::string & reason, const std::string & action) {
+        out.push_back(tokenize(vocab, "{\"label\":\"" + label + "\",\"confidence\":0.95,\"reasons\":[\"" + reason + "\"],\"action\":\"" + action + "\"}", false, false));
+    };
+    const auto labels = rule("risky-label");
+    const char * groups[] = {"urgency", "money", "identity", "harm"};
+    if (labels.size() != 4) return out;
+    for (const auto & reason : rule("safe-reason")) add("safe", reason, "allow");
+    for (size_t i = 0; i < 4; ++i) for (const auto & reason : rule(groups[i])) add(labels[i], reason, "block_and_pause");
+    return out;
+}
+
+// What followed the last few words of [so_far] in a usual answer. The longest match counts.
+std::vector<llama_token> guess(const Engine & e, const std::vector<llama_token> & so_far) {
+    constexpr size_t longest = 5, ahead = 12;
+    for (size_t n = std::min(longest, so_far.size()); n > 0; --n) {
+        for (const auto & answer : e.usual) {
+            const auto at = std::search(answer.begin(), answer.end(), so_far.end() - (long) n, so_far.end());
+            if (at == answer.end() || at + (long) n == answer.end()) continue;
+            const auto from = at + (long) n;
+            return {from, from + std::min<long>((long) ahead, answer.end() - from)};
+        }
+    }
+    return {};
 }
 
 // Reads the system prompt, or fetches what an earlier start made of it. Android makes us let go of the model all the time, and on
@@ -173,6 +215,7 @@ Java_app_safetykeyboard_detect_NativeLlama_load(
     e->before = tokenize(e->vocab, chatml ? "<|im_start|>user\n" : "<|start_header_id|>user<|end_header_id|>\n\n", false, true);
     e->after = tokenize(e->vocab, chatml ? "<|im_end|>\n<|im_start|>assistant\n"
                                          : "<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n", false, true);
+    e->usual = usual_answers(e->vocab, bytes_to_string(env, j_grammar));
     // One file for each prompt: checks and family insights each have their own.
     const std::string kept = path + ".read-" + std::to_string(std::hash<std::string>{}(system));
     if (!read_prefix(*e, prefix, kept)) { LOGE("could not process the system prompt"); delete e; return 0; }
@@ -203,15 +246,31 @@ Java_app_safetykeyboard_detect_NativeLlama_classify(JNIEnv * env, jobject, jlong
     int pos = e->n_prefix;
     if (decode(*e, tokens, pos)) {
         pos += (int) tokens.size();
-        for (int i = 0; i < max_tokens; ++i) {
-            const llama_token t = pick(*e);
-            if (t < 0) break;
+        std::vector<llama_token> written;
+        llama_token t = pick(*e);
+        while (t >= 0 && (int) written.size() < max_tokens) {
             if (llama_vocab_is_eog(e->vocab, t)) { finished = true; break; }
-            llama_sampler_accept(e->grammar, t);
-            char piece[128];
-            const int n = llama_token_to_piece(e->vocab, t, piece, sizeof(piece), 0, false);
-            if (n > 0) answer.append(piece, n);
-            if (!decode(*e, {t}, pos++)) break;
+            const auto write = [&](llama_token token) {
+                llama_sampler_accept(e->grammar, token);
+                char piece[128];
+                const int n = llama_token_to_piece(e->vocab, token, piece, sizeof(piece), 0, false);
+                if (n > 0) answer.append(piece, n);
+                written.push_back(token);
+            };
+            write(t);
+            std::vector<llama_token> next = {t};
+            const auto guesses = guess(*e, written);
+            next.insert(next.end(), guesses.begin(), guesses.end());
+            if (pos + (int) next.size() > e->n_ctx) next.resize(1);
+            if (!decode(*e, next, pos, true)) break;
+            size_t good = 0;
+            t = pick(*e, 0);
+            while (good + 1 < next.size() && t == next[good + 1] && (int) written.size() < max_tokens) {
+                write(t);
+                t = pick(*e, (int) ++good);
+            }
+            pos += 1 + (int) good;
+            if (good + 1 < next.size()) llama_memory_seq_rm(memory, 0, pos, -1);
         }
     }
     llama_memory_seq_rm(memory, 0, e->n_prefix, -1);  // forget the message straight away
