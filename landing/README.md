@@ -9,7 +9,6 @@ Plain HTML, CSS and JavaScript. There is nothing to install or build.
 | Path | What it is |
 | --- | --- |
 | `index.html`, `style.css`, `main.js` | Select any of the four examples in “Spot the signs” (features page) with its icon. The selection stays put while the page scrolls. |
-| `clay.css` | Only for `index.html`: the clay top, "Why we started", the five cards and the village at the end |
 | `tour.html`, `tour.css`, `tour.js` | The tour: the app recording, played in the phone one part at a time |
 | `video/` | The recording in seven clips, with a first picture of each. The app's real screens, drawn from its code, with made-up names and messages. The clips are cut from the app walkthrough, which is not in this repository |
 | `founders.js` | Moves the founders' cards by swiping, dragging, a click on a card or the arrow keys. Each card is a `figure` in `index.html`: the quote, the name, the role and the logo, and a photo (`<img>` in `.portrait`), with the pictures in `img/founders/`. Only words the person has agreed to. A class (`one` to `four`) gives it its colours and the shape of its photo, and `brief` sets a short quote larger |
@@ -26,7 +25,8 @@ Plain HTML, CSS and JavaScript. There is nothing to install or build.
 | `img/balloon`, `wild-flowers` | Stand on the line between two sections (`.bridge` in `style.css`) |
 | `img/bubble`, `trap`, `table`, `pasta`, `art-selfie` | Not used at the moment |
 | `img/paintings/` | The paintings that pages show, copied from `art/people/paintings/`. Vercel leaves `art/` out (`.vercelignore`), so a page must never point into it |
-| `img/clay/`, `clay.css` | The clay landing page. The pictures were given to us and cut into pieces (background removed, moving parts apart), which `clay.css` puts back together and moves. `floor.webp` and the flowers in the other pages' footers come from `art/clay.py` |
+| `img/clay/` | Clay pictures given to us, cut into pieces. The live page uses the safe and the `say-` bubbles in "Why we started". `floor.webp` and the flowers in the footer come from `art/clay.py` |
+| `art/clay-page/` | The whole landing page in clay (was live for a short time on 28 December 2026), put aside to continue later. To see it: copy its three files over `index.html` and `main.js`, and next to `style.css`. It uses the rest of `img/clay/` |
 | `art/people/bits.py`, `art/people/puppets/*.png` | Things that leave a hand (letter, biscuit) and an open palm for the moment they are in the air, cut from the paintings or painted to match. Run it before `puppet.py` |
 | `puppets.js`, `people/*.puppet.json`, `people/*.webp`, `art/people/puppet.py`, `art/people/puppets/` | The moving people. `puppet.py` cuts the original painting into layers along the polygons in `puppets/<name>.json`, `puppets.js` bends the layers round joints and holds the acting (`cast`). Hands and faces are never drawn again. The painting itself stays for people who ask for less motion, and without WebGL. In the console, `puppets.show('mail', 3)` stops on one moment |
 | `features.html`, `features.css`, `carousel.js` | The eight panels that move by themselves. The words are in `art/pages/features.html`, and `art/pages.py` writes the page |
@@ -34,7 +34,6 @@ Plain HTML, CSS and JavaScript. There is nothing to install or build.
 | `alive.js`, `img/parts-*`, `art/parts.py` | Not used any more. They bent the flat pictures before the people were redrawn |
 | `img/spot-*` | Icons copied from the app (`android/app/src/main/res/drawable-nodpi`) |
 | `.meet` in `index.html`, `style.css`, `main.js` | Five full-width, interlocking panels show notification checks, scam clues, family alerts, a diary with a lock and offline AI. Lottie animates the mailbox, alarm and sofa. The plane holds a steady heading while foreground and background clouds pass at different speeds. Reduced motion shows still frames. |
-| `clay.css` | Only for `index.html`: the clay top, "Why we started", the five cards and the village at the end |
 | `#privacy` | The privacy comparison opens via the homepage navigation, footer and tour. Otherwise the founder cards follow the features directly. |
 | `img/guardian/` | The guardian, modelled and rendered in Blender by the scripts in `art/3d` (how to run them is at the top of `render.py`; `night.py` makes the one with the lantern, and `app.py` the parts for the Android app). Each loop has a `-still` picture for people who ask their device for less motion |
 | `img/phone*` | The phone's frame and camera, from `art/3d/phone.py`. The screen inside it is HTML in `index.html`, in the app's own sizes. The walkthrough video uses the same phone |

@@ -23,13 +23,7 @@ const entrance = new IntersectionObserver((entries) => {
     target.querySelectorAll('[data-count]').forEach(count)
   }
 }, { threshold: .25 })
-$$('[data-rise], .stolen, .count, .warning, .village').forEach((el) => entrance.observe(el))
-
-/* The clay scenes only move while they are on the screen. */
-const near = new IntersectionObserver((entries) => {
-  for (const { isIntersecting, target } of entries) target.classList.toggle('near', isIntersecting)
-}, { rootMargin: '80px' })
-$$('.diorama, .clock').forEach((scene) => near.observe(scene))
+$$('[data-rise], .stolen, .count, .friends, .warning, .diary').forEach((el) => entrance.observe(el))
 
 /* What is stolen while somebody reads this page: £659.5 million over the 181 days from January to June 2026. */
 const meter = $('[data-meter]')

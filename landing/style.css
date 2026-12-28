@@ -248,67 +248,49 @@ h1, h2 { font: 800 clamp(3.1rem, 8.6vw, 8.2rem)/.86 Bricolage, 'Arial Black', sa
 .say .go { background: var(--green); color: var(--forest) }
 .say .shut svg { width: 5.4cqw; stroke: #fff; stroke-width: 2.4 }
 
-/* Why we started: four figures, each with a chart made of clay. */
-.why { position: relative; z-index: 5; background: #fff; padding-block: clamp(64px, 7.4vw, 118px) clamp(56px, 7vw, 110px) }
-.why .wrap { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(14px, 1.7vw, 24px) }
-.why h2 { grid-column: 1 / 8; font-size: clamp(3.1rem, 8.4vw, 7.5rem) }
-.why .lead { grid-column: 8 / -1; align-self: end; margin-bottom: .5em; font-size: clamp(1.15rem, 1.6vw, 1.42rem); line-height: 1.42; text-wrap: pretty }
-.why h2, .why .lead { padding-bottom: clamp(14px, 2vw, 30px) }
-.fact { position: relative; overflow: hidden; container-type: inline-size; border-radius: clamp(26px, 2.8vw, 42px); padding: clamp(24px, 2.7vw, 42px); color: var(--forest) }
-.fact strong { display: block; font: 800 clamp(4.6rem, 9.4vw, 9rem)/.8 Bricolage, sans-serif; letter-spacing: -.06em; font-variant-numeric: tabular-nums }
-.fact h3 { font: 700 clamp(1.35rem, 2vw, 1.85rem)/1.14 'DM Sans', sans-serif; letter-spacing: -.025em; text-wrap: balance }
-.fact strong + h3 { margin-top: .75em }
-.fact p { margin-top: .55em; max-width: 25em; line-height: 1.42; opacity: .84; text-wrap: pretty }
-.fact.online { grid-column: 1 / 8; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 8fr); gap: 24px; background: var(--forest); color: #fff }
-.online figcaption { display: flex; flex-direction: column }
-.online figcaption p { margin-top: auto; padding-top: 1em }
-.online strong { color: var(--green) }
-.bars { list-style: none; align-self: end; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4%; line-height: 1.25; font-size: 1rem }
-.bars li { display: grid; grid-template-rows: 1fr auto minmax(2.5em, auto); text-align: center }
-.bars b { font: 800 1.6rem/1 Bricolage, sans-serif; letter-spacing: -.03em; padding: 14px 0 6px }
-.bars span { position: relative; align-self: end; transform-origin: 50% 100% }
-.bars span img { display: block; width: 84%; margin-inline: auto }
-.bars li:first-child span img:first-child { width: 58%; margin-bottom: -5% }
-.fact.crime { grid-column: 8 / -1; display: grid; align-content: space-between; gap: 20px; background: #ffecc2 }
-.ring { position: relative; width: min(100%, 390px); margin-inline: auto; padding: 0 5% }
-.ring img { width: 100% }
-.ring strong { position: absolute; inset: 0; display: grid; place-content: center; font-size: clamp(3.6rem, 19cqw, 5.7rem) }
-.fact.cases { grid-column: 1 / 6; display: grid; align-content: space-between; gap: 26px; background: #ffdfd8 }
-.stacks { display: flex; justify-content: center; gap: 8% }
-.stacks span { position: relative; width: 31%; text-align: center; font-weight: 700; line-height: 2.2 }
-.stacks .extra { position: absolute; inset: 0 0 auto }
-.fact.children { grid-column: 6 / -1; display: grid; align-content: space-between; gap: 26px; background: #e4f5d3 }
-.bubbles { display: flex; align-items: flex-end; gap: 1.6% }
-.bubbles img { flex: 1; min-width: 0 }
-.bubbles img:nth-child(3) { flex-grow: 1.14 }
-.sources { grid-column: 1 / -1; margin-top: 10px; font-size: .94rem; color: var(--grey) }
+/* Why we started: one sum, then three rows of ten clay bubbles. The share in red is the figure. */
+.why { position: relative; z-index: 5; background: #fff3d9; color: var(--forest); padding-block: clamp(58px, 6.4vw, 104px) clamp(44px, 5vw, 80px); overflow: clip }
+.why .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27em); align-items: end }
+.why .wrap > :is(.stolen, .tally, .sources) { grid-column: 1 / -1 }
+.why h2 { font-size: clamp(2.4rem, 5vw, 4.6rem) }
+.why .lead { padding: 0; margin: 0; font-size: clamp(1.12rem, 1.5vw, 1.32rem); line-height: 1.42; text-wrap: pretty }
+.stolen { position: relative; margin-top: clamp(20px, 2.6vw, 42px) }
+.sum { font: 800 clamp(6.4rem, 16vw, 14.6rem)/.86 Bricolage, sans-serif; letter-spacing: -.075em; margin-left: -.045em; color: #d94a43; font-variant-numeric: lining-nums }
+.stolen > img { position: absolute; right: 0; bottom: 0; width: 26.5%; height: auto; filter: drop-shadow(0 18px 14px #6b3a0f38); transform-origin: 60% 100% }
+.stolen > div { display: flex; flex-wrap: wrap; align-items: end; gap: 14px clamp(20px, 2.4vw, 36px); max-width: 72%; padding-top: clamp(16px, 2vw, 30px) }
+.big { max-width: 15em; font: 700 clamp(1.35rem, 2.1vw, 1.95rem)/1.18 'DM Sans', sans-serif; letter-spacing: -.025em; text-wrap: balance }
+.meter { line-height: 1.3 }
+.meter b { display: block; font: 800 clamp(1.9rem, 3vw, 2.8rem)/1 Bricolage, sans-serif; letter-spacing: -.04em; font-variant-numeric: tabular-nums }
+.meter span { display: block; max-width: 15em; margin-top: 4px; text-wrap: balance }
+.tally { list-style: none; margin-top: clamp(30px, 3.4vw, 54px) }
+.tally li { display: grid; grid-template-columns: 19.5% minmax(0, 1fr) 26%; gap: clamp(16px, 2.6vw, 40px); align-items: center; padding: clamp(20px, 2vw, 30px) 0; border-top: 3px solid var(--forest) }
+.tally strong { font: 800 clamp(3.4rem, 7vw, 6.2rem)/.8 Bricolage, sans-serif; letter-spacing: -.065em; font-variant-numeric: tabular-nums }
+.tally h3 { font: 700 clamp(1.25rem, 1.75vw, 1.6rem)/1.14 'DM Sans', sans-serif; letter-spacing: -.025em; text-wrap: balance }
+.tally p { margin-top: .4em; line-height: 1.4; color: #44552f; text-wrap: pretty }
+.ten { display: grid; --cut: calc(var(--p) * 1%) }
+.ten > div { grid-area: 1 / 1; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); clip-path: inset(-10% -5% -10% var(--cut)) }
+.ten > .bad { clip-path: inset(-10% calc(100% - var(--cut)) -10% -5%) }
+.ten img { width: 100%; height: auto; aspect-ratio: 250 / 239 }
+.sources { margin: 0; padding-top: 20px; border-top: 3px solid var(--forest); font-size: .92rem; color: #56623f }
 @media (prefers-reduced-motion: no-preference) {
-  .js .fact:not(.in) :is(.bars span, .ring img, .stacks .extra, .bubbles img) { visibility: hidden }
-  .js .fact.in .bars span { animation: grow .95s var(--spring) backwards }
-  .js .fact.in .bars li:nth-child(2) span { animation-delay: .14s } .js .fact.in .bars li:nth-child(3) span { animation-delay: .28s }
-  .js .fact.in .bars li:first-child img:first-child { animation: perch .8s .6s var(--spring) backwards }
-  .js .fact.in .ring img { animation: roll 1.3s var(--spring) backwards }
-  .js .fact.in .extra { animation: fall .75s .5s cubic-bezier(.5, 0, .9, .5) backwards }
-  .js .fact.in .stacks span:last-child { animation: squash .5s 1.24s var(--glide) }
-  .js .fact.in .bubbles img { animation: pop .7s calc(var(--n, 0) * .12s) var(--spring) backwards; transform-origin: 40% 100% }
-  .bubbles img:nth-child(2) { --n: 1 } .bubbles img:nth-child(3) { --n: 3.4 } .bubbles img:nth-child(4) { --n: 2 }
-  @keyframes grow { from { transform: scale(1.2, 0) } }
-  @keyframes perch { from { transform: translateY(-160%) rotate(-20deg); opacity: 0 } }
-  @keyframes roll { from { transform: rotate(-150deg) scale(.3) } }
-  @keyframes fall { from { transform: translateY(-130%) rotate(-14deg) } }
-  @keyframes squash { 30% { transform: scale(1.06, .93) } 65% { transform: scale(.98, 1.03) } }
-  @keyframes pop { from { transform: scale(0) } }
+  .js .stolen > img { transition: transform .9s var(--spring), opacity .2s } .js .stolen:not(.in) > img { transform: translateY(30%) scale(.7); opacity: 0 }
+  .js .sum { transition: transform .8s var(--glide), opacity .4s } .js .stolen:not(.in) .sum { transform: translateY(14%); opacity: 0 }
+  .js .count:not(.in) .ten { --cut: 0% } .js .count:not(.in) .ten img { transform: scale(0) }
+  .js .count .ten > div { transition: clip-path 1.25s .7s cubic-bezier(.5, 0, .15, 1) }
+  .js .count.in .ten > :first-child img { animation: bubble-up .6s calc(var(--n, 0) * 45ms) var(--spring) backwards; transform-origin: 30% 100% }
+  @keyframes bubble-up { from { transform: scale(0) } }
+  .ten img:nth-child(2) { --n: 1 } .ten img:nth-child(3) { --n: 2 } .ten img:nth-child(4) { --n: 3 } .ten img:nth-child(5) { --n: 4 } .ten img:nth-child(6) { --n: 5 } .ten img:nth-child(7) { --n: 6 } .ten img:nth-child(8) { --n: 7 } .ten img:nth-child(9) { --n: 8 } .ten img:nth-child(10) { --n: 9 }
 }
-.stacks span:last-child { transform-origin: 50% 90% }
 @media (max-width: 860px) {
   .why .wrap { grid-template-columns: minmax(0, 1fr) }
-  .why :is(h2, .lead, .fact, .sources) { grid-column: 1 }
-  .why h2 { font-size: min(15.6vw, 6.4rem); padding-bottom: 0 }
-  .fact strong { font-size: 24cqw }
-  .fact.online { grid-template-columns: minmax(0, 1fr); gap: 34px }
-  .ring { width: 78% }
-  .ring strong { font-size: 14cqw }
-  .stacks span { width: 32% }
+  .why h2 { font-size: min(13.4vw, 5.4rem) }
+  .why .lead { margin-top: 16px }
+  .sum { font-size: 26.6vw }
+  .stolen > img { width: 35vw; right: -2vw }
+  .stolen > div { display: block; max-width: 60% }
+  .meter { margin-top: 14px }
+  .tally li { grid-template-columns: auto minmax(0, 1fr); gap: 14px 16px }
+  .tally li > :last-child { grid-area: 1 / 2 } .tally .ten { grid-column: 1 / -1 }
 }
 
 /* Spot the signs */
