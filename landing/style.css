@@ -323,10 +323,11 @@ footer nav a:hover { color: var(--green); text-decoration: underline; text-under
 .wordmark { display: block; position: relative; height: 12.4vw; margin-top: clamp(130px, 16vw, 290px); color: var(--green); text-decoration: none; text-align: center; container-type: inline-size }
 .wordmark > span { position: absolute; left: 0; right: .9cqw; top: -4.3cqw; z-index: 1; font: 800 25.1cqw/1 Bricolage, sans-serif; letter-spacing: -.05em; text-transform: uppercase; white-space: nowrap }
 .wordmark > span > span { display: inline-block; transition: transform .7s var(--spring) }
-.wordmark img { position: absolute; width: 23cqw; left: 51.5cqw; bottom: calc(100% - .4cqw) }
+/* Small things from the warnings stand on the letters. */
+.wordmark img { position: absolute; z-index: 2; width: var(--w); left: var(--x); bottom: var(--y); rotate: var(--r, 0deg) }
 .js .wordmark:not(.in) > span > span { transform: translateY(70%) }
-.js .wordmark img { transition: transform .8s .45s var(--spring) }
-.js .wordmark:not(.in) img { transform: translateY(105%) }
+.js .wordmark img { transition: transform .7s calc(.5s + var(--n) * .12s) var(--spring), opacity .2s calc(.5s + var(--n) * .12s) }
+.js .wordmark:not(.in) img { transform: translateY(-120%) rotate(-30deg); opacity: 0 }
 .wordmark.in > span > span:nth-child(2) { transition-delay: .05s } .wordmark.in > span > span:nth-child(3) { transition-delay: .1s } .wordmark.in > span > span:nth-child(4) { transition-delay: .15s }
 .wordmark.in > span > span:nth-child(5) { transition-delay: .2s } .wordmark.in > span > span:nth-child(6) { transition-delay: .25s } .wordmark.in > span > span:nth-child(7) { transition-delay: .3s }
 @media (max-width: 1000px) { footer .wrap { grid-template-columns: minmax(0, 1fr) } }
@@ -690,32 +691,34 @@ footer nav a:hover { color: var(--green); text-decoration: underline; text-under
 .notice svg { flex: none; width: 16%; aspect-ratio: 55/59; fill: #226b36 }
 .notice b { display: block; font: 800 1.36em/1.1 Bricolage,sans-serif; letter-spacing: -.035em; margin-bottom: 4px }
 
-/* Founders and their teams: one headline over three cards that fill the row. On smaller screens the cards are a row to swipe.
+/* Founders and their teams: large cards in a row that is dragged, swiped or scrolled sideways, and runs past the right edge.
    It starts on a diagonal, like the interactive story above. */
 .founders {
   --edge: min(2.5vw,48px);
-  --side: max(var(--gutter), (100vw - 1560px) / 2);
+  --side: calc(var(--gutter) + max(0px, (100vw - 1320px) / 2));
   position: relative; margin-top: calc(-1 * var(--edge)); padding: calc(clamp(56px,6vw,96px) + var(--edge)) 0 clamp(64px,7vw,110px);
   background: #fff; clip-path: polygon(0 var(--edge),100% 0,100% 100%,0 100%);
 }
-.lead { padding-inline: var(--side); margin-bottom: clamp(34px, 3.4vw, 56px) }
-.lead h2 { font-size: min(6.3vw, 7rem); line-height: .91 }
+.lead { padding-inline: var(--side); margin-bottom: clamp(30px, 3.2vw, 52px) }
+.lead h2 { font-size: min(5.7vw, 5.4rem); line-height: .91 }
 .lead .line { display: inline-block; white-space: nowrap }
-.lead p { margin-top: 18px; font-size: clamp(1.18rem,1.6vw,1.45rem); line-height: 1.4; color: var(--grey) }
-.voices { position: relative }
+.lead p { margin-top: 16px; font-size: clamp(1.18rem,1.6vw,1.45rem); line-height: 1.4; color: var(--grey) }
+.voices { position: relative; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none }
 .voices:focus-visible { outline-offset: -4px }
-/* The widths follow the photos, two square and one 4:3, so that all three are whole and equally high. */
-.track { display: grid; grid-template-columns: 3fr 3fr 4fr; gap: clamp(12px, 1.2vw, 20px); padding-inline: var(--side) }
-/* One card: their company, the words, who said them, then their whole photo. */
+.founders.ready .voices { overflow: clip; cursor: grab; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none }
+.founders.ready .voices:active { cursor: grabbing }
+.track { display: flex; padding-left: var(--side) }
+/* One card: their company, the words and the name, with their photo beside it. The photos are whole and equally high,
+   so a card is as wide as its photo asks for. */
 .track figure {
-  --pad: clamp(24px, 2.2vw, 38px);
-  position: relative; min-width: 0; padding: calc(var(--pad) + 58px) var(--pad) 0;
-  display: flex; flex-direction: column; overflow: hidden; isolation: isolate;
-  border-radius: 40px; background: var(--paper); color: var(--text);
+  --high: clamp(420px, 34vw, 520px); --pad: clamp(28px, 2.7vw, 42px);
+  position: relative; flex: none; display: grid; grid-template-columns: clamp(330px, 29vw, 440px) auto; height: var(--high); margin-right: clamp(14px, 1.4vw, 22px);
+  overflow: hidden; isolation: isolate; scroll-snap-align: start; border-radius: 40px; background: var(--paper); color: var(--text);
 }
-.track blockquote { margin: 0; padding: 0; background: none; border-radius: 0; font-size: clamp(1.25rem, 1.72vw, 1.75rem); font-weight: 500; line-height: 1.27; letter-spacing: -.022em; text-wrap: pretty }
+.track figure:last-child { margin-right: var(--side) }
+.track blockquote { margin: 0; padding: calc(var(--pad) + 60px) var(--pad) 0; background: none; border-radius: 0; font-size: clamp(1.45rem, 1.95vw, 1.9rem); font-weight: 500; line-height: 1.25; letter-spacing: -.024em; text-wrap: pretty }
 .track em { font-style: normal; color: var(--loud) }
-.track figcaption { margin-top: auto; padding-top: 30px; line-height: 1.3 }
+.track figcaption { grid-row: 2; align-self: end; padding: 20px var(--pad) var(--pad); line-height: 1.3 }
 .track figcaption b { display: block; font: 800 1.5rem/1.05 Bricolage, sans-serif; letter-spacing: -.035em; color: var(--loud) }
 .track figcaption span { display: block; margin-top: 6px; font-size: 1rem }
 /* The company's logo and name, and a line for those who worked on Keynilo itself. */
@@ -723,34 +726,28 @@ footer nav a:hover { color: var(--green); text-decoration: underline; text-under
 .firm img, .firm > svg:first-child { flex: none; width: 28px; height: 28px; object-fit: contain }
 .firm .word { width: auto; height: 18px }
 .track figcaption .also { margin-top: 2px; font-size: .95rem }
-/* Photos are shown whole, at their own shape: nothing is cut off. */
-.portrait { flex: none; margin: 24px calc(-1 * var(--pad)) 0 }
-.portrait img { width: 100%; height: auto }
-.one { --paper: var(--forest); --text: #cfe3c0; --loud: var(--green); --shade: var(--green); --deep: #163300 }
-.two { --paper: var(--green); --text: #2c4a14; --loud: #102500; --shade: #d0f7b2; --deep: #2f6b1c }
-.three { --paper: #2b50e2; --text: #d3deff; --loud: #fff; --shade: #a9c4ff; --deep: #142a80 }
-.four { --paper: #dbd1ff; --text: #533a75; --loud: #301550; --shade: #b7a4fb; --deep: #301550 }
+.portrait { grid-area: 1 / 2 / 3; height: var(--high) }
+.portrait img { width: auto; height: 100%; max-width: none }
+.one { --paper: var(--forest); --text: #cfe3c0; --loud: var(--green) }
+.two { --paper: var(--green); --text: #2c4a14; --loud: #102500 }
+.three { --paper: #2b50e2; --text: #d3deff; --loud: #fff }
+.four { --paper: #dbd1ff; --text: #533a75; --loud: #301550 }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .track figure { animation: arrive-card linear both; animation-timeline: view(); animation-range: entry 0% entry 55% }
-    .track .two { animation-range-end: entry 68% }
-    .track .three { animation-range-end: entry 80% }
-    @keyframes arrive-card { from { translate: 0 90px } }
+    .track { animation: arrive-row linear both; animation-timeline: view(); animation-range: cover 0% cover 42% }
+    @keyframes arrive-row { from { translate: 22vw 0 } }
   }
 }
-@media (max-width: 1100px) {
+@media (max-width: 860px) {
   .lead h2 { font-size: min(14vw, 6rem) }
   .lead .line { display: block }
-  .lead p { margin-top: 16px }
-  .voices { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none }
-  .founders.ready .voices { overflow: clip; cursor: grab; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none }
-  .founders.ready .voices:active { cursor: grabbing }
-  .track { display: flex; gap: 0; padding-right: 0 }
-  /* The photos are equally high here as well, and the widths follow. */
-  .track figure { --photo: min(76vw, 340px); flex: none; width: var(--photo); margin-right: 12px; scroll-snap-align: start; border-radius: 32px; animation: none }
+  /* On a phone the photo stands under the words. */
+  .track figure { --photo: min(78vw, 360px); display: flex; flex-direction: column; width: var(--photo); height: auto; margin-right: 12px; border-radius: 32px }
   .track .three { width: min(calc(var(--photo) * 4 / 3), 88vw) }
-  .track figure:last-child { margin-right: var(--gutter) }
   .track blockquote { font-size: min(5.4vw, 1.4rem) }
+  .track figcaption { margin-top: auto; align-self: stretch }
+  .portrait { height: auto }
+  .portrait img { width: 100%; height: auto }
 }
 .get { background: var(--green); color: var(--forest); overflow: clip }
 .get .wrap { grid-template-columns: .82fr 1.18fr; padding-bottom: 0 }
