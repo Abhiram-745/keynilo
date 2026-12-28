@@ -29,6 +29,29 @@ On the 1,496 messages of the test set, the model alone:
 
 It still notices fewer scam texts than run 2 did: 217 of 250, not 230.
 
+### Round 3: phone notices, and blends
+
+Both models took some harmless phone notices ("Battery low", "Powering off") for threats. Two more trainings with `written/round3.txt`
+cured that, but each result was worse than before at something else, such as distress or scam texts. The average of several trained models
+(`blend.py`) is better than its parts:
+
+- **Large:** 1.5B of round 2, round 3 and round 3b, from their Q4_K_M files.
+- **Small:** 0.6B of round 1 and round 3, from their Q8_0 files.
+
+| | Large, round 2 | Large, blend | Small, round 1 | Small, blend |
+|---|---|---|---|---|
+| Risky messages noticed | 89.9% | 89.6% | 87.9% | 87.8% |
+| Harmless ones flagged | 4.2% | 3.2% | 6.7% | 5.9% |
+| Exactly right | 91.7% | 92.3% | 88.9% | 89.7% |
+| In the app, unseen, Balanced (467) | 334 right | 339 right | 331 right | 330 right |
+| In the app, unseen, Careful (467) | 411 right | 412 right | 387 right | 399 right |
+| ... distress noticed, Careful (97) | 89 | 87 | 83 | 87 |
+| ... harmless flagged, Careful (213) | 7 | 9 | 17 | 14 |
+| Harmless phone notices flagged, Careful (90) | 11 | 1 | 7 | 0 |
+
+The gains outside phone notices are small, and several candidates were compared on these same messages, so do not read much into them.
+Round 3b had only 120 of the harmless notices that `expand.py` wrote. With all 571, the models trusted short service texts too much.
+
 Both are Apache 2.0. Qwen3.5-0.8B does not fit yet: the app's bridge keeps the system prompt in memory and forgets each message
 after it, and that model's memory cannot be cut back like that.
 
@@ -54,6 +77,7 @@ and the JSON stay the same.
 - **Nobody's private messages from this app.** They never leave the phone.
 - `expand.py` asks a larger open model for other people's versions of the written messages. The run goes on without it if it fails.
 - `written/round2.txt` answers what the first round got wrong on run 2's old test file, not on the test set below.
+- `written/round3.txt` has phone and account notices, and the scams that copy them.
 - The labels of the scams come from patterns in `prepare.py`, not from a person reading each one.
 
 ## The test set
@@ -61,7 +85,10 @@ and the JSON stay the same.
 1,496 messages that training never sees. Anything that shares 70% of its words with one of them is left out of training.
 `python prepare.py` prints a fingerprint of the set. Results can only be compared if it is the same: `f566e5f44c22bd4a`.
 
-It holds `unseen_check.txt` and `model_check.txt`. Do not read the first to find out what to add to `written/`.
+Two more lists are scored next to it and are not in the fingerprint: `notices_check.txt` and `phone_notices.txt`, what phones say by
+themselves and fakes of it. Training never sees them either.
+
+The set of 1,496 holds `unseen_check.txt` and `model_check.txt`. Do not read the first to find out what to add to `written/`.
 **A caveat:** whoever wrote `written/` had seen the first 30 lines of `unseen_check.txt`, all about distress. None was copied, and
 near copies are removed, but the result for "unseen: crisis" may be a little kind.
 
