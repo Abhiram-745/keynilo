@@ -36,6 +36,8 @@ fun AboutPrivacyScreen(modelOffered: Boolean, familiesOffered: Boolean, onBack: 
     InfoRow(SafetyIcons.Bell, "New message notifications", "From chat and email apps, while “Check notifications” is on. Other apps only if you turn on “Check every app”.")
     Divider(picture = true)
     InfoRow(SafetyIcons.Keyboard, "What you type", "Checked, then forgotten. Password, PIN, search and address boxes are never checked.")
+    Divider(picture = true)
+    InfoRow(SafetyIcons.Swap, "Websites, if you turn it on", "The address of a link that you tap, and the page that is open in your browser. Checked, then forgotten.")
     Section("What stays on this phone")
     InfoRow(SafetyIcons.Bookmark, "Flagged messages", "Kept for 30 days, encrypted. Delete them under Message checks.")
     Divider(picture = true)
@@ -48,7 +50,9 @@ fun AboutPrivacyScreen(modelOffered: Boolean, familiesOffered: Boolean, onBack: 
     InfoRow(SafetyIcons.CloudOff, "Upload your messages", "No server ever gets them. No ads, and no tracking.")
     Divider(picture = true)
     InfoRow(SafetyIcons.Lock, "Tell anyone behind your back", "You choose who to ask, and you press send." + if (familiesOffered) " Guardians only get alerts if you agree." else "")
-    if (modelOffered || familiesOffered) Section("When we go online")
+    Section("When we go online")
+    InfoRow(SafetyIcons.Swap, "For a fresh list of scam websites", "Once a day, while something is being checked. GitHub sees your internet address, but not which websites you open.")
+    if (modelOffered || familiesOffered) Divider(picture = true)
     if (modelOffered) InfoRow(SafetyIcons.Download, "To fetch the AI checker or the screenshot reader", "Only when you tap Download. Those websites see your internet address.")
     if (modelOffered && familiesOffered) Divider(picture = true)
     if (familiesOffered) {
@@ -84,6 +88,7 @@ internal val licences = listOf(
     Licence("Lottie and Okio", "Apache License 2.0. Play the moving pictures", "apache-2.0.txt"),
     Licence("ZXing", "Apache License 2.0. Offline QR code reader", "apache-2.0.txt"),
     Licence("llama.cpp", "MIT License", "llama.cpp.txt"),
+    Licence("Phishing.Database", "MIT License. The list of reported websites", "phishing-database.txt"),
     Licence("Word lists", "SCOWL, and counts from Google Books Ngrams by way of SymSpell, CC BY 3.0", "word-lists.txt"),
     Licence("DM Sans", "SIL Open Font License 1.1", "dm-sans.txt"),
     Licence("Bricolage Grotesque", "SIL Open Font License 1.1", "bricolage-grotesque.txt"),

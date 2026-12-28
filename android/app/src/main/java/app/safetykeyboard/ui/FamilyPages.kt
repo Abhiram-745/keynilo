@@ -129,7 +129,7 @@ class FamilyFlow(val families: Families, val feed: GuardianFeed, private val sco
     /** Where signing in leads to, if there is no family yet. */
     var next = saved.getOrElse(0) { FamilyRoutes.HOME }
     var email = saved.getOrElse(1) { "" }
-    var name = ""
+    var name = saved.getOrElse(3) { "" }
     var code = saved.getOrElse(2) { "" }
 
     /** An invitation was opened, and the page about families has not dealt with it yet. */
@@ -201,7 +201,7 @@ class FamilyFlow(val families: Families, val feed: GuardianFeed, private val sco
 fun rememberFamilyFlow(families: () -> Families, feed: () -> GuardianFeed): Lazy<FamilyFlow> {
     val scope = rememberCoroutineScope()
     fun flow(saved: List<String> = emptyList()) = lazy { FamilyFlow(families(), feed(), scope, saved) }
-    return rememberSaveable(saver = listSaver({ if (it.isInitialized()) listOf(it.value.next, it.value.email, if (it.value.opened) it.value.code else "") else emptyList() }, { flow(it) })) { flow() }
+    return rememberSaveable(saver = listSaver({ if (it.isInitialized()) listOf(it.value.next, it.value.email, if (it.value.opened || it.value.invitation != null) it.value.code else "", if (it.value.invitation != null) it.value.name else "") else emptyList() }, { flow(it) })) { flow() }
 }
 
 /** While somebody sets up the app, its next step comes after a page about families, and not the family. */
@@ -420,13 +420,14 @@ fun NavGraphBuilder.familyPages(
             flow.name = me
             go(FamilyRoutes.CONSENT)
         }
+        val me = flow.name.ifBlank { flow.myName() }
         if (flow.goOn && !flow.busy) LaunchedEffect(Unit) {
             flow.goOn = false
             flow.opened = false
-            if (flow.code.isNotEmpty() && flow.myName().isNotEmpty()) look(flow.code, flow.myName())
+            if (flow.code.isNotEmpty() && me.isNotEmpty()) look(flow.code, me)
         }
         // The camera of the phone reads the code, and the link in it opens this page again.
-        JoinScreen(flow.myName(), flow.code, flow.busy, flow.trouble, onBack, onCamera = { onOpen(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)) }, onLater = setUp?.goOn, onLook = ::look)
+        JoinScreen(me, flow.code, flow.busy, flow.trouble, onBack, onCamera = { onOpen(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)) }, onLater = setUp?.goOn, onLook = ::look)
     }
     composable(FamilyRoutes.CONSENT) {
         val flow = lazyFlow.value
@@ -434,7 +435,10 @@ fun NavGraphBuilder.familyPages(
         val invitation = remember { flow.invitation }
         val family = remember { mine.firstOrNull() }
         if (invitation == null && family == null) {   // Android closed the app in the meantime
-            LaunchedEffect(Unit) { home() }
+            LaunchedEffect(Unit) {
+                flow.goOn = flow.code.isNotEmpty()   // the page before this one looks the invitation up again, and comes back here
+                if (!flow.goOn || !nav.popBackStack(FamilyRoutes.JOIN, inclusive = false)) home()
+            }
             return@composable
         }
         FamilyConsentScreen(
@@ -444,6 +448,8 @@ fun NavGraphBuilder.familyPages(
             if (invitation != null) flow.start {
                 flow.families.join(flow.code, flow.name, yes)
                 flow.code = ""
+                flow.name = ""
+                flow.invitation = null
                 if (setUp == null) home() else {
                     setUp.joined(invitation.role)
                     nav.popBackStack(FamilyRoutes.JOIN, inclusive = true)   // the code is used up
@@ -468,11 +474,13 @@ fun NavGraphBuilder.familyPages(
         var role by rememberSaveable { mutableStateOf(Role.MEMBER) }
         var code by rememberSaveable { mutableStateOf<String?>(null) }
         var joined by rememberSaveable { mutableStateOf(emptyList<String>()) }
-        val invite = open.firstOrNull { it.code == code }
+        val invite = open.firstOrNull { it.code == code && it.role == role }
         fun make() = flow.start {
             // One that was never sent is as good as new. Every new one counts towards the ten that may be open.
-            val spare = families.invites.value.firstOrNull { it.role == role && it.until > now && it.mark !in settings.sentInvites }
-            code = (spare ?: families.invite(role)).code
+            val asked = role
+            val spare = families.invites.value.firstOrNull { it.role == asked && it.until > now && it.mark !in settings.sentInvites }
+            val made = spare ?: families.invite(asked)
+            if (role == asked) code = made.code   // or they changed their mind, and the next one is on its way
         }
         LaunchedEffect(role, code, flow.busy) { if (code == null && joined.isEmpty() && !flow.busy && flow.trouble == null) make() }
         // Two people with their phones next to each other: as soon as one has joined, the other one sees it.
@@ -505,9 +513,9 @@ fun NavGraphBuilder.familyPages(
                 onOpen(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, invitation(family?.name.orEmpty(), it)), null))
             },
             again = {
-                flow.trouble = null
                 joined = emptyList()
                 code = null
+                make()
             },
             done = {
                 if (!Warnings.allowed(context)) onAskToNotify()
@@ -593,7 +601,7 @@ private const val LOOK_AGAIN_MS = 4_000L
 @Composable
 private fun FamilySheets(sheet: Sure?, family: Family?, flow: FamilyFlow, confirmations: Confirmations, onClose: () -> Unit) {
     val families = flow.families
-    SheetHost(sheet, { it.title }, onClose) { current ->
+    SheetHost(sheet, { it.title }, onClose, held = flow.busy) { current ->
         fun sure(done: String, work: suspend () -> Unit) = flow.start {
             work()
             onClose()

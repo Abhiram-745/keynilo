@@ -11,6 +11,8 @@ class GuardianFeed(
     context: Context,
     private val ntfy: Ntfy,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** While Android hides what we show, nothing counts as shown, and it comes up once it can. */
+    private val mayShow: () -> Boolean = { true },
     private val show: (Notice) -> Unit,
 ) {
     private val prefs = context.getSharedPreferences("family_feed", Context.MODE_PRIVATE)
@@ -18,12 +20,15 @@ class GuardianFeed(
     /** Only while this phone belongs to a guardian. A new guardian hears about what comes next, and not about yesterday. */
     var open: Boolean
         get() = prefs.contains(SINCE)
-        set(on) = when {
-            !on -> prefs.edit {
-                remove(SINCE)
-                remove(KNOWN)
-                remove(SEEN)
-                // The address stays: only the ntfy app can take that back.
+        @Synchronized set(on) = when {
+            !on -> {
+                closed++
+                prefs.edit {
+                    remove(SINCE)
+                    remove(KNOWN)
+                    remove(SEEN)
+                    // The address stays: only the ntfy app can take that back.
+                }
             }
             prefs.contains(SINCE) -> Unit
             else -> prefs.edit {
@@ -32,9 +37,13 @@ class GuardianFeed(
             }
         }
 
+    /** Counts how often it was closed, so that an answer that comes too late is not shown to whoever has the phone now. */
+    private var closed = 0
+
     /** What the family server has. This is the sure way: it knows every alert, also those that ntfy would not take. */
+    @Synchronized
     fun known(alerts: List<FamilyAlert>) {
-        if (!open) return
+        if (!open || !mayShow()) return
         val until = prefs.getLong(KNOWN, clock() - CLOCKS_DIFFER * 1000)
         // A little overlap, because two alerts at the same moment may not turn up in order. [isNew] sees to it that none is shown
         // twice, but it forgets, so an old one does not get a second chance.
@@ -45,20 +54,25 @@ class GuardianFeed(
 
     /** Looks at the topic by itself. Out of reach is not worth a word: there is another look in a quarter of an hour. */
     suspend fun look(topic: String) {
-        if (!open) return
+        if (!open || !mayShow()) return
+        val before = closed
         val since = prefs.getLong(SINCE, 0)
         val posted = try {
             ntfy.look(topic, since)
         } catch (_: FamilyException) {
             return
         }
-        posted.mapNotNull { it.notice }.filter(::isNew).takeLast(MOST).forEach(show)
-        posted.maxOfOrNull { it.time }?.let { prefs.edit { putLong(SINCE, maxOf(it, since)) } }
+        synchronized(this) {
+            if (!open || closed != before) return
+            posted.mapNotNull { it.notice }.filter(::isNew).takeLast(MOST).forEach(show)
+            posted.maxOfOrNull { it.time }?.let { prefs.edit { putLong(SINCE, maxOf(it, since)) } }
+        }
     }
 
     /** The ntfy app got one for us. */
+    @Synchronized
     fun pushed(text: String) {
-        if (open) Notice.of(text)?.takeIf(::isNew)?.let(show)
+        if (open && mayShow()) Notice.of(text)?.takeIf(::isNew)?.let(show)
     }
 
     /** This phone has shown it. Any app can ask us to open a page about an alert, so the page asks here first. */

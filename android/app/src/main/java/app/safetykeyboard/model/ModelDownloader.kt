@@ -79,7 +79,11 @@ class ModelDownloader(
             // 206 continues where we stopped. 200 means that the server ignored the range and sends everything again.
             val from = if (connection.responseCode == HttpURLConnection.HTTP_PARTIAL) rangeStart(connection) else 0L
             if (from > part.length()) throw DownloadException(Failure.SERVER)
-            write(connection, from, keepGoing, onProgress).let { finished -> if (!finished) return false }
+            if (!write(connection, from, keepGoing, onProgress)) return false
+        } catch (e: DownloadException) {
+            throw e
+        } catch (e: IOException) {   // for example while the connection is closed
+            throw DownloadException(Failure.NETWORK, e)
         } finally {
             connection.disconnect()
         }
@@ -94,9 +98,11 @@ class ModelDownloader(
             throw DownloadException(Failure.NETWORK, e)
         }
         input.use {
-            RandomAccessFile(part, "rw").use { out ->
-                out.setLength(from)
-                out.seek(from)
+            onDisk { RandomAccessFile(part, "rw") }.use { out ->
+                onDisk {
+                    out.setLength(from)
+                    out.seek(from)
+                }
                 var done = from
                 var reported = 0L
                 val buffer = ByteArray(1 shl 16)
@@ -112,11 +118,7 @@ class ModelDownloader(
                         out.setLength(0)
                         throw DownloadException(Failure.WRONG_FILE)
                     }
-                    try {
-                        out.write(buffer, 0, n)
-                    } catch (e: IOException) {
-                        throw DownloadException(if (freeSpace() < SPARE_BYTES / 4) Failure.NO_SPACE else Failure.DISK, e)
-                    }
+                    onDisk { out.write(buffer, 0, n) }
                     done += n
                     val now = System.nanoTime()
                     if (now - reported > REPORT_EVERY_NS) {
@@ -124,11 +126,18 @@ class ModelDownloader(
                         onProgress(done)
                     }
                 }
-                out.fd.sync()
+                onDisk { out.fd.sync() }
                 onProgress(done)
             }
         }
         return true
+    }
+
+    /** Whatever the phone's own storage refuses is for the person to know, and not a reason to crash. */
+    private fun <T> onDisk(work: () -> T): T = try {
+        work()
+    } catch (e: IOException) {
+        throw DownloadException(if (freeSpace() < SPARE_BYTES / 4) Failure.NO_SPACE else Failure.DISK, e)
     }
 
     /** Follows redirects by hand, so that every hop is checked: file hosts pass large files on to a CDN. */

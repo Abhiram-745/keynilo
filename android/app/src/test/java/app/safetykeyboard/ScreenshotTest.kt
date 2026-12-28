@@ -44,6 +44,7 @@ import app.safetykeyboard.detect.Policy
 import app.safetykeyboard.detect.Label
 import app.safetykeyboard.detect.Action
 import app.safetykeyboard.data.Audience
+import app.safetykeyboard.detect.Danger
 import app.safetykeyboard.connect.Given
 import app.safetykeyboard.connect.ButtonsWidget
 import app.safetykeyboard.connect.HomeWidget
@@ -182,6 +183,9 @@ class ScreenshotTest {
     }
     @Test fun e_checkEmpty() = shoot("extra Check a message, empty") { CheckScreen("", {}, {}, checkImage = { error("not here") }) { text, _ -> CheckResult(Verdict.SAFE, text, emptyList()) } }
     @Test @Config(qualifiers = "+night") fun d_e_icons() = shoot("dark extra Icons") { IconSheet() }
+    @Test fun e_homeHushed() = shoot("extra Home, warnings hidden") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(protection = Protection.Partly, hushed = true), HomeActions()) } }
+    @Test fun s04g_notYet() = shoot("04g All set, nothing on yet") { AllSetScreen("Sam", {}, {}, {}, ready = false, text = "Nothing is checked yet. Finish on Home.") }
+    @Test fun s09_helpYoung() = shoot("09 Get help, under 19") { MainTabs(Tab.Help, {}) { HelpScreen(whose = app.safetykeyboard.data.Audience.YOUNG) {} } }
     @Test fun e_homeOff() = shoot("extra Home, off") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(protection = Protection.Off), HomeActions()) } }
     @Test fun e_homePartly() = shoot("extra Home, partly on") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(protection = Protection.Partly), HomeActions()) } }
     @Test @Config(qualifiers = "+night") fun d_e_homeOff() = shoot("dark extra Home, off") {
@@ -385,6 +389,24 @@ class ScreenshotTest {
     @Test fun q_nothing() = shoot("connect 4 Nothing copied", content = quick(Given.Nothing(), null))
     @Test @Config(qualifiers = "+night") fun d_q_risky() = shoot("dark connect 1 Quick check", content = quick(Given.Words(Sample.BANK), Sample.bank.verdict))
     @Test @Config(qualifiers = SMALL) fun h_q_risky() = shoot("huge connect 1 Quick check", fontScale = 2f, content = quick(Given.Words(Sample.BANK), Sample.bank.verdict))
+
+    /** A sheet about a website, over whatever was there. */
+    private fun web(title: String, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit): @Composable () -> Unit = {
+        Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
+            PracticeScreen("Mum", {})
+            Box(Modifier.fillMaxSize().background(SafetyColor.Scrim))
+            Column(Modifier.fillMaxWidth().background(SafetyColor.Page, SafetyShape.Sheet).padding(top = 25.dp)) { SheetBody(title, content) }
+        }
+    }
+    private fun warning(danger: Danger, host: String, onPage: Boolean) = web(danger.title) { WarningContent(danger, host, Audience.OLDER, "Priya", onPage, {}, {}) {} }
+    @Test fun site_link() = shoot("web 1 Fake website", content = warning(Danger.PRETENDS, "royalmail-redelivery.com", false))
+    @Test fun site_page() = shoot("web 2 Fake virus warning", content = warning(Danger.SCARE, "clean-phone.example", true))
+    @Test fun site_sure() = shoot("web 3 Open it anyway", content = web("Open it anyway?") { SureContent(false, {}) {} })
+    @Test fun site_settings() = shoot("web 4 Websites and pop-ups") { WebScreen(links = true, pages = true, {}, {}) {} }
+    @Test fun site_links() = shoot("web 5 Before links", content = web("Before you turn this on") { LinkConsentContent({}) {} })
+    @Test fun site_pages() = shoot("web 6 Before pages", content = web("Before you turn this on") { PageConsentContent({}) {} })
+    @Test @Config(qualifiers = "+night") fun d_site_page() = shoot("dark web 2 Fake virus warning", content = warning(Danger.SCARE, "clean-phone.example", true))
+    @Test @Config(qualifiers = SMALL) fun h_site_link() = shoot("huge web 1 Fake website", fontScale = 2f, content = warning(Danger.PRETENDS, "royalmail-redelivery.com", false))
 
     @Test @Config(qualifiers = "w390dp-h1100dp-xhdpi") fun c_page() = shoot("connect 5 Around your phone") { ConnectScreen(island = false, {}, {}, {}) {} }
     @Test @Config(qualifiers = "w390dp-h1100dp-night-xhdpi") fun d_c_page() = shoot("dark connect 5 Around your phone") { ConnectScreen(island = false, {}, {}, {}) {} }

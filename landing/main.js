@@ -12,70 +12,45 @@ const entrance = new IntersectionObserver((entries) => {
 }, { threshold: .25 })
 $$('[data-rise], .shown, .friends, .warning').forEach((el) => entrance.observe(el))
 
-/* The phone plays a short story: a scam, then a message that is fine. After three rounds it rests on the warning. */
-const phone = $('.phone')
-const screen = $('.screen')
-const island = $('.island')
-let onScreen = false
-let wake = () => {}
+/* A scam hangs on the hook. The guardian flies by and cuts the line, the scam drops behind the meadow, and another is let down.
+   It does so by itself a few times while the page is watched, and at any time when the bait is pressed. */
+const headline = $('.headline')
+const bait = $('.bait')
+const lure = $('.lure')
+const scams = [
+  lure.innerHTML,
+  'Gran, it’s me. New number. Can you send <span>£300</span> now?',
+  'Missed us? Scan this code to pay for redelivery.',
+  'Confirm your password now or lose your account.',
+]
+const wait = (ms) => new Promise((done) => setTimeout(done, ms))
+let at = 0, busy = false, timer
+async function cut() {
+  if (busy) return
+  busy = true
+  if (!still.matches) {
+    headline.dataset.act = 'fly'
+    await wait(1150) // the plane is over the line, half way through its flight
+    headline.dataset.act = 'cut'
+    await wait(1250)
+  }
+  at = (at + 1) % scams.length
+  lure.innerHTML = scams[at]
+  headline.dataset.act = 'lower'
+  if (!still.matches) await wait(1300)
+  busy = false
+}
+bait.addEventListener('click', cut)
+let turns = 0
 new IntersectionObserver(([entry]) => {
-  onScreen = entry.isIntersecting
-  if (onScreen) wake()
-}).observe(phone)
-
-const pause = async (ms) => {
-  await new Promise((done) => setTimeout(done, ms))
-  if (!onScreen) await new Promise((done) => { wake = done })
-}
-const bubbles = (chat) => $$(`.chat.${chat} p`)
-
-async function receive(chat) {
-  bubbles(chat).forEach((p) => p.classList.add('wait'))
-  screen.dataset.chat = chat
-  await pause(600)
-  for (const p of bubbles(chat)) {
-    if (p.classList.contains('mine')) continue
-    p.classList.remove('wait')
-    await pause(850)
-  }
-  island.dataset.state = 'check'
-  await pause(1300)
-}
-
-async function story() {
-  screen.classList.remove('typing')
-  island.dataset.state = 'rest'
-  bubbles('scam').forEach((p) => p.classList.add('wait'))
-  await pause(500)
-  for (let round = 1; ; round++) {
-    await receive('scam')
-    island.dataset.state = 'open'
-    screen.classList.add('typing')
-    if (round === 3) return
-    await pause(5200)
-    screen.classList.remove('typing')
-    island.dataset.state = 'rest'
-    await pause(700)
-    await receive('safe')
-    island.dataset.state = 'fine'
-    await pause(700)
-    $('.chat .mine').classList.remove('wait')
-    await pause(1700)
-    island.dataset.state = 'rest'
-    await pause(700)
-  }
-}
-if (!still.matches) story()
-
-/* Match the highlighted words on the phone to the reason below them. */
-const clues = $('.clues')
-const cluePicks = $$('[data-clue-pick]', clues)
-for (const button of cluePicks) button.addEventListener('click', () => {
-  const choice = button.dataset.cluePick
-  clues.dataset.clue = choice
-  cluePicks.forEach(pick => pick.setAttribute('aria-pressed', pick === button))
-  $$('[data-reason]', clues).forEach(reason => { reason.hidden = reason.dataset.reason !== choice })
-})
+  clearInterval(timer)
+  if (!entry.isIntersecting || still.matches) return
+  timer = setInterval(() => {
+    if (document.hidden || bait.matches(':focus-visible')) return
+    if (++turns > scams.length) return clearInterval(timer)
+    cut()
+  }, 7000)
+}, { threshold: .4 }).observe(bait)
 
 /* Keep all four examples in one grid cell so the layout doesn't jump when
    the text changes. */

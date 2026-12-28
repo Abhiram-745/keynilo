@@ -145,6 +145,7 @@ class WordsTest {
         assertEquals(Protection.On, protection(choices(apps = emptySet(), all = true), on))
         assertEquals(Protection.Off, protection(choices(apps = emptySet(), all = false), on))
         assertEquals(Protection.Unfinished, protection(choices(), SetupStatus(false, false, false)))
+        assertEquals("nobody sees the warnings", Protection.Partly, protection(choices(), on.copy(heard = false)))
     }
 
     @Test
@@ -207,5 +208,6 @@ class WordsTest {
         assertEquals("Grandad Joe", people.named("Grandad Joe")?.name)
         assertNull("which one?", people.named("Grandad"))
         assertNull(people.named("Priya"))
+        assertNull("somebody else with the same first name", people.named("Sam Jones"))
     }
 }

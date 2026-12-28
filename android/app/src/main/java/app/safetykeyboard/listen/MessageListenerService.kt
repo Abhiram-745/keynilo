@@ -11,11 +11,13 @@ import app.safetykeyboard.connect.SafetyWidget
 import app.safetykeyboard.data.Alert
 import app.safetykeyboard.detect.Action
 import app.safetykeyboard.detect.Direction
+import app.safetykeyboard.detect.Popups
 import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.graph
 import app.safetykeyboard.island.Kind
 import app.safetykeyboard.keep.Keep
+import app.safetykeyboard.web.Browsers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,6 +38,12 @@ class MessageListenerService : NotificationListenerService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val settings by lazy { graph.settings }
 
+    /** When the notifications arrived that are being checked at this moment. */
+    private val underWay = mutableListOf<Long>()
+
+    /** The newest one that arrived. It only counts as looked at once nothing older is [underWay]. */
+    private var newest = 0L
+
     // Apps repost a notification whenever it changes. Hashes let us skip repeats without keeping any text.
     private val seen = ArrayDeque<Int>()
 
@@ -51,12 +59,16 @@ class MessageListenerService : NotificationListenerService() {
         } catch (_: RuntimeException) {   // Android may have disconnected us again already
             return
         }
-        missed.filter { it.postTime > since }.sortedBy { it.postTime }.forEach(::onNotificationPosted)
+        val open = missed.filter { it.postTime > since }.sortedBy { it.postTime }
+        // Once more, and that is it. A message that closes the app each time must not keep it from ever starting.
+        open.lastOrNull()?.let { settings.listenedUntil = maxOf(since, it.postTime) }
+        open.forEach(::onNotificationPosted)
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (!settings.checkIncoming) return
         val n = sbn.notification
+        if (settings.checkPages && sbn.packageName in Browsers.ids) return websiteAlert(sbn)
         val chat = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
         val allowed = NotificationFilter.shouldCheck(
             pkg = sbn.packageName,
@@ -70,18 +82,47 @@ class MessageListenerService : NotificationListenerService() {
             everything = settings.checkEverything,
         )
         if (!allowed) return
-        settings.listenedUntil = maxOf(settings.listenedUntil, sbn.postTime)
         val byPhone = chat == null && n.category !in NotificationFilter.MESSAGE_CATEGORIES
         val fresh = messages(n, chat, sbn.postTime).filter { isNew(sbn.packageName, it) }
             .filterNot { byPhone && PhoneItself.says(this, sbn.packageName, sbn.uid, "${it.from}\n${it.text}") }
-        if (fresh.isEmpty()) return
+        begin(sbn.postTime)
+        if (fresh.isEmpty()) return end(sbn.postTime)
         val kind = when {
             n.category == Notification.CATEGORY_EMAIL || ChatApps.mail.any { it.id == sbn.packageName } -> Kind.Mail
             chat != null || n.category == Notification.CATEGORY_MESSAGE || sbn.packageName in ChatApps.knownIds -> Kind.Chat
             else -> Kind.Other
         }
         val bannerUntil = if (hasBanner(sbn)) sbn.postTime + BANNER_MS else 0
-        scope.launch { fresh.forEach { check(sbn.packageName, it, kind, bannerUntil) } }
+        scope.launch {
+            fresh.forEach { check(sbn.packageName, it, kind, bannerUntil) }
+            end(sbn.postTime)   // not in a finally: a check that was cut short is one to do again
+        }
+    }
+
+    private fun begin(at: Long) = synchronized(underWay) {
+        underWay += at
+        newest = maxOf(newest, at)
+    }
+
+    /** A check can take the better part of a minute, and phones close apps. What was not finished then is looked at again after the restart. */
+    private fun end(at: Long) = synchronized(underWay) {
+        underWay -= at
+        settings.listenedUntil = maxOf(settings.listenedUntil, minOf(newest, (underWay.minOrNull() ?: Long.MAX_VALUE) - 1))
+    }
+
+    /**
+     * Websites can send alerts through the browser, and scam sites do little else: "3 viruses found". Those go out of the list, so that nobody
+     * taps one, and our own note says why. All others are left alone.
+     */
+    private fun websiteAlert(sbn: StatusBarNotification) {
+        val extras = sbn.notification.extras
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+        val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
+        val danger = Popups.judge("$title\n$text") ?: return
+        cancelNotification(sbn.key)
+        val alert = Alert(sbn.packageName, title, text, Popups.verdict(danger), System.currentTimeMillis())
+        graph.alerts.add(alert)
+        Warnings.show(this, alert)
     }
 
     /** Android drops a banner over the top of the screen for this one, and the island would open behind it. */
@@ -117,6 +158,7 @@ class MessageListenerService : NotificationListenerService() {
         } finally {
             if (watching && !flagged) graph.island.fine()
         }
+        if (!settings.checkIncoming || !settings.watches(app)) return   // switched off in the meantime, and that counts for this one too
         graph.stats.addChecked()
         SafetyWidget.refresh(this)
         if (!flagged) return   // a safe message is forgotten here

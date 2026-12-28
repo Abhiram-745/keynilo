@@ -12,8 +12,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.service.notification.NotificationListenerService
+import app.safetykeyboard.detect.FreshSites
 import app.safetykeyboard.graph
 import app.safetykeyboard.listen.MessageListenerService
+import app.safetykeyboard.web.LinkGuard
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -30,7 +32,7 @@ import kotlinx.coroutines.launch
  * None of it runs unless the person has turned on the check of notifications.
  */
 object Keep {
-    private const val LOOK = 3   // 1 and 2 are the downloads
+    private const val LOOK = 3   // 1 and 2 are the downloads, 5 is the list of websites
     private const val LOOK_SOON = 4
     private const val EVERY_MS = 15 * 60_000L   // the most often that Android allows
     private const val SOON_MS = 3_000L
@@ -115,6 +117,10 @@ class WatchJob : JobService() {
 class StartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         // Another app can send us anything, but not one of these two.
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) Keep.follow(context)
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            Keep.follow(context)
+            LinkGuard.tidy(context)
+            FreshSites.follow(context)
+        }
     }
 }

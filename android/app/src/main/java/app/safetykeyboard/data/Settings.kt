@@ -60,6 +60,8 @@ class Settings private constructor(context: Context) {
         val islandOfPhone: Boolean = true,
         val audience: Audience = Audience.ANYONE,
         val simpleHome: Boolean = false,
+        val checkLinks: Boolean = false,
+        val checkPages: Boolean = false,
     )
 
     /** Went through all of setting up, or said that it was done already. */
@@ -77,6 +79,18 @@ class Settings private constructor(context: Context) {
 
     /** One page with big buttons and no tabs, for somebody who is looked out for. */
     var simpleHome by Flag("simple_home")
+
+    /** Look at a link before it opens. Only works while Android sends links to us: web/LinkGuard. */
+    var checkLinks by Flag("check_links")
+
+    /** Which app opened links before that, and gets the good ones. */
+    var browser by Text("browser")
+
+    /** Look for dangerous pages in a browser. Android has a switch of its own for it: web/PageGuard. */
+    var checkPages by Flag("check_pages")
+
+    /** Home offers both until their page was opened once. */
+    var sawWeb by Flag("saw_web")
 
     /** Open invitations that went out to somebody, so that the next person gets another one. Only good for telling them apart. */
     var sentInvites: Set<String>
@@ -116,6 +130,9 @@ class Settings private constructor(context: Context) {
     var watchedApps: Set<String>
         get() = prefs.getStringSet("watched_apps", emptySet()).orEmpty().toSet()
         set(v) = prefs.edit { putStringSet("watched_apps", v); putLong("listened_until", System.currentTimeMillis()) }
+
+    /** They have chosen before, and none is a choice too. */
+    val appsChosen: Boolean get() = prefs.contains("watched_apps")
 
     /** Protect all messaging, email and social apps automatically, except those in [skippedApps]. */
     var checkAllMessages by Flag("check_all_messages", usually = true)
@@ -190,7 +207,7 @@ class Settings private constructor(context: Context) {
     private fun read() = Snapshot(
         onboarded, name, checkIncoming, checkOutgoing, carefulness, largerText, watchedApps, alertsSeen, mobileDataAllowed,
         suggestWords, fixTypos, glideTyping, learnWords, appearance, checkAllMessages, skippedApps, familyWanted,
-        island, islandChecks, islandRests, islandNudge, checkEverything, islandOfPhone, audience, simpleHome,
+        island, islandChecks, islandRests, islandNudge, checkEverything, islandOfPhone, audience, simpleHome, checkLinks, checkPages,
     )
 
     private inner class Flag(private val key: String, private val usually: Boolean = false) {

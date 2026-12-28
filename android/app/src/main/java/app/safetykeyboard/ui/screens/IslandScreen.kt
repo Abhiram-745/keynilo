@@ -60,9 +60,8 @@ import app.safetykeyboard.island.Island
 import app.safetykeyboard.island.PhoneIsland
 import app.safetykeyboard.island.Place
 import app.safetykeyboard.ui.art.Alive
-import app.safetykeyboard.ui.art.Mascot
-import app.safetykeyboard.ui.art.Mood
 import app.safetykeyboard.ui.art.SafetyIcons
+import app.safetykeyboard.ui.art.Shield
 import app.safetykeyboard.ui.components.BackButton
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.CircleButton
@@ -106,7 +105,7 @@ fun IslandScreen(choices: Settings.Snapshot, allowed: Boolean, listening: Boolea
         val ofPhone = choices.islandOfPhone && own == PhoneIsland.State.Open
         val rests = phone.canRest && own == PhoneIsland.State.None
         // The phone draws its own, so there is no telling what that looks like.
-        if (ofPhone) Mascot(Modifier.align(Alignment.CenterHorizontally).height(150.dp), Mood.Careful) else IslandPreview(phone)
+        if (ofPhone) Shield(Modifier.align(Alignment.CenterHorizontally).height(120.dp), careful = true) else IslandPreview(phone)
         Spacer(Modifier.height(20.dp))
         RowCard(rows = buildList {
             add { SwitchRow("Show the island", "Over any app you’re using", on, onChange = actions.island) }

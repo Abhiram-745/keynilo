@@ -105,7 +105,7 @@ object Explain {
             Label.HARASSMENT -> "This could hurt to read. You can change it, or not send it."
             else -> "There’s no need to rush. Take a breath, then decide."
         }
-        return Nudge("Hold on a sec", text, SafetyIcons.ShieldCheck, gentle = false, support = false)
+        return Nudge("Hold on a sec", text, SafetyIcons.ShieldCheck, gentle = true, support = false)
     }
 
     /** The chat app's own Send button was faster than the check. */
@@ -158,6 +158,7 @@ object Explain {
 
     /** Offline link, sender-spoofing and QR checks (LinkInspector). */
     internal val LINK_REASONS: Map<String, Reason> = mapOf(
+        "reported website" to Reason(SafetyIcons.Parcel, "Links to a reported website", "People have reported this website for tricking them. Leave the link alone.", "links to a reported website"),
         "suspicious link" to Reason(SafetyIcons.Parcel, "Has a suspicious link", "This address doesn’t match the real company. Open their app yourself instead.", "has a suspicious link"),
         "spoofed sender" to Reason(SafetyIcons.People, "Sender name doesn’t match", "The email address behind the name isn’t the real company. Don’t trust the name alone.", "looks like a fake sender"),
         "shortened link with pressure" to Reason(SafetyIcons.Parcel, "Hides where a link goes", "Short links can hide fake websites. Go to the company’s site yourself instead.", "hides where a link goes"),

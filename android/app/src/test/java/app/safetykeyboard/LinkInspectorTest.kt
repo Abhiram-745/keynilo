@@ -8,8 +8,11 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /** Offline phishing-link and email-spoofing checks: catches real tricks without crying wolf on official links. */
+@RunWith(RobolectricTestRunner::class)
 class LinkInspectorTest {
     @Test
     fun flagsLookalikeAndPhishingDomains() {

@@ -12,7 +12,7 @@ Keep the model at 1B. Do not propose a larger model: it must stay fast and fit c
 
 Hard constraints carried over from the project:
 - Android reads incoming messages with **NotificationListenerService**, and checks the user's drafts with its own **IME keyboard**.
-- **No AccessibilityService.**
+- **No AccessibilityService** for messages or typing. (Since 2026-12-27 there is one optional exception, asked for by the owner: `web/PageGuard.kt`, off by default and limited to browsers.)
 - UK crisis support: **Samaritans 116 123** (and 999 for immediate danger).
 
 ## What is already in this repo
@@ -100,7 +100,7 @@ The GGUF is about **808 MB**. **Recommendation: download on first run** (with an
 - Check free storage first (about 1 GB needed).
 - Until the model is ready, the app still works on the regex rules, and the UI says so.
 - Keep a "load from file" option for development only.
-- The download is the **only** network use. It sends no identifiers beyond what any HTTPS request reveals.
+- The download is the **only** network use, next to families and a daily list of scam websites (added later, at the owner's request). It sends no identifiers beyond what any HTTPS request reveals.
 
 ## Privacy (core promise)
 

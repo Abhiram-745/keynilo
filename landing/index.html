@@ -14,16 +14,15 @@
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage_grotesque_extrabold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/dm_sans_medium.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="plane.js">
-<link rel="preload" href="img/aeroplane.bin" as="fetch" crossorigin media="(prefers-reduced-motion: no-preference)">
+<link rel="preload" href="img/bait.webp" as="image">
 <link rel="stylesheet" href="style.css">
 <script>document.documentElement.classList.add('js')</script>
 <script src="vendor/embla-carousel.umd.js" defer></script>
-<script src="vendor/embla-carousel-auto-scroll.umd.js" defer></script>
-<script src="carousel.js" defer></script>
+<script src="founders.js" defer></script>
 <script src="main.js" defer></script>
+<script src="typing.js" defer></script>
 <script src="get.js" defer></script>
-<script src="flight.js" type="module"></script>
+<script src="site.js" defer></script>
 <script src="people.js" type="module"></script>
 </head>
 <body>
@@ -35,17 +34,25 @@
   <symbol id="rays" viewBox="0 0 106 92"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="10" d="M11 49 25 7M40 64Q56 41 82 23M58 83 100 72"/></symbol>
 </svg>
 
-<header class="hero">
+<header class="hero" id="top">
   <nav class="bar" aria-label="Main">
-    <a class="brand" href="#top" id="top"><svg aria-hidden="true"><use href="#logo"/></svg>Keynilo</a>
-    <a class="quiet" href="tour.html">Tour</a>
-    <a class="quiet" href="#privacy">Privacy</a>
+    <a class="brand" href="#top"><svg aria-hidden="true"><use href="#logo"/></svg>Keynilo</a>
+    <div class="links">
+      <a href="tour.html">Tour</a>
+      <a href="pricing.html">Pricing</a>
+      <a href="enterprise.html">Enterprise</a>
+      <a href="enterprise.html#contact">Contact</a>
+    </div>
     <a class="button small dark" href="#get">Try it</a>
+    <button class="menu-button" type="button" popovertarget="menu" aria-label="Open the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
   </nav>
-
-  <div class="flight" aria-hidden="true">
-    <canvas class="smoke"></canvas>
-    <div class="plane"><canvas></canvas><picture><source media="(max-width: 640px)" srcset="img/plane-tall.webp" width="560" height="560"><img src="img/plane-wide.webp" alt="" width="800" height="800" fetchpriority="high"></picture></div>
+  <div class="menu" id="menu" popover>
+    <button class="menu-button" type="button" popovertarget="menu" popovertargetaction="hide" aria-label="Close the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    <a href="tour.html">Tour</a>
+    <a href="pricing.html">Pricing</a>
+    <a href="enterprise.html">Enterprise</a>
+    <a href="enterprise.html#contact">Contact</a>
+    <a class="button" href="#get">Try it on Android</a>
   </div>
 
   <div class="sky" aria-hidden="true">
@@ -55,11 +62,25 @@
   </div>
 
   <div class="pitch">
-    <h1><span class="line"><span>Your phone’s</span></span> <span class="line"><span>safety net.</span></span></h1>
-    <p>Keynilo checks for scams, pressure and bullying in notifications and replies across the apps you choose.</p>
-    <div class="ask">
-      <a class="button dark" href="#get">Try it on Android</a>
-      <a class="watch" href="tour.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.600v12.800a1.200 1.200 0 0 0 1.850 1l9.900-6.400a1.200 1.200 0 0 0 0-2L9.850 4.600A1.200 1.200 0 0 0 8 5.600Z"/></svg>Watch the tour</a>
+    <div class="headline">
+      <h1><span class="line"><span>Don’t</span> <span>take</span></span> <span class="line"><span>the</span> <span>bait.</span></span></h1>
+      <div class="tackle">
+        <div class="swing">
+          <i class="rope" aria-hidden="true"></i>
+          <button class="bait" type="button" aria-label="Cut this scam text loose and see another">
+            <img src="img/bait.webp" alt="" width="984" height="1492" fetchpriority="high">
+            <span class="lure">Your account is locked. Send us the <span>6-digit</span> code now.</span>
+          </button>
+        </div>
+      </div>
+      <div class="rescue" aria-hidden="true"><img src="img/plane-wide.webp" alt="" width="800" height="800"></div>
+    </div>
+    <div class="flank">
+      <p><b>Keynilo warns you before you reply to a scam.</b> It checks for pressure and bullying too, in the apps you choose.</p>
+      <div class="ask">
+        <a class="go" href="#get">Try it on Android</a>
+        <a class="tour" href="tour.html">Watch the tour</a>
+      </div>
     </div>
   </div>
 
@@ -70,33 +91,6 @@
     <div class="cast">
       <span class="alive teen" data-person="teen"><img src="img/art-teen.webp" alt="A teenager smiling at his phone" width="854" height="1040"></span>
       <span class="alive gran" data-person="gran"><img src="img/art-gran.webp" alt="A grandmother reading a message on her phone" width="836" height="904"></span>
-
-      <div class="phone" role="img" aria-label="Someone asks for a bank code. Keynilo flags the incoming text, then offers to clear the reply or ask Mum for help as you type.">
-        <div class="screen typing" data-chat="scam">
-          <div class="island" data-state="open">
-            <img class="lens" src="img/phone-camera.webp" alt="" width="60" height="60">
-            <img class="tiny" src="img/guardian/face.webp" alt="" width="160" height="160">
-            <i class="spin"></i>
-            <svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#9FE870"/><path d="m7 12.5 3.4 3.4L17 9" fill="none" stroke="#163300" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <div class="say">
-              <img class="hero-of-it" src="img/guardian/careful.webp" alt="" width="320" height="273">
-              <p><small>Messages</small><b>Take a moment</b><span>Asks for your bank code</span></p>
-              <em class="go">See why</em><em class="shut"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></em>
-            </div>
-          </div>
-          <div class="status"><b>9:41</b><svg viewBox="0 0 58 14"><path d="M1 10h2.600v3H1zM5.500 7.500h2.600V13H5.500zM10 4.500h2.600V13H10zM14.500 1.500h2.600V13h-2.600zM29 12.500l2.400-2.900a3.800 3.800 0 0 0-4.800 0zM24.600 7.200l1.300 1.600a5.900 5.900 0 0 1 6.200 0l1.300-1.600a8 8 0 0 0-8.800 0zM22.600 4.800l1.300 1.600a9.100 9.100 0 0 1 10.200 0l1.300-1.600a11.300 11.300 0 0 0-12.800 0zM41 2.500h13a2.500 2.500 0 0 1 2.500 2.500v5a2.500 2.500 0 0 1-2.500 2.500H41a2.500 2.500 0 0 1-2.500-2.500V5A2.500 2.500 0 0 1 41 2.500z"/></svg></div>
-          <div class="who scam"><svg viewBox="0 0 24 24"><path d="M20 12H4.500M11 5.500 4.500 12l6.500 6.500"/></svg><em>?</em><p><b>+44 7700 900482</b>Not in your contacts</p></div>
-          <div class="who safe"><svg viewBox="0 0 24 24"><path d="M20 12H4.500M11 5.500 4.500 12l6.500 6.500"/></svg><em>M</em><p><b>Mum</b>Online</p></div>
-          <div class="chat scam"><p>Your bank account is locked.</p><p>Send us the 6-digit code now or lose your money.</p></div>
-          <div class="chat safe"><p>Home by 6. Pasta tonight? x</p><p class="mine">Yes please!</p></div>
-          <div class="write"><p><span>Message</span><span class="draft">OK the code is 48</span></p><svg viewBox="0 0 24 24"><path d="M12 19.500V4.500M5.500 11 12 4.500l6.500 6.500"/></svg></div>
-          <div class="board">
-            <div class="hold"><em><svg viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.500 2.800 7.300 7 9 4.200-1.700 7-4.500 7-9V6ZM9 12l2.200 2.200L15.200 10"/></svg></em><b>Hold on a sec</b><p>Keep that code private. Call your bank to check.</p><div><i>Clear reply</i><i>Ask Mum</i><i>It’s fine</i></div></div>
-            <div class="keys"><div><i>q</i><i>w</i><i>e</i><i>r</i><i>t</i><i>y</i><i>u</i><i>i</i><i>o</i><i>p</i></div><div><i>a</i><i>s</i><i>d</i><i>f</i><i>g</i><i>h</i><i>j</i><i>k</i><i>l</i></div><div><b><svg viewBox="0 0 24 24"><path d="M12 4 4.5 12H9v7h6v-7h4.5Z"/></svg></b><i>z</i><i>x</i><i>c</i><i>v</i><i>b</i><i>n</i><i>m</i><b><svg viewBox="0 0 24 24"><path d="M8.5 6H20v12H8.5L3.5 12ZM11.5 9.8l4.4 4.4M15.9 9.8l-4.4 4.4"/></svg></b></div><div><b class="more">?123</b><i>,</i><b class="ours"><svg viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.500 2.800 7.300 7 9 4.200-1.700 7-4.500 7-9V6ZM9 12l2.200 2.200L15.200 10"/></svg></b><i class="space">space</i><i>.</i><b class="more">return</b></div></div>
-          </div>
-        </div>
-        <img class="frame" src="img/phone.webp" alt="" width="1350" height="2712">
-      </div>
     </div>
 
     <div class="layer front" aria-hidden="true"><img src="img/day-front.webp" alt="" width="2400" height="520"></div>
@@ -155,61 +149,12 @@
     </div>
   </section>
 
-  <section class="cards" aria-label="What Keynilo does for you" aria-roledescription="carousel">
-    <div class="card-window" id="features" tabindex="0" role="group" aria-label="Eight cards, swipe or use the arrow keys">
-      <div class="pair">
-        <article class="charge">
-          <h2 data-rise><span class="line"><span>Choose</span></span> <span class="line"><span>your apps.</span></span></h2>
-          <p>I choose which apps Keynilo checks. My personal email is on the list. My work inbox stays off.</p>
-          <span class="alive" data-person="press"><img src="img/art-press.webp" alt="A teenager pressing a big green button on the table" width="796" height="949" loading="lazy"></span>
-        </article>
-        <article class="help">
-          <h2 data-rise><span class="line"><span>Helpline</span></span> <span class="line"><span>access.</span></span></h2>
-          <p>If a chat turns nasty, I can call Samaritans straight from the warning. It’s free, day or night.</p>
-          <a class="call" href="tel:116123">116&nbsp;123</a>
-          <span class="alive" data-person="bench"><img src="img/art-bench.webp" alt="A mother with her arm around her son on a park bench" width="1074" height="694" loading="lazy"></span>
-        </article>
-        <article class="nan">
-          <h2 data-rise><span class="line"><span>Family</span></span> <span class="line"><span>alerts.</span></span></h2>
-          <p>I’ve turned on family alerts. My granddaughter can see what kind of risk came up without reading my messages.</p>
-          <span class="alive" data-person="nan"><img src="img/art-nan.webp" alt="A grandmother in her armchair with her granddaughter’s arms around her, looking at a phone together" width="840" height="800" loading="lazy"></span>
-        </article>
-        <article class="chats">
-          <h2 data-rise><span class="line"><span>Scam</span></span> <span class="line"><span>warnings.</span></span></h2>
-          <p>Even with the app closed, I get a heads-up if a text, email or DM looks like a scam.</p>
-          <span class="alive" data-person="commute"><img src="img/art-train.webp" alt="A man in an orange hat on a train, chatting on his phone" width="840" height="800" loading="lazy"></span>
-        </article>
-        <article class="unsure">
-          <h2 data-rise><span class="line"><span>QR code</span></span> <span class="line"><span>checks.</span></span></h2>
-          <p>I share a photo of the letter with Keynilo. It checks the link in the QR code before I open it.</p>
-          <span class="alive" data-person="scan"><img src="img/art-letter.webp" alt="A woman in dungarees taking a photo of a letter on her table" width="1267" height="800" loading="lazy"></span>
-        </article>
-        <article class="card-clock">
-          <h2 data-rise><span class="line"><span>Alert</span></span> <span class="line"><span>history.</span></span></h2>
-          <p>I can look back at warnings on my phone for up to 30 days, or delete them sooner.</p>
-          <span class="alive" data-person="clock"><img src="art/people/paintings/clock.webp" alt="Grandad winding a grandfather clock" width="491" height="708" loading="lazy"></span>
-        </article>
-        <article class="card-invite">
-          <h2 data-rise><span class="line"><span>Typing</span></span> <span class="line"><span>warnings.</span></span></h2>
-          <p>If I start sharing a sign-in code, my keyboard can warn me before I hit send.</p>
-          <span class="alive" data-person="invite"><img src="art/people/paintings/invite.webp" alt="A boy holding a key in an envelope" width="493" height="600" loading="lazy"></span>
-        </article>
-        <article class="card-train">
-          <h2 data-rise><span class="line"><span>Offline</span></span> <span class="line"><span>checks.</span></span></h2>
-          <p>I’ve lost signal on the train. I can still paste a message into Keynilo and check it offline.</p>
-          <span class="alive" data-person="train"><img src="art/people/paintings/train.webp" alt="A passenger looking out of a train window" width="600" height="600" loading="lazy"></span>
-        </article>
-      </div>
-    </div>
-    <span class="announce" role="status"></span>
-  </section>
-
-  <section class="meet" aria-labelledby="meet-title">
-    <div class="chapter arrival">
-      <div class="wrap">
+  <section class="meet" id="features" aria-label="Keynilo features">
+    <div class="comic">
+      <article class="chapter arrival">
         <div class="chapter-copy">
-          <h2 id="meet-title" data-rise><span class="line"><span>Meet your</span></span> <span class="line"><span>AI guardian.</span></span></h2>
-          <p>Gran’s collecting the post when a text arrives. It sounds just like you. With her permission, Keynilo’s AI checks the notification right on her phone.</p>
+          <h2 data-rise><span class="line"><span>Live</span></span> <span class="line"><span>checks.</span></span></h2>
+          <p>Pick your apps. Keynilo flags scams and bullying as notifications come in.</p>
         </div>
         <div class="post">
           <svg class="post-route" viewBox="0 0 600 160" aria-hidden="true">
@@ -226,69 +171,150 @@
           <svg class="rays" aria-hidden="true"><use href="#rays"/></svg>
           <span class="alive" data-person="mail"><img src="art/people/paintings/mail.webp" width="831" height="600" alt="Gran collecting a letter from her green postbox" loading="lazy"></span>
         </div>
-      </div>
-    </div>
+      </article>
 
-    <div class="chapter clues" data-clue="number">
-      <div class="wrap">
+      <article class="chapter clues">
         <div class="chapter-copy">
-          <h3 data-rise><span class="line"><span>Is that</span></span> <span class="line"><span>you?</span></span></h3>
-          <p>A new number and a rush to pay. Tap each clue to see why Keynilo warns Gran before she replies.</p>
-          <div class="clue-picks" role="group" aria-label="Explore the warning signs in Gran’s text">
-            <button type="button" data-clue-pick="number" aria-pressed="true">New number</button>
-            <button type="button" data-clue-pick="money" aria-pressed="false">Urgent payment</button>
-          </div>
+          <h2 data-rise><span class="line"><span>Scams,</span></span> <span class="line"><span>explained.</span></span></h2>
+          <p>New number, urgent money? Call the old number before you pay.</p>
         </div>
         <div class="inspection">
           <svg class="spark" aria-hidden="true"><use href="#spark"/></svg>
           <svg class="spark little" aria-hidden="true"><use href="#spark"/></svg>
           <div class="demo-device">
             <div class="demo-display">
-              <div class="status"><b>9:41</b><svg viewBox="0 0 58 14"><path d="M1 10h2.600v3H1zM5.500 7.500h2.600V13H5.500zM10 4.500h2.600V13H10zM14.500 1.500h2.600V13h-2.600zM29 12.500l2.400-2.900a3.800 3.800 0 0 0-4.800 0zM24.600 7.200l1.300 1.600a5.900 5.900 0 0 1 6.200 0l1.300-1.600a8 8 0 0 0-8.800 0zM22.600 4.800l1.300 1.600a9.100 9.100 0 0 1 10.200 0l1.300-1.600a11.300 11.300 0 0 0-12.800 0zM41 2.500h13a2.500 2.500 0 0 1 2.500 2.500v5a2.500 2.500 0 0 1-2.500 2.500H41a2.500 2.500 0 0 1-2.500-2.500V5A2.500 2.500 0 0 1 41 2.500z"/></svg></div>
-              <div class="demo-camera"><img src="img/phone-camera.webp" width="60" height="60" alt=""></div>
-              <div class="brand" aria-hidden="true"><svg><use href="#logo"/></svg>Keynilo</div>
-              <div class="demo-text">
-                <span>Unknown number</span>
-                <p>Gran, it’s me. <mark>New number.</mark> Can you <mark>send £300 now?</mark></p>
+              <div class="status" aria-hidden="true"><b>9:41</b><svg viewBox="0 0 75 16">
+                <path d="M0 10h3v5H0zm5-3h3v8H5zm5-3h3v11h-3zm5-3h3v14h-3z"/>
+                <path d="M25 5Q34-3 43 5l-2 2Q34 1 27 7zm3.4 3.6q5.6-5 11.2 0l-2 2q-3.6-3.2-7.2 0zM32 12q2-2 4 0l-2 2.6Z"/>
+                <rect x="50" y="2" width="22" height="12" rx="3" stroke="currentColor" fill="none"/><rect x="51.5" y="3.5" width="19" height="9" rx="1.6"/><path d="M73.5 6q3 2 0 4Z"/>
+              </svg></div>
+              <div class="demo-result">
+                <svg aria-hidden="true"><use href="#logo"/></svg>
+                <div><b>Could be a scam</b>Don’t send money yet</div>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#ffd600" d="M9.4 3.5Q12-1 14.6 3.5l8.2 15Q25 23 20 23H4q-5 0-2.8-4.5Z"/><path d="M12 8v6m0 4v.1" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round"/></svg>
               </div>
-              <div class="demo-result" aria-live="polite">
-                <div data-reason="number">
-                  <b>Is it family?</b>
-                  <p>Call them on the number you already have.</p>
-                </div>
-                <div data-reason="money" hidden>
-                  <b>Pressure to pay</b>
-                  <p>The rush to pay leaves little time to check.</p>
-                </div>
+              <div class="demo-contact">
+                <svg aria-hidden="true" viewBox="0 0 14 24"><path d="M12 2 2 12l10 10" fill="none" stroke="#007aff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg aria-hidden="true" viewBox="0 0 50 50"><circle fill="white" cx="25" cy="19" r="9"/><path fill="white" d="M9 39C13 27 37 27 41 39Q25 53 9 39"/></svg>
+                Unknown number
+                <svg aria-hidden="true" viewBox="0 0 32 22" stroke="#86868d" stroke-width="1.8" fill="none"><rect x="1" y="2" width="21" height="18" rx="4"/><path d="M22 8 29 4Q31 3 31 6V16Q31 19 29 18L22 14Z"/></svg>
+              </div>
+              <p class="demo-text">Gran, it’s me. <mark>New number.</mark> Can you <mark>send £300 now?</mark></p>
+              <div class="demo-compose" aria-hidden="true">
+                <span>+</span>iMessage
+                <svg viewBox="0 0 18 24"><rect x="5" y="1" width="8" height="15" rx="4" fill="currentColor"/><path d="M2 11a7 7 0 0 0 14 0M9 18v4m-3 0h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
               </div>
             </div>
             <img class="frame" src="img/phone.webp" alt="" width="1350" height="2712" loading="lazy">
           </div>
           <span class="alive" data-person="alarm"><img src="img/art-alarm.webp" alt="" width="400" height="400" loading="lazy"></span>
         </div>
-      </div>
-    </div>
+      </article>
 
-    <div class="chapter pause">
-      <div class="wrap">
+      <article class="chapter pause">
         <div class="chapter-copy">
-          <h3 data-rise><span class="line"><span>Tea for</span></span> <span class="line"><span>two.</span></span></h3>
-          <p>You’re Gran’s trusted contact in Keynilo. She taps your name to ask for a call. You confirm the text wasn’t yours and pop round for tea.</p>
-          <a class="button dark" href="tour.html">Watch the tour<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <h2 data-rise><span class="line"><span>Family</span></span> <span class="line"><span>alerts.</span></span></h2>
+          <p>Opt in to share high-risk alerts with a family member. Your messages stay private.</p>
         </div>
         <div class="sofa">
           <div class="warning">
             <svg aria-hidden="true"><use href="#logo"/></svg>
-            <div><b>From Gran</b><p>Hi, I got a message I’m not sure about. Could you call me when you can?</p></div>
+            <div><b>Possible scam</b><p>Gran · 14:32</p></div>
           </div>
           <svg class="rays" aria-hidden="true"><use href="#rays"/></svg>
           <span class="alive" data-person="help"><img src="art/people/paintings/help.webp" width="660" height="320" alt="Gran and her grandson talking over tea on the sofa" loading="lazy"></span>
         </div>
-      </div>
+      </article>
+    </div>
+
+    <div class="extras">
+      <article class="chapter before-send">
+        <div class="chapter-copy">
+          <h2 data-rise><span class="line"><span>Safer</span></span> <span class="line"><span>typing.</span></span></h2>
+          <p>Typing a sign-in code in a chat? The Keynilo keyboard warns you before you send it.</p>
+        </div>
+        <div class="key-demo alert" data-layout="numbers" aria-hidden="true">
+          <div class="handset">
+            <div class="status"><b>9:41</b><svg viewBox="0 0 75 16">
+                <path d="M0 10h3v5H0zm5-3h3v8H5zm5-3h3v11h-3zm5-3h3v14h-3z"/>
+                <path d="M25 5Q34-3 43 5l-2 2Q34 1 27 7zm3.4 3.6q5.6-5 11.2 0l-2 2q-3.6-3.2-7.2 0zM32 12q2-2 4 0l-2 2.6Z"/>
+                <rect x="50" y="2" width="22" height="12" rx="3" stroke="currentColor" fill="none"/><rect x="51.5" y="3.5" width="19" height="9" rx="1.6"/><path d="M73.5 6q3 2 0 4Z"/>
+              </svg></div>
+            <div class="chat-top">
+              <svg viewBox="0 0 14 24"><path d="M12 2 2 12l10 10" fill="none" stroke="#007aff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <b><svg viewBox="0 0 50 50"><circle fill="white" cx="25" cy="19" r="9"/><path fill="white" d="M9 39C13 27 37 27 41 39Q25 53 9 39"/></svg></b>07700 900142
+              <svg viewBox="0 0 32 22" stroke="#86868d" stroke-width="1.8" fill="none"><rect x="1" y="2" width="21" height="18" rx="4"/><path d="M22 8 29 4Q31 3 31 6V16Q31 19 29 18L22 14Z"/></svg>
+            </div>
+            <div class="chat-log">
+              <p class="theirs">Hey! You there?</p>
+              <p class="mine">Hi! Who’s this?</p>
+              <p class="theirs new"><span class="dots"><i></i><i></i><i></i></span><span class="said">It’s Dan. What’s the code you just got?</span></p>
+              <p class="mine new">I never share codes</p>
+            </div>
+            <div class="key-panel">
+              <div class="composer">
+                <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#e9e9eb"/><path d="M9 16h14M16 9v14" stroke="#707075" stroke-width="2" stroke-linecap="round"/></svg>
+                <div class="sample-draft"><span class="typed">My code is 482913</span><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#007aff"/><path d="M16 24V8m-7 7 7-7 7 7" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              </div>
+              <div class="suggestions">
+                <div class="words"><span></span><span></span><span></span></div>
+                <div class="code-alert"><svg><use href="#logo"/></svg><b>Keep that code private</b></div>
+              </div>
+              <div class="keycaps">
+                <div class="letters">
+                  <div><i>q</i><i>w</i><i>e</i><i>r</i><i>t</i><i>y</i><i>u</i><i>i</i><i>o</i><i>p</i></div>
+                  <div><i>a</i><i>s</i><i>d</i><i>f</i><i>g</i><i>h</i><i>j</i><i>k</i><i>l</i></div>
+                  <div><i class="modifier" data-key="shift"><svg viewBox="0 0 24 24"><path d="M3 12 12 3l9 9h-4v9H7v-9Z"/></svg></i><i>z</i><i>x</i><i>c</i><i>v</i><i>b</i><i>n</i><i>m</i></div>
+                </div>
+                <div class="numbers">
+                  <div><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>0</i></div>
+                  <div><i>-</i><i>/</i><i>:</i><i>;</i><i>(</i><i>)</i><i>£</i><i>&amp;</i><i>@</i><i>”</i></div>
+                  <div><i class="modifier">#+=</i><i>.</i><i>,</i><i>?</i><i>!</i><i>’</i></div>
+                </div>
+                <i class="modifier delete" data-key="delete"><svg viewBox="0 0 26 24"><path d="m2 12 7-8h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9Z M13 9l6 6m0-6-6 6"/></svg></i>
+                <div class="controls"><i class="modifier" data-key="layout"><span class="letters">123</span><span class="numbers">ABC</span></i><i data-key="space">space</i><i class="modifier">return</i></div>
+              </div>
+              <div class="key-foot">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M7.600 14a4.800 4.800 0 0 0 8.800 0M9 9.300v.6m6-.6v.6"/></svg>
+                <svg viewBox="0 0 24 24"><rect x="9" y="2.500" width="6" height="11" rx="3"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21m-3 0h6"/></svg>
+              </div>
+            </div>
+          </div>
+          <img class="frame" src="img/phone.webp" alt="" width="1350" height="2712" loading="lazy">
+        </div>
+      </article>
+
+      <article class="chapter offline">
+        <div class="chapter-copy">
+          <h2 data-rise><span class="line"><span>Offline</span></span> <span class="line"><span>AI.</span></span></h2>
+          <p>Download the AI once. It checks messages on your phone, even in flight mode.</p>
+        </div>
+        <div class="airspace" aria-hidden="true">
+          <div class="sky-layer">
+            <img class="high-cloud" src="img/cloud-a.webp" width="700" height="300" loading="lazy" alt="">
+            <img class="far-cloud" src="img/cloud-b.webp" width="460" height="200" loading="lazy" alt="">
+            <img class="low-cloud" src="img/cloud-sky.webp" width="700" height="300" loading="lazy" alt="">
+          </div>
+          <svg class="slipstream" viewBox="0 0 300 300" fill="none" stroke="#faffc5" stroke-width="3" stroke-linecap="round">
+            <path d="M18 157l41-17m-51 32 29-12"/>
+            <path d="M64 211l54-22m-63 37 34-14"/>
+            <path d="M215 167l28-12"/>
+          </svg>
+          <img src="img/offline-flight.webp" class="jet" alt="" width="1254" height="1254" loading="lazy">
+          <div class="sky-layer">
+            <img class="near-cloud" src="img/cloud-perch.webp" width="1400" height="560" loading="lazy" alt="">
+            <img class="passing-cloud" src="img/cloud-perch.webp" width="1400" height="560" loading="lazy" alt="">
+          </div>
+          <div class="cloud-bank">
+            <img src="img/cloud-bank.webp" width="2400" height="420" loading="lazy" alt="">
+            <img src="img/cloud-bank.webp" width="2400" height="420" loading="lazy" alt="">
+          </div>
+        </div>
+      </article>
     </div>
   </section>
 
-  <section class="privacy" id="privacy" aria-labelledby="privacy-title" data-mode="me">
+  <section class="privacy" tabindex="-1" id="privacy" aria-labelledby="privacy-title" data-mode="me">
     <div class="wrap">
       <div>
         <h2 id="privacy-title" data-rise><span class="line"><span>Your phone.</span></span> <span class="line"><span>Your rules.</span></span></h2>
@@ -332,52 +358,28 @@
     </div>
   </section>
 
-  <section id="questions" class="questions" aria-labelledby="faq-title">
-    <div class="wrap">
-      <div class="faq-intro">
-        <h2 id="faq-title" data-rise><span class="line"><span>Got</span></span> <span class="line"><span>questions?</span></span></h2>
-        <svg aria-hidden="true" class="bubbles" viewBox="0 0 175 108">
-          <g transform="rotate(-10 55 50)">
-            <path fill="#ff9fc5" d="M19 66C-9 39 14 4 54 4 120 4 122 72 62 77L29 91Q23 92 27 84L32 74Z"/>
-            <path d="M42 32C42 15 72 14 70 30 69 40 54 37 54 47" stroke="#53132f" stroke-width="8" fill="none" stroke-linecap="round"/>
-            <circle cx="54" cy="59" r="4.8" fill="#53132f"/>
-          </g>
-          <g transform="rotate(10 125 70)">
-            <path fill="#294cda" d="M128 94C70 97 70 37 126 37 170 37 182 70 154 86L163 100Q165 104 160 103Z"/>
-            <g fill="white"><circle cx="111" cy="66" r="4.5"/><circle cx="126" cy="66" r="4.5"/><circle cx="141" cy="66" r="4.5"/></g>
-          </g>
-        </svg>
-        <span class="alive grandad" data-person="show"><img src="art/people/paintings/show.webp" alt="A teenager showing Grandad his phone" width="760" height="590" loading="lazy"></span>
-      </div>
-      <div class="answers">
-        <details open>
-          <summary>Will it work on my phone?</summary>
-          <p>Keynilo is free for Android 10 and up. Our <a href="install.html">installation guide</a> walks you through getting the early release from GitHub.</p>
-        </details>
-        <details>
-          <summary>Can I choose the apps?</summary>
-          <p>Yes. Pick individual apps or include all your chats, email and social apps. Turn on “Check every app” to include most other alerts, like those from your bank.</p>
-        </details>
-        <details>
-          <summary>Can Keynilo see my screen?</summary>
-          <p>No. It checks only the notifications and drafts you allow, plus text and pictures you share with it. It can’t browse your chats and skips password and PIN fields.</p>
-        </details>
-        <details>
-          <summary>Can I keep my usual keyboard?</summary>
-          <p>Yes. You can still check notifications, share a screenshot or select text to check it. Warnings as you type need the Keynilo keyboard.</p>
-        </details>
-        <details>
-          <summary>Do I need the AI download?</summary>
-          <p>No. Basic message and QR code checks work straight away. The optional AI helps pick up subtler signs of pressure. A separate download reads text in screenshots and photos. All these checks work offline.</p>
-        </details>
-        <details>
-          <summary>How do family alerts work?</summary>
-          <p>Join a family with a code and opt in to automatic alerts for high-risk messages. You can turn sharing off anytime, or use Keynilo on your own without an account.</p>
-        </details>
-        <details>
-          <summary>Can it miss a scam?</summary>
-          <p>Yes. It can also flag a safe message by mistake. If you’re unsure, pause and contact the person or organisation using a number you already trust.</p>
-        </details>
+  <section class="founders" id="founders" aria-labelledby="founders-title">
+    <div class="lead">
+      <h2 id="founders-title" data-rise><span class="line"><span>Founders</span></span> <span class="line"><span>and their</span></span> <span class="line"><span>teams.</span></span></h2>
+      <p>Words from people we’ve worked with.</p>
+    </div>
+    <div class="voices" tabindex="0" role="group" aria-label="What founders and their teams say, swipe or use the arrow keys">
+      <div class="track">
+          <figure class="four">
+            <blockquote>“I don’t want someone reading my messages just to keep me safe. <em>Checking them on my own phone? I’m fine with that.</em>”</blockquote>
+            <figcaption><b>Aaryan Prabhaker</b><span>Marketing</span><div class="firm" role="img" aria-label="Blertly"><img src="img/founders/blertly.webp" alt="" width="95" height="96" loading="lazy"><svg class="word" viewBox="0 -760 2957 980" aria-hidden="true" fill="currentColor"><path d="M595 -267Q595 -189 566 -126Q536 -63 483 -27Q430 10 358 10Q307 10 264 -13Q221 -36 190 -77V0H62V-718H201V-465Q231 -504 271 -524Q310 -544 358 -544Q430 -544 483 -508Q536 -472 566 -409Q595 -346 595 -267ZM452 -267Q452 -344 415 -382Q378 -421 327 -421Q293 -421 265 -404Q236 -387 219 -353Q202 -319 202 -269Q202 -219 219 -184Q235 -150 264 -132Q293 -114 327 -114Q378 -114 415 -153Q452 -192 452 -267ZM794 0H654V-718H794ZM1121 9Q1041 9 981 -25Q920 -60 887 -123Q854 -186 854 -269Q854 -349 888 -411Q922 -473 982 -509Q1042 -544 1119 -544Q1182 -544 1234 -521Q1285 -497 1320 -454Q1355 -411 1370 -355Q1385 -298 1375 -233H936V-321H1228Q1226 -377 1195 -410Q1165 -442 1116 -442Q1077 -442 1050 -422Q1023 -402 1008 -364Q994 -325 994 -269Q994 -214 1008 -176Q1022 -138 1050 -118Q1078 -98 1118 -98Q1164 -98 1194 -120Q1224 -142 1236 -181H1374Q1351 -91 1285 -41Q1219 9 1121 9ZM1577 -259V0H1438V-534H1566V-431Q1596 -482 1653 -511Q1710 -540 1774 -540V-396Q1716 -400 1671 -391Q1627 -381 1602 -349Q1577 -318 1577 -259ZM2182 -135V-14Q2157 -1 2131 5Q2106 10 2075 10Q2021 10 1980 -11Q1940 -31 1918 -73Q1896 -114 1896 -173V-415H1788V-534H1896V-692H2034V-534H2187V-415H2034V-205Q2034 -159 2054 -139Q2075 -118 2112 -118Q2132 -118 2150 -123Q2168 -127 2182 -135ZM2382 0H2242V-718H2382ZM2958 -534 2698 193H2547L2623 -6L2413 -534H2563L2697 -168L2819 -534Z"/></svg></div></figcaption>
+            <div class="portrait"><img src="img/founders/aaryan-full.webp" alt="Aaryan Prabhaker" width="800" height="800" loading="lazy" draggable="false"></div>
+          </figure>
+          <figure class="two">
+            <blockquote>“If a warning sounds like a telling-off, I just close it. <em>Make it friendly and I’ll actually read it.</em>”</blockquote>
+            <figcaption><b>Vidit Khedekar</b><span>Co-founder</span><div class="firm" role="img" aria-label="Growency"><svg viewBox="-4 -58.5 108 117" fill="currentColor" aria-hidden="true"><path d="M39.500 -54.500L81.400 -32.500L99.100 -2.500L39.500 -28.600Z"/><path d="M0.000 -26.600L100.000 0.000L0.000 26.600Z"/><path d="M39.500 28.600L99.100 2.500L81.400 32.500L39.500 54.500Z"/></svg><svg class="word" viewBox="31 -554 4437 728" aria-hidden="true" fill="currentColor"><path d="M306 162Q191 162 131 120Q71 78 53 12L207 1Q215 27 237 42Q259 57 306 57Q359 57 388 31.50Q417 6 417-50L417-107Q398-70 356-47.50Q314-25 262-25Q196-25 145-57Q94-89 65.50-148Q37-207 37-286Q37-363 65.50-422Q94-481 144.50-514.50Q195-548 260-548Q319-548 359.50-522Q400-496 421-453L421-536L568-536L568-53Q568 19 535 67Q502 115 443 138.50Q384 162 306 162M305-136Q356-136 387-175.50Q418-215 418-287Q419-357 388-397.50Q357-438 305-438Q251-438 221-397Q191-356 191-287Q191-218 222-177Q253-136 305-136"/><path d="M816 0L666 0L666-536L808-536L812-429Q828-485 859-510.50Q890-536 939-536L988-536L988-412L939-412Q876-412 846-386.50Q816-361 816-301"/><path d="M1266 12Q1184 12 1123-22.50Q1062-57 1028-120Q994-183 994-268Q994-353 1028-415.50Q1062-478 1123-513Q1184-548 1266-548Q1348-548 1409.50-513Q1471-478 1504.50-415.50Q1538-353 1538-268Q1538-183 1504.50-120Q1471-57 1409.50-22.50Q1348 12 1266 12M1266-103Q1322-103 1353-146.50Q1384-190 1384-268Q1384-346 1353-389.50Q1322-433 1266-433Q1210-433 1179-389.50Q1148-346 1148-268Q1148-190 1179-146.50Q1210-103 1266-103"/><path d="M1823 0L1678 0L1519-536L1670-536L1762-173L1861-536L1983-536L2082-173L2175-536L2326-536L2167 0L2021 0L1922-335"/><path d="M2576 12Q2494 12 2433.50-23Q2373-58 2339.50-120.50Q2306-183 2306-268Q2306-352 2339-415Q2372-478 2432.50-513Q2493-548 2575-548Q2655-548 2714-513Q2773-478 2805.50-413Q2838-348 2838-258L2838-228L2461-228Q2464-164 2495.50-133Q2527-102 2579-102Q2657-102 2679-167L2830-158Q2808-78 2740.50-33Q2673 12 2576 12M2461-320L2684-320Q2681-379 2651.50-408Q2622-437 2575-437Q2528-437 2497.50-406.50Q2467-376 2461-320"/><path d="M3038 0L2888 0L2888-536L3023-536L3026-447Q3048-502 3090-525Q3132-548 3185-548Q3272-548 3319.50-493Q3367-438 3367-345L3367 0L3217 0L3217-295Q3217-359 3199.50-394Q3182-429 3135-429Q3088-429 3063-394Q3038-359 3038-295"/><path d="M3685 12Q3603 12 3541.50-23Q3480-58 3446.50-120.50Q3413-183 3413-268Q3413-352 3446.50-415Q3480-478 3541.50-513Q3603-548 3685-548Q3756-548 3812.50-523Q3869-498 3904-451Q3939-404 3947-338L3792-331Q3785-381 3756.50-406.50Q3728-432 3685-432Q3629-432 3598-389Q3567-346 3567-268Q3567-190 3598-146.50Q3629-103 3685-103Q3728-103 3757-129.50Q3786-156 3792-210L3947-204Q3940-138 3905.50-89.50Q3871-41 3814.50-14.50Q3758 12 3685 12"/><path d="M3918.00 -536.00L4071.00 -536.00L4194.00 -167.00L4309.00 -536.00L4462.00 -536.00L4245.74 80.23L4078.57 168.00L4147.00 -27.00L4106.00 -27.00Z"/></svg></div><span class="also">Also helped build Keynilo</span></figcaption>
+            <div class="portrait"><img src="img/founders/vidit-full.webp" alt="Vidit Khedekar" width="800" height="800" loading="lazy" draggable="false"></div>
+          </figure>
+          <figure class="three">
+            <blockquote>“Scams run on panic. <em>If you get ten calm seconds to think, most of them fall apart.</em> That’s all a good warning needs to give you.”</blockquote>
+            <figcaption><b>Yashay Maheshwary</b><span>GTM</span><div class="firm" role="img" aria-label="Pythe"><img src="img/founders/pythe.webp" alt="" width="81" height="96" loading="lazy"><svg class="word" viewBox="0 -760 2665 980" aria-hidden="true" fill="currentColor"><path d="M80 0V-710H355Q480 -710 550 -650Q620 -590 620 -484Q620 -413 588 -362Q556 -310 497 -283Q438 -256 355 -256H210V0ZM210 -369H349Q415 -369 450 -398Q486 -427 486 -484Q486 -540 451 -568Q415 -597 349 -597H210ZM722 150V51H790Q816 51 829 43Q841 35 848 16L863 -21H826L635 -534H768L902 -141L1030 -534H1163L954 56Q936 106 904 128Q871 150 813 150ZM1416 0Q1336 0 1298 -37Q1261 -74 1261 -153V-659H1389V-165Q1389 -128 1405 -113Q1421 -99 1455 -99H1530V0ZM1177 -435V-534H1530V-435ZM1586 0V-710H1714V-412L1698 -412Q1706 -458 1730 -488Q1754 -517 1789 -532Q1824 -546 1866 -546Q1925 -546 1966 -520Q2006 -495 2026 -449Q2047 -403 2047 -343V0H1919V-312Q1919 -377 1897 -410Q1875 -442 1828 -442Q1776 -442 1745 -408Q1714 -374 1714 -309V0ZM2375 12Q2295 12 2236 -22Q2177 -57 2145 -120Q2113 -183 2113 -267Q2113 -351 2145 -414Q2177 -476 2236 -511Q2294 -546 2372 -546Q2448 -546 2506 -512Q2563 -478 2594 -414Q2625 -350 2625 -260V-231H2246Q2250 -161 2284 -126Q2319 -90 2376 -90Q2419 -90 2447 -110Q2476 -129 2487 -164L2618 -156Q2596 -78 2532 -33Q2467 12 2375 12ZM2246 -317H2493Q2489 -382 2456 -414Q2423 -445 2372 -445Q2321 -445 2287 -412Q2254 -379 2246 -317Z"/></svg></div></figcaption>
+            <div class="portrait"><img src="img/founders/yashay-full.webp" alt="Yashay Maheshwary" width="1200" height="900" loading="lazy" draggable="false"></div>
+          </figure>
       </div>
     </div>
   </section>
@@ -399,20 +401,31 @@
   </section>
 </main>
 
-<footer class="end">
+<footer>
   <div class="wrap">
-    <a class="brand" href="#top"><svg aria-hidden="true"><use href="#logo"/></svg>Keynilo</a>
-    <p>Keynilo can miss risks or flag safe messages by mistake. In danger right now? Call 999.</p>
+    <p class="motto">Stop.<br>Check.<br>Then reply.</p>
     <nav aria-label="More">
-      <a href="#questions">FAQs</a>
-      <a href="tour.html">Tour</a>
-      <a href="install.html">How to install</a>
-      <a href="privacy.html">Privacy policy</a>
-      <a href="terms.html">Terms and conditions</a>
-      <a href="https://github.com/Abhiram-745/keynilo/issues">Report a problem</a>
-      <a href="https://github.com/Abhiram-745/keynilo">Source code</a>
+      <div><b>Keynilo</b>
+        <a href="tour.html">Tour</a>
+        <a href="pricing.html">Pricing</a>
+        <a href="install.html">How to install</a>
+        <a href="questions.html">Questions</a>
+        <a href="#privacy">How privacy works</a>
+      </div>
+      <div><b>Organisations</b>
+        <a href="enterprise.html">Enterprise</a>
+        <a href="enterprise.html#contact">Contact us</a>
+      </div>
+      <div><b>Small print</b>
+        <a href="privacy.html">Privacy policy</a>
+        <a href="terms.html">Terms and conditions</a>
+        <a href="https://github.com/Abhiram-745/keynilo">Source code</a>
+        <a href="https://github.com/Abhiram-745/keynilo/issues">Report a problem</a>
+      </div>
     </nav>
+    <p class="caution">Keynilo can miss risks or flag safe messages by mistake. In danger right now? Call 999.</p>
   </div>
+  <a class="wordmark" href="#top" aria-label="Keynilo, back to the top"><img src="img/art-bench.webp" alt="" width="980" height="632" loading="lazy"><span aria-hidden="true"><span>K</span><span>e</span><span>y</span><span>n</span><span>i</span><span>l</span><span>o</span></span></a>
 </footer>
 </body>
 </html>

@@ -28,8 +28,8 @@ android {
         applicationId = "app.safetykeyboard"
         minSdk = 29
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.6.0"
+        versionCode = 9
+        versionName = "1.7.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "MODEL_URL", "\"${prop("safety.model.url")}\"")
@@ -44,6 +44,7 @@ android {
         buildConfigField("String", "VISION_MMPROJ_URL", "\"${prop("vision.mmproj.url")}\"")
         buildConfigField("String", "VISION_MMPROJ_SHA256", "\"${prop("vision.mmproj.sha256")}\"")
         buildConfigField("long", "VISION_MMPROJ_BYTES", "${prop("vision.mmproj.bytes")}L")
+        buildConfigField("String", "SITES_URL", "\"${prop("sites.list.url")}\"")
         buildConfigField("String", "PRIVACY_URL", "\"${prop("safety.privacy.url")}\"")
         buildConfigField("String", "CONTACT_EMAIL", "\"${prop("safety.contact.email")}\"")
         buildConfigField("String", "CLERK_KEY", "\"${prop("clerk.publishable.key")}\"")

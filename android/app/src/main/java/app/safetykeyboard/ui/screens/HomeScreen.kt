@@ -114,10 +114,14 @@ data class HomeData(
     val offline: Boolean = false,
     /** Family mode was chosen while setting up, and there is no family yet. */
     val familyWaiting: Boolean = false,
+    /** Messages are checked, but Android hides what we say about them. */
+    val hushed: Boolean = false,
     /** This phone may still stop us when the app is closed. */
     val mayStop: Boolean = false,
     /** The island is off, and its page was never opened. */
     val offerIsland: Boolean = false,
+    /** Websites are not checked, and the page about it was never opened. */
+    val offerWeb: Boolean = false,
     /** Whoever this phone's owner turns to. */
     val people: List<Person> = emptyList(),
     val family: Family? = null,
@@ -127,6 +131,7 @@ data class HomeData(
     /** What was done for this very person today, once there is something to tell. */
     val today: String? get() = week.lastOrNull()?.checked?.takeIf { protection == Protection.On && it > 0 }
         ?.let { if (it == 1) "1 message checked today" else "$it messages checked today" }
+    val checking: Boolean get() = protection == Protection.On || protection == Protection.Partly
     val flagged: Int get() = alerts.count { now - it.time < 7 * 86_400_000L }
 }
 
@@ -143,10 +148,13 @@ class HomeActions(
     val family: () -> Unit = {},
     val invite: () -> Unit = {},
     val help: () -> Unit = {},
+    val people: () -> Unit = {},
     val model: () -> Unit = {},
     val alert: (Alert) -> Unit = {},
     val keep: () -> Unit = {},
+    val warnings: () -> Unit = {},
     val island: () -> Unit = {},
+    val web: () -> Unit = {},
 )
 
 @Composable
@@ -205,6 +213,7 @@ fun SimpleHomeScreen(data: HomeData, actions: HomeActions) = ScrollPage(top = 8.
         if (data.family != null) add {
             LinkRow(data.family.name, if (data.family.guarding) "You’re a guardian" else if (data.family.sharing) "They hear about risky messages" else "They aren’t told anything", leading = { SpotIcon(Spot.People) }, onClick = actions.family)
         }
+        if (first != null) add { LinkRow("Trusted people", "Add or change someone", leading = { SpotIcon(Spot.Chats) }, onClick = actions.people) }
         add { LinkRow("Get help", "Someone to talk to", leading = { SpotIcon(Spot.Support) }, onClick = actions.help) }
     })
 }
@@ -233,9 +242,13 @@ private fun Greeting(name: String, actions: HomeActions) {
 @Composable
 private fun NextThing(data: HomeData, actions: HomeActions) {
     val row: @Composable () -> Unit = when {
+        data.hushed -> ({ LinkRow("Let warnings show", "Your phone hides them", leading = { SpotIcon(Spot.Bell) }, onClick = actions.warnings) })
         data.familyWaiting -> ({ LinkRow("Finish your family", "Invite them, or join them", leading = { SpotIcon(Spot.People) }, onClick = actions.finishFamily) })
         data.mayStop -> ({ LinkRow("Keep it running", "So checks don’t stop", leading = { SpotIcon(Spot.Clock) }, onClick = actions.keep) })
-        data.model !is ModelState.Unsupported && data.model !is ModelState.Ready -> ({ ModelRow(data.model, data.offline, actions.model) })
+        // The big card says what comes first, and a download that nobody asked for yet can wait until then.
+        !data.checking && !data.model.busy -> return
+        data.model !is ModelState.Unsupported && data.model !is ModelState.Ready -> ({ ModelRow(data.model, data.offline, data.checking, actions.model) })
+        data.offerWeb -> ({ LinkRow("Stop scam websites", "And fake pop-ups", leading = { SpotIcon(Spot.Pause) }, onClick = actions.web) })
         data.offerIsland -> ({ LinkRow("Warnings in any app", "Turn on the island", leading = { SpotIcon(Spot.Bell) }, onClick = actions.island) })
         else -> return
     }
@@ -372,10 +385,11 @@ private fun Bar(day: StatsStore.Day, share: Float, index: Int, today: Boolean, m
 private val BAR_MAX: Dp = 78.dp
 
 @Composable
-private fun ModelRow(state: ModelState, offline: Boolean, onClick: () -> Unit) {
+private fun ModelRow(state: ModelState, offline: Boolean, checking: Boolean, onClick: () -> Unit) {
+    val meanwhile = if (checking) ". Built-in rules are checking until then" else ""
     val total = PhoneModel.of(LocalContext.current).bytes
     val (title, help) = when (state) {
-        is ModelState.Downloading -> "Getting the smarter AI checker" to "${state.percent(total)}% done. Built-in rules are checking until then"
+        is ModelState.Downloading -> "Getting the smarter AI checker" to "${state.percent(total)}% done$meanwhile"
         is ModelState.Waiting -> "AI checker waiting" to
             (if (offline) "You’re offline. " else "") + if (state.wifiOnly) "It will carry on when you’re on Wi‑Fi" else "It will carry on when you’re online"
         is ModelState.Verifying -> "Checking the download" to "Nearly done"

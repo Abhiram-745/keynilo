@@ -11,6 +11,7 @@ import app.safetykeyboard.data.Sealer
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.data.StatsStore
 import app.safetykeyboard.data.Vault
+import app.safetykeyboard.detect.KnownSites
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.family.Account
 import app.safetykeyboard.family.Bell
@@ -53,17 +54,22 @@ class Graph(context: Context, sealer: Sealer, account: () -> Account, families: 
 
     // Families are optional, so nothing here starts by itself. Without one, all that ever happens is a look at an empty file.
     val family = FamilyStore(vault, io)
-    val guardianFeed by lazy { GuardianFeed(context, Ntfy(BuildConfig.NTFY_URL)) { FamilyNotes.show(context, it) } }
+    val guardianFeed by lazy { GuardianFeed(context, Ntfy(BuildConfig.NTFY_URL), mayShow = { FamilyNotes.heard(context) }) { FamilyNotes.show(context, it) } }
     val families by lazy {
         val me = account()
         Families(me, families(me), family, PhoneStore(vault, io), guardianFeed, bell()) { FamilyWork.follow(context, it?.guarding == true) }
     }
     val summariser by lazy { Summariser { system, grammar, question, most, limit -> SafetyPipeline.ready(context).write(system, grammar, question, most, limit) } }
-    val guardianAlerts = GuardianAlerts({ family.loaded().firstOrNull() }) { kind, at -> FamilyWork.raise(context, kind, at) }
+    val guardianAlerts = GuardianAlerts({ family.loaded().firstOrNull() }) { kind, at, me -> FamilyWork.raise(context, kind, at, me) }
 }
 
 open class SafetyApp : Application(), Configuration.Provider {
     val graph: Graph by lazy { Graph(this, sealer(), ::account, ::familyBackend, ::bell) }
+
+    override fun onCreate() {
+        super.onCreate()
+        KnownSites.comeFrom(this)
+    }
 
     /** Android's helper for work in the background. It starts when a family first needs it, and not with the app. It numbers its jobs well away from the download's. */
     override val workManagerConfiguration = Configuration.Builder().setJobSchedulerJobIdRange(10_000, 20_000).build()

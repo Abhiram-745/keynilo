@@ -124,9 +124,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import app.safetykeyboard.ui.art.Mascot
-import app.safetykeyboard.ui.art.Mood
 import app.safetykeyboard.ui.art.SafetyIcons
+import app.safetykeyboard.ui.art.Shield
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.DisplayText
 import app.safetykeyboard.ui.components.SafetyButton
@@ -227,7 +226,7 @@ fun WarningCard(card: Card, modifier: Modifier = Modifier) {
                 Text(nudge.text, style = SafetyType.bodyLarge, color = SafetyColor.White)
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (nudge.icon == SafetyIcons.ShieldCheck) Mascot(Modifier.height(44.dp), Mood.Careful, whole = false)
+                    if (nudge.icon == SafetyIcons.ShieldCheck) Shield(Modifier.height(44.dp), careful = nudge.gentle)
                     else Box(
                         Modifier.size(40.dp).background(if (nudge.gentle) SafetyColor.Warn else SafetyColor.Green, SafetyShape.Pill),
                         Alignment.Center,
@@ -468,7 +467,7 @@ private fun TextRows(typing: Typing, height: Dp, low: Boolean) {
         if (punctuation) LetterKey(",", typing)
         val third = Modifier.width(48.dp + KeyGap)
         if (state.layer == Layer.Letters) KeyBox("Keynilo", third, SafetyColor.KeyFunction, quick = false, onPress = typing.keys::shield) {
-            Mascot(Modifier.height(30.dp), alive = false, whole = false)
+            Shield(Modifier.height(26.dp))
         }
         else IconKey(SafetyIcons.Smile, "Emoji", third) { state.openEmoji() }
         SpaceKey(Modifier.weight(if (low) 5f else if (punctuation) 3f else 1f), typing)

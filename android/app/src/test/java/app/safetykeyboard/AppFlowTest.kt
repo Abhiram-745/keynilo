@@ -30,6 +30,7 @@ import app.safetykeyboard.data.Appearance
 import app.safetykeyboard.data.Audience
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.keyboard.SafetyKeyboardService
+import app.safetykeyboard.listen.MessageListenerService
 import app.safetykeyboard.ui.screens.ComeBack
 import app.safetykeyboard.ui.theme.DarkPalette
 import java.time.Duration
@@ -110,13 +111,14 @@ class AppFlowTest {
         assertEquals(Android.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, shadowOf(app).nextStartedActivity.action)
         tap("Do this later")
         assertFalse("not before the last page", settings.onboarded)
-        rule.onNodeWithContentDescription("You’re all set", substring = true).assertIsDisplayed()
+        rule.onNodeWithContentDescription("Nearly there", substring = true).assertIsDisplayed()
+        sees("Nothing is checked yet")   // no promises while both checks are off
         tap("Add someone I trust")
         rule.onAllNodes(hasSetTextAction())[0].performTextInput("Mum")   // their own name came with the account
         rule.onAllNodes(hasSetTextAction())[1].performTextInput("07700 900123")
         rule.onNodeWithText("Save").performScrollTo().performClick()
         until { app.graph.people.items.value.size == 1 }
-        sees("Then you can ask Mum")
+        rule.onNodeWithText("Add someone I trust").assertDoesNotExist()
         tap("Go to home")
         assertTrue(settings.onboarded)
         sees("Hi Sam")
@@ -190,7 +192,7 @@ class AppFlowTest {
         shadowOf(app.getSystemService(android.os.PowerManager::class.java)).setIgnoringBatteryOptimizations(app.packageName, true)
         launch()
         tap("Do this later")
-        rule.onNodeWithContentDescription("You’re all set", substring = true).assertIsDisplayed()
+        rule.onNodeWithContentDescription("Nearly there", substring = true).assertIsDisplayed()
     }
 
     /** Finding the way back from Android's settings is the hardest part of setting up, so the app does it. */
@@ -244,9 +246,44 @@ class AppFlowTest {
 
     /** The island is no step of setting up. Home offers it, and not again to somebody who had a look and said no. */
     @Test
-    fun homeOffersTheIslandOnce() {
+    fun homeOffersNothingElseUntilSomethingIsChecked() {
         settings.onboarded = true
         launch()
+        sees("Tap to finish setting up")
+        rule.onNodeWithText("Stop scam websites").assertDoesNotExist()
+    }
+
+    /** Messages are checked, and nothing stands in the way of a warning. */
+    private fun listening() {
+        settings.checkIncoming = true
+        shadowOf(app.getSystemService(android.app.NotificationManager::class.java))
+            .setNotificationListenerAccessGranted(android.content.ComponentName(app, MessageListenerService::class.java), true)
+        shadowOf(app.getSystemService(android.os.PowerManager::class.java)).setIgnoringBatteryOptimizations(app.packageName, true)
+        shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    @Test
+    fun homeSaysWhenAndroidHidesTheWarnings() {
+        settings.onboarded = true
+        listening()
+        shadowOf(app.getSystemService(android.app.NotificationManager::class.java)).setNotificationsEnabled(false)
+        launch()
+        rule.onNodeWithText("Let warnings show").scrollClear(rule).performClick()
+        assertEquals(Android.ACTION_APP_NOTIFICATION_SETTINGS, shadowOf(app).nextStartedActivity.action)
+    }
+
+    @Test
+    fun homeOffersOneThingAtATimeAndEachOnce() {
+        settings.onboarded = true
+        listening()
+        launch()
+        rule.onNodeWithText("Warnings in any app").assertDoesNotExist()
+        rule.onNodeWithText("Stop scam websites").scrollClear(rule).performClick()
+        waits("Check links")
+        rule.onNodeWithContentDescription("Back").performClick()
+        waits("Hi ")
+        rule.onNodeWithText("Stop scam websites").assertDoesNotExist()
+        assertFalse("looking turns nothing on", settings.checkLinks || settings.checkPages)
         rule.onNodeWithText("Warnings in any app").scrollClear(rule).performClick()
         waits("Show the island")
         rule.onNodeWithContentDescription("Back").performClick()

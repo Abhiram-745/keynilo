@@ -54,6 +54,9 @@ abstract class VaultList<T>(private val vault: Vault, private val file: String, 
     /** False until the saved list has been read. Saving before that would replace it. */
     @Volatile private var known = false
 
+    /** False while the phone would not let us read the list, so an empty one means nothing. */
+    val readable: Boolean get() = known
+
     private fun load(): Boolean {
         if (!known) try {
             val saved = parse(vault.read(file))
@@ -96,6 +99,7 @@ abstract class VaultList<T>(private val vault: Vault, private val file: String, 
 
     suspend fun loaded(): List<T> {
         loading.join()
+        if (!known) io.launch { load() }.join()   // out of reach at the start, but perhaps not any more
         return state.value
     }
 

@@ -74,6 +74,7 @@ import app.safetykeyboard.data.AlertState
 import app.safetykeyboard.data.Audience
 import app.safetykeyboard.data.Person
 import app.safetykeyboard.data.Settings
+import app.safetykeyboard.detect.FreshSites
 import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.detect.Trial
@@ -149,6 +150,13 @@ import app.safetykeyboard.ui.screens.rememberIslandAllowed
 import app.safetykeyboard.ui.screens.rememberKeepStatus
 import app.safetykeyboard.ui.screens.rememberSetupStatus
 import app.safetykeyboard.ui.screens.WidgetsScreen
+import app.safetykeyboard.ui.screens.WebScreen
+import app.safetykeyboard.ui.screens.LinkConsentContent
+import app.safetykeyboard.ui.screens.PageConsentContent
+import app.safetykeyboard.ui.screens.openOnTop
+import app.safetykeyboard.web.LinkGuard
+import app.safetykeyboard.web.PageGuard
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import app.safetykeyboard.ui.theme.LocalReducedMotion
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyMotion
@@ -184,6 +192,12 @@ private sealed interface Sheet {
 
     /** [then] runs once the person has agreed and picked at least one app. */
     class Consent(val notifications: Boolean, val then: () -> Unit) : Sheet {
+        override val title = "Before you turn this on"
+    }
+    object LinkConsent : Sheet {
+        override val title = "Before you turn this on"
+    }
+    object PageConsent : Sheet {
         override val title = "Before you turn this on"
     }
     class Apps(val button: String, val then: () -> Unit) : Sheet {
@@ -245,6 +259,7 @@ private object Routes {
     const val ISLAND = "island"
     const val CONNECT = "connect"
     const val WIDGETS = "widgets"
+    const val WEB = "web"
     const val KEEP = "keep"
     const val SETUP_KEEP = "setup_keep"
     private val setup = setOf(WELCOME, WHO, HOW, PROMISE, FamilyRoutes.CREATE, FamilyRoutes.JOIN, FamilyRoutes.INVITE, TURN_ON, SETUP_KEEP, ALL_SET)
@@ -273,6 +288,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     val keep = rememberKeepStatus(settings)
     val listening = choices.checkIncoming && setup.notifications
     LaunchedEffect(listening) { Keep.follow(context) }
+    LaunchedEffect(listening, choices.checkLinks && setup.links, choices.checkPages && setup.pages) { FreshSites.follow(context) }
     val nav = rememberNavController()
     val confirmations = remember { Confirmations() }
     val still = LocalReducedMotion.current
@@ -282,6 +298,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     var sharedImage by remember { mutableStateOf<android.net.Uri?>(null) }
     var settingUp by rememberSaveable { mutableStateOf(!settings.onboarded) }
     var triedIsland by rememberSaveable { mutableStateOf(false) }
+    var triedPages by rememberSaveable { mutableStateOf(false) }
     var triedNotifications by rememberSaveable { mutableStateOf(false) }
     val now = rememberNow()
     val familyWaiting = familiesOffered && choices.familyWanted && family == null
@@ -369,6 +386,43 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
     fun openNotificationAccess() {
         activity?.let { ComeBack.once(it, step = 2) }
         SetupIntents.notificationAccess(activity ?: context)
+    }
+    // Android's page for this has several names on it, so our sheet says which one to tap.
+    fun allowPages() {
+        if (triedPages && Build.VERSION.SDK_INT >= 33 && !SetupIntents.fromStore(context)) {
+            sheet = Sheet.Restricted { (activity ?: context).openOnTop(PageGuard.switch) }
+        } else {
+            triedPages = true
+            activity?.let { ComeBack.once(it) { PageGuard.allowed(it) } }
+            if (!(activity ?: context).openOnTop(PageGuard.switch)) confirmations.show("This phone has no switch for that")
+        }
+    }
+    val askForLinks = rememberLauncherForActivityResult(StartActivityForResult()) {
+        if (LinkGuard.chosen(context)) confirmations.show("Links are checked now") else {
+            // Android stops asking after two times "no", and then this is the only way.
+            confirmations.show("Not switched on", "Settings") {
+                LinkGuard.ask(context)
+                settings.checkLinks = true
+                open(LinkGuard.defaultApps)
+            }
+        }
+    }
+    LifecycleResumeEffect(Unit) {
+        LinkGuard.tidy(context)
+        onPauseOrDispose {}
+    }
+    fun checkLinks(on: Boolean) = when {
+        !on -> {
+            settings.checkLinks = false
+            confirmations.show("Links open unchecked", "Change browser") { open(LinkGuard.defaultApps) }
+        }
+        setup.links -> settings.checkLinks = true
+        else -> sheet = Sheet.LinkConsent
+    }
+    fun checkPages(on: Boolean) = when {
+        !on -> settings.checkPages = false
+        settings.checkPages -> allowPages()   // they agreed, and Android's switch is all that is left
+        else -> sheet = Sheet.PageConsent
     }
     fun step(index: Int) = when (index) {
         0 -> turnOnKeyboard {
@@ -516,7 +570,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
             tab = Tab.Home
         }, account = { familyStep(FamilyRoutes.ACCOUNT) },
         suggestWords = { settings.suggestWords = it }, fixTypos = { settings.fixTypos = it }, glideTyping = { settings.glideTyping = it }, learnWords = { settings.learnWords = it },
-        clearWords = { sheet = Sheet.ClearWords }, island = { go(Routes.ISLAND) }, connect = { go(Routes.CONNECT) }, keep = { go(Routes.KEEP) }, checking = { go(Routes.CHECKING) }, typing = { go(Routes.TYPING) }, look = { go(Routes.LOOK) },
+        clearWords = { sheet = Sheet.ClearWords }, island = { go(Routes.ISLAND) }, connect = { go(Routes.CONNECT) }, keep = { go(Routes.KEEP) }, web = { go(Routes.WEB) }, checking = { go(Routes.CHECKING) }, typing = { go(Routes.TYPING) }, look = { go(Routes.LOOK) },
     )
 
     val entry by nav.currentBackStackEntryAsState()
@@ -601,12 +655,13 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     composable(Routes.ALL_SET) {
                         val guardian = family?.takeIf { !it.guarding }?.guardians?.firstOrNull()?.name
                         val helper = settings.who == Who.HELPER
+                        val on = protection(choices, setup).let { it == Protection.On || it == Protection.Partly }
                         AllSetScreen(choices.name, { settings.name = it.trim() }, onAddPerson = { sheet = Sheet.EditPerson(null, name = guardian.orEmpty()) }, onHome = {
                             tab = Tab.Home
                             home()
                         }, trusted = people.firstOrNull()?.name?.substringBefore(' '), audience = choices.audience, onAudience = if (helper) null else ({ settings.audience = it }),
                             add = if (helper) null else if (guardian != null) "Add $guardian’s number" else "Add someone I trust",
-                            text = if (helper) "Your family is waiting on Home." else if (guardian != null && people.isEmpty()) "With $guardian’s number, calling them is one tap." else null)
+                            ready = on || helper, text = if (helper) "Your family is waiting on Home." else if (!on) "Nothing is checked yet. Finish on Home." else if (guardian != null && people.isEmpty()) "With $guardian’s number, calling them is one tap." else null)
                     }
                     composable(Routes.MAIN) {
                         val arriving = remember { settingUp }
@@ -614,24 +669,25 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         BackHandler(tab != Tab.Home) { tab = Tab.Home }
                         val simple = choices.simpleHome
                         val told by produceState(emptyList<FamilyAlert>(), family?.guarding) { if (family?.guarding == true) graph.families.alerts.collect { value = it } }
+                        val hushed = listening && !setup.heard
                         val home = HomeData(
                             choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model, offline, familyWaiting,
-                            mayStop = listening && keep.next != null, offerIsland = !choices.island && !settings.sawIsland, people = people, family = family.takeIf { familiesOffered }, familyAlerts = told,
+                            hushed = hushed, mayStop = listening && keep.next != null, offerIsland = !choices.island && !settings.sawIsland, offerWeb = !choices.checkLinks && !choices.checkPages && !settings.sawWeb, people = people, family = family.takeIf { familiesOffered }, familyAlerts = told,
                         )
                         val leaveTab = if (simple) ({ tab = Tab.Home }) else null
                         val doing = HomeActions(
                             name = { sheet = Sheet.Name }, settings = { go(Routes.SETTINGS) }, alerts = { go(Routes.ALERTS) },
-                            protection = { if (setup.done) go(Routes.SETTINGS) else setUp() },
+                            protection = { if (!setup.done) setUp() else if (hushed) openOurNotifications() else go(Routes.SETTINGS) }, warnings = ::openOurNotifications,
                             ask = ::askSomeone, addPerson = { sheet = Sheet.EditPerson(null, name = family?.takeIf { !it.guarding && simple }?.guardians?.firstOrNull()?.name.orEmpty()) },
                             call = { open(Advice.dial(it.number)) }, askOne = ::ask,
-                            finishFamily = { sheet = Sheet.FamilyMode }, family = { go(FamilyRoutes.HOME) }, invite = { go(FamilyRoutes.INVITE) }, help = { tab = Tab.Help },
-                            model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") }, keep = { go(Routes.KEEP) }, island = { go(Routes.ISLAND) },
+                            finishFamily = { sheet = Sheet.FamilyMode }, family = { go(FamilyRoutes.HOME) }, invite = { go(FamilyRoutes.INVITE) }, help = { tab = Tab.Help }, people = { tab = Tab.People },
+                            model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") }, keep = { go(Routes.KEEP) }, island = { go(Routes.ISLAND) }, web = { go(Routes.WEB) },
                         )
                         MainTabs(tab, { tab = it }, arriving, bar = !simple) { current ->
                             when (current) {
                                 Tab.Home -> if (simple) SimpleHomeScreen(home, doing) else HomeScreen(home, doing)
                                 Tab.People -> PeopleScreen(people, { sheet = Sheet.EditPerson(null, it) }, family, if (familiesOffered) ({ go(FamilyRoutes.HOME) }) else null, leaveTab) { sheet = Sheet.OnePerson(it) }
-                                Tab.Help -> HelpScreen(::checkMessage, leaveTab, ::open)
+                                Tab.Help -> HelpScreen(::checkMessage, leaveTab, choices.audience, ::open)
                             }
                         }
                     }
@@ -706,6 +762,10 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     composable(Routes.WIDGETS) {
                         WidgetsScreen(::back) { if (!SafetyWidget.offer(context, it)) confirmations.show("Hold your home screen, then pick Widgets") }
                     }
+                    composable(Routes.WEB) {
+                        LaunchedEffect(Unit) { settings.sawWeb = true }
+                        WebScreen(choices.checkLinks && setup.links, choices.checkPages && setup.pages, ::back, ::checkLinks, ::checkPages)
+                    }
                     composable(Routes.KEEP) {
                         KeepScreen(keep, ::back, ::keepStep)
                     }
@@ -776,13 +836,24 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                 },
                 onDecline = { sheet = null },
             )
+            is Sheet.LinkConsent -> LinkConsentContent({
+                sheet = null
+                val question = LinkGuard.ask(context)
+                settings.checkLinks = true
+                askForLinks.launch(question)
+            }) { sheet = null }
+            is Sheet.PageConsent -> PageConsentContent({
+                sheet = null
+                settings.checkPages = true
+                if (!setup.pages) allowPages()
+            }) { sheet = null }
             is Sheet.Apps -> {
                 val installed = remember { ChatApps.installed(context) }
                 var watchAll by remember(current) { mutableStateOf(settings.checkAllMessages) }
                 var skipped by remember(current) { mutableStateOf(settings.skippedApps) }
                 AppsContent(
                     installed,
-                    settings.watchedApps.ifEmpty { installed.filterNot { it in ChatApps.mail }.map { it.id }.toSet() },
+                    if (settings.appsChosen) settings.watchedApps else installed.filterNot { it in ChatApps.mail }.map { it.id }.toSet(),
                     current.button,
                     allMessages = watchAll,
                     skipped = skipped,
@@ -902,7 +973,7 @@ internal fun protection(choices: Settings.Snapshot, setup: SetupStatus): Protect
     val messages = choices.checkIncoming && setup.notifications
     val covered = choices.checkAllMessages || choices.watchedApps.isNotEmpty()
     return when {
-        covered && keyboard && messages -> Protection.On
+        covered && keyboard && messages && setup.heard -> Protection.On
         covered && (keyboard || messages) -> Protection.Partly
         setup.done -> Protection.Off
         else -> Protection.Unfinished

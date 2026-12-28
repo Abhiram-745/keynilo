@@ -15,7 +15,9 @@
 <link rel="preload" href="fonts/bricolage_grotesque_extrabold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="read.css">
+<script>document.documentElement.classList.add('js')</script>
 <script src="get.js" defer></script>
+<script src="site.js" defer></script>
 </head>
 <body>
 
@@ -27,17 +29,31 @@
 <header class="top" id="top">
   <nav class="bar" aria-label="Main">
     <a class="brand" href="./"><svg aria-hidden="true"><use href="#logo"/></svg>Keynilo</a>
-    <a class="quiet" href="tour.html">Tour</a>
+    <div class="links">
+      <a href="tour.html">Tour</a>
+      <a href="pricing.html">Pricing</a>
+      <a href="enterprise.html">Enterprise</a>
+      <a href="enterprise.html#contact">Contact</a>
+    </div>
     <a class="button small dark" href="./#get">Try it</a>
+    <button class="menu-button" type="button" popovertarget="menu" aria-label="Open the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
   </nav>
+  <div class="menu" id="menu" popover>
+    <button class="menu-button" type="button" popovertarget="menu" popovertargetaction="hide" aria-label="Close the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    <a href="tour.html">Tour</a>
+    <a href="pricing.html">Pricing</a>
+    <a href="enterprise.html">Enterprise</a>
+    <a href="enterprise.html#contact">Contact</a>
+    <a class="button" href="./#get">Try it on Android</a>
+  </div>
   <img class="cloud a" src="img/cloud-a.webp" alt="" width="700" height="300">
   <img class="guard" src="img/guardian/watch-still.webp" alt="" width="660" height="730">
   <div class="layer front" aria-hidden="true"><img src="img/day-front.webp" alt="" width="2400" height="520"></div>
-  <div class="wrap"><h1>Privacy policy</h1><p>Last updated: 25 December 2026</p></div>
+  <div class="wrap"><h1>Privacy policy</h1><p>Last updated: 27 December 2026</p></div>
 </header>
 
 <main class="read">
-<p><strong>In short: your messages never leave your phone. You need no account, and there are no ads and no analytics. If you choose to join a family and agree to alerts, guardians get the kind of risk, your first name and the time. Nothing else.</strong></p>
+<p><strong>In short: your messages never leave your phone. You can use the app without an account, and there are no ads and no analytics. If you choose to join a family and agree to alerts, guardians get the kind of risk, your first name and the time. Nothing else.</strong></p>
 <h2 id="who-we-are">Who we are</h2>
 <p>This policy is for the Android app Keynilo, which was called Safety Keyboard before version 1.1.0. “We” means the people who make it.</p>
 <p>Write to us about anything in it at <strong><a href="mailto:abhiramkakarla1@gmail.com">abhiramkakarla1@gmail.com</a></strong>.</p>
@@ -51,6 +67,10 @@
 <li><strong>What you copied last,</strong> when you tap <em>Check copied text</em> or <em>Paste a message</em>. The app never looks at the clipboard by itself, leaves alone what a password manager has marked as secret, and does not save what it read.</li>
 <li><strong>A screenshot or photo that you pick or share</strong> to check. The app looks for a QR code in it. If you have downloaded the screenshot reader, it also reads the text and looks for signs of a scam in the picture. The app sees only the picture that you chose, and saves neither the picture nor what it found.</li>
 <li><strong>A contact that you pick</strong>, if you add a trusted person from your contacts. The app gets that one name and number, and cannot see the rest of your contacts.</li>
+</ul>
+<ul>
+<li><strong>The address of a link that you tap</strong>, if you turn on <em>Check links</em>. Android then hands web links to the app first. It compares the address with a list of reported websites on your phone, looks for signs of a fake one, and passes it on to your usual browser. The address is not saved and not sent to us or anybody else.</li>
+<li><strong>The page that is open in your browser</strong>, if you turn on <em>Check web pages</em>. This uses Android’s accessibility permission. The app reads the address and the words on the page, to spot fake virus warnings, fake prizes and scam websites, and then forgets them. Android shows it the browsers on its list and no other app, and it skips boxes that you type in. Pages in a private tab are looked at in the same way. If <em>Check notifications</em> is on too, it also looks at the alerts that websites send through your browser. A fake one is taken out of the list and kept like a flagged message. The app only goes back or closes a page when you tap <em>Leave this page</em> or close its warning.</li>
 </ul>
 <p>All of this checking happens on your phone. It works in flight mode.</p>
 <p>If you turn on the <em>Island</em>, the app shows its checks and warnings at the top of your screen, over other apps. People near you could see it. A warning there says what kind of risk it is and which app it came in, but never the message or who sent it. The island cannot see what is on your screen.</p>
@@ -68,16 +88,22 @@
 </table></div>
 <p>Flagged messages, learned words, trusted people and those family details are encrypted with a key that is held by your phone’s secure key store. Messages that look safe are not saved. The app switches off Android’s backup, so none of this is copied to the cloud or to a new phone.</p>
 <h2 id="what-leaves-your-phone">What leaves your phone</h2>
-<p>Your messages never do. Other things only do if you start them, or if you agreed to family alerts:</p>
+<p>Your messages never do. Other things only do if you start them, if you turned on a check, or if you agreed to family alerts:</p>
 <ul>
 <li><strong>The smarter checker and optional screenshot reader.</strong> If you choose to download them, the app fetches the model files from GitHub (smarter checker) or Hugging Face (screenshot reader). As with any download, those companies, and the networks that deliver their files, see your phone’s internet address. The app adds no name, account, identifier, message or picture. You can use the app without either download.</li>
+<li><strong>A fresh list of scam websites.</strong> While <em>Check links</em>, <em>Check web pages</em> or <em>Check notifications</em> is on, the app downloads the list from GitHub about once a day, or once a week on mobile data. Everybody gets the same list. GitHub sees your phone’s internet address, but nothing about you, your messages or the websites you open.</li>
 <li><strong>Asking someone you trust.</strong> The app opens your own messaging app with a short text. It leaves out the flagged message, and nothing goes until you press send.</li>
-<li><strong>Opening this policy, or writing to us.</strong> Your browser or your email app does that, like for any other page or letter.</li>
+<li><strong>Opening this policy or a help page, or writing to us.</strong> Your browser or your email app does that, like for any other page or letter.</li>
 <li><strong>Calling a helpline.</strong> The app opens your dialler with the number filled in. You press call.</li>
-<li><strong>A family,</strong> if you make one or join one. The next part is about that.</li>
+<li><strong>An account,</strong> if you make one. The app offers it at the start, and you can carry on without one. The next part is about that.</li>
+<li><strong>A family,</strong> if you make one or join one. That has its own part below.</li>
 </ul>
+<h2 id="an-account-if-you-want-one">An account, if you want one</h2>
+<p>The keyboard and all the checks work the same with an account and without one. You need one to make or join a family, and nothing else in the app asks for it. You sign in with Google or with a code that comes by email.</p>
+<p>Clerk, the service that signs you in, then keeps your email address, and when, on what kind of device and from which internet address you signed in. If you sign in with Google, it also keeps the name and picture that Google passes on. The app takes your first name from there, so that you don’t have to type it. It then asks our database whether you are in a family. If you are in none, the database keeps nothing about you.</p>
+<p>Making an account sends no message, no alert and no list of the people you trust to anybody.</p>
 <h2 id="families-if-you-want-one">Families, if you want one</h2>
-<p>The keyboard and all the checks work without this part, and without an account.</p>
+<p>The keyboard and all the checks work without this part.</p>
 <p>A family has members and guardians. When a message with a high risk reaches a member, the app can send the guardians a short alert. It does so by itself, once the member has agreed to alerts. This is what we made sure of:</p>
 <ul>
 <li><strong>It is the member’s choice.</strong> People join with a code. Every member is asked, on their own phone, whether guardians may get alerts about them, and sees first what is in one. Without a yes, nothing is sent.</li>
@@ -90,7 +116,7 @@
 <div class="table-wrap"><table>
 <thead><tr><th>What</th><th>Who keeps it</th><th>How long</th></tr></thead>
 <tbody>
-<tr><td>Your email address, and when, on what kind of device and from which internet address you signed in. If you sign in with Google, also the name and picture that Google passes on</td><td>Clerk, the service that signs you in</td><td>Until you delete your account</td></tr>
+<tr><td>What an account holds: see the part above</td><td>Clerk</td><td>Until you delete your account</td></tr>
 <tr><td>The family’s name, your first name, whether you are a member or a guardian, and whether you share alerts</td><td>Supabase, our database, in London</td><td>Until you leave the family, a guardian removes you, or the family ends</td></tr>
 <tr><td>Alerts: the kind of risk, the time, and which member it was about</td><td>Supabase</td><td>30 days, or until that member is no longer in the family</td></tr>
 <tr><td>Codes to join with</td><td>Supabase</td><td>Until they are used or a guardian cancels them, or 7 days</td></tr>
@@ -104,11 +130,11 @@
 <p>Like every website, these services see the internet address of the phone that talks to them. A guardian’s phone asks Supabase for new alerts about every 15 minutes, also when the app is closed, and asks ntfy.sh if Supabase does not answer. So that it doesn’t have to wait, Google can wake that phone when there is an alert. Google sees that a phone is woken, and when, but not why: no name, no kind of risk and no message goes to Google. For members, and for everybody without a family, the app does not use it. Clerk, Google and ntfy.sh may handle this data outside the United Kingdom. The others in your family can see your first name, whether you are a member or a guardian, and whether you share alerts. Your email address is not shown to them.</p>
 <p>We use all of this for one thing: to run the family that you chose to be in. We never sell it, and nobody gets it for advertising.</p>
 <h2 id="deleting-your-data">Deleting your data</h2>
-<p><em>Settings &gt; Delete alert history</em> removes every flagged message and the daily counts at once. <em>Settings &gt; Clear learned words</em> does the same for words, and holding a learned word above the keys removes that one. <em>Learn new words</em> switches learning off. The keyboard learns nothing before you agree to it, in search boxes, from anything with a number in it, or where another app asks keyboards not to learn, as browsers do in private tabs. Removing a person deletes their details. Uninstalling the app deletes everything that it kept on your phone. It does not delete an account that you made for a family: see the next part.</p>
+<p><em>Settings &gt; Message checks &gt; Delete alert history</em> removes every flagged message and the daily counts at once. <em>Settings &gt; Keyboard &gt; Clear learned words</em> does the same for words, and holding a learned word above the keys removes that one. <em>Learn new words</em> switches learning off. The keyboard learns nothing before you agree to it, in search boxes, from anything with a number in it, or where another app asks keyboards not to learn, as browsers do in private tabs. Removing a person deletes their details. Uninstalling the app deletes everything that it kept on your phone. It does not delete an account that you made: see the next part.</p>
 <h2 id="deleting-your-account">Deleting your account</h2>
-<p>This is only for people who made an account for a family.</p>
+<p>This is only for people who made an account.</p>
 <ul>
-<li><strong>In the app:</strong> <em>People</em>, then your family or <em>Family alerts</em>, then <em>Delete my account</em>. This takes you out of your family, deletes your name and your alerts from our database, and deletes the account and its email address at Clerk. It happens at once.</li>
+<li><strong>In the app:</strong> <em>Settings</em>, then <em>Account</em>, then <em>Delete my account</em>. (Up to version 1.6.0 it is at the end of the page about your family, under <em>People</em>.) This takes you out of your family, if you are in one, deletes your name and your alerts from our database, and deletes the account and its email address at Clerk. It happens at once.</li>
 <li><strong>Without the app:</strong> write to <strong><a href="mailto:abhiramkakarla1@gmail.com">abhiramkakarla1@gmail.com</a></strong> from the email address of the account, and say that you want your Keynilo account deleted. We will do the same for you within 30 days.</li>
 </ul>
 <p>If you only want to stop alerts, switch them off or leave the family. Leaving deletes your name and your alerts, and keeps the account. Signing out stops alerts from and to that phone, but keeps your place in the family, your name and your earlier alerts.</p>
@@ -116,27 +142,39 @@
 <p>The app is made for teenagers and older adults to use on their own phone. Without an account, it collects nothing from anyone of any age. Accounts are for people who are 13 or older.</p>
 <p>It cannot be used to watch somebody in secret. There is no remote access and no hidden mode, nobody else can read the messages, and alerts only go out if the person who uses the phone said yes to them.</p>
 <h2 id="your-choices">Your choices</h2>
-<p>You can switch off either check at any time in the app, or in Android’s settings by turning off notification access or choosing another keyboard. Family alerts have a switch of their own, on the page of your family.</p>
+<p>You can switch off either check at any time in the app, or in Android’s settings by turning off notification access or choosing another keyboard. <em>Check links</em> and <em>Check web pages</em> are off until you turn them on, and are under <em>Settings &gt; Websites and pop-ups</em>. Family alerts have a switch of their own, on the page of your family.</p>
 <p>You can ask us what we hold about you, and ask us to correct it, to give you a copy or to delete it. Write to the address at the top. If you are in the United Kingdom and think that we got it wrong, you can also complain to the Information Commissioner’s Office at <a href="https://ico.org.uk">ico.org.uk</a>.</p>
 <h2 id="what-it-cannot-do">What it cannot do</h2>
-<p>Keynilo is a helper, not a guarantee. It can miss risky messages and can flag safe ones. In an emergency call 999. To talk to someone at any time, call Samaritans free on 116 123.</p>
+<p>Keynilo is a helper, not a guarantee. It can miss risky messages and websites, and can flag safe ones. In an emergency call 999. To talk to someone at any time, call Samaritans free on 116 123.</p>
 <h2 id="changes">Changes</h2>
 <p>If this policy changes, the new version will be on this page with a new date. If the app ever needed to use data in a new way, it would ask you first.</p>
 </main>
 
 <footer>
   <div class="wrap">
-    <a class="brand" href="./"><svg aria-hidden="true"><use href="#logo"/></svg>Keynilo</a>
-    <p>A helper, not a guarantee. It can miss risky messages and flag safe ones. In danger right now? Call 999.</p>
+    <p class="motto">Stop.<br>Check.<br>Then reply.</p>
     <nav aria-label="More">
-      <a href="tour.html">Tour</a>
-      <a href="install.html">How to install</a>
-      <a href="privacy.html">Privacy policy</a>
-      <a href="terms.html">Terms and conditions</a>
-      <a href="https://github.com/Abhiram-745/keynilo/issues">Report a problem</a>
-      <a href="https://github.com/Abhiram-745/keynilo">Source code</a>
+      <div><b>Keynilo</b>
+        <a href="tour.html">Tour</a>
+        <a href="pricing.html">Pricing</a>
+        <a href="install.html">How to install</a>
+        <a href="questions.html">Questions</a>
+        <a href="./#privacy">How privacy works</a>
+      </div>
+      <div><b>Organisations</b>
+        <a href="enterprise.html">Enterprise</a>
+        <a href="enterprise.html#contact">Contact us</a>
+      </div>
+      <div><b>Small print</b>
+        <a href="privacy.html">Privacy policy</a>
+        <a href="terms.html">Terms and conditions</a>
+        <a href="https://github.com/Abhiram-745/keynilo">Source code</a>
+        <a href="https://github.com/Abhiram-745/keynilo/issues">Report a problem</a>
+      </div>
     </nav>
+    <p class="caution">Keynilo can miss risks or flag safe messages by mistake. In danger right now? Call 999.</p>
   </div>
+  <a class="wordmark" href="#top" aria-label="Keynilo, back to the top"><img src="img/art-bench.webp" alt="" width="980" height="632" loading="lazy"><span aria-hidden="true"><span>K</span><span>e</span><span>y</span><span>n</span><span>i</span><span>l</span><span>o</span></span></a>
 </footer>
 </body>
 </html>

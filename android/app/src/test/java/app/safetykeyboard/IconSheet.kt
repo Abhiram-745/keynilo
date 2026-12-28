@@ -18,16 +18,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import app.safetykeyboard.ui.art.Mascot
-import app.safetykeyboard.ui.art.Mood
 import app.safetykeyboard.ui.art.SafetyIcons
+import app.safetykeyboard.ui.art.Shield
 import app.safetykeyboard.ui.art.Spot
 import app.safetykeyboard.ui.art.SpotIcon
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyShape
 import app.safetykeyboard.ui.theme.SafetyType
 
-/** Check all three icon sizes and every expression at actual phone scale. */
+/** Check all three icon sizes and both shields at actual phone scale. */
 @Composable
 fun IconSheet() {
     val icons = SafetyIcons::class.java.methods.filter { it.returnType == ImageVector::class.java }.sortedBy { it.name }.map { it.invoke(SafetyIcons) as ImageVector }
@@ -46,7 +45,7 @@ fun IconSheet() {
             Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Hero).padding(16.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
-            for (mood in Mood.entries) Mascot(Modifier.width(80.dp), mood)
+            for (careful in listOf(false, true)) Shield(Modifier.width(80.dp), careful)
         }
     }
 }

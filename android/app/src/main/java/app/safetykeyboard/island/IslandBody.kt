@@ -96,9 +96,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import app.safetykeyboard.advice.Explain
-import app.safetykeyboard.ui.art.Mascot
-import app.safetykeyboard.ui.art.Mood
 import app.safetykeyboard.ui.art.SafetyIcons
+import app.safetykeyboard.ui.art.Shield
+import app.safetykeyboard.ui.art.ShieldMark
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.SafetyButton
 import app.safetykeyboard.ui.components.pressable
@@ -395,7 +395,7 @@ private fun Modifier.says(face: Face) = clearAndSetSemantics {
     if (face is Face.Noticed) liveRegion = LiveRegionMode.Polite   // not for every message that is fine
 }
 
-/** The guardian on one side of the camera and what it found on the other. Both come out from behind the camera. */
+/** The shield on one side of the camera and what it found on the other. Both come out from behind the camera. */
 @Composable
 private fun Beside(face: Face, place: Place, page: AnimatedVisibilityScope) {
     val glyph = place.glyph
@@ -403,7 +403,7 @@ private fun Beside(face: Face, place: Place, page: AnimatedVisibilityScope) {
         Modifier.fillMaxSize().says(face).padding(horizontal = if (place.fit == Fit.Notch) 8.dp else 6.dp),
         Arrangement.SpaceBetween, Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(glyph).comingOut(page, 1), Alignment.Center) { Mascot(Modifier.width(glyph).reacting(face), face.mood, alive = false, whole = false) }
+        Box(Modifier.size(glyph).comingOut(page, 1), Alignment.Center) { Shield(Modifier.size(glyph).reacting(face), face.careful, ShieldMark.None) }
         Box(Modifier.comingOut(page, -1)) { Status(face, glyph) }
     }
 }
@@ -420,14 +420,7 @@ private fun Modifier.comingOut(page: AnimatedVisibilityScope, side: Int): Modifi
     }
 }
 
-/** It looks closely while it checks, and only smiles when there is nothing to worry about. */
-private val Face.mood get() = when (this) {
-    is Face.Checking -> Mood.Looking
-    is Face.Noticed -> note.mood
-    else -> Mood.On
-}
-
-private val Note.mood get() = if (calm) Mood.On else Mood.Careful
+private val Face.careful get() = (this is Face.Noticed && !note.calm) || (this is Face.Waiting && !note.calm)
 
 /** A hop when all is well, and a shake of the head when it is not. */
 @Composable
@@ -458,8 +451,8 @@ private fun Below(face: Face, place: Place, actions: IslandActions) {
     val waits = face is Face.Waiting
     Box(Modifier.fillMaxSize().then(if (waits) Modifier.pressable(RectangleShape, label = "Open", onClick = actions.recall).semantics { contentDescription = "A message looked off" } else Modifier.says(face)), Alignment.BottomCenter) {
         Row(Modifier.height(44.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-            if (place.fit == Fit.WideNotch) Mascot(Modifier.height(26.dp), face.mood, alive = false, whole = false)
-            // There is only room for one thing in a corner. For a warning that is the guardian.
+            if (place.fit == Fit.WideNotch) Shield(Modifier.height(26.dp), face.careful, ShieldMark.None)
+            // There is only room for one thing in a corner. For a warning that is the shield.
             if (place.fit == Fit.Corner && (face is Face.Noticed || waits)) Watching((face as? Face.Noticed)?.note ?: (face as Face.Waiting).note, 28.dp, Modifier.reacting(face)) else Status(face, 26.dp)
         }
     }
@@ -538,7 +531,7 @@ private fun Modifier.rising(page: AnimatedVisibilityScope, order: Int): Modifier
     }
 }
 
-/** The whole guardian stands in it, as high as the island lets it, and holds up what the warning is about. */
+/** A big shield stands in it, and shows what the warning is about. */
 @Composable
 private fun Open(note: Note, place: Place, form: Form, actions: IslandActions, page: AnimatedVisibilityScope, modifier: Modifier) {
     val open = place.form(Face.Speaking(note), false, 0.dp)
@@ -546,9 +539,9 @@ private fun Open(note: Note, place: Place, form: Form, actions: IslandActions, p
     // As high as it needs, whatever the shape around it is doing at the moment. No words sit under the clock and the camera.
     val top = (place.wordsFrom - open.top).coerceAtLeast(18.dp)
     val card = Modifier.wrapContentHeight(Alignment.Top, unbounded = true).requiredWidth(open.width).then(modifier).semantics { dismiss { actions.dismiss(); true } }
-    if (roomy) Row(card.padding(start = 10.dp, end = 18.dp), verticalAlignment = Alignment.Bottom) {
-        Guardian(note, if (open.width >= 370.dp) 122.dp else 102.dp, page, Modifier.padding(bottom = 14.dp))
-        Spacer(Modifier.width(4.dp))
+    if (roomy) Row(card.padding(start = 18.dp, end = 18.dp), verticalAlignment = Alignment.Bottom) {
+        BigShield(note, if (open.width >= 370.dp) 96.dp else 84.dp, page, Modifier.padding(bottom = 20.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f).padding(top = top, bottom = 18.dp)) {
             Words(note, page)
             Spacer(Modifier.height(14.dp))
@@ -561,7 +554,7 @@ private fun Open(note: Note, place: Place, form: Form, actions: IslandActions, p
             }
         }
     } else Column(card.padding(start = 20.dp, end = 20.dp, top = top, bottom = 20.dp)) {
-        Guardian(note, 84.dp, page)
+        BigShield(note, 72.dp, page)
         Spacer(Modifier.height(10.dp))
         Words(note, page)
         Spacer(Modifier.height(16.dp))
@@ -584,9 +577,9 @@ private fun Words(note: Note, page: AnimatedVisibilityScope) = Column(Modifier.r
     Text(note.about, style = SafetyType.bodySmall, color = Color(0xFFC2CABB))
 }
 
-/** It jumps up from below, and then its sign pops out. */
+/** It jumps up from below, and then its sign pops up on it. */
 @Composable
-private fun Guardian(note: Note, height: Dp, page: AnimatedVisibilityScope, modifier: Modifier = Modifier) {
+private fun BigShield(note: Note, height: Dp, page: AnimatedVisibilityScope, modifier: Modifier = Modifier) {
     val still = LocalReducedMotion.current
     val sign = remember { Animatable(if (still) 1f else 0f) }
     LaunchedEffect(Unit) {
@@ -601,17 +594,17 @@ private fun Guardian(note: Note, height: Dp, page: AnimatedVisibilityScope, modi
         scaleX = 1 - .3f * left
         scaleY = scaleX
     }) {
-        Mascot(Modifier.height(height), note.mood)
-        Box(
-            Modifier.align(Alignment.TopEnd).offset((-3).dp, (-8).dp).graphicsLayer {
+        Shield(Modifier.height(height), !note.calm, ShieldMark.None)
+        // A shield is wider at the top, so its middle looks a little higher than it is.
+        Icon(
+            if (note.calm) SafetyIcons.HeartFilled else note.alert?.let { Explain.category(it.verdict).icon } ?: SafetyIcons.Bell, null,
+            Modifier.align(Alignment.Center).offset(y = -height * .03f).size(height * .5f).graphicsLayer {
                 scaleX = sign.value
                 scaleY = sign.value
                 rotationZ = (1 - sign.value) * -60
-            }.size(36.dp).background(Color.Black, CircleShape).padding(3.dp).background(if (note.calm) SafetyColor.Green else SafetyColor.Yellow, CircleShape),
-            Alignment.Center,
-        ) {
-            Icon(if (note.calm) SafetyIcons.HeartFilled else note.alert?.let { Explain.category(it.verdict).icon } ?: SafetyIcons.Bell, null, Modifier.size(18.dp), SafetyColor.Forest)
-        }
+            },
+            SafetyColor.Forest,
+        )
     }
 }
 
@@ -641,11 +634,11 @@ private fun Resting(note: Note, actions: IslandActions) = Box(
     Alignment.Center,
 ) { Watching(note, 30.dp) }
 
-/** The face of the guardian, with a dot because it has something to say. */
+/** It has something to say, and waits to be tapped. */
 @Composable
-private fun Watching(note: Note, height: Dp, modifier: Modifier = Modifier) = Box(modifier) {
-    Mascot(Modifier.height(height), note.mood, whole = false)
-    Box(Modifier.align(Alignment.TopEnd).offset(5.dp, (-3).dp).size(13.dp).background(if (note.calm) SafetyColor.Green else SafetyColor.Yellow, CircleShape).border(2.dp, Color.Black, CircleShape))
+private fun Watching(note: Note, height: Dp, modifier: Modifier = Modifier) = Box(modifier, Alignment.Center) {
+    Shield(Modifier.height(height), !note.calm, if (note.calm) ShieldMark.None else ShieldMark.Careful)
+    if (note.calm) Icon(SafetyIcons.HeartFilled, null, Modifier.size(height * .5f), SafetyColor.Forest)
 }
 
 private val Envelope: ImageVector by lazy {

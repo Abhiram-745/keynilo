@@ -27,6 +27,12 @@ object FamilyNotes {
             },
         )
 
+    /** Whether a guardian would get to see it. */
+    fun heard(context: Context): Boolean {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        return Warnings.allowed(context) && manager.areNotificationsEnabled() && manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
     /** Says who first, because that is what a guardian wants to know. It is about a message that somebody got, never about what they did, and we can be wrong. */
     fun about(kind: RiskKind, name: String) = when (kind) {
         RiskKind.SCAM -> "$name may have got a scam message"
@@ -66,7 +72,7 @@ object FamilyNotes {
         val hidden = Warnings.base(context, CHANNEL).setContentTitle(locked).build()
         manager.notify(
             CHANNEL, id,
-            Warnings.base(context, CHANNEL).setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(open)
+            Warnings.base(context, CHANNEL).setLargeIcon(Warnings.shield(context, careful = true)).setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(open)
                 .setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(hidden).build(),
         )
     }

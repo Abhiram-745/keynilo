@@ -68,7 +68,10 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
     private var modelWanted = false
 
     /** Kinds of risk that the person has already said yes to, for the draft that is in the box now. */
-    private val fine = mutableSetOf<Label>()
+    private val fine = mutableSetOf<Any>()
+
+    /** "It’s fine" about unkind words says nothing about a cry for help under the same label. */
+    private val Verdict.kind: Any get() = if (isCrisis) CRISIS else label
 
     /** Our Send key was pressed and is waiting for an answer. "It's fine" then also sends. */
     private var sendWaiting = false
@@ -281,8 +284,8 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         val sentAlready = draft().isBlank()   // the app's own Send button can be faster than the check
         when {
             verdict.action == Action.ALLOW -> if (shownFor is Label) show(null)
-            verdict.label in fine -> Unit
-            verdict.isCrisis -> supportCard(Explain.whileTyping(verdict, text), verdict.label) { fine += verdict.label }
+            verdict.kind in fine -> Unit
+            verdict.isCrisis -> supportCard(Explain.whileTyping(verdict, text), verdict.label) { fine += verdict.kind }
             sentAlready && verdict.label == Label.FINANCIAL -> show(
                 Card(
                     Explain.alreadySent,
@@ -313,7 +316,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
             count()
             when {
                 // Never get in the way of someone asking for help. Everything else gets a second look first.
-                verdict.action == Action.ALLOW || verdict.label in fine -> finishSend()
+                verdict.action == Action.ALLOW || verdict.kind in fine -> finishSend()
                 verdict.isCrisis -> {
                     finishSend()
                     supportCard(Explain.whileTyping(verdict, text), verdict.label) {}
@@ -324,7 +327,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
     }
 
     private fun itsFine(verdict: Verdict) {
-        fine += verdict.label
+        fine += verdict.kind
         show(null)
         if (sendWaiting) finishSend()
     }
@@ -397,7 +400,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
                     show(null)
                 },
             ),
-            call = CardAction("Call 116 123") { open(Advice.dial("116123")) },
+            call = Advice.lifeline(settings.audience).let { line -> CardAction("Call ${line.number}") { open(line.dial()) } },
         ),
         key,
     )
@@ -416,7 +419,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         val text = draft()
         if (text.isBlank()) return show(null)
         pending?.cancel()
-        show(Card(Nudge("Checking…", "Your draft stays on this phone.", SafetyIcons.ShieldCheck, false, false), emptyList()), ABOUT)
+        show(Card(Nudge("Checking…", "Your draft stays on this phone.", SafetyIcons.Clock, false, false), emptyList()), ABOUT)
         pending = scope.launch {
             val result = SafetyPipeline.ready(this@SafetyKeyboardService).check(text, Direction.OUTGOING)
             if (draft() != text || shownFor != ABOUT) return@launch
@@ -426,7 +429,7 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
                     listOf(CardAction("Close") { show(null) })), ABOUT)
             } else {
                 show(null)
-                fine.remove(result.label)
+                fine.remove(result.kind)
                 react(text, result)
             }
         }
@@ -779,6 +782,9 @@ open class SafetyKeyboardService : ComposeInputService(), Keys {
         const val CLEARED = "cleared"
         const val ABOUT = "about"
         const val FORGET = "forget"
+
+        /** In [fine]. */
+        const val CRISIS = "crisis"
 
         /** These end a word, and belong right behind it. */
         const val CLOSERS = ".,!?:;)"

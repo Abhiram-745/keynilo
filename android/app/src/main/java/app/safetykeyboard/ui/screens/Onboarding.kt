@@ -366,8 +366,9 @@ private fun TextStyle.inCircle() = with(LocalDensity.current) { copy(fontSize = 
 @Composable
 fun AllSetScreen(
     name: String, onName: (String) -> Unit, onAddPerson: () -> Unit, onHome: () -> Unit, trusted: String? = null,
-    audience: Audience = Audience.ANYONE, onAudience: ((Audience) -> Unit)? = {}, add: String? = "Add someone I trust", text: String? = null,
+    audience: Audience = Audience.ANYONE, onAudience: ((Audience) -> Unit)? = {}, add: String? = "Add someone I trust", text: String? = null, ready: Boolean = true,
 ) {
+    val done = if (ready) "You’re all set" else "Nearly there"
     val ask = rememberSaveable { name.isBlank() }
     var called by rememberSaveable { mutableStateOf(name) }
     val focus = LocalFocusManager.current
@@ -379,7 +380,7 @@ fun AllSetScreen(
             SafetyButton("Go to home", Modifier.fillMaxWidth(), if (offer != null) ButtonKind.Secondary else ButtonKind.Primary, onClick = onHome)
         },
     ) {
-        RevealHeadline(called.trim().let { if (it.isEmpty()) listOf("You’re all set!") else listOf("You’re all set,", "$it!") }, if (called.isBlank()) SafetyType.displayMedium else SafetyType.headlineLarge)
+        RevealHeadline(called.trim().let { if (it.isEmpty()) listOf(if (ready) "$done!" else done) else listOf("$done,", if (ready) "$it!" else it) }, if (called.isBlank()) SafetyType.displayMedium else SafetyType.headlineLarge)
         Spacer(Modifier.height(12.dp))
         Text(
             text ?: if (trusted == null) "We’ll only pop up when something looks off." else "We’ll only pop up when something looks off. Then you can ask $trusted.",

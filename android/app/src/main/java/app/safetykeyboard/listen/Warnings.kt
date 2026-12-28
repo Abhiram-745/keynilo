@@ -27,6 +27,12 @@ object Warnings {
     fun allowed(context: Context): Boolean =
         Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
+    /** Whether a banner can really come up: Android can also be told to hide all of ours, or only this kind. */
+    fun heard(context: Context): Boolean {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        return allowed(context) && manager.areNotificationsEnabled() && manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
     /** [quiet] when the island is already saying it: then this only waits in the list, without a banner or a sound. */
     fun show(context: Context, alert: Alert, quiet: Boolean = false) {
         if (!allowed(context)) return   // the alert is still on the home screen, and the keyboard still speaks up
@@ -49,6 +55,7 @@ object Warnings {
         val whole = (listOf(why) + advice.steps.take(2)).joinToString("\n")
         val hidden = base(context, channel).setContentTitle("Keynilo has a note for you").build()   // all that the lock screen says
         val notification = base(context, channel)
+            .setLargeIcon(shield(context, careful = !advice.calm))
             .setContentTitle(advice.title)
             .setContentText(why)
             .setStyle(Notification.BigTextStyle().bigText(whole))
@@ -70,11 +77,12 @@ object Warnings {
         if (shown.notification.extras.getString(MainActivity.EXTRA_ALERT) == alert.id) manager.cancel(shown.id)
     }
 
-    internal fun face(context: Context): Icon = Icon.createWithResource(context, R.drawable.art_guardian_body)
+    /** Yellow for a warning. Green is for everything else, also for the lock screen, which gives nothing away. */
+    internal fun shield(context: Context, careful: Boolean): Icon = Icon.createWithResource(context, if (careful) R.drawable.shield_careful else R.drawable.spot_shield)
 
     internal fun base(context: Context, channel: String = CHANNEL): Notification.Builder = Notification.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_shield_check)
-        .setLargeIcon(face(context))
+        .setLargeIcon(shield(context, careful = false))
         .setColor(context.getColor(R.color.forest))
         .setCategory(Notification.CATEGORY_RECOMMENDATION)
 }

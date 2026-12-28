@@ -58,7 +58,7 @@ class FamilyTest {
 
     private val sent = mutableListOf<Pair<RiskKind, String>>()
     private var family: Family? = Shahs.seenBy(Shahs.sam)
-    private val alerts = GuardianAlerts({ family }, { now }, { ZoneId.of("Europe/London") }) { kind, at -> sent += kind to at }
+    private val alerts = GuardianAlerts({ family }, { now }, { ZoneId.of("Europe/London") }) { kind, at, _ -> sent += kind to at }
     private fun verdict(label: Label, vararg reasons: String, action: Action = Action.BLOCK_AND_PAUSE) = Verdict(label, .95, reasons.toList(), action, Source.MODEL)
     private val scam = verdict(Label.FINANCIAL, "asks for password or code")
 
@@ -133,8 +133,10 @@ class FamilyTest {
 
     private val asked = mutableListOf<Asked>()
     private val answers = ArrayDeque<Pair<Int, String>>()
+    private var whenAsked = {}
     private val tiny = TinyServer {
         asked += Asked("${it.method} ${it.path}", it.headers, it.body)
+        whenAsked()
         val (code, text) = answers.removeFirst()
         it.reply(code, text)
     }
@@ -291,6 +293,33 @@ class FamilyTest {
         assertEquals("tomorrow at the same time it is another one", 2, shown.size)
     }
 
+    @Test
+    fun anAnswerThatComesAfterSigningOutIsNotShown() {
+        feed.open = true
+        val late = Ntfy("http://127.0.0.1:${tiny.port}")
+        val other = GuardianFeed(app, late, { now }, mayShow = { true }) { shown += it }
+        answers += 200 to posted("Sam · 14:32")
+        whenAsked = { other.open = false }
+        runBlocking { other.look(Shahs.topic) }
+        whenAsked = {}
+        assertTrue(shown.isEmpty())
+        assertFalse("and it stays closed", other.open)
+    }
+
+    @Test
+    fun whatAndroidHidWaitsUntilItMayBeShown() {
+        var allowed = false
+        val quiet = GuardianFeed(app, ntfy, { now }, mayShow = { allowed }) { shown += it }
+        quiet.open = true
+        val alert = FamilyAlert(RiskKind.DISTRESS, "Sam", now, now, "14:32")
+        quiet.known(listOf(alert))
+        assertTrue(shown.isEmpty())
+        allowed = true
+        quiet.known(listOf(alert))
+        quiet.known(listOf(alert))
+        assertEquals(1, shown.size)
+    }
+
     /** ntfy turns alerts away when it is busy. The family server has every one. */
     @Test
     fun anAlertThatNtfyNeverGotIsFoundOnTheFamilyServer() {
@@ -423,7 +452,7 @@ class FamilyTest {
         families.refresh()
         families.share(false)
         app.server.calls.clear()
-        families.raise(RiskKind.SCAM, "2026-12-23T14:32:07Z")
+        families.raise(RiskKind.SCAM, "2026-12-23T14:32:07Z", Shahs.sam.id)
         assertEquals("nothing is sent", emptyList<String>(), app.server.calls)
     }
 
@@ -515,11 +544,20 @@ class FamilyTest {
     }
 
     @Test
+    fun anAlertThatWaitedIsNotSentForWhoeverSignedInSince() = runBlocking {
+        app.server.family = Shahs.seenBy(Shahs.sam)
+        families.refresh()
+        app.server.calls.clear()
+        families.raise(RiskKind.SCAM, "2026-12-23T14:32:07Z", Shahs.joe.id)
+        assertEquals("it was about somebody else", emptyList<String>(), app.server.calls)
+    }
+
+    @Test
     fun aMemberWhoWasSignedOutStillRaisesAlertsAndCanSayNo() = runBlocking {
         app.server.family = Shahs.seenBy(Shahs.sam)
         families.refresh()
         app.server.signedOut = true
-        families.raise(RiskKind.SCAM, "2026-12-23T14:32:07Z")
+        families.raise(RiskKind.SCAM, "2026-12-23T14:32:07Z", Shahs.sam.id)
         assertEquals("raise scam 2026-12-23T14:32:07Z", app.server.calls.last())
         assertEquals("a yes takes the person", Trouble.SIGNED_OUT, trouble { families.share(true) })
         families.share(false)

@@ -118,6 +118,8 @@ adb("shell", "am", "set-debug-app", "--persistent", "com.android.chrome", check=
 
 adb("logcat", "-c", check=False)
 adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
+find("Continue with Google")
+time.sleep(8)   # a tap got lost once while an emulator was still drawing the first page
 picture("1 welcome")
 tap("Continue with Google")
 end = time.time() + 45

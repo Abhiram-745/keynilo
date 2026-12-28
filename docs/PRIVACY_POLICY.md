@@ -36,6 +36,15 @@ skip an app or switch to only the apps you pick in Settings. This is what the ap
 - **A contact that you pick**, if you add a trusted person from your contacts. The app gets that one name and number, and
   cannot see the rest of your contacts.
 
+- **The address of a link that you tap**, if you turn on *Check links*. Android then hands web links to the app first. It compares the
+  address with a list of reported websites on your phone, looks for signs of a fake one, and passes it on to your usual
+  browser. The address is not saved and not sent to us or anybody else.
+- **The page that is open in your browser**, if you turn on *Check web pages*. This uses Android's accessibility permission. The app reads
+  the address and the words on the page, to spot fake virus warnings, fake prizes and scam websites, and then forgets them. Android shows it the
+  browsers on its list and no other app, and it skips boxes that you type in. Pages in a private tab are looked at in the same way. If *Check
+  notifications* is on too, it also looks at the alerts that websites send through your browser. A fake one is taken out of the list and kept
+  like a flagged message. The app only goes back or closes a page when you tap *Leave this page* or close its warning.
+
 All of this checking happens on your phone. It works in flight mode.
 
 If you turn on the *Island*, the app shows its checks and warnings at the top of your screen, over other apps. People near you
@@ -59,12 +68,15 @@ the cloud or to a new phone.
 
 ## What leaves your phone
 
-Your messages never do. Other things only do if you start them, or if you agreed to family alerts:
+Your messages never do. Other things only do if you start them, if you turned on a check, or if you agreed to family alerts:
 
 - **The smarter checker and optional screenshot reader.** If you choose to download them, the app fetches the model files from
   GitHub (smarter checker) or Hugging Face (screenshot reader). As with any download, those companies, and the networks that
   deliver their files, see your phone's internet address. The app adds no name, account, identifier, message or picture. You can
   use the app without either download.
+- **A fresh list of scam websites.** While *Check links*, *Check web pages* or *Check notifications* is on, the app downloads the list from
+  GitHub about once a day, or once a week on mobile data. Everybody gets the same list. GitHub sees your phone's internet address, but nothing about
+  you, your messages or the websites you open.
 - **Asking someone you trust.** The app opens your own messaging app with a short text. It leaves out the
   flagged message, and nothing goes until you press send.
 - **Opening this policy or a help page, or writing to us.** Your browser or your email app does that, like for any other page
@@ -165,7 +177,8 @@ messages, and alerts only go out if the person who uses the phone said yes to th
 ## Your choices
 
 You can switch off either check at any time in the app, or in Android's settings by turning off notification
-access or choosing another keyboard. Family alerts have a switch of their own, on the page of your family.
+access or choosing another keyboard. *Check links* and *Check web pages* are off until you turn them on, and are under *Settings > Websites
+and pop-ups*. Family alerts have a switch of their own, on the page of your family.
 
 You can ask us what we hold about you, and ask us to correct it, to give you a copy or to delete it. Write to the address
 at the top. If you are in the United Kingdom and think that we got it wrong, you can also complain to the Information
@@ -173,7 +186,7 @@ Commissioner's Office at [ico.org.uk](https://ico.org.uk).
 
 ## What it cannot do
 
-Keynilo is a helper, not a guarantee. It can miss risky messages and can flag safe ones. In an
+Keynilo is a helper, not a guarantee. It can miss risky messages and websites, and can flag safe ones. In an
 emergency call 999. To talk to someone at any time, call Samaritans free on 116 123.
 
 ## Changes

@@ -77,7 +77,7 @@ internal fun GuardianPhone(name: String) {
     val drop = rememberEntrance(260)
     val case = if (SafetyColor.Page.luminance() < .5f) SafetyColor.Edge else SafetyColor.OnBright
     Box(
-        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "What a guardian sees: ${RiskKind.SCAM.title}. $name, 14:32" }
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "What a guardian sees: ${FamilyNotes.about(RiskKind.SCAM, name)}. At 14:32" }
             // The phone goes on below, out of the picture.
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithContent {
@@ -106,8 +106,8 @@ internal fun GuardianPhone(name: String) {
                 }
                 Column(Modifier.weight(1f)) {
                     Text("Keynilo · now", style = SafetyType.bodySmall, color = SafetyColor.Forest)
-                    Text(RiskKind.SCAM.title, style = SafetyType.titleSmall, color = SafetyColor.OnBright)
-                    Text("$name · 14:32", style = SafetyType.bodySmall, color = SafetyColor.OnBright)
+                    Text(FamilyNotes.about(RiskKind.SCAM, name), style = SafetyType.titleSmall, color = SafetyColor.OnBright)
+                    Text("At 14:32. Tap to see what you can do.", style = SafetyType.bodySmall, color = SafetyColor.OnBright)
                 }
             }
         }
