@@ -1,6 +1,5 @@
 package app.safetykeyboard.ui.screens
 
-import app.safetykeyboard.ui.components.BackRow
 import app.safetykeyboard.ui.art.Actor
 import android.content.Context
 import android.net.Uri
@@ -66,8 +65,7 @@ import app.safetykeyboard.ui.theme.SafetyType
 
 /** 08. [onAdd] gets what the new person is likely to be, if that is clear from what was tapped. Without [onFamily], this app has no families. */
 @Composable
-fun PeopleScreen(people: List<Person>, onAdd: (relation: String?) -> Unit, family: Family? = null, onFamily: (() -> Unit)? = null, onBack: (() -> Unit)? = null, onOpen: (Person) -> Unit) = ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
-    BackRow(onBack)
+fun PeopleScreen(people: List<Person>, onAdd: (relation: String?) -> Unit, family: Family? = null, onFamily: (() -> Unit)? = null, onOpen: (Person) -> Unit) = ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
     PageTop("Trusted people", "Who to ask when something feels off.")
     val familyRow = @Composable { LinkRow(family?.name ?: "Family alerts", describe(family), leading = { SpotIcon(Spot.Bell) }, onClick = { onFamily?.invoke() }) }
     // Whoever is in a family comes here for it. For everybody else it is an offer, and that can wait.

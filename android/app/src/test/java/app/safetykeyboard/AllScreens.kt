@@ -19,6 +19,9 @@ import app.safetykeyboard.connect.Given
 import app.safetykeyboard.data.AlertState
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Audience
+import app.safetykeyboard.detect.Focus
+import app.safetykeyboard.family.SharedSettings
+import app.safetykeyboard.ui.screens.AgeScreen
 import app.safetykeyboard.data.Settings
 import app.safetykeyboard.detect.Danger
 import app.safetykeyboard.family.Member
@@ -52,10 +55,9 @@ object AllScreens {
         "how" to { HowScreen({}, {}, 1) },
         "promise" to { PromiseScreen({}, {}) },
         "who" to { WhoScreen({}) {} },
-        "simple home" to { MainTabs(Tab.Home, {}, bar = false) { SimpleHomeScreen(home.copy(people = Sample.people, family = Shahs.seenBy(Shahs.sam), familyWaiting = false), HomeActions()) } },
-        "simple home, nobody yet" to { MainTabs(Tab.Home, {}, bar = false) { SimpleHomeScreen(home.copy(people = emptyList(), family = Shahs.seenBy(Shahs.sam)), HomeActions()) } },
+        "simple home" to { MainTabs(Tab.Home, {}) { SimpleHomeScreen(home.copy(people = Sample.people, family = Shahs.seenBy(Shahs.sam), familyWaiting = false), HomeActions()) } },
+        "simple home, nobody yet" to { MainTabs(Tab.Home, {}) { SimpleHomeScreen(home.copy(people = emptyList(), family = Shahs.seenBy(Shahs.sam)), HomeActions()) } },
         "home, guardian" to { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(family = Shahs.seenBy(Shahs.priya), familyAlerts = Shahs.alerts), HomeActions()) } },
-        "help, no tabs" to { HelpScreen(onBack = {}) {} },
         "account" to { AccountScreen(User("1", "bartholomew.fotheringay@example.com"), null, {}, {}, {}) {} },
         "account, out of reach" to { AccountScreen(null, Trouble.OFFLINE, {}, {}, {}) {} },
         "all set, with somebody" to { AllSetScreen("Sam", {}, {}, {}, trusted = "Grandmother") },
@@ -68,6 +70,10 @@ object AllScreens {
         "help" to { MainTabs(Tab.Help, {}) { HelpScreen {} } },
         "settings" to { SettingsScreen(choices, setup, SettingsActions(), {}, account = "Sign in with Google or your email") },
         "settings, simple" to { SettingsScreen(choices.copy(simpleHome = true), setup, SettingsActions(), {}, account = "Sign in with Google or your email") },
+        "family, one person whose settings may change" to { MemberScreen(Shahs.joe.copy(settings = SharedSettings(simpleHome = true, money = true)), emptyList(), null, Sample.NOW, MemberActions(), Trouble.NOT_ALLOWED) },
+        "age" to { AgeScreen(choices.copy(audience = Audience.OLDER, closer = setOf(Focus.MONEY)), SettingsActions(), {}) },
+        "help, older" to { MainTabs(Tab.Help, {}) { HelpScreen(whose = Audience.OLDER) {} } },
+        "alert, read out" to { AlertDetailScreen(Sample.bank, emptyList(), AlertActions(read = {}), Audience.OLDER, "Mum") },
         "family, one person" to { MemberScreen(Shahs.joe, Shahs.alerts.takeLast(1), Sample.people[1], Sample.NOW, MemberActions()) },
         "family, one person who shares nothing" to { MemberScreen(Shahs.joe, emptyList(), null, Sample.NOW, MemberActions()) },
         "alert" to { AlertDetailScreen(Sample.bank, emptyList(), AlertActions()) },
@@ -147,7 +153,7 @@ object AllScreens {
         "family, invitation" to { InviteScreen(Role.GUARDIAN, Shahs.invite, emptyList(), null, InviteActions()) },
         "family, joined" to { InviteScreen(Role.MEMBER, null, listOf("Grandad Joe"), null, InviteActions()) },
         "family, join by code" to { JoinScreen("", "", false, null, {}, onLater = {}) { _, _ -> } },
-        "sheet, remove" to { Sheet { SureContent(removal(Shahs.joe), "Remove them", "Keep them", false, Trouble.OTHER, {}) {} } },
+        "sheet, remove" to { Sheet { SureContent(removal(Shahs.joe), "Remove them", "Keep them", false, Trouble.OTHER, {}, {}) } },
     )
 
     @Composable private fun Intro(user: User?) = FamilyIntroScreen(user, {}, {}, {}, {})

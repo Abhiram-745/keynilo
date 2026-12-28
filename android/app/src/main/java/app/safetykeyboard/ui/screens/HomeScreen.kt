@@ -148,7 +148,6 @@ class HomeActions(
     val finishFamily: () -> Unit = {},
     val family: () -> Unit = {},
     val invite: () -> Unit = {},
-    val help: () -> Unit = {},
     val model: () -> Unit = {},
     val alert: (Alert) -> Unit = {},
     val keep: () -> Unit = {},
@@ -179,11 +178,11 @@ fun HomeScreen(data: HomeData, actions: HomeActions) = ScrollPage(top = 8.dp, bo
 private val HomeData.alertsTitle get() = if (unseen && alerts.isNotEmpty()) "New alert" else "Recent alerts"
 
 /**
- * For somebody who is looked out for: one page and no tabs. It says whether all is well, who to call, and where help is.
+ * For somebody who is looked out for: a home with little on it. It says whether all is well, and who to call.
  * Whatever else the app can do is behind the button at the top, and most of that is one step further away.
  */
 @Composable
-fun SimpleHomeScreen(data: HomeData, actions: HomeActions) = ScrollPage(top = 8.dp, bottom = 32.dp) {
+fun SimpleHomeScreen(data: HomeData, actions: HomeActions) = ScrollPage(top = 8.dp, bottom = SafetySpace.tabBarClearance) {
     Greeting(data.name, actions)
     ProtectionCard(data.protection, data.today ?: data.protection.help, actions.protection)
     Spacer(Modifier.height(12.dp))
@@ -214,7 +213,6 @@ fun SimpleHomeScreen(data: HomeData, actions: HomeActions) = ScrollPage(top = 8.
             )
         }
         add { LinkRow("Check a message", "Is it a scam?", leading = { SpotIcon(Spot.Chats) }, onClick = actions.check) }
-        add { LinkRow("Get help", "Someone to talk to", leading = { SpotIcon(Spot.Support) }, onClick = actions.help) }
         if (data.family != null) add {
             LinkRow(data.family.name, if (data.family.guarding) "You’re a guardian" else if (data.family.sharing) "Told about risky messages" else "They aren’t told anything", leading = { SpotIcon(Spot.People) }, onClick = actions.family)
         }

@@ -146,10 +146,10 @@ class ScreenshotTest {
     @Test fun s04b_allSet() = shoot("04b All set") { AllSetScreen("Sam", {}, {}, {}) }
     @Test fun s05_home() = shoot("05 Home") { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
     private val looked = home.copy(name = "Joe", unseen = false, alerts = Sample.alerts.take(1), family = Shahs.seenBy(Shahs.sam))
-    @Test fun s05b_simple() = shoot("05b Simple home") { MainTabs(Tab.Home, {}, bar = false) { SimpleHomeScreen(looked, HomeActions()) } }
-    @Test @Config(qualifiers = "+night") fun d_s05b_simple() = shoot("dark 05b Simple home") { MainTabs(Tab.Home, {}, bar = false) { SimpleHomeScreen(looked, HomeActions()) } }
-    @Test @Config(qualifiers = SMALL) fun h_s05b_simple() = shoot("huge 05b Simple home", fontScale = 2f) { MainTabs(Tab.Home, {}, bar = false) { SimpleHomeScreen(looked, HomeActions()) } }
-    @Test fun s05b_simpleNew() = shoot("05b Simple home, nobody to call yet") { MainTabs(Tab.Home, {}, bar = false) { SimpleHomeScreen(looked.copy(people = emptyList(), alerts = emptyList()), HomeActions()) } }
+    @Test fun s05b_simple() = shoot("05b Simple home") { MainTabs(Tab.Home, {}) { SimpleHomeScreen(looked, HomeActions()) } }
+    @Test @Config(qualifiers = "+night") fun d_s05b_simple() = shoot("dark 05b Simple home") { MainTabs(Tab.Home, {}) { SimpleHomeScreen(looked, HomeActions()) } }
+    @Test @Config(qualifiers = SMALL) fun h_s05b_simple() = shoot("huge 05b Simple home", fontScale = 2f) { MainTabs(Tab.Home, {}) { SimpleHomeScreen(looked, HomeActions()) } }
+    @Test fun s05b_simpleNew() = shoot("05b Simple home, nobody to call yet") { MainTabs(Tab.Home, {}) { SimpleHomeScreen(looked.copy(people = emptyList(), alerts = emptyList()), HomeActions()) } }
     @Test fun s05c_guardian() = shoot("05c Home of a guardian") { MainTabs(Tab.Home, {}) { HomeScreen(home.copy(name = "Priya", people = emptyList(), family = Shahs.seenBy(Shahs.priya), familyAlerts = Shahs.alerts), HomeActions()) } }
     @Test fun s05_homeLarger() = shoot("05 Home, larger text", larger = true) { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }
     @Test fun s06_alert() = shoot("06 Alert detail") { AlertDetailScreen(Sample.bank, marks(), AlertActions()) }
@@ -163,10 +163,13 @@ class ScreenshotTest {
     @Test fun s10e_simple() = shoot("10e Settings, simple") { SettingsScreen(choices().copy(simpleHome = true), on, SettingsActions(), {}, account = "joe@example.com") }
     @Test @Config(qualifiers = SMALL) fun h_s10e_simple() = shoot("huge 10e Settings, simple", fontScale = 2f) { SettingsScreen(choices().copy(simpleHome = true), on, SettingsActions(), {}, account = "joe@example.com") }
     @Test fun s08b_peopleFamily() = shoot("08b People of a guardian") { MainTabs(Tab.People, {}) { PeopleScreen(Sample.people, {}, Shahs.seenBy(Shahs.priya), {}) {} } }
-    @Test fun s09b_helpSimple() = shoot("09b Get help, simple") { MainTabs(Tab.Help, {}, bar = false) { HelpScreen(onBack = {}, whose = app.safetykeyboard.data.Audience.OLDER) {} } }
+    @Test fun s09b_helpSimple() = shoot("09b Get help, simple") { MainTabs(Tab.Help, {}) { HelpScreen(whose = app.safetykeyboard.data.Audience.OLDER) {} } }
     @Test fun s05d_alertsSimple() = shoot("05d Alerts, simple") { AlertListScreen(Sample.alerts.take(1), Sample.NOW, {}) {} }
     @Test fun f_person() = shoot("family 5e One person") { MemberScreen(Shahs.sam, Shahs.alerts.take(2), app.safetykeyboard.data.Person("Sam", "Family", "07700 900123"), Sample.NOW, MemberActions()) }
     @Test @Config(qualifiers = "+night") fun d_person() = shoot("dark family 5e One person") { MemberScreen(Shahs.sam, Shahs.alerts.take(2), app.safetykeyboard.data.Person("Sam", "Family", "07700 900123"), Sample.NOW, MemberActions()) }
+    @Test @Config(qualifiers = "w390dp-h1500dp-xhdpi") fun f_personSettings() = shoot("family 5g One person, settings") { MemberScreen(Shahs.joe.copy(settings = app.safetykeyboard.family.SharedSettings(largerText = true, simpleHome = true, money = true)), Shahs.alerts.takeLast(1), app.safetykeyboard.data.Person("Joe", "Family", "07700 900123"), Sample.NOW, MemberActions()) }
+    @Test fun s10f_older() = shoot("10f Age, over 65") { app.safetykeyboard.ui.screens.AgeScreen(choices().copy(audience = Audience.OLDER, closer = Audience.OLDER.closer, readAloud = true, largerText = true), SettingsActions(), {}) }
+    @Test fun s10f_young() = shoot("10f Age, under 19") { app.safetykeyboard.ui.screens.AgeScreen(choices().copy(audience = Audience.YOUNG, closer = Audience.YOUNG.closer), SettingsActions(), {}) }
     @Test fun f_personOff() = shoot("family 5f One person, alerts off") { MemberScreen(Shahs.joe, emptyList(), null, Sample.NOW, MemberActions()) }
 
     // Not in the design, but in the same style.
@@ -476,7 +479,7 @@ class ScreenshotTest {
     private fun marks() = app.safetykeyboard.detect.SafetyPipeline.get(rule.activity).highlights(Sample.BANK)
 
     // Alerts for every age, and what a guardian sees.
-    @Test @Config(qualifiers = TALL) fun a_older() = shoot("alert Over 65", larger = true) { AlertDetailScreen(Sample.bank, marks(), AlertActions(), Audience.OLDER, "Mum") }
+    @Test @Config(qualifiers = TALL) fun a_older() = shoot("alert Over 65", larger = true) { AlertDetailScreen(Sample.bank, marks(), AlertActions(read = {}), Audience.OLDER, "Mum") }
     @Test @Config(qualifiers = TALL) fun a_any() = shoot("alert Any age") { AlertDetailScreen(Sample.bank, marks(), AlertActions()) }
     @Test @Config(qualifiers = TALL) fun a_young() = shoot("alert Under 19") {
         AlertDetailScreen(Sample.chat.copy(text = "Send me £50 or everyone sees your photos", verdict = Verdict(Label.HARASSMENT, .95, listOf(Policy.BLACKMAIL), Action.BLOCK_AND_PAUSE, Source.MODEL)), emptyList(), AlertActions(), Audience.YOUNG)

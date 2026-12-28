@@ -11,6 +11,8 @@ import app.safetykeyboard.detect.Label
 import app.safetykeyboard.detect.SafetyPipeline
 import app.safetykeyboard.detect.Source
 import app.safetykeyboard.detect.Verdict
+import app.safetykeyboard.data.Carefulness
+import app.safetykeyboard.detect.Focus
 import app.safetykeyboard.family.Family
 import app.safetykeyboard.family.FamilyException
 import app.safetykeyboard.family.FamilyNotes
@@ -24,6 +26,7 @@ import app.safetykeyboard.family.Notice
 import app.safetykeyboard.family.Ntfy
 import app.safetykeyboard.family.RiskKind
 import app.safetykeyboard.family.Role
+import app.safetykeyboard.family.SharedSettings
 import app.safetykeyboard.family.Seen
 import app.safetykeyboard.family.SupabaseBackend
 import app.safetykeyboard.family.Trouble
@@ -429,6 +432,64 @@ class FamilyTest {
         work(null)
         work(Trouble.SIGNED_OUT)
         assertEquals("but the next time counts again", 1, manager.size())
+    }
+
+    // ── Settings that a guardian may change ──
+
+    private val manager get() = shadowOf(app.getSystemService(NotificationManager::class.java))
+
+    @Test
+    fun whatAGuardianChangedCountsAndIsSaid() = runBlocking {
+        shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val settings = app.graph.settings
+        app.server.family = Shahs.seenBy(Shahs.sam)
+        families.refresh()
+        app.server.byGuardian("3", SharedSettings(largerText = true), "Priya")
+        app.server.family = Shahs.seenBy(Shahs.sam)
+        families.refresh()
+        assertFalse("without a yes nothing changes", settings.largerText)
+
+        families.openSettings(true)
+        assertEquals(0, manager.size())
+        app.server.byGuardian("3", app.server.family!!.mine!!.settings!!.copy(largerText = true, money = true), "Priya")
+        families.refresh()
+        assertTrue(settings.largerText)
+        assertEquals(setOf(Focus.MONEY), settings.closer)
+        val note = manager.allNotifications.single()
+        assertEquals("Priya changed your settings", note.extras.getCharSequence(Notification.EXTRA_TITLE))
+        assertEquals("Larger text is on. Closer look at money scams is on. Tap to see or change back.", note.extras.getCharSequence(Notification.EXTRA_TEXT))
+        app.getSystemService(NotificationManager::class.java).cancelAll()
+        families.refresh()
+        assertEquals("said once", 0, manager.size())
+
+        settings.largerText = false
+        families.refresh()
+        assertFalse("the owner has the last word", settings.largerText)
+        assertEquals("and the guardian sees it", false, app.server.family!!.mine!!.settings!!.largerText)
+    }
+
+    /** Both at once, on different switches: neither is lost. */
+    @Test
+    fun twoChangesAtOnceBothCount() = runBlocking {
+        val settings = app.graph.settings
+        app.server.family = Shahs.seenBy(Shahs.sam)
+        families.refresh()
+        families.openSettings(true)
+        app.server.byGuardian("3", app.server.family!!.mine!!.settings!!.copy(money = true), "Priya")
+        settings.simpleHome = true
+        families.refresh()
+        val both = SharedSettings(simpleHome = true, money = true)
+        assertEquals(both, app.server.family!!.mine!!.settings)
+        assertTrue(settings.simpleHome && Focus.MONEY in settings.closer)
+        families.openSettings(false)
+        assertEquals(null, app.server.family!!.mine!!.settings)
+    }
+
+    @Test
+    fun settingsSurviveBeingWrittenDown() {
+        val all = SharedSettings(true, false, true, false, Carefulness.CAREFUL)
+        val family = Shahs.seenBy(Shahs.sam, Shahs.priya, Shahs.sam.copy(settings = all, revision = 4, changedBy = "Priya"), Shahs.joe)
+        assertEquals(family, Family.of(org.json.JSONObject(family.toJson().toString())))
     }
 
     // ── Joining and leaving ───────────────────────────────────────────────────────────────────────────

@@ -64,6 +64,15 @@ class SupabaseBackend(
         database("forget_phone", phone, "phone" to phone)
     }
 
+    override suspend fun openSettings(mine: SharedSettings?, phone: String?) {
+        database("open_settings", phone, "mine" to (mine?.toJson() ?: JSONObject.NULL), *by(phone))
+    }
+
+    override suspend fun reportSettings(mine: SharedSettings, seen: Int, phone: String?): Int? =
+        database("report_settings", phone, "mine" to mine.toJson(), "seen" to seen, *by(phone), tries = 1).trim().toIntOrNull()   // a second try would find its own first one
+
+    override suspend fun setSettings(member: Member, wanted: SharedSettings) = change("set_settings", "member" to member.id, "wanted" to wanted.toJson())
+
     override suspend fun cancel(invite: Invite) = change("cancel_invite", "invite_code" to invite.code)
 
     private fun invite(o: JSONObject) = Invite(o.getString("code"), Role.of(o.getString("role")), time(o.getString("expires_at")))
@@ -129,6 +138,7 @@ class SupabaseBackend(
             why.optString("message") == "family_full" -> Trouble.FULL
             why.optString("message") == "too_many_invites" -> Trouble.MANY_CODES
             answer.code == 429 -> Trouble.TOO_OFTEN
+            why.optString("message") == "not_allowed" -> Trouble.NOT_ALLOWED
             why.optString("code") == "23514" -> Trouble.NAME   // the only thing that people type and that has rules
             else -> Trouble.OTHER
         }

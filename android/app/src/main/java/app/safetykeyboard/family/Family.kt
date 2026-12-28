@@ -21,8 +21,28 @@ enum class Role(val id: String) {
     }
 }
 
-/** [shares] is true for a member who agreed to alerts. */
-data class Member(val id: String, val name: String, val role: Role, val shares: Boolean = false)
+/**
+ * [shares] is true for a member who agreed to alerts. [settings] are there for one who lets guardians change them: guardians see
+ * them, and on a member's phone only their own are known. [changedBy] is the guardian who changed them last, or null for the member.
+ */
+data class Member(
+    val id: String, val name: String, val role: Role, val shares: Boolean = false,
+    val settings: SharedSettings? = null, val revision: Int = 0, val changedBy: String? = null,
+) {
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("role", role.id).put("shares_alerts", shares).apply {
+        if (settings != null) put("settings", settings.toJson()).put("settings_rev", revision).putOpt("settings_by", changedBy)
+    }
+
+    companion object {
+        fun of(o: JSONObject): Member {
+            val settings = if (o.isNull("settings")) null else SharedSettings.of(o.getJSONObject("settings"))
+            return Member(
+                o.getString("id"), o.getString("name"), Role.of(o.getString("role")), o.getBoolean("shares_alerts"),
+                settings, o.optInt("settings_rev"), if (settings == null || o.isNull("settings_by")) null else o.getString("settings_by"),
+            )
+        }
+    }
+}
 
 /** [topic] is where the alerts of this family are posted. Whoever knows it can read them, so it is kept like a password. Only guardians get it: for a member it is empty. */
 data class Family(val name: String, val topic: String, val me: String, val members: List<Member>) {
@@ -32,16 +52,14 @@ data class Family(val name: String, val topic: String, val me: String, val membe
     val guardians: List<Member> get() = members.filter { it.role == Role.GUARDIAN }
 
     fun toJson(): JSONObject = JSONObject().put("name", name).put("topic", topic).put("me", me).put(
-        "members", JSONArray(members.map { JSONObject().put("id", it.id).put("name", it.name).put("role", it.role.id).put("shares_alerts", it.shares) }),
+        "members", JSONArray(members.map { it.toJson() }),
     )
 
     companion object {
         /** What the server says about a family, which is also how it is kept on the phone. */
         fun of(o: JSONObject): Family {
             val members = o.getJSONArray("members")
-            return Family(o.getString("name"), o.getString("topic"), o.getString("me"), (0 until members.length()).map { members.getJSONObject(it) }.map {
-                Member(it.getString("id"), it.getString("name"), Role.of(it.getString("role")), it.getBoolean("shares_alerts"))
-            })
+            return Family(o.getString("name"), o.getString("topic"), o.getString("me"), (0 until members.length()).map { Member.of(members.getJSONObject(it)) })
         }
     }
 }
@@ -120,6 +138,7 @@ enum class Trouble(val words: String) {
     NO_ROOM("We can’t make new accounts right now. Carry on without one. Only a family needs it."),
     MANY_CODES("Ten codes are open already. Use one of those, or cancel one."),
     NAME("Check the name. It can have up to 30 letters."),
+    NOT_ALLOWED("They no longer let guardians change settings."),
     OTHER("That didn’t work. Please try again in a moment."),
 }
 
@@ -147,6 +166,15 @@ interface FamilyBackend {
     /** With a [phone]'s key only a no counts. */
     suspend fun share(on: Boolean, phone: String? = null)
     suspend fun cancel(invite: Invite)
+
+    /** The member's yes, with how their settings are now, or their no. With a [phone]'s key only a no counts. */
+    suspend fun openSettings(mine: SharedSettings?, phone: String? = null)
+
+    /** The member changed something. Returns the new revision, or null if a guardian was faster than [seen]. */
+    suspend fun reportSettings(mine: SharedSettings, seen: Int, phone: String? = null): Int?
+
+    /** Only for guardians, and only for a member who said yes. */
+    suspend fun setSettings(member: Member, wanted: SharedSettings)
 
     /** Tells the guardians. These two are all that it takes, and all that it can take. [at] is a time with an offset. */
     suspend fun raise(kind: RiskKind, at: String, phone: String? = null)

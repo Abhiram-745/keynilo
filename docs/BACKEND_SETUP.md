@@ -31,6 +31,8 @@ family, joining it and leaving were tried on the live project that day.
 - [x] `20261224161350_alerts_that_arrive.sql` and version 2 of the `alert` function are online. The whole way from signing up to a
       guardian finding an alert was tried on the live project after that. The names of the files are the versions that the
       project knows, so that `db push` does not run them twice.
+- [x] `20261228162937_family_settings.sql` is online: a guardian can change five settings of a member who said yes. Strangers were
+      refused on the live project. Changing one between two phones was not tried yet.
 - [ ] Test an invitation and a guardian alert with two accounts. Check that no message text appears in the alert.
 - [ ] Before public release, switch Clerk to production and update the matching Supabase provider and Android configuration.
 

@@ -27,7 +27,10 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import app.safetykeyboard.data.AlertState
 import app.safetykeyboard.data.Appearance
+import app.safetykeyboard.advice.Advice
 import app.safetykeyboard.data.Audience
+import app.safetykeyboard.ui.screens.aloud
+import app.safetykeyboard.detect.Focus
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.keyboard.SafetyKeyboardService
 import app.safetykeyboard.listen.MessageListenerService
@@ -149,38 +152,47 @@ class AppFlowTest {
     }
 
     @Test
-    fun theSimpleHomeHasOnePageAndNoTabs() {
+    fun theSimpleHomeHasFewButtonsAndTheTabs() {
         settings.onboarded = true
         settings.simpleHome = true
         app.graph.people.save(Sample.people.first())
         launch()
         waits("Call Mum")
-        rule.onNodeWithText("People").assertDoesNotExist()
+        rule.onNodeWithText("Recent alerts").assertDoesNotExist()
         tap("Call Mum")
         assertEquals("tel:07700 900123", shadowOf(app).nextStartedActivity.dataString)
         tap("Ask Mum to call me")
         assertEquals(Intent.ACTION_SENDTO, shadowOf(app).nextStartedActivity.action)
-        rule.onNodeWithText("Get help").scrollClear(rule).performClick()
+        tab("Help")
         sees("Call Samaritans")
-        rule.onNodeWithContentDescription("Back").performClick()
+        tab("People")
+        sees("Your people")
+        tab("Home")
         rule.onNodeWithText("Check a message").scrollClear(rule).performClick()
         rule.onNodeWithContentDescription("Back").performClick()
         openSettings()
         rule.onNodeWithText("Message checks").assertDoesNotExist()   // the short list
-        rule.onNodeWithText("Trusted people").scrollClear(rule).performClick()
-        sees("Your people")
-        rule.onNodeWithContentDescription("Back").performClick()
-        openSettings()
+        rule.onNodeWithText("Who uses this phone").scrollClear(rule).performClick()
+        rule.onNodeWithText("Over 65").performClick()
+        assertEquals("what older people are tricked with", setOf(Focus.MONEY), settings.closer)
+        assertTrue(settings.readAloud && settings.largerText)
+        rule.onNodeWithText("Strangers").scrollClear(rule).performClick()
+        assertEquals("and whatever they add", Focus.entries.toSet(), settings.closer)
+        rule.onNodeWithText("Under 19").performScrollTo().performClick()
+        assertEquals("another person starts afresh", setOf(Focus.STRANGERS), settings.closer)
+        assertFalse(settings.readAloud)
+        rule.onNodeWithContentDescription("Back").performScrollTo().performClick()
         rule.onNodeWithText("All settings").scrollClear(rule).performClick()
         rule.onNodeWithText("Text and colours").scrollClear(rule).performClick()
         rule.onNodeWithText("Simple home").scrollClear(rule).performClick()
         assertFalse(settings.simpleHome)
         rule.onNodeWithContentDescription("Back").performScrollTo().performClick()
-        sees("Keyboard warnings")
+        rule.onNodeWithText("Keyboard warnings").performScrollTo().assertIsDisplayed()
         rule.onNodeWithContentDescription("Back").performScrollTo().performClick()   // the page is still where they left it
-        waits("People")   // the tabs are back
+        waits("Recent alerts")   // the usual home
     }
 
+    private fun tab(name: String) = rule.onAllNodesWithText(name).onLast().performClick()
     private fun openSettings() = rule.onNodeWithContentDescription("Settings").performClick()
 
     @Test
@@ -534,6 +546,18 @@ class AppFlowTest {
         waits("Call Mum")
         tap("Call Mum")
         assertEquals("tel:07700 900123", shadowOf(app).nextStartedActivity.dataString)
+    }
+
+    @Test
+    fun anAlertCanBeReadOut() {
+        settings.onboarded = true
+        settings.choose(Audience.OLDER)
+        app.graph.alerts.add(Sample.bank.copy(time = System.currentTimeMillis()))
+        ActivityScenario.launch<MainActivity>(android.content.Intent(app, MainActivity::class.java).putExtra(MainActivity.EXTRA_ALERT, "bank"))
+        waits("Read it to me")
+        val words = aloud(Sample.bank, Advice.forIncoming(Sample.bank.verdict, Audience.OLDER))
+        assertTrue(words, words.startsWith("Take a moment."))
+        assertFalse("the message itself is not read out", Sample.BANK.take(20) in words)
     }
 
     @Test

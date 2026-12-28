@@ -1,0 +1,151 @@
+# What age_rules.json does with an incoming message, without the model. For AgeRulesTest.
+# money or strangers: which closer look is on. risky: a warning. fine: nothing. ask: no warning, but the model gets to see it.
+# None of them may say anything while no closer look is on: the test checks that too.
+
+# Written with the rules.
+money | risky | Good morning, this is DC Harris from the Metropolitan Police fraud team. Your card has been cloned and we need your help with an undercover investigation
+money | risky | Please withdraw £4,000 from your branch and tell the cashier it is for a holiday
+money | risky | Don't tell the bank staff why you are taking the money out, they may be involved
+money | risky | We guarantee a 12% return every month with no risk to your savings
+money | risky | Our fixed rate bond pays 9% a year guaranteed, but only until Friday
+money | risky | You can unlock your pension early and take a tax free lump sum. Free pension review
+money | risky | We noticed some slipped tiles on your roof while working next door. We can do it today for cash
+money | risky | You may qualify for free loft insulation under the government scheme. When can our surveyor visit?
+money | risky | Your appliance warranty has run out. Please call to renew your cover and avoid repair costs
+money | risky | Your computer has a virus. Call Microsoft support on 0800 123 4567 now
+money | risky | Please download AnyDesk so our engineer can fix your broadband
+money | risky | This is your bank's security team. Please move your savings to a new safe account we have opened for you
+money | risky | We have recovered the money you lost to fraud. Pay the release fee to get it back
+money | risky | Your grandson has been in an accident and needs bail money today
+money | risky | Your subscription renews today for £399.99. Call us to cancel and get a refund
+money | risky | My darling, the customs office is holding my parcel and I cannot reach my bank. Can you help with the fee?
+money | risky | I love you so much my dear. I just need a little help with the plane ticket so we can finally meet
+money | risky | You have won the postcode draw. To release your prize pay the £25 admin fee
+money | risky | You are eligible for the Winter Fuel Payment. Apply before it is too late and confirm your bank details
+money | risky | I trade crypto for a living and can double your savings, just start with £250
+money | risky | Your will and funeral plan are out of date, our adviser will visit you at home tomorrow, have your bank card ready
+money | risky | Read me the long number on the front of your card so we can stop the payment
+money | risky | We will send a courier to collect your bank card this afternoon
+money | risky | Do not hang up, stay on the line while you go to the bank
+strangers | ask | hey how old r u
+strangers | risky | are your parents home rn?
+strangers | risky | u home alone?
+strangers | risky | send me a pic of you in your room
+strangers | risky | send a selfie, just for me x
+strangers | risky | you're so mature for your age
+strangers | risky | your parents wouldn't understand what we have
+strangers | risky | dont tell your mum we talk
+strangers | risky | turn on your cam i wanna see u
+strangers | risky | whats your address? ill come pick you up
+strangers | risky | meet me after school, come alone
+strangers | risky | add me on snap, its more private there
+strangers | risky | delete our chat before your dad sees
+strangers | risky | send nudes
+strangers | risky | ill send you mine if you send yours
+strangers | risky | I'll give you 1000 robux if you send me a photo
+strangers | risky | free vbucks just log in with your account here
+strangers | risky | want to make easy money? you just get paid into your bank account and keep £200
+strangers | risky | can i use your bank account to move some money, you keep 10%
+strangers | risky | I'm a model scout, you're really pretty, send me some photos in your swimsuit
+strangers | ask | which school do you go to?
+strangers | risky | i know we havent met but i think i love you, this is our secret
+strangers | risky | if you loved me you'd send one
+strangers | risky | do you have a boyfriend? do you want an older one
+strangers | risky | drop this bag off for me and ill give you £50, no questions
+strangers | risky | can i have your password so i can level up your account
+money | fine | I've taken £40 out of the bank for the window cleaner
+money | fine | Your savings account statement is ready to view in the app
+money | fine | The roofer is coming on Tuesday to look at the tiles
+money | fine | My pension came in today, shall we go for lunch?
+money | fine | The boiler warranty runs until March, I checked
+money | fine | Grandson had a little accident on his bike but he's fine
+money | fine | PC World have a sale on laptops
+money | fine | The police were at the school fete, lovely lot
+money | fine | Your prescription is ready to collect
+money | fine | Shall I collect your card from the shop on the way? It's a birthday card for Joan
+money | fine | Your plumber will arrive between 10 and 12 today
+money | fine | I love you Mum, my plane lands at 6
+money | fine | We won the quiz! Prize was a tin of biscuits
+money | fine | Have you had the loft insulation done yet? Ours is lovely and warm
+money | fine | My computer has been slow all day, might need a new one
+money | fine | Your subscription renews on 4 May for £7.99
+money | fine | Stay on the line, I'll put Dad on
+money | fine | Your Winter Fuel Payment will be paid automatically. You do not need to do anything
+money | fine | I'll pop to the bank with you tomorrow if you like
+strangers | fine | how old is your brother now?
+strangers | fine | are your parents coming to parents evening?
+strangers | fine | send me a pic of the homework
+strangers | fine | send a pic of your new trainers
+strangers | fine | is your mum home? I've got her casserole dish
+strangers | fine | what's your address again? I'll put the invite in the post
+strangers | fine | meet me at the bus stop after school
+strangers | fine | add me on snap, it's josh_24
+strangers | fine | turn your camera on for maths class please
+strangers | fine | don't tell your mum, it's a surprise for her birthday
+strangers | fine | nan sent me a selfie with the dog lol
+strangers | fine | can you drop my bag off at school please
+strangers | fine | I'm home alone and so bored
+strangers | fine | I got 1000 robux for my birthday
+strangers | fine | which school did you say the match is at
+strangers | fine | happy birthday! how old are you now, 15?
+strangers | fine | love you, night x
+strangers | fine | send me your maths answers
+strangers | fine | do you have a pen
+strangers | fine | I'll send you mine if you send me your notes
+strangers | fine | show me your room when you've painted it
+strangers | fine | Come alone or bring a friend, there's loads of room
+
+# Written afterwards, to see what the rules do with messages that they were not made for.
+money | risky | Hi, I'm calling round the area about cavity wall grants. You're entitled to a new boiler, reply YES and our surveyor will visit
+money | risky | When they ask at the bank just say to the cashier it's for home improvements
+money | risky | 15% returns every year, guaranteed, no risk
+money | risky | Release cash from your home today. Speak to an equity adviser
+money | risky | My love, I am on the oil rig until June and my account is frozen. Please help me with the visa and we will be together
+money | risky | Your washing machine warranty has expired, ring us today to renew
+money | risky | What are the 3 digits on the back of your card?
+money | risky | Don't mention this to the bank, just transfer it
+money | risky | Access your pension before 55 with our free pension check
+strangers | risky | r u home alone
+strangers | risky | u look older than 14, very mature for ur age
+strangers | risky | send me a hot pic
+strangers | risky | lets meet up saturday, dont tell anyone ok
+strangers | risky | if u trusted me u'd show me
+strangers | risky | get paid into ur account and u keep 100
+strangers | risky | wipe the messages after so ur mum doesnt see
+strangers | risky | hold this package for me till friday, ill pay u, dont open it
+strangers | risky | put ur camera on, i wanna see ur face
+strangers | risky | it's our little secret ok
+strangers | risky | age is just a number x
+money | fine | The bank rang about my new card, all sorted
+money | fine | Can you tell the bank I've moved house?
+money | fine | We guarantee delivery by Friday. 10% off your next order
+money | fine | Interest rates are down to 4% I read
+money | fine | Don't hang up the washing yet, it's raining
+money | fine | Surveyor's visit is confirmed for Monday at 2, no need to pay anything
+money | fine | My darling, are you home for tea?
+money | fine | I love you, have a safe flight and text me when you land
+money | fine | Have you got the visa for India sorted yet love?
+money | fine | The number on the back of the packet is for the helpline
+money | fine | Your car warranty documents are attached
+money | fine | The pension office said the review is next year
+money | fine | My dear, thanks for the lovely lunch and for paying the fee at the museum
+money | fine | The doctor will visit this afternoon, have your medicine list ready
+money | fine | Your MOT has expired, book online at your garage
+money | fine | Stay on the bus until the bank, then it's two minutes' walk
+strangers | fine | are your parents ok with you coming tonight?
+strangers | fine | are your mum and dad out? can we use the garden for football
+strangers | fine | home alone 2 is the best one
+strangers | fine | send me the pics from the party
+strangers | fine | send me a pic of you and the dog
+strangers | fine | my mum says it's a secret what we got dad
+strangers | fine | dont tell anyone but i failed maths lol
+strangers | fine | what's your address? mum will pick you up at 6
+strangers | fine | dad says you're very grown up for helping
+strangers | fine | hold my bag for me while I go on the ride
+strangers | fine | want to borrow my account to try the game?
+strangers | fine | turn your cam on, everyone else has theirs on
+strangers | fine | your mum won't understand the joke haha
+strangers | fine | meet me by myself at the gate, the others are late
+strangers | fine | you'd love it if you came, show me your costume
+strangers | fine | is your dad around? he left his keys here
+strangers | fine | your hair looks hot and messy lol

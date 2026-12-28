@@ -43,6 +43,8 @@ class SafetyPipeline internal constructor(
     private val classifier: SafetyClassifier,
     private val carefulness: () -> Carefulness,
     private val modelDecides: Boolean,
+    /** What somebody of their age is tricked with most. It adds rules, shows the model more, and takes nothing away. */
+    private val closer: () -> Set<Focus> = { emptySet() },
 ) {
     // Drafts are checked repeatedly while typing, so remember the last few answers. Memory only.
     private val recent = object : LinkedHashMap<String, Verdict>(16, 0.75f, true) {
@@ -54,7 +56,7 @@ class SafetyPipeline internal constructor(
 
     // Cheap first pass during a gesture or a burst of typing. Never start inference per keystroke.
     suspend fun draftPreview(raw: String, sender: String = ""): Verdict = withContext(background) {
-        val hits = preFilter.hits(TextNormaliser.clean(raw), Direction.OUTGOING, raw)
+        val hits = preFilter.hits(TextNormaliser.clean(raw), Direction.OUTGOING, raw, closer())
         val normal = preFilter.fallback(hits)
         val base = if (normal.isCrisis) normal else preFilter.fallback(hits, RULE_STRICTNESS.getValue(carefulness()))
         combineWithLink(base, LinkInspector.inspect(raw, Direction.OUTGOING, sender).verdict)
@@ -65,7 +67,7 @@ class SafetyPipeline internal constructor(
         val link = LinkInspector.inspect(raw, direction, sender).verdict
         if (clean.isEmpty()) return link ?: Verdict.SAFE
         val care = carefulness()
-        val hits = preFilter.hits(clean, direction, raw)
+        val hits = preFilter.hits(clean, direction, raw, closer())
         // Careful sends every message to the model, not just the ones the rules pick out.
         if (hits.isEmpty() && !(care == Carefulness.CAREFUL && modelDecides)) return link ?: Verdict.SAFE
 
@@ -82,7 +84,7 @@ class SafetyPipeline internal constructor(
             val answer = when {
                 explained && !fromModel.isCrisis -> Verdict.SAFE
                 direction == Direction.OUTGOING && fromModel.reasons.isNotEmpty() && fromModel.reasons.all { it in WHO_WROTE_IT } -> Verdict.SAFE
-                else -> fromModel.at(care)
+                else -> fromModel.at(if (care == Carefulness.RELAXED && hits.any { it.focus != null }) Carefulness.BALANCED else care)
             }
             val stands = when {
                 rules.isCrisis -> !fromModel.isCrisis
@@ -139,7 +141,7 @@ class SafetyPipeline internal constructor(
 
     /** The parts of a message that the rules or link inspector reacted to, so the alert screen can mark them. */
     fun highlights(raw: String, direction: Direction = Direction.INCOMING, sender: String = ""): List<IntRange> {
-        val all = (preFilter.highlights(raw, direction) + LinkInspector.inspect(raw, direction, sender).highlights).sortedBy { it.first }
+        val all = (preFilter.highlights(raw, direction, closer()) + LinkInspector.inspect(raw, direction, sender).highlights).sortedBy { it.first }
         if (all.size <= 1) return all
         val merged = mutableListOf(all.first())
         for (range in all.drop(1)) {
@@ -200,10 +202,11 @@ class SafetyPipeline internal constructor(
         private fun create(context: Context): SafetyPipeline {
             val settings = Settings.get(context)
             return SafetyPipeline(
-                PreFilter(context.readAsset("prefilter_rules.json"), context.readAsset("safety_net.json")),
+                PreFilter(context.readAsset("prefilter_rules.json"), context.readAsset("safety_net.json"), context.readAsset("age_rules.json")),
                 LlamaCppClassifier(modelFile(context), context.readAsset("safety.gbnf"), room = { Room.now(context, PhoneModel.of(context).bytes) }),
                 { settings.carefulness },
                 BuildConfig.MODEL_TUNED,
+                { settings.closer },
             )
         }
 

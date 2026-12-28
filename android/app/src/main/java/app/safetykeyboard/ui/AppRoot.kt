@@ -6,6 +6,8 @@ import app.safetykeyboard.ui.screens.SimpleHomeScreen
 import app.safetykeyboard.family.Role
 import app.safetykeyboard.family.FamilyAlert
 import app.safetykeyboard.family.Family
+import app.safetykeyboard.family.FamilyWork
+import app.safetykeyboard.advice.Voice
 import app.safetykeyboard.data.Who
 import android.Manifest
 import android.content.Intent
@@ -33,6 +35,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -138,6 +141,7 @@ import app.safetykeyboard.ui.screens.SettingsActions
 import app.safetykeyboard.ui.screens.CheckingScreen
 import app.safetykeyboard.ui.screens.KeepSetupScreen
 import app.safetykeyboard.ui.screens.KeepStatus
+import app.safetykeyboard.ui.screens.AgeScreen
 import app.safetykeyboard.ui.screens.LookScreen
 import app.safetykeyboard.ui.screens.SettingsScreen
 import app.safetykeyboard.ui.screens.TypingScreen
@@ -253,6 +257,7 @@ private object Routes {
     const val CHECKING = "checking"
     const val TYPING = "typing"
     const val LOOK = "look"
+    const val AGE = "age"
     const val LICENCES = "licences"
     const val PRACTICE = "practice"
     const val CHECK = "check"
@@ -552,6 +557,17 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
         onHandled()
     }
 
+    fun chooseAge(whose: Audience) {
+        val before = settings.largerText
+        settings.choose(whose)
+        if (settings.largerText && !before) confirmations.show("Larger text is on", "Undo") { settings.largerText = false }
+    }
+    // A guardian may have changed something, and hears about what is changed here. The rest of it is in the background.
+    val guided = family?.mine?.settings != null && !family.guarding
+    if (guided) LaunchedEffect(choices.largerText, choices.simpleHome, choices.closer, choices.carefulness) {
+        delay(1_500)
+        FamilyWork.lookNow(context)
+    }
     val changes = SettingsActions(
         carefulness = { settings.carefulness = it },
         keyboardWarnings = { on ->
@@ -563,7 +579,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
         apps = { sheet = Sheet.Apps("Save") {} },
         example = { go(Routes.PRACTICE) },
         setup = ::setUp, model = { go(Routes.MODEL) }, vision = { go(Routes.VISION) },
-        appearance = { settings.appearance = it }, largerText = { settings.largerText = it }, audience = { settings.audience = it },
+        appearance = { settings.appearance = it }, largerText = { settings.largerText = it }, audience = ::chooseAge, age = { go(Routes.AGE) }, closer = settings::lookCloser, readAloud = { settings.readAloud = it }, family = { go(FamilyRoutes.HOME) },
         privacy = { go(Routes.PRIVACY) }, clearHistory = { sheet = Sheet.ClearHistory },
         simpleHome = {
             settings.simpleHome = it
@@ -659,7 +675,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         AllSetScreen(choices.name, { settings.name = it.trim() }, onAddPerson = { sheet = Sheet.EditPerson(null, name = guardian.orEmpty()) }, onHome = {
                             tab = Tab.Home
                             home()
-                        }, trusted = people.firstOrNull()?.name?.substringBefore(' '), audience = choices.audience, onAudience = if (helper) null else ({ settings.audience = it }),
+                        }, trusted = people.firstOrNull()?.name?.substringBefore(' '), audience = choices.audience, onAudience = if (helper) null else ::chooseAge,
                             add = if (helper) null else if (guardian != null) "Add $guardian’s number" else "Add someone I trust",
                             ready = on || helper, text = if (helper) "Your family is waiting on Home." else if (!on) "Nothing is checked yet. Finish on Home." else if (guardian != null && people.isEmpty()) "With $guardian’s number, calling them is one tap." else null)
                     }
@@ -674,20 +690,19 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                             choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model, offline, familyWaiting,
                             hushed = hushed, mayStop = listening && keep.next != null, offerIsland = !choices.island && !settings.sawIsland, offerWeb = !choices.checkLinks && !choices.checkPages && !settings.sawWeb, people = people, family = family.takeIf { familiesOffered }, familyAlerts = told,
                         )
-                        val leaveTab = if (simple) ({ tab = Tab.Home }) else null
                         val doing = HomeActions(
                             name = { sheet = Sheet.Name }, settings = { go(Routes.SETTINGS) }, alerts = { go(Routes.ALERTS) },
                             protection = { if (!setup.done) setUp() else if (hushed) openOurNotifications() else go(Routes.SETTINGS) }, warnings = ::openOurNotifications,
                             ask = ::askSomeone, addPerson = { sheet = Sheet.EditPerson(null, name = family?.takeIf { !it.guarding && simple }?.guardians?.firstOrNull()?.name.orEmpty()) },
                             call = { open(Advice.dial(it.number)) }, askOne = ::ask,
-                            finishFamily = { sheet = Sheet.FamilyMode }, family = { go(FamilyRoutes.HOME) }, invite = { go(FamilyRoutes.INVITE) }, help = { tab = Tab.Help }, check = ::checkMessage, member = { go(FamilyRoutes.person(it.id)) },
+                            finishFamily = { sheet = Sheet.FamilyMode }, family = { go(FamilyRoutes.HOME) }, invite = { go(FamilyRoutes.INVITE) }, check = ::checkMessage, member = { go(FamilyRoutes.person(it.id)) },
                             model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") }, keep = { go(Routes.KEEP) }, island = { go(Routes.ISLAND) }, web = { go(Routes.WEB) },
                         )
-                        MainTabs(tab, { tab = it }, arriving, bar = !simple) { current ->
+                        MainTabs(tab, { tab = it }, arriving) { current ->
                             when (current) {
                                 Tab.Home -> if (simple) SimpleHomeScreen(home, doing) else HomeScreen(home, doing)
-                                Tab.People -> PeopleScreen(people, { sheet = Sheet.EditPerson(null, it) }, family, if (familiesOffered) ({ go(FamilyRoutes.HOME) }) else null, leaveTab) { sheet = Sheet.OnePerson(it) }
-                                Tab.Help -> HelpScreen(::checkMessage, leaveTab, choices.audience, ::open)
+                                Tab.People -> PeopleScreen(people, { sheet = Sheet.EditPerson(null, it) }, family, if (familiesOffered) ({ go(FamilyRoutes.HOME) }) else null) { sheet = Sheet.OnePerson(it) }
+                                Tab.Help -> HelpScreen(::checkMessage, whose = choices.audience, onOpen = ::open)
                             }
                         }
                     }
@@ -696,7 +711,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                             val user by graph.families.account.user.collectAsStateWithLifecycle()
                             user?.let { it.email ?: "Signed in" } ?: if (graph.families.account.known) "Signed in" else "Sign in with Google or your email"
                         }
-                        SettingsScreen(choices, setup, changes, ::back, mayStop = keep.next != null, account = account)
+                        SettingsScreen(choices, setup, changes, ::back, mayStop = keep.next != null, account = account, family = family?.takeIf { familiesOffered && it.guarding }?.name)
                     }
                     if (familiesOffered) familyPages(nav, familyFlow, choices.name, now, model is ModelState.Ready || model is ModelState.Unsupported, if (model is ModelState.Ready) graph.summariser else null, confirmations, ::back, ::open, { go(Routes.MODEL) }, graph.people.items, { name -> sheet = Sheet.EditPerson(null, name = name) },
                         onAskToNotify = { if (Build.VERSION.SDK_INT >= 33) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS) },
@@ -726,7 +741,10 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                                 RiskStore.settle(alert.id)   // the keyboard need not bring it up again
                                 confirmations.show(words, "Undo") { graph.alerts.mark(alert.id, AlertState.OPEN) }
                             }
+                            val voice = remember { Voice(context) { confirmations.show("This phone has no voice for that yet") } }
+                            DisposableEffect(voice) { onDispose { voice.stop() } }
                             AlertDetailScreen(alert, marks, AlertActions(
+                                read = if (choices.readAloud) voice::read else null,
                                 back = ::back, block = { sheet = Sheet.Block(alert) }, ask = ::askHere,
                                 callSomeone = { people.firstOrNull()?.let { open(Advice.dial(it.number)) } },
                                 fine = {
@@ -745,6 +763,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     }
                     composable(Routes.TYPING) { TypingScreen(choices, learned.size, changes, ::back) }
                     composable(Routes.LOOK) { LookScreen(choices, changes, ::back) }
+                    composable(Routes.AGE) { AgeScreen(choices, changes, ::back) }
                     composable(Routes.PRIVACY) {
                         AboutPrivacyScreen(model !is ModelState.Unsupported, familiesOffered, ::back, PolicyPage.intent?.let { { open(it) } }, { open(PolicyPage.letter) }) { go(Routes.LICENCES) }
                     }
@@ -819,7 +838,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                 }
             }
             val overTabs = entry?.destination?.route == Routes.MAIN
-            ConfirmationHost(confirmations, Modifier.align(Alignment.BottomCenter).aboveSystemGestures().padding(bottom = if (overTabs && !choices.simpleHome) SafetySpace.tabBar + 12.dp else 16.dp))
+            ConfirmationHost(confirmations, Modifier.align(Alignment.BottomCenter).aboveSystemGestures().padding(bottom = if (overTabs) SafetySpace.tabBar + 12.dp else 16.dp))
         }
     }
 
@@ -1000,9 +1019,9 @@ private fun rememberNow(): Long {
     return now
 }
 
-/** The tabs, with the glass bar floating over them. Without the [bar], pages have a way back instead. */
+/** The tabs, with the glass bar floating over them. */
 @Composable
-fun MainTabs(tab: Tab, onTab: (Tab) -> Unit, arriving: Boolean = false, bar: Boolean = true, content: @Composable (Tab) -> Unit) {
+fun MainTabs(tab: Tab, onTab: (Tab) -> Unit, arriving: Boolean = false, content: @Composable (Tab) -> Unit) {
     val still = LocalReducedMotion.current
     val backdrop = rememberBackdrop()
     val saved = rememberSaveableStateHolder()
@@ -1022,12 +1041,12 @@ fun MainTabs(tab: Tab, onTab: (Tab) -> Unit, arriving: Boolean = false, bar: Boo
             ) { current -> saved.SaveableStateProvider(current.name) { content(current) } }
             // Rows melt away under the bar, so there is no half a line left between the glass and the edge of the phone.
             val page = SafetyColor.Page
-            if (bar) Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
                 Spacer(Modifier.fillMaxWidth().height(SafetySpace.tabBar + 8.dp).background(Brush.verticalGradient(0f to page.copy(alpha = 0f), .5f to page.copy(alpha = .7f), .85f to page)))
                 Spacer(Modifier.fillMaxWidth().background(page).aboveSystemGestures())
             }
         }
-        if (bar) GlassTabBar(
+        GlassTabBar(
             backdrop, tab, onTab,
             Modifier.align(Alignment.BottomCenter).semantics { isTraversalGroup = true; traversalIndex = 1f }.graphicsLayer { translationY = (1f - risen) * 120.dp.toPx() },
         )

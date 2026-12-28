@@ -54,7 +54,7 @@ class WordsTest {
         fun reasons(file: String) = org.json.JSONObject(File("src/main/assets/$file").readText()).getJSONArray("groups")
             .let { all -> (0 until all.length()).mapNotNull { all.getJSONObject(it).opt("reason") as? String }.toSet() }
         assertEquals("the shared rules use the model's reasons", emptySet<String>(), reasons("prefilter_rules.json") - Explain.REASONS.keys)
-        assertEquals("ours may add a few, and each has words", Explain.OURS.keys, reasons("safety_net.json") - Explain.REASONS.keys)
+        assertEquals("ours may add a few, and each has words", Explain.OURS.keys, reasons("safety_net.json") + reasons("age_rules.json") - Explain.REASONS.keys)
     }
 
     @Test
@@ -183,7 +183,7 @@ class WordsTest {
     @Test
     fun everyAlertSaysWhatToDoForEveryAge() {
         val kinds = listOf(
-            verdict(Label.FINANCIAL, "asks for money"), verdict(Label.IMPERSONATION, "claims a new number"), verdict(Label.IMPERSONATION, "asks to keep a secret"),
+            verdict(Label.FINANCIAL, "asks for money"), verdict(Label.IMPERSONATION, "claims a new number"), verdict(Label.IMPERSONATION, "asks to keep a secret"), verdict(Label.IMPERSONATION, "asks for private photos"),
             verdict(Label.URGENCY, "scare tactic"), verdict(Label.HARASSMENT, "insults or bullying"), verdict(Label.HARASSMENT, Policy.BLACKMAIL),
             verdict(Label.HARASSMENT, Policy.ENCOURAGES_SELF_HARM), verdict(Label.HARASSMENT, Policy.MAY_BE_IN_CRISIS),
         )
