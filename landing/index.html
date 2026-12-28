@@ -20,7 +20,9 @@
 <script src="vendor/embla-carousel.umd.js" defer></script>
 <script src="founders.js" defer></script>
 <script src="main.js" defer></script>
+<script src="typing.js" defer></script>
 <script src="get.js" defer></script>
+<script src="site.js" defer></script>
 <script src="people.js" type="module"></script>
 </head>
 <body>
@@ -32,13 +34,26 @@
   <symbol id="rays" viewBox="0 0 106 92"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="10" d="M11 49 25 7M40 64Q56 41 82 23M58 83 100 72"/></symbol>
 </svg>
 
-<header class="hero">
+<header class="hero" id="top">
   <nav class="bar" aria-label="Main">
-    <a class="brand" href="#top" id="top"><svg aria-hidden="true"><use href="#logo"/></svg>Keynilo</a>
-    <a class="quiet" href="tour.html">Tour</a>
-    <a class="quiet" href="#privacy">Privacy</a>
+    <a class="brand" href="#top"><svg aria-hidden="true"><use href="#logo"/></svg>Keynilo</a>
+    <div class="links">
+      <a href="tour.html">Tour</a>
+      <a href="pricing.html">Pricing</a>
+      <a href="enterprise.html">Enterprise</a>
+      <a href="enterprise.html#contact">Contact</a>
+    </div>
     <a class="button small dark" href="#get">Try it</a>
+    <button class="menu-button" type="button" popovertarget="menu" aria-label="Open the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
   </nav>
+  <div class="menu" id="menu" popover>
+    <button class="menu-button" type="button" popovertarget="menu" popovertargetaction="hide" aria-label="Close the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    <a href="tour.html">Tour</a>
+    <a href="pricing.html">Pricing</a>
+    <a href="enterprise.html">Enterprise</a>
+    <a href="enterprise.html#contact">Contact</a>
+    <a class="button" href="#get">Try it on Android</a>
+  </div>
 
   <div class="sky" aria-hidden="true">
     <img class="sun" src="img/sun.webp" alt="" width="520" height="520">
@@ -218,40 +233,54 @@
           <h2 data-rise><span class="line"><span>Safer</span></span> <span class="line"><span>typing.</span></span></h2>
           <p>Typing a sign-in code in a chat? The Keynilo keyboard warns you before you send it.</p>
         </div>
-        <div class="key-demo" aria-hidden="true">
-          <div class="composer">
-            <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#e9e9eb"/><path d="M9 16h14M16 9v14" stroke="#707075" stroke-width="2" stroke-linecap="round"/></svg>
-            <div class="sample-draft">My code is <span>482</span>
-              <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#007aff"/><path d="M16 24V8m-7 7 7-7 7 7" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="key-demo alert" data-layout="numbers" aria-hidden="true">
+          <div class="handset">
+            <div class="status"><b>9:41</b><svg viewBox="0 0 75 16">
+                <path d="M0 10h3v5H0zm5-3h3v8H5zm5-3h3v11h-3zm5-3h3v14h-3z"/>
+                <path d="M25 5Q34-3 43 5l-2 2Q34 1 27 7zm3.4 3.6q5.6-5 11.2 0l-2 2q-3.6-3.2-7.2 0zM32 12q2-2 4 0l-2 2.6Z"/>
+                <rect x="50" y="2" width="22" height="12" rx="3" stroke="currentColor" fill="none"/><rect x="51.5" y="3.5" width="19" height="9" rx="1.6"/><path d="M73.5 6q3 2 0 4Z"/>
+              </svg></div>
+            <div class="chat-top">
+              <svg viewBox="0 0 14 24"><path d="M12 2 2 12l10 10" fill="none" stroke="#007aff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <b><svg viewBox="0 0 50 50"><circle fill="white" cx="25" cy="19" r="9"/><path fill="white" d="M9 39C13 27 37 27 41 39Q25 53 9 39"/></svg></b>07700 900142
+              <svg viewBox="0 0 32 22" stroke="#86868d" stroke-width="1.8" fill="none"><rect x="1" y="2" width="21" height="18" rx="4"/><path d="M22 8 29 4Q31 3 31 6V16Q31 19 29 18L22 14Z"/></svg>
             </div>
-          </div>
-          <div class="suggestions">
-            <div class="words"><span>“is”</span><span>the</span><span>a</span></div>
-            <div class="code-alert">
-              <svg><use href="#logo"/></svg>
-              <b>Keep that code private</b>
+            <div class="chat-log">
+              <p class="theirs">Hey! You there?</p>
+              <p class="mine">Hi! Who’s this?</p>
+              <p class="theirs new"><span class="dots"><i></i><i></i><i></i></span><span class="said">It’s Dan. What’s the code you just got?</span></p>
+              <p class="mine new">I never share codes</p>
             </div>
-          </div>
-          <div class="keycaps">
-            <div class="letters">
-              <div><i>q</i><i>w</i><i>e</i><i>r</i><i>t</i><i>y</i><i>u</i><i>i</i><i>o</i><i>p</i></div>
-              <div><i>a</i><i>s</i><i>d</i><i>f</i><i>g</i><i>h</i><i>j</i><i>k</i><i>l</i></div>
-              <div>
-                <i class="modifier"><svg viewBox="0 0 24 24"><path d="M3 12 12 3l9 9h-4v9H7v-9Z"/></svg></i>
-                <i>z</i><i>x</i><i>c</i><i>v</i><i>b</i><i>n</i><i>m</i>
+            <div class="key-panel">
+              <div class="composer">
+                <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#e9e9eb"/><path d="M9 16h14M16 9v14" stroke="#707075" stroke-width="2" stroke-linecap="round"/></svg>
+                <div class="sample-draft"><span class="typed">My code is 482913</span><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#007aff"/><path d="M16 24V8m-7 7 7-7 7 7" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              </div>
+              <div class="suggestions">
+                <div class="words"><span></span><span></span><span></span></div>
+                <div class="code-alert"><svg><use href="#logo"/></svg><b>Keep that code private</b></div>
+              </div>
+              <div class="keycaps">
+                <div class="letters">
+                  <div><i>q</i><i>w</i><i>e</i><i>r</i><i>t</i><i>y</i><i>u</i><i>i</i><i>o</i><i>p</i></div>
+                  <div><i>a</i><i>s</i><i>d</i><i>f</i><i>g</i><i>h</i><i>j</i><i>k</i><i>l</i></div>
+                  <div><i class="modifier" data-key="shift"><svg viewBox="0 0 24 24"><path d="M3 12 12 3l9 9h-4v9H7v-9Z"/></svg></i><i>z</i><i>x</i><i>c</i><i>v</i><i>b</i><i>n</i><i>m</i></div>
+                </div>
+                <div class="numbers">
+                  <div><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>0</i></div>
+                  <div><i>-</i><i>/</i><i>:</i><i>;</i><i>(</i><i>)</i><i>£</i><i>&amp;</i><i>@</i><i>”</i></div>
+                  <div><i class="modifier">#+=</i><i>.</i><i>,</i><i>?</i><i>!</i><i>’</i></div>
+                </div>
+                <i class="modifier delete" data-key="delete"><svg viewBox="0 0 26 24"><path d="m2 12 7-8h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9Z M13 9l6 6m0-6-6 6"/></svg></i>
+                <div class="controls"><i class="modifier" data-key="layout"><span class="letters">123</span><span class="numbers">ABC</span></i><i data-key="space">space</i><i class="modifier">return</i></div>
+              </div>
+              <div class="key-foot">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M7.600 14a4.800 4.800 0 0 0 8.800 0M9 9.300v.6m6-.6v.6"/></svg>
+                <svg viewBox="0 0 24 24"><rect x="9" y="2.500" width="6" height="11" rx="3"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21m-3 0h6"/></svg>
               </div>
             </div>
-            <div class="numbers">
-              <div><i>1</i><i data-pop="2">2</i><i>3</i><i data-pop="4">4</i><i>5</i><i>6</i><i>7</i><i data-pop="8">8</i><i>9</i><i>0</i></div>
-              <div><i>-</i><i>/</i><i>:</i><i>;</i><i>(</i><i>)</i><i>£</i><i>&amp;</i><i>@</i><i>”</i></div>
-              <div><i class="modifier">#+=</i><i>.</i><i>,</i><i>?</i><i>!</i><i>’</i></div>
-            </div>
-            <i class="modifier delete"><svg viewBox="0 0 26 24"><path d="m2 12 7-8h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9Z M13 9l6 6m0-6-6 6"/></svg></i>
-            <div class="controls">
-              <i class="modifier"><span class="letters">123</span><span class="numbers">ABC</span></i>
-              <i>space</i><i class="modifier">return</i>
-            </div>
           </div>
+          <img class="frame" src="img/phone.webp" alt="" width="1350" height="2712" loading="lazy">
         </div>
       </article>
 
@@ -372,21 +401,31 @@
   </section>
 </main>
 
-<footer class="end">
+<footer>
   <div class="wrap">
-    <a class="brand" href="#top"><svg aria-hidden="true"><use href="#logo"/></svg>Keynilo</a>
-    <p>Keynilo can miss risks or flag safe messages by mistake. In danger right now? Call 999.</p>
+    <p class="motto">Stop.<br>Check.<br>Then reply.</p>
     <nav aria-label="More">
-      <a href="tour.html">Tour</a>
-      <a href="install.html">How to install</a>
-      <a href="questions.html">Questions</a>
-      <a href="#privacy">How privacy works</a>
-      <a href="privacy.html">Privacy policy</a>
-      <a href="terms.html">Terms and conditions</a>
-      <a href="https://github.com/Abhiram-745/keynilo/issues">Report a problem</a>
-      <a href="https://github.com/Abhiram-745/keynilo">Source code</a>
+      <div><b>Keynilo</b>
+        <a href="tour.html">Tour</a>
+        <a href="pricing.html">Pricing</a>
+        <a href="install.html">How to install</a>
+        <a href="questions.html">Questions</a>
+        <a href="#privacy">How privacy works</a>
+      </div>
+      <div><b>Organisations</b>
+        <a href="enterprise.html">Enterprise</a>
+        <a href="enterprise.html#contact">Contact us</a>
+      </div>
+      <div><b>Small print</b>
+        <a href="privacy.html">Privacy policy</a>
+        <a href="terms.html">Terms and conditions</a>
+        <a href="https://github.com/Abhiram-745/keynilo">Source code</a>
+        <a href="https://github.com/Abhiram-745/keynilo/issues">Report a problem</a>
+      </div>
     </nav>
+    <p class="caution">Keynilo can miss risks or flag safe messages by mistake. In danger right now? Call 999.</p>
   </div>
+  <a class="wordmark" href="#top" aria-label="Keynilo, back to the top"><img src="img/art-bench.webp" alt="" width="980" height="632" loading="lazy"><span aria-hidden="true"><span>K</span><span>e</span><span>y</span><span>n</span><span>i</span><span>l</span><span>o</span></span></a>
 </footer>
 </body>
 </html>

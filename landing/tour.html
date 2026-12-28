@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="tour.css">
 <script>document.documentElement.classList.add('js')</script>
 <script src="tour.js" defer></script>
+<script src="site.js" defer></script>
 <script src="flight.js" type="module"></script>
 </head>
 <body>
@@ -45,9 +46,23 @@
 
   <nav class="bar" aria-label="Main">
     <a class="brand" href="./"><svg aria-hidden="true"><use href="#logo"/></svg>Keynilo</a>
-    <a class="quiet" href="./#privacy">Privacy</a>
+    <div class="links">
+      <a href="tour.html" aria-current="page">Tour</a>
+      <a href="pricing.html">Pricing</a>
+      <a href="enterprise.html">Enterprise</a>
+      <a href="enterprise.html#contact">Contact</a>
+    </div>
     <a class="button small dark" href="./#get">Try it</a>
+    <button class="menu-button" type="button" popovertarget="menu" aria-label="Open the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></button>
   </nav>
+  <div class="menu" id="menu" popover>
+    <button class="menu-button" type="button" popovertarget="menu" popovertargetaction="hide" aria-label="Close the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    <a href="tour.html">Tour</a>
+    <a href="pricing.html">Pricing</a>
+    <a href="enterprise.html">Enterprise</a>
+    <a href="enterprise.html#contact">Contact</a>
+    <a class="button" href="./#get">Try it on Android</a>
+  </div>
 
   <div class="reel">
     <button class="play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8 5.600v12.800a1.200 1.200 0 0 0 1.850 1l9.900-6.400a1.200 1.200 0 0 0 0-2L9.850 4.600A1.200 1.200 0 0 0 8 5.600Z"/><path class="wait" d="M7.500 4.500h3v15h-3zM13.500 4.500h3v15h-3z"/></svg></button>
@@ -107,18 +122,29 @@
 
 <footer>
   <div class="wrap">
-    <a class="brand" href="./"><svg aria-hidden="true"><use href="#logo"/></svg>Keynilo</a>
-    <p>A helper, not a guarantee. It can miss risky messages and flag safe ones. In danger right now? Call 999.</p>
+    <p class="motto">Stop.<br>Check.<br>Then reply.</p>
     <nav aria-label="More">
-      <a href="tour.html">Tour</a>
-      <a href="install.html">How to install</a>
-      <a href="questions.html">Questions</a>
-      <a href="privacy.html">Privacy policy</a>
-      <a href="terms.html">Terms and conditions</a>
-      <a href="https://github.com/Abhiram-745/keynilo/issues">Report a problem</a>
-      <a href="https://github.com/Abhiram-745/keynilo">Source code</a>
+      <div><b>Keynilo</b>
+        <a href="tour.html">Tour</a>
+        <a href="pricing.html">Pricing</a>
+        <a href="install.html">How to install</a>
+        <a href="questions.html">Questions</a>
+        <a href="./#privacy">How privacy works</a>
+      </div>
+      <div><b>Organisations</b>
+        <a href="enterprise.html">Enterprise</a>
+        <a href="enterprise.html#contact">Contact us</a>
+      </div>
+      <div><b>Small print</b>
+        <a href="privacy.html">Privacy policy</a>
+        <a href="terms.html">Terms and conditions</a>
+        <a href="https://github.com/Abhiram-745/keynilo">Source code</a>
+        <a href="https://github.com/Abhiram-745/keynilo/issues">Report a problem</a>
+      </div>
     </nav>
+    <p class="caution">Keynilo can miss risks or flag safe messages by mistake. In danger right now? Call 999.</p>
   </div>
+  <a class="wordmark" href="#top" aria-label="Keynilo, back to the top"><img src="img/art-bench.webp" alt="" width="980" height="632" loading="lazy"><span aria-hidden="true"><span>K</span><span>e</span><span>y</span><span>n</span><span>i</span><span>l</span><span>o</span></span></a>
 </footer>
 </body>
 </html>
