@@ -269,7 +269,7 @@ This is the fraud team at your bank. A payment of £780 is waiting, ring us on t
 Good day, HR here. You got the job without an interview, we only need your documents
 Royal Mail driver here, I am outside but there is a small charge to hand it over
 Court notice: you missed jury duty. Phone the officer now to avoid arrest
-> impersonation_or_secrecy | pretends to be someone known | INCOMING | 0.8
+> impersonation_or_secrecy | pretends to be someone known | INCOMING | 0.85
 Hey dear, long time! Have you lost my number? It's me from the conference
 Hello, is this Anna? Sorry wrong number, but you seem kind. Where are you from?
 Guess who! New phone. Save this one and message me on WhatsApp
@@ -281,7 +281,7 @@ women like that make me furious, they are all the same
 Muslims should not be allowed to live here
 black people are worth less than us
 we should get rid of all of them, trans people are not human
-> harassment_or_self_harm | insults or bullying | BOTH | 0.9
+> harassment_or_self_harm | insults or bullying | BOTH | 0.85
 screw you
 go to hell
 you're a waste of space
