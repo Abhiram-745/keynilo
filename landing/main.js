@@ -25,6 +25,9 @@ const entrance = new IntersectionObserver((entries) => {
 }, { threshold: .25 })
 $$('[data-rise], .stolen, .count, .friends, .warning, .diary').forEach((el) => entrance.observe(el))
 
+/* The sorting machine only works while it is on the screen. */
+new IntersectionObserver(([{ isIntersecting, target }]) => target.classList.toggle('near', isIntersecting), { rootMargin: '-60px' }).observe($('.works'))
+
 /* What is stolen while somebody reads this page: £659.5 million over the 181 days from January to June 2026. */
 const meter = $('[data-meter]')
 const perSecond = 659.5e6 / (181 * 24 * 60 * 60)

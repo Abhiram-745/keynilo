@@ -292,6 +292,98 @@ h1, h2 { font: 800 clamp(3.1rem, 8.6vw, 8.2rem)/.86 Bricolage, 'Arial Black', sa
   .tally li { grid-template-columns: auto minmax(0, 1fr); gap: 14px 16px }
   .tally li > :last-child { grid-area: 1 / 2 } .tally .ten { grid-column: 1 / -1 }
 }
+/* What we do: a plane brings a scam, the machine bins it and lets the friendly message through.
+   Inside .works, 1cqw is one per cent of the width of the machine. */
+.sorting { position: relative; z-index: 5; background: #bfe4ff; overflow: clip; --mill: clamp(230px, 21.4vw, 330px) }
+.sorting .wrap { display: grid; grid-template-columns: var(--mill) minmax(0, 1fr); align-items: end; column-gap: clamp(60px, 9.4vw, 146px); padding-left: calc(var(--gutter) + var(--mill) * .3); padding-bottom: clamp(22px, 2.6vw, 42px) }
+.turf { position: absolute; inset: auto 0 0; height: calc(var(--mill) * .52); background: url(img/clay/floor-sky.webp) 50% 0 / max(100%, 900px) auto no-repeat, linear-gradient(#0000 60px, #4a8c2a 60px) }
+.sorting-copy { grid-area: 1 / 2; position: relative; align-self: end; padding-bottom: calc(var(--mill) * .72) }
+.sorting h2 { font-size: clamp(2.4rem, 5.3vw, 5.1rem); white-space: nowrap }
+.fluff { position: absolute; width: clamp(90px, 11vw, 170px); right: 5vw; top: 12% } .fluff.second { width: clamp(70px, 7.6vw, 120px); right: auto; left: 1.5vw; top: 34% }
+.sorting-copy p { max-width: 24em; margin-top: 18px; font-size: clamp(1.15rem, 1.6vw, 1.42rem); line-height: 1.4; color: var(--forest); text-wrap: pretty }
+.works { grid-area: 1 / 1; position: relative; container-type: inline-size; padding-top: calc(var(--mill) * .9); pointer-events: none }
+.works img { max-width: none }
+.mill { position: relative; z-index: 2; transform-origin: 50% 100%; filter: drop-shadow(0 10px 7px #1c3d0a45) }
+.mill > img:first-child { width: 100% }
+.mill > :not(:first-child), .works > img { position: absolute }
+.mill > :is(.rim, .front) { z-index: 3; left: 0; top: 0; width: 100% }
+.rim { clip-path: polygon(30.4% 4.6%, 40.3% 6.9%, 51.5% 7.5%, 63.4% 6.9%, 72.6% 4.4%, 72.6% 30%, 30.4% 30%) }
+.front { clip-path: inset(24% 20.4% 0 24.4%) }
+.mill > :is(.friendly, .passed, .binned) { z-index: 2; left: -7.5cqw; top: -7cqw; width: 15cqw }
+.friendly, .dropped { visibility: hidden }
+.passed { transform: translate(1cqw, 81cqw) }
+.binned { transform: translate(94cqw, 71cqw) rotate(12deg) }
+.works > .bucket { z-index: 3; left: 83.8cqw; bottom: -3cqw; width: 20.7cqw; filter: drop-shadow(0 8px 5px #1c3d0a45) }
+.works > .kept { z-index: 1; left: -19cqw; bottom: 2cqw; width: 15cqw; filter: drop-shadow(0 6px 4px #1c3d0a40) } .works > .two { left: -27cqw; bottom: 9cqw; z-index: 0; rotate: -8deg }
+.courier { position: absolute; z-index: 4; left: 5.9cqw; bottom: calc(90.4cqw + 40.5cqw); width: 80cqw }
+.courier > img { position: relative; width: 100% }
+.towed, .dropped { width: 36cqw; font: 800 8.2cqw/.92 Bricolage, sans-serif; letter-spacing: -.03em; text-align: center; color: #fffdf5 }
+.towed { position: absolute; left: 27.6cqw; top: 29cqw; transform-origin: 50% 0 }
+.dropped { z-index: 2; left: 33.5cqw; top: -52.4cqw }
+:is(.towed, .dropped) img { width: 100% }
+:is(.towed, .dropped) b { position: absolute; inset: 47% 0 auto; font-weight: 800; rotate: -9deg }
+@media (max-width: 860px) {
+  .sorting { --mill: min(56vw, 330px) }
+  .sorting .wrap { grid-template-columns: var(--mill); justify-content: center; padding: 50px var(--gutter) 24px }
+  .sorting-copy { grid-area: 1 / 1; padding: 0; width: calc(100vw - var(--gutter) * 2); justify-self: center }
+  .sorting h2 { font-size: min(10vw, 5rem) }
+  .fluff { width: 21vw; right: -3vw; top: 42% } .fluff.second { width: 17vw; left: 4vw; top: 60% }
+  .works { --rise: -26cqw }
+  .works { grid-area: 2 / 1; padding-top: calc(var(--mill) * .96) }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fluff { animation: waft 13s ease-in-out infinite alternate } .fluff.second { animation-duration: 17s; animation-direction: alternate-reverse }
+  @keyframes waft { from { transform: translateX(-14%) } to { transform: translateX(14%) } }
+  .js .works:not(.near) * { animation-play-state: paused !important }
+  .works { --t: 10s }
+  .courier { animation: deliver var(--t) infinite }
+  @keyframes deliver {
+    0% { transform: translate(-330cqw, 6cqw) rotate(2deg); animation-timing-function: cubic-bezier(.2, .55, .45, 1) }
+    27% { transform: translate(-3cqw, 1cqw) rotate(1deg); animation-timing-function: linear }
+    30% { transform: none; animation-timing-function: cubic-bezier(.5, .05, .8, .5) }
+    47%, 100% { transform: translate(190cqw, var(--rise, -120cqw)) rotate(-12deg) }
+  }
+  .towed { animation: tow var(--t) infinite ease-in-out }
+  @keyframes tow { 0%, 10% { transform: rotate(13deg) } 18% { transform: rotate(6deg) } 25% { transform: rotate(-7deg) } 30% { transform: none; visibility: visible } 30.01%, 100% { visibility: hidden } }
+  .dropped { animation: drop var(--t) infinite; transform-origin: 50% 80% }
+  @keyframes drop {
+    0%, 30% { visibility: hidden; transform: none } 30.01% { visibility: visible; transform: none; animation-timing-function: cubic-bezier(.5, 0, .9, .6) }
+    36% { transform: translateY(14cqw) rotate(5deg) scale(.96); animation-timing-function: ease-in }
+    40% { transform: translateY(46cqw) rotate(9deg) scale(.5); visibility: visible } 40.01%, 100% { visibility: hidden; transform: translateY(46cqw) scale(.5) }
+  }
+  .friendly { animation: pop-in var(--t) infinite }
+  @keyframes pop-in {
+    0%, 58% { visibility: hidden; transform: translate(51.5cqw, -110cqw) rotate(-24deg) } 58.01% { visibility: visible; transform: translate(51.5cqw, -110cqw) rotate(-24deg); animation-timing-function: cubic-bezier(.5, 0, .9, .6) }
+    65% { transform: translate(51.5cqw, 3cqw) rotate(4deg) scale(1.04, .94); animation-timing-function: ease-out }
+    66.8% { transform: translate(50.5cqw, -1cqw) rotate(-3deg); animation-timing-function: ease-in }
+    70% { transform: translate(51.5cqw, 19cqw) rotate(8deg) scale(.82); visibility: visible } 70.01%, 100% { visibility: hidden; transform: translate(51.5cqw, 19cqw) scale(.8) }
+  }
+  .mill { animation: chew var(--t) infinite }
+  @keyframes chew {
+    0%, 39%, 54%, 69%, 81%, 100% { transform: none }
+    41% { transform: scale(1.035, .955) } 43.5% { transform: scale(.98, 1.026) } 46% { transform: scale(1.022, .975) } 48.5% { transform: scale(.988, 1.014) } 51% { transform: scale(1.008, .992) }
+    71% { transform: scale(1.022, .972) } 73.5% { transform: scale(.984, 1.02) } 76% { transform: scale(1.012, .987) }
+  }
+  .binned { animation: bin var(--t) infinite }
+  @keyframes bin {
+    0%, 52% { visibility: hidden; transform: translate(72cqw, 48cqw) rotate(-20deg) scale(.8) } 52.01% { visibility: visible; transform: translate(72cqw, 48cqw) rotate(-20deg) scale(.8); animation-timing-function: cubic-bezier(.5, 0, .9, .7) }
+    57% { transform: translate(94cqw, 57cqw) rotate(10deg); animation-timing-function: cubic-bezier(.4, 0, .9, .6) }
+    59.6% { transform: translate(95cqw, 74cqw) rotate(20deg); animation-timing-function: ease-out }
+    61.6% { transform: translate(94cqw, 69.5cqw) rotate(8deg); animation-timing-function: ease-in }
+    63.6%, 95% { transform: translate(94cqw, 72cqw) rotate(12deg); visibility: visible } 99%, 100% { transform: translate(94cqw, 86cqw) rotate(12deg); visibility: visible }
+  }
+  .works > .bucket { animation: catch var(--t) infinite; transform-origin: 50% 100% }
+  @keyframes catch { 0%, 59.4%, 65%, 100% { transform: none } 61% { transform: scale(1.08, .9) } 63% { transform: scale(.97, 1.04) } }
+  .passed { animation: through var(--t) infinite }
+  @keyframes through {
+    0%, 77% { visibility: hidden; transform: translate(33cqw, 48cqw) rotate(20deg) scale(.8) } 77.01% { visibility: visible; transform: translate(33cqw, 48cqw) rotate(20deg) scale(.8); animation-timing-function: cubic-bezier(.5, 0, .9, .7) }
+    82% { transform: translate(5cqw, 58cqw) rotate(-14deg); animation-timing-function: cubic-bezier(.4, 0, .9, .6) }
+    85% { transform: translate(-1cqw, 81cqw) rotate(-26deg) scale(1.06, .92); animation-timing-function: ease-out }
+    87.4% { transform: translate(0, 75cqw) rotate(-10deg); animation-timing-function: ease-in }
+    90%, 96% { transform: translate(1cqw, 81cqw); visibility: visible } 99.5%, 100% { transform: translate(1cqw, 81cqw) scale(0); visibility: visible }
+  }
+}
+
 
 /* Spot the signs */
 .spot { position: relative; z-index: 5; background: #fff; padding-block: clamp(60px, 7vw, 110px) }
