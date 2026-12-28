@@ -238,6 +238,151 @@
         }
       },
     },
+    /* The Features page. */
+    press: {
+      loop: 8,
+      bones: { head: [[500, 490]], bun: [[530, 130], 'head'], hand: [[400, 760]], button: [[230, 800]] },
+      layers: {
+        body: [], pad: [], button: ['button'], hand: ['hand'],
+        head: [null, { to: 'head', from: [478, 525], till: [462, 440] }, { to: 'bun', from: [520, 150], till: [530, 30] }],
+      },
+      pose(t) {
+        // Looks, lifts the finger, presses, and is pleased.
+        const lift = keys([0, 0], [1.4, 0], [2, 1], [2.25, 1], [2.45, 0], [5.2, 0], [5.6, .5], [5.85, 0], [6.05, .5], [6.3, 0], [8, 0])
+        const push = keys([0, 0], [2.4, 0], [2.55, 1], [3, 0], [5.8, 0], [5.92, .7], [6.05, 0], [6.25, 0], [6.37, .7], [6.7, 0], [8, 0])
+        const nod = keys([0, 0], [1.4, -2], [2.5, -3.5], [3.1, 3, 'settle'], [4.8, 2], [6.2, -2], [8, 0]), joy = laugh(t, 3.1, 4.7, 5, 1)
+        return {
+          head: { turn: nod(t) + 1.4 * joy, at: [0, keys([0, 0], [2.4, 0], [2.7, 7], [3.2, -3], [4.8, 0], [8, 0])(t) - 3 * joy] },
+          bun: { turn: 1.6 * (later(nod, .15)(t) - nod(t)) + 1.4 * laugh(t - .08, 3.1, 4.7, 5, 1), size: [1, 1 + .02 * joy] },
+          hand: { at: [0, -26 * lift(t) + 8 * push(t)], turn: 2 * lift(t) }, button: { at: [0, 8 * push(t)] },
+          look: [keys([0, 0], [1.4, 0], [3, 0], [3.4, 5], [4.8, 4], [5.4, -1], [8, 0])(t), keys([0, 1], [2.6, 3], [3.2, -2], [4.8, -1], [5.6, 3], [8, 1])(t)],
+          open: Math.min(blink(t, .7, 2.5, 5.3, 7.3), shut(t, 3.4, 4.5)), brows: keys([0, 0], [1.9, 5], [2.5, 6], [3, -10], [4.8, -5], [6, 2], [8, 0])(t), grin: keys([0, 0], [2.6, 0], [3.1, 1], [4.8, .6], [8, 0])(t),
+        }
+      },
+    },
+    comfort: {
+      loop: 10,
+      bones: { mum: [[300, 385]], boy: [[565, 405]], hand: [[640, 356]] },
+      layers: {
+        body: [], hand: ['hand'], boy: [null, { to: 'boy', from: [565, 408], till: [545, 335] }], mum: [null, { to: 'mum', from: [292, 388], till: [310, 305] }],
+        brow1: ['mum'], brow2: ['mum'], brow3: ['boy'], brow4: ['boy'], eye1: ['mum'], eye2: ['mum'], eye3: ['boy'], eye4: ['boy'], lid1: ['mum'], lid2: ['mum'], lid3: ['boy'], lid4: ['boy'],
+      },
+      faces: { mum: [1, 2], boy: [3, 4] },
+      pose(t) {
+        const near = keys([0, 0], [1.6, 0], [2.8, 1], [6.4, .8], [8, 0], [10, 0]), sigh = keys([0, 0], [.6, 0], [1.5, -1], [2.6, 1], [5, .8], [6.4, -.6], [8.4, -.2], [10, 0])
+        const pat = Math.abs(beats(t, 2.8, 6.2, 3, 1))
+        return {
+          mum: { turn: 3.2 * near(t) + wave(t, 5, .4), at: [3 * near(t), 2 * near(t)] }, boy: { turn: -2.6 * sigh(t), at: [-1.5 * near(t), 5 * sigh(t)] },
+          hand: { turn: -7 * pat, at: [0, -1.5 * pat] },
+          faces: {
+            mum: { look: [keys([0, 0], [1.4, 3], [6.6, 2.5], [8, 0], [10, 0])(t), .8], open: Math.min(blink(t, .9, 5.9, 8.8), shut(t, 3.4, 5)), brows: keys([0, 0], [2.4, -5], [6, -3], [8, 0], [10, 0])(t) },
+            boy: { look: [keys([0, 0], [5.2, 0], [5.8, -3.5], [7.6, -3], [8.6, 0], [10, 0])(t), keys([0, 0], [2.6, 1], [5.2, 1], [5.8, -1.5], [7.6, -1], [10, 0])(t)], open: Math.min(blink(t, 2, 5.4, 8.1), shut(t, 2.6, 3.8)), brows: keys([0, 0], [1.4, -5], [3, 2], [5.8, -8], [7.6, -6], [10, 0])(t) },
+          },
+        }
+      },
+    },
+    nan: {
+      loop: 10,
+      bones: { nan: [[440, 400]], girl: [[585, 260]], phone: [[330, 720]] },
+      layers: {
+        body: [], phone: ['phone'], nan: [null, { to: 'nan', from: [442, 412], till: [428, 325] }], girl: [null, { to: 'girl', from: [588, 285], till: [580, 210] }],
+        brow3: ['girl'], brow4: ['girl'], mouth1: ['nan'], mouth2: ['girl'], eye1: ['nan'], eye2: ['nan'], eye3: ['girl'], eye4: ['girl'], lid1: ['nan'], lid2: ['nan'], lid3: ['girl'], lid4: ['girl'],
+      },
+      faces: { nan: [1, 2], girl: [3, 4] },
+      pose(t) {
+        const sway = (s) => wave(s, 5, 1), laughs = (d) => laugh(t - d, 3.4, 5.4, 6, 1), type = beats(t, .6, 2.6, 7, 1) + beats(t, 7, 8.8, 6, 1)
+        const nan = keys([0, 0], [2.6, -1.5], [3.3, 2.5], [5.4, 2], [6.8, -2.5], [8.8, -2], [10, 0]), girl = keys([0, 0], [1.6, -3], [3.2, -4], [5.4, 1.5], [7, 2], [8.6, -1.5], [10, 0])
+        return {
+          nan: { turn: nan(t) + .7 * sway(t) - 1.1 * laughs(0), at: [0, 2.5 * laughs(0)] }, girl: { turn: girl(t) + .7 * sway(t - .3) + 1.4 * laughs(.1), at: [0, -3 * laughs(.1)] },
+          phone: { turn: .5 * type, at: [0, -4 * Math.abs(type) + wave(t, 3.4, 1.2) - 3 * laughs(0)] },
+          faces: {
+            nan: { look: [keys([0, 0], [2.8, -1], [3.4, 5], [5.4, 4], [6.6, -2], [10, 0])(t), keys([0, 2], [2.8, 2], [3.4, 0], [5.4, 0], [6.6, 3], [10, 2])(t)], open: Math.min(blink(t, 1.2, 3.2, 6.4, 8.9), shut(t, 3.8, 5.2)), grin: keys([0, 0], [3, 0], [3.6, 1], [5.4, .7], [7, 0], [10, 0])(t) },
+            girl: { look: [keys([0, -3], [2.8, -4], [5.4, -2], [7, 0], [10, -3])(t), keys([0, 3], [2.8, 4], [3.6, 1], [5.6, 1], [7, 4], [10, 3])(t)], open: Math.min(blink(t, .8, 2.9, 7.3), shut(t, 3.7, 5)), brows: keys([0, 0], [2.8, -3], [3.3, -9], [5.4, -4], [7, 0], [10, 0])(t), grin: keys([0, 0], [2.8, 0], [3.4, 1], [5.4, .8], [7, 0], [10, 0])(t) },
+          },
+        }
+      },
+    },
+    commute: {
+      loop: 9,
+      bones: { all: [[500, 800]], head: [[480, 355], 'all'], phone: [[330, 720], 'all'] },
+      layers: { body: [], phone: ['phone'], head: ['all', { to: 'head', from: [482, 362], till: [470, 290] }] },
+      pose(t) {
+        // The train rocks a little, and somebody writes something funny.
+        const nod = keys([0, 0], [1.3, -2.5], [3, -2], [3.6, 3.5, 'settle'], [5.4, 2.5], [6.6, -2], [9, 0]), joy = laugh(t, 3.8, 5.4, 5, 1), type = beats(t, 6, 8.2, 8, 1)
+        return {
+          all: { at: [0, wave(t, .75, .7)] }, head: { turn: nod(t) + wave(t, 3, .5) - 1.5 * joy, at: [keys([0, 0], [3, 0], [3.7, 5], [5.4, 4], [6.6, 0], [9, 0])(t), -4 * joy + keys([0, 0], [1.3, 4], [3, 4], [3.6, -3], [5.4, 0], [6.6, 4], [9, 0])(t)] },
+          phone: { turn: .5 * type + wave(t, 3, .35), at: [1.5 * type, -4 * Math.abs(type) + keys([0, 0], [3.1, 0], [3.4, -9], [4.2, -3], [6, 0], [9, 0])(t) - 4 * joy] },
+          look: [keys([0, -1], [1.3, -4], [3, -4], [3.7, 1], [5.4, 0], [6.4, -4], [9, -1])(t), keys([0, 1], [1.3, 5], [3, 5], [3.7, 0], [5.4, 0], [6.4, 5], [9, 1])(t)],
+          open: Math.min(blink(t, 1, 3.3, 6.2, 8.3), shut(t, 4, 5.2)), brows: keys([0, 0], [3.1, 1], [3.5, -11], [5.4, -5], [6.8, 3], [9, 0])(t), grin: keys([0, 0], [3.2, 0], [3.7, 1], [5.4, .7], [6.8, 0], [9, 0])(t),
+        }
+      },
+    },
+    scan: {
+      loop: 9,
+      bones: { head: [[710, 355]], phone: [[730, 640]], star: [[584, 494], 'phone'] },
+      layers: { body: [], phone: ['phone'], head: [null, { to: 'head', from: [712, 366], till: [690, 290] }], star: ['star'] },
+      pose(t) {
+        // Moves back and forth until the whole letter is in the picture.
+        const aim = keys([0, 0], [1, -1], [2, .8], [2.9, 0], [4.8, 0], [6, -.4], [9, 0]), snap = keys([0, 0], [3.5, 0], [3.62, 1, 'hit'], [4.15, 0], [9, 0])
+        const nod = keys([0, 0], [1, -3.5], [2, 2], [3, -2], [3.9, -1], [4.5, 3.5, 'settle'], [6.6, 2], [9, 0])
+        return {
+          phone: { at: [10 * aim(t), keys([0, 0], [1, 8], [2, -14], [2.9, -6], [3.5, -6], [3.6, -3], [3.9, -6], [5.4, 0], [9, 0])(t)], turn: -1.6 * aim(t) },
+          head: { turn: nod(t), at: [keys([0, 0], [1, -5], [2, 2], [3, -5], [4.4, 0], [9, 0])(t), keys([0, 0], [1, 5], [2, -2], [3, 6], [4.4, -3], [6, 0], [9, 0])(t)] },
+          star: { size: [1.5 * snap(t), 1.5 * snap(t)], turn: 50 * snap(t) },
+          look: [keys([0, 0], [1, -3], [2, -1], [3.4, -3], [4.5, 3], [6.4, 3], [7.4, 0], [9, 0])(t), keys([0, 1], [1, 4], [3.6, 4], [4.5, -1], [6.4, -1], [9, 1])(t)],
+          open: Math.min(blink(t, .6, 2.5, 4.2, 8), shut(t, 4.9, 6)), grin: keys([0, 0], [4, 0], [4.6, 1], [6.4, .8], [7.6, 0], [9, 0])(t),
+        }
+      },
+    },
+    clock: {
+      loop: 8,
+      bones: { pendulum: [[152, 255]], head: [[382, 255]], arm: [[318, 372]], hand: [[258, 335], 'arm'] },
+      layers: { body: [], pendulum: ['pendulum'], hand: [null, { to: 'arm', from: [310, 356], till: [288, 350] }, { to: 'hand', from: [268, 338], till: [240, 325] }], head: [null, { to: 'head', from: [378, 258], till: [366, 226] }] },
+      unit: .55,
+      pose(t) {
+        const wind = keys([0, 0], [.8, 0], [1.15, 1], [1.5, 0], [1.85, 1], [2.2, 0], [2.55, 1], [2.95, 0], [8, 0]), nod = keys([0, 0], [.8, -2.5], [2.9, -2], [3.6, 3], [5, 2.5], [6, 4], [7, 2], [8, 0])
+        return {
+          pendulum: { turn: -2.4 + wave(t, 2, 2.6) }, head: { turn: nod(t), at: [0, keys([0, 0], [.8, 2], [2.9, 2], [3.6, -2], [6.5, -1], [8, 0])(t)] },
+          arm: { turn: 2.2 * wind(t) }, hand: { turn: -9 * wind(t) },
+          look: [keys([0, -1], [3, -2], [3.6, -4], [6.6, -3], [8, -1])(t), keys([0, 3], [3, 4], [3.6, -4], [6.4, -4], [7.2, 1], [8, 3])(t)],
+          open: Math.min(blink(t, .5, 3.2, 7), shut(t, 4.9, 6)), grin: keys([0, 0], [3.2, 0], [4, 1], [6.4, .8], [8, 0])(t),
+        }
+      },
+    },
+    invite: {
+      loop: 9,
+      bones: { head: [[205, 345]], curls: [[250, 110], 'head'], letter: [[215, 590]], star: [[484, 362], 'letter'] },
+      layers: {
+        body: [], letter: [null, { to: 'letter', from: [250, 588], till: [292, 540] }], star: ['star'],
+        head: [null, { to: 'head', from: [205, 362], till: [225, 290] }, { to: 'curls', from: [240, 150], till: [240, 0] }],
+      },
+      pose(t) {
+        const show = keys([0, 0], [1.2, 1.5], [1.9, -5, 'settle'], [4.6, -4], [6, 1], [9, 0]), nod = keys([0, 0], [1.2, 3], [2, -4, 'settle'], [4.6, -3], [6, 3], [9, 0]), joy = laugh(t, 2.4, 4.2, 5, 1)
+        const shine = (from) => Math.sin(clamp((t - from) / .9) * Math.PI) * .8
+        return {
+          letter: { turn: show(t) + .5 * joy }, head: { turn: nod(t) - 1.5 * joy, at: [keys([0, 0], [1.2, 3], [2, -2], [4.6, 0], [9, 0])(t), -4 * joy] }, curls: { turn: 1.3 * (nod(t) - later(nod, .13)(t)) },
+          star: { size: [shine(2) + shine(6.6), shine(2) + shine(6.6)], turn: 40 * (shine(2) + shine(6.6)) },
+          look: [keys([0, 3], [1.2, 5], [2, -1], [4.6, 0], [5.4, 5], [8, 4], [9, 3])(t), keys([0, 2], [1.2, 4], [2, -1], [4.6, 0], [5.4, 4], [8, 3], [9, 2])(t)],
+          open: Math.min(blink(t, .7, 1.8, 5.1, 7.6), shut(t, 2.7, 3.9)), brows: keys([0, 0], [1.2, 2], [1.9, -9], [4.6, -4], [6, 0], [9, 0])(t), grin: keys([0, 0], [1.8, 0], [2.4, 1], [4.6, .7], [6, 0], [9, 0])(t),
+        }
+      },
+    },
+    train: {
+      loop: 12,
+      bones: { head: [[330, 520]], lamp1: [[545, 260]], lamp2: [[545, 260]], lamp3: [[545, 260]] },
+      layers: { room: [], arm: [null, { to: 'head', from: [400, 500], till: [385, 330] }], head: [null, { to: 'head', from: [270, 358], till: [285, 290] }], lamp1: ['lamp1'], lamp2: ['lamp2'], lamp3: ['lamp3'] },
+      order: ['arm', 'head', 'brow1', 'mouth', 'eye1', 'eye2', 'lid1', 'lid2'],
+      pose(t) {
+        // Lights go by outside, and the eyes follow one now and then.
+        const pass = (every, from, y) => { const x = ((t + from) % every) / 2.2, k = Math.sin(clamp(x) * Math.PI) ** .4 * (x < 1); return { at: [130 - 250 * clamp(x), y], size: [k, k] } }
+        const follow = keys([0, 3], [1, 3.5], [1.9, -1], [2.3, 3], [5.2, 3.5], [6.2, -1], [6.7, 2], [9, 2], [9.6, 0], [11, 0], [12, 3])
+        return {
+          lamp1: pass(4, 3.4, -70), lamp2: pass(3, 1.2, 20), lamp3: pass(6, 0, 95),
+          head: { turn: keys([0, 0], [2.6, .9], [5.4, -.7], [8.6, 1], [12, 0])(t), at: [wave(t, 1.5, .5), wave(t, .75, .8)] },
+          look: [follow(t), keys([0, 0], [4, -1.5], [8, 0], [12, 0])(t)], open: Math.min(blink(t, 2.1, 6.4, 11.4), shut(t, 9.3, 10.8)), brows: keys([0, 0], [4, -4], [8, 0], [12, 0])(t), grin: keys([0, 0], [6.6, 0], [8, .8], [10.8, .6], [12, 0])(t),
+        }
+      },
+    },
   }
 
   /* One WebGL canvas out of sight draws everybody. Each picture gets a plain canvas with a copy. */
@@ -417,7 +562,7 @@
       if (!isIntersecting) return
       near.unobserve(target)
       enter(actors.get(target)).catch((why) => console.warn('The picture stays still:', why))
-    }), { rootMargin: '600px' })
+    }), { rootMargin: '600px', scrollMargin: '600px' })
     const watch = new IntersectionObserver((list) => {
       list.forEach(({ target, isIntersecting }) => seen[isIntersecting ? 'add' : 'delete'](actors.get(target)))
       if (seen.size && !frame) frame = requestAnimationFrame(run)

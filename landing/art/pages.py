@@ -70,7 +70,7 @@ def shell(name, title, headline, about, style, body, scripts=()):
 <meta property="og:title" content="{headline}">
 <meta property="og:description" content="{about}">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://keynilo.vercel.app/img/share.jpg">
+<meta property="og:image" content="https://keynilo.vercel.app/img/share-family.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage_grotesque_extrabold.woff2" as="font" type="font/woff2" crossorigin>
@@ -92,11 +92,15 @@ def shell(name, title, headline, about, style, body, scripts=()):
 """, encoding="utf-8")
 
 
+PAINTINGS = {"install": ("books", 735, 694), "questions": ("join", 994, 698), "privacy": ("signin", 539, 727), "terms": ("letter", 824, 698), "404": ("garden", 708, 674)}
+
+
 def page(name, title, about, lead, body):
+    picture, width, height = PAINTINGS[name]
     shell(name, f"Keynilo: {title[0].lower() + title[1:]}", title, about, "read.css", f"""<header class="top" id="top">
 {BAR}
   <img class="cloud a" src="img/cloud-a.webp" alt="" width="700" height="300">
-  <img class="guard" src="img/guardian/watch-still.webp" alt="" width="660" height="730">
+  <img class="guard {picture}" src="img/paintings/{picture}.webp" alt="" width="{width}" height="{height}">
   <div class="layer front" aria-hidden="true"><img src="img/day-front.webp" alt="" width="2400" height="520"></div>
   <div class="wrap"><h1>{title}</h1>{lead}</div>
 </header>
@@ -129,13 +133,13 @@ page("install", "Install Keynilo", "How to put Keynilo on your Android phone, st
 page("questions", "Got questions?", "Which phones Keynilo works on, what it can see, and how family alerts work.", "<p>Short answers to what people ask most.</p>", QUESTIONS)
 plan("features", "Keynilo features: what it does for you", "What it does for you",
      "Scam warnings, family alerts, QR code checks and more. Eight things Keynilo does on your phone.",
-     "plans.css features.css", ("vendor/embla-carousel.umd.js", "vendor/embla-carousel-auto-scroll.umd.js", "carousel.js"))
+     "plans.css features.css", ("vendor/embla-carousel.umd.js", "vendor/embla-carousel-auto-scroll.umd.js", "carousel.js", "puppets.js"))
 plan("pricing", "Keynilo pricing: free for you and your family", "Free for you and your family",
      "Keynilo is free for people and families. Care homes, charities and other organisations can contact us.")
 plan("enterprise", "Keynilo Enterprise: for care homes and charities", "Help more people spot scams",
      "Keynilo for care homes, retirement villages and charities. It warns people about scam messages on their own phones.")
 page("404", "Lost page", "There is nothing at this address.", "<p>There’s nothing at this address.</p>", """
-<div class="lost"><img src="img/art-choose.webp" alt="" width="944" height="972"><div><p>The link may be old, or have a typing mistake in it.</p><a class="button" href="./">Go to the start</a></div></div>
+<div class="lost"><div><p>The link may be old, or have a typing mistake in it.</p><a class="button" href="./">Go to the start</a></div></div>
 """)
 # It is shown at any address, so its links start at the root.
 lost = SITE / "404.html"

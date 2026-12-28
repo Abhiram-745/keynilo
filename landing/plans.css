@@ -42,7 +42,7 @@
 .care .button:hover { background: #2a50df }
 .care img { width: 112%; max-width: none; justify-self: center }
 .reasons .wrap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 44px clamp(30px, 5vw, 84px); padding-block: clamp(70px, 8vw, 124px) }
-.reasons img { height: 108px; width: auto; margin-bottom: 26px }
+.reasons img { height: clamp(150px, 15vw, 220px); width: auto; margin-bottom: 30px }
 .reasons h2 { font-size: clamp(2rem, 3.3vw, 3.1rem); line-height: .94 }
 .reasons p { margin-top: 14px; font-size: 1.16rem; line-height: 1.42; color: var(--grey); text-wrap: pretty }
 .start { background: #ffe263; color: var(--forest); clip-path: polygon(0 5vw, 100% 0, 100% calc(100% - 5vw), 0 100%); position: relative; z-index: 1 }
@@ -86,7 +86,7 @@
   .care h1 { font-size: min(12.6vw, 6.2rem) }
   .care img { width: min(100%, 460px) }
   .reasons .wrap { grid-template-columns: minmax(0, 1fr); max-width: 620px; margin-inline: 0 }
-  .reasons img { height: 84px; margin-bottom: 18px }
+  .reasons img { height: 170px; margin-bottom: 20px }
   .reasons h2 { font-size: min(10vw, 3.4rem) }
   .start h2, .contact h2 { font-size: min(13.4vw, 6rem) }
   .fine { grid-column: 1 }
