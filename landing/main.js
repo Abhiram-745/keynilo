@@ -23,7 +23,25 @@ const entrance = new IntersectionObserver((entries) => {
     target.querySelectorAll('[data-count]').forEach(count)
   }
 }, { threshold: .25 })
-$$('[data-rise], .fact, .friends, .warning, .diary').forEach((el) => entrance.observe(el))
+$$('[data-rise], .stolen, .count, .warning, .village').forEach((el) => entrance.observe(el))
+
+/* The clay scenes only move while they are on the screen. */
+const near = new IntersectionObserver((entries) => {
+  for (const { isIntersecting, target } of entries) target.classList.toggle('near', isIntersecting)
+}, { rootMargin: '80px' })
+$$('.diorama, .clock').forEach((scene) => near.observe(scene))
+
+/* What is stolen while somebody reads this page: £659.5 million over the 181 days from January to June 2026. */
+const meter = $('[data-meter]')
+const perSecond = 659.5e6 / (181 * 24 * 60 * 60)
+const opened = Date.now()
+meter.nextElementSibling.textContent = 'stolen since you opened this page, at the average rate'
+const tick = () => { meter.textContent = '£' + Math.round((Date.now() - opened) / 1000 * perSecond).toLocaleString('en-GB') }
+tick()
+new IntersectionObserver(([entry]) => {
+  clearInterval(meter.timer)
+  if (entry.isIntersecting) { tick(); meter.timer = setInterval(tick, still.matches ? 5000 : 120) }
+}).observe(meter)
 
 /* A scam hangs on the hook. The guardian flies by and cuts the line, the scam drops behind the meadow, and another is let down.
    It does so by itself a few times while the page is watched, and at any time when the bait is pressed. */
