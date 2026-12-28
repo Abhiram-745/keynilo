@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.R
+import app.safetykeyboard.data.Person
 import app.safetykeyboard.family.Family
 import app.safetykeyboard.family.FamilyAlert
 import app.safetykeyboard.family.FamilyNotes
@@ -339,7 +340,36 @@ private fun People(family: Family, alerts: List<FamilyAlert>, now: Long, invites
 }
 
 /** Older alerts don't say whose they are. A name is only good enough when nobody else has it. */
-private fun FamilyAlert.isAbout(who: Member, family: Family) = if (member != null) member == who.id else name == who.name && family.members.count { it.name == name } == 1
+internal fun FamilyAlert.isAbout(who: Member, family: Family) = if (member != null) member == who.id else name == who.name && family.members.count { it.name == name } == 1
+
+class MemberActions(
+    val back: () -> Unit = {},
+    val call: (Person) -> Unit = {},
+    val text: (Person) -> Unit = {},
+    val add: () -> Unit = {},
+    val alert: (FamilyAlert) -> Unit = {},
+    val remove: () -> Unit = {},
+)
+
+/** For a guardian: one person, how to reach them, and what came in lately. [who] is them on this phone's own list of people. */
+@Composable
+fun MemberScreen(member: Member, alerts: List<FamilyAlert>, who: Person?, now: Long, actions: MemberActions) = DetailPage(member.name, actions.back, describe(member)) {
+    if (who != null) {
+        SafetyButton("Call ${member.name}", Modifier.fillMaxWidth(), icon = SafetyIcons.Phone) { actions.call(who) }
+        Spacer(Modifier.height(12.dp))
+        SafetyButton("Text ${member.name}", Modifier.fillMaxWidth(), ButtonKind.Secondary, SafetyIcons.Chat) { actions.text(who) }
+    } else SafetyButton("Add ${member.name}’s number", Modifier.fillMaxWidth(), icon = SafetyIcons.Phone, onClick = actions.add)
+    if (member.role == Role.MEMBER) {
+        Section("Recent alerts", card = alerts.isEmpty())
+        when {
+            alerts.isNotEmpty() -> Rows(alerts.take(FEW), { it }) { FamilyAlertRow(it, now) { actions.alert(it) } }
+            member.shares -> NothingYet("All quiet", "No alerts in 30 days.", Actor.Garden)
+            else -> RowCard(rows = listOf { InfoRow(SafetyIcons.Bell, "Alerts are off", "Only ${member.name} can switch them on, on their own phone.") })
+        }
+    }
+    Spacer(Modifier.height(24.dp))
+    Box(Modifier.fillMaxWidth(), Alignment.Center) { TextLink("Remove from the family", onClick = actions.remove) }
+}
 
 /** A row about somebody that leads nowhere. */
 @Composable

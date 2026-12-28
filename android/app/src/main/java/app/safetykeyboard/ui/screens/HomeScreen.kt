@@ -4,6 +4,7 @@ import app.safetykeyboard.ui.components.TextLink
 import app.safetykeyboard.ui.components.CircleButton
 import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.family.Role
+import app.safetykeyboard.family.Member
 import app.safetykeyboard.family.FamilyAlert
 import app.safetykeyboard.family.Family
 import app.safetykeyboard.ui.art.Actor
@@ -148,13 +149,15 @@ class HomeActions(
     val family: () -> Unit = {},
     val invite: () -> Unit = {},
     val help: () -> Unit = {},
-    val people: () -> Unit = {},
     val model: () -> Unit = {},
     val alert: (Alert) -> Unit = {},
     val keep: () -> Unit = {},
     val warnings: () -> Unit = {},
     val island: () -> Unit = {},
     val web: () -> Unit = {},
+    val check: () -> Unit = {},
+    /** For a guardian: how one person in the family is. */
+    val member: (Member) -> Unit = {},
 )
 
 @Composable
@@ -177,7 +180,7 @@ private val HomeData.alertsTitle get() = if (unseen && alerts.isNotEmpty()) "New
 
 /**
  * For somebody who is looked out for: one page and no tabs. It says whether all is well, who to call, and where help is.
- * Whatever else the app can do is behind the button at the top.
+ * Whatever else the app can do is behind the button at the top, and most of that is one step further away.
  */
 @Composable
 fun SimpleHomeScreen(data: HomeData, actions: HomeActions) = ScrollPage(top = 8.dp, bottom = 32.dp) {
@@ -210,11 +213,11 @@ fun SimpleHomeScreen(data: HomeData, actions: HomeActions) = ScrollPage(top = 8.
                 }, leading = { SpotIcon(Spot.Bell, delayMs = if (data.unseen) 180 else null) }, onClick = actions.alerts,
             )
         }
-        if (data.family != null) add {
-            LinkRow(data.family.name, if (data.family.guarding) "You’re a guardian" else if (data.family.sharing) "They hear about risky messages" else "They aren’t told anything", leading = { SpotIcon(Spot.People) }, onClick = actions.family)
-        }
-        if (first != null) add { LinkRow("Trusted people", "Add or change someone", leading = { SpotIcon(Spot.Chats) }, onClick = actions.people) }
+        add { LinkRow("Check a message", "Is it a scam?", leading = { SpotIcon(Spot.Chats) }, onClick = actions.check) }
         add { LinkRow("Get help", "Someone to talk to", leading = { SpotIcon(Spot.Support) }, onClick = actions.help) }
+        if (data.family != null) add {
+            LinkRow(data.family.name, if (data.family.guarding) "You’re a guardian" else if (data.family.sharing) "Told about risky messages" else "They aren’t told anything", leading = { SpotIcon(Spot.People) }, onClick = actions.family)
+        }
     })
 }
 
@@ -262,7 +265,7 @@ private fun FamilyCard(family: Family, alerts: List<FamilyAlert>, now: Long, act
     val others = family.members.filter { it.id != family.me }.sortedBy { it.role == Role.GUARDIAN }
     RowCard(rows = buildList {
         if (others.isEmpty()) add { LinkRow("Invite your family", "Show them a code, or send a link", leading = { SpotIcon(Spot.People) }, onClick = actions.invite) }
-        for (member in others.take(3)) add { LinkRow(member.name, howIs(member, family, alerts, now), leading = { Avatar(member.name, member.id) }, onClick = actions.family) }
+        for (member in others.take(3)) add { LinkRow(member.name, howIs(member, family, alerts, now), leading = { Avatar(member.name, member.id) }) { actions.member(member) } }
         add { LinkRow(family.name, if (others.size > 3) "See all ${family.members.size} people" else "Alerts and invitations", leading = { SpotIcon(Spot.Bell) }, onClick = actions.family) }
     })
 }
