@@ -264,61 +264,6 @@ mark { color: inherit; padding: .04em .14em; margin-inline: -.14em; border-radiu
 @keyframes message { from { transform: scale(.9) rotate(-1.5deg) } }
 @keyframes sweep { from { background-size: 0 100% } }
 
-/* The track shows three joined panels on desktop and a slice of each
-   neighbour on phones. Each slide keeps a rectangular snap target. */
-.cards {
-  --card-width: min(100vw / 3, 640px);
-  --bleed: calc(var(--card-width) * .085);
-}
-.card-window { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none }
-.card-window:focus-visible { outline-offset: -4px }
-.pair { display: flex }
-.pair > * { flex: 0 0 var(--card-width); min-width: 0; scroll-snap-align: center }
-/* Recycle each looping slide only after its diagonal edge is out of view. */
-.ready .card-window {
-  margin-inline: calc(-1 * var(--bleed)); overflow: clip;
-  cursor: grab; touch-action: pan-y pinch-zoom;
-}
-.ready .card-window:active { cursor: grabbing }
-.ready .pair { user-select: none; -webkit-user-select: none }
-.pair .slide { display: flex }
-.pair article {
-  position: relative; min-width: 0; container-type: inline-size;
-  display: flex; flex-direction: column; overflow: hidden; isolation: isolate;
-  padding: calc(var(--card-width) * .11) calc(var(--card-width) * .08) 0;
-  min-height: calc(var(--card-width) * 1.32); background: var(--paper);
-}
-.slide article {
-  --overlap: calc(2 * var(--bleed) - 2px);
-  flex: none; width: calc(100% + 2 * var(--bleed)); margin-inline: calc(-1 * var(--bleed)); padding-inline: 20% 13%;
-  /* Two pixels of overlap hide subpixel seams while moving. */
-  clip-path: polygon(var(--overlap) 0, 100% 0, calc(100% - var(--overlap)) 100%, 0 100%);
-}
-.pair h2 { font-size: 15cqi; line-height: .9 }
-.pair p { margin-block: 5cqi; font-size: clamp(1.04rem, 5.1cqi, 1.4rem); line-height: 1.36; text-wrap: pretty }
-.pair .alive { margin: auto auto 0 }
-.slide .alive { left: -8% }
-.cards .announce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
-.charge { --paper: var(--yellow) }
-/* She sits at a table that runs across the card. */
-.charge .alive { width: min(78%, 420px); margin-bottom: clamp(20px, 2.4vw, 32px) }
-.pair .charge p, .pair .call { margin-bottom: 6cqi }
-.charge .alive::before { content: ''; position: absolute; left: -60vw; right: -60vw; top: 89%; height: 40%; background: #f3c93c }
-.help { --paper: var(--forest); color: #e8f3df }
-.help h2 { color: var(--green) }
-.pair .help p { margin-bottom: 0 }
-.call { align-self: start; margin-top: 5cqi; padding: 3cqi 7cqi; border-radius: 99px; background: var(--green); color: var(--forest); font: 800 8cqi/1 Bricolage, sans-serif; letter-spacing: -.03em; text-decoration: none; transition: transform .5s var(--spring) }
-.call:hover { transform: scale(1.05) }
-.help .alive { width: 108%; margin-inline: -4% }
-.nan { --paper: #ffb8d4; color: #56102f }
-.nan h2 { color: #56102f }
-.chats { --paper: #2b50e2; color: #e6edff }
-.chats h2 { color: #bfe4ff }
-.pair :is(.nan, .chats) .alive { width: 116%; margin-inline: -8%; margin-bottom: -2px }
-.unsure { --paper: #ff8a6b; color: #431105 }
-.unsure h2 { color: #431105 }
-.pair .unsure .alive { width: 158%; margin-inline: -31% -27%; margin-bottom: -2px }
-
 .friends { position: relative; width: 100%; transform-origin: 50% 100% }
 .js .friends, .js .shown { transform: translateY(34%) scale(.9); opacity: 0; transition: transform 1s var(--spring), opacity .25s }
 .js .friends.in, .js .shown.in { transform: none; opacity: 1 }
@@ -342,13 +287,6 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
 @media (max-width: 1240px) {
   .flight { top: 40px }
 }
-@media (max-width: 970px) {
-  .cards { --card-width: 50vw }
-}
-@media (max-width: 659px) {
-  .cards { --card-width: 84vw }
-  .slide article { padding-inline: 20% 18.5% }
-}
 @media (max-width: 860px) {
   .flight { top: 31vw }
   .spot .wrap { grid-template-columns: 56% 44%; gap: 0; align-items: center; max-width: 680px }
@@ -359,8 +297,6 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .picks button { min-width: clamp(44px, 14vw, 68px); font-size: 1rem }
   .picks img { width: min(12vw, 7svh, 58px) }
   h2 { font-size: clamp(3rem, 15vw, 6.4rem) }
-  .pair :is(.nan, .chats) .alive { width: 120%; margin-inline: -10% }
-  .pair .unsure .alive { width: 186%; margin-inline: -46% -40% }
   h1 { font-size: min(12.85vw, 7rem) }
 }
 @media (max-width: 560px) {
@@ -407,15 +343,6 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
   .js [data-rise] .line > span, .js .friends, .js .shown { transform: none; opacity: 1 }
 }
 
-/* The extra scenes have their own framing, like the five original cards. */
-.card-clock { --paper: #c6b4ff; color: #2f165b }
-.card-invite { --paper: #b2ee94; color: var(--forest) }
-.card-train { --paper: #ffb350; color: #481805 }
-.pair :is(.card-clock,.card-invite,.card-train) h2 { color: inherit }
-.card-clock .alive { width: 60%; margin-bottom: 6% }
-.card-invite .alive { width: 82% }
-.card-train .alive { width: 88%; margin-bottom: 7% }
-.pair :is(.card-clock,.card-invite,.card-train) p { margin-bottom: 24px }
 /* Large colour fields with the same type and baseline as the opening. */
 :is(.privacy,.get) .wrap {
   display: grid; align-items: center; grid-template-columns: repeat(2,minmax(0,1fr));
@@ -427,161 +354,301 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
 .spark { width: 13%; left: 0; top: 14%; aspect-ratio: 68/86; fill: white; animation: gleam 3s ease-in-out infinite }
 .spark.little { width: 7%; left: 12%; top: 7%; animation-delay: -1.6s }
 @keyframes gleam { 50% { scale: .65; rotate: 14deg } }
-/* A family impersonation scam, told in three full-width scenes. */
-.chapter { overflow: clip }
-.chapter .wrap {
-  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: center;
-  column-gap: clamp(36px,5vw,76px);
+
+/* The centre panel is the backing colour. Each shared edge gets a single
+   diagonal cut so fractional pixels never expose the page underneath. */
+.meet { container-type: inline-size; width: 100%; isolation: isolate }
+.comic, .extras { display: grid; grid-template-columns: 31.5% 37% 31.5% }
+.extras {
+  grid-template-columns: 55% 45%;
+  position: relative; z-index: 2; margin-top: -2.6cqw;
+  clip-path: polygon(0 2.6cqw,100% 0,100% 100%,0 100%);
 }
-.chapter-copy { padding-block: clamp(70px,8.5vw,130px); position: relative; z-index: 1 }
-.chapter :is(h2,h3) { color: inherit; font: 800 min(6.45vw,5.5rem)/.92 Bricolage,sans-serif; text-transform: uppercase; letter-spacing: -.045em }
-.chapter h3 { font-size: min(8.35vw,7.15rem) }
+.chapter { display: flex; flex-direction: column; position: relative; min-width: 0; overflow: clip }
+.chapter-copy { position: relative; z-index: 1 }
+.chapter h2 { font-size: 4.57cqw; line-height: .88; letter-spacing: -.05em; color: inherit }
 .chapter-copy > p {
-  font-size: clamp(1.18rem,1.75vw,1.55rem); line-height: 1.4; max-width: 21em;
-  margin-top: clamp(20px,2vw,32px); text-wrap: pretty;
+  font-size: max(1rem,1.49cqw); line-height: 1.36; margin-top: 1.38cqw; text-wrap: pretty;
 }
-.arrival { background: #ffe16a; color: var(--forest) }
-.post,.sofa { position: relative; align-self: end }
-.post { width: 112%; margin: clamp(54px,5vw,78px) 0 0 -4%; padding-top: 26%; margin-bottom: -2px }
+.comic .chapter { min-height: 50.8cqw }
+.comic .chapter-copy { padding: 3.2cqw 0 0 2.65cqw; width: 27.9cqw }
+.arrival { margin-right: -5cqw; z-index: 1; background: #ffe263; color: var(--forest); clip-path: polygon(0 0, 100% 0, calc(100% - 5cqw) 100%, 0 100%) }
+.clues { background: #2a50df; color: #fff }
+.pause { margin-left: -5cqw; z-index: 1; background: #ffb7d4; color: #56102f; clip-path: polygon(5cqw 0, 100% 0, 100% 100%, 0 100%) }
+.comic .clues .chapter-copy, .comic .pause .chapter-copy { padding-left: 7.45cqw; width: 32.85cqw }
+
+.post { position: relative; width: 89%; margin: auto 0 -1px; padding-top: 7.7cqw }
 .post-route,.airmail { position: absolute; pointer-events: none }
 .post-route { width: 94%; left: -2%; top: 0; fill: none; stroke: #714718; stroke-dasharray: 7 10; stroke-linecap: round; stroke-width: 3.2 }
 .post-route path { animation: postmark 4s linear infinite }
 @keyframes postmark { to { stroke-dashoffset: -68 } }
-.airmail { width: 21%; top: 1%; left: 66%; rotate: -15deg; animation: bob 4s ease-in-out infinite }
-.post .rays { width: 11%; right: 2%; top: 11%; rotate: 39deg }
+.airmail { width: 21%; top: 3%; left: 66%; rotate: -15deg; animation: bob 4s ease-in-out infinite }
+.post .rays { width: 11%; right: 3%; top: 12%; rotate: 39deg }
 
-/* The example is a real HTML screen inside the same frame as the opening demo. */
-.clues h3 { color: #c5eaff }
-.clue-picks { display: flex; gap: 12px; margin-top: 32px }
+.clues h2 { color: #c4e7ff }
+.clue-why { display: grid }
+.clue-why span { grid-area: 1 / 1 }
+[data-clue=money] .clue-why span:first-child, [data-clue=number] .clue-why span:last-child { visibility: hidden }
+.clue-picks { display: flex; gap: .65em; margin: 1.4cqw 0 1.1cqw }
 .clue-picks button {
-  background: transparent; font: 700 clamp(1rem,1.35vw,1.16rem)/1.1 'DM Sans',sans-serif;
-  border: 2px solid #ffffff91; border-radius: 99px; color: white; cursor: pointer;
-  padding: 16px clamp(16px,1.7vw,26px); transition: background .24s, color .24s, transform .36s var(--spring);
+  background: transparent; font: 700 max(.875rem,1.18cqw)/1.1 'DM Sans',sans-serif;
+  border: 1.5px solid #acc5ff; border-radius: 99px; color: white; cursor: pointer;
+  padding: .78em 1.13em; min-height: 44px; transition: background .24s, color .24s, transform .36s var(--spring);
 }
 .clue-picks [aria-pressed=true] { background: var(--yellow); border-color: var(--yellow); color: var(--forest) }
 .clue-picks button:hover { transform: translateY(-3px); border-color: currentColor }
-.clue-picks button:focus-visible { outline-color: white }
-.inspection {
-  position: relative; width: 100%; aspect-ratio: .87; grid-area: 1 / 1; isolation: isolate;
-}
-.inspection::before {
-  content: ''; position: absolute; inset: 13% 4% 10% -4%; border-radius: 50%;
-  background: #5175ff; rotate: -16deg;
-}
-.inspection .spark { width: 11%; left: -5%; top: 35% }
-.inspection .little { width: 6%; left: 5%; top: 29% }
-.inspection .alive { width: 42%; margin-left: 59%; top: 52%; rotate: 14deg; filter: drop-shadow(0 10px 6px #121a6f33) }
+.inspection { position: relative; width: 100%; aspect-ratio: 1.38; margin-top: auto; isolation: isolate }
+.inspection::before { content: ''; position: absolute; width: 81%; aspect-ratio: 1; left: 6%; top: 7%; border-radius: 50%; background: #5175ff }
+.inspection .spark { width: 8%; left: 5%; top: 54% }
+.inspection .little { width: 4%; left: 11%; top: 44% }
+.inspection .alive { width: 33%; margin-left: 52%; top: 49%; rotate: 12deg; filter: drop-shadow(0 9px 6px #121a6f33) }
 .demo-device {
-  position: absolute; left: 44%; top: 50%; width: 43%; aspect-ratio: 1170/2532; container-type: inline-size;
-  translate: -50% -50%; rotate: -9deg; color: var(--forest);
+  position: absolute; left: 48%; top: 7%; width: 58%; aspect-ratio: 1170/2532; container-type: inline-size;
+  translate: -50% 0; rotate: -9deg; color: var(--forest);
 }
 .demo-device::before {
   content: ''; position: absolute; inset: -3cqw; background: #111; border-radius: 16cqw;
   box-shadow: 0 10cqw 15cqw -3cqw #10195170, 2cqw 4cqw 5cqw -2cqw #10195152;
 }
-.demo-display { height: 100%; position: relative; overflow: clip; border-radius: 12cqw; background: #fafbf5 }
-.demo-display .status { font-size: 4.5cqw; inset-inline: 9cqw; color: #151515 }
-.demo-display .status svg { width: 19cqw }
-.demo-camera { position: absolute; background: #040404; height: 8cqw; width: 28cqw; left: 36%; top: 3cqw; border-radius: 8cqw }
-.demo-camera img { position: absolute; right: 2cqw; width: 5cqw; top: 1.5cqw }
-.demo-display .brand { display: flex; justify-content: center; padding-top: 22cqw; font-size: 8cqw; gap: 2cqw }
-.demo-display .brand svg { width: 9cqw; height: 10cqw }
-.demo-display::after { content: ''; position: absolute; bottom: 2.8cqw; left: 33%; width: 34%; height: 1.3cqw; background: #171717; border-radius: 2cqw }
-.demo-text { margin: 14cqw 7cqw 8cqw; font-size: 7.6cqw; letter-spacing: -.025em; line-height: 1.32; color: #0e130a }
-.demo-text span { display: block; margin: 0 0 3cqw 2cqw; font-size: 5.2cqw; color: #575b51 }
-.demo-text p { background: #e9ede6; padding: 6cqw; border-radius: 9cqw 9cqw 9cqw 1cqw }
-.demo-text mark { background-size: 0% 100%; transition: background-size .4s var(--glide) }
+.demo-display {
+  height: 100%; position: relative; overflow: clip; border-radius: 12cqw;
+  background: #fff; color: #050505; font: 400 4cqw/1.2 -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+.demo-display .status { top: 4.5cqw; inset-inline: 9cqw; font-size: 4cqw }
+.demo-display .status svg { width: 17cqw; fill: currentColor }
+.demo-result {
+  position: absolute; z-index: 1; top: 2.1cqw; left: 26%; width: 48%; height: 10cqw;
+  display: flex; align-items: center; gap: 2cqw; padding: 0 3cqw;
+  background: black; color: #aaa; border-radius: 9cqw; font-size: 2.85cqw; line-height: 1.15;
+}
+.demo-result svg { width: 4.8cqw; aspect-ratio: 1; fill: #42de58; flex: none }
+.demo-result svg:last-child { margin-left: auto }
+.demo-result div { animation: arrive .3s var(--glide); white-space: nowrap }
+.demo-result b { display: block; color: white; font-weight: 600; font-size: 3cqw }
+.demo-contact {
+  position: relative; padding: 14cqw 0 2.8cqw; background: linear-gradient(#fff,#f7f7f8);
+  border-bottom: .22cqw solid #c5c5c8; text-align: center; font-size: 3.85cqw;
+}
+.demo-contact svg:first-child, .demo-contact svg:last-child { position: absolute; top: 19cqw }
+.demo-contact svg:first-child { left: 4cqw; width: 3.2cqw }
+.demo-contact svg:nth-child(2) { width: 13.6cqw; margin: 0 auto 1.5cqw; border-radius: 50%; background: linear-gradient(#a4aab7,#767a89) }
+.demo-contact svg:last-child { right: 5.4cqw; width: 7cqw }
+.demo-text {
+  position: relative; width: 50cqw; margin: 9cqw 0 0 4cqw; padding: 2.45cqw 3cqw;
+  background: #e9e9eb; border-radius: 4.6cqw; font-size: 5.18cqw; line-height: 1.25; letter-spacing: -.025em;
+}
+.demo-text::before { content: ""; position: absolute; bottom: 0; left: -2cqw; width: 4.6cqw; height: 5cqw; background: radial-gradient(ellipse 60% 110% at 0 0,transparent 96%,#e9e9eb 100%); border-bottom-right-radius: 90% }
+.demo-text mark { background-size: 0% 100%; transition: background-size .35s var(--glide) }
 [data-clue=number] .demo-text mark:first-child, [data-clue=money] .demo-text mark:last-child { background-size: 100% 100% }
-.demo-result { margin-inline: 9cqw; font-size: 6.6cqw; line-height: 1.3; color: #43473d }
-.demo-result div { animation: arrive .38s var(--glide) }
-.demo-result b { display: block; margin-bottom: 3cqw; font-size: 7cqw; color: var(--forest) }
-.demo-result p { max-width: 11.4em }
+.demo-compose {
+  position: absolute; bottom: 12cqw; inset-inline: 16cqw 4cqw; padding: 3cqw;
+  display: flex; align-items: center; justify-content: space-between; color: #b6bac1;
+  border: .28cqw solid #d2d3da; border-radius: 8cqw; font-size: 4.8cqw;
+}
+.demo-compose span { position: absolute; left: -12.5cqw; width: 9.5cqw; text-align: center; color: #76777e; font-size: 7cqw; line-height: 9.5cqw; background: #ededee; border-radius: 50% }
+.demo-compose svg { width: 4cqw }
+.demo-display::after { content: ''; position: absolute; bottom: 2.8cqw; left: 33%; width: 34%; height: 1.3cqw; background: #050505; border-radius: 2cqw }
 
-/* The family and the warning share one stage. */
-.pause { background: #ffb6d5; color: #511131 }
-.pause .button { margin-top: 30px; background: #511131; color: #fff5e7 }
-.pause .button svg { transition: translate .3s var(--glide) }
-.pause .button:hover svg { transform: none; translate: 4px 0 }
-.sofa { width: 124%; margin-left: -13%; margin-bottom: -2px }
-.sofa .rays { top: -7%; right: 9%; width: 10%; rotate: 15deg }
+.sofa { position: relative; width: 103%; margin: auto 0 -1px -1%; padding-top: 2.6cqw }
+.sofa .rays { top: 5%; right: 10%; width: 8%; rotate: 18deg }
 .warning {
-  width: 64%; margin: 0 auto 8%; display: flex; gap: 5%; align-items: center;
-  background: #fffcf2; color: var(--forest); border-radius: 26px 26px 26px 5px; rotate: -4deg;
-  padding: 4% 5%; font-size: clamp(1rem,1.42vw,1.25rem); line-height: 1.26;
-  box-shadow: 0 6px 0 #8c1c4c26; transform-origin: 10% 100%;
+  width: 62%; margin: 0 0 10% 19%; display: flex; gap: 6%; align-items: center;
+  background: #fffcf2; color: var(--forest); border-radius: 1.4em 1.4em 1.4em .25em; rotate: -5deg;
+  padding: 4% 5%; font-size: max(.9rem,1.28cqw); line-height: 1.22;
+  box-shadow: 0 .32em 0 #8c1c4c26; transform-origin: 10% 100%;
 }
-.warning svg { flex: none; width: 16%; height: auto; aspect-ratio: 55/59; fill: #226b36 }
-.warning b { display: block; font: 800 1.36em/1.1 Bricolage,sans-serif; letter-spacing: -.035em; margin-bottom: 5px }
+.warning svg { flex: none; width: 18%; height: auto; aspect-ratio: 55/59; fill: #226b36 }
+.warning b { display: block; font: 800 1.35em/1.1 Bricolage,sans-serif; letter-spacing: -.035em; margin-bottom: .12em }
 .warning.in { animation: message .75s var(--spring) }
-@media (max-width: 820px) {
-  .chapter .wrap { grid-template-columns: minmax(0,1fr); max-width: 590px }
-  .chapter-copy { padding-block: clamp(56px,10vw,80px) 34px }
-  .chapter :is(h2,h3) { font-size: min(13.6vw,5rem) }
-  .chapter h3 { font-size: min(16vw,6.2rem) }
-  .post { margin-top: 18px; width: 106%; margin-left: -3% }
-  .post-route { left: 4%; width: 86% }
-  .inspection { grid-area: auto; width: min(102%,440px); justify-self: center; margin-bottom: 22px; aspect-ratio: .77 }
-  .inspection .alive { top: 56%; margin-left: 60% }
-  .demo-device { width: 49%; left: 41% }
-  .inspection .spark { top: 43%; left: -4%; width: 8% }
-  .inspection .little { top: 36%; left: 3%; width: 5% }
-  .clue-picks { gap: 8px; margin-top: 24px }
-  .clue-picks button { font-size: min(4.1vw,1.08rem); padding: 15px 4vw }
-  .sofa { width: 112%; margin-left: -6%; margin-top: 24px }
-  .sofa .rays { right: 6%; top: 0 }
-  .warning { width: 78%; margin-left: 8%; padding: 5% }
-}
 
-/* The blue band overlaps its neighbours. Cut the colour behind the phone
-   so the frame, its shadow and the alarm can cross the diagonal. */
-.meet { --cut: min(12vw,180px); isolation: isolate }
-.clues {
-  position: relative; z-index: 1; isolation: isolate;
-  margin-block: calc(-1 * var(--cut));
-  padding-block: calc(.23 * var(--cut)) calc(.76 * var(--cut));
-  color: white;
+.extras .chapter { min-height: 24.3cqw; justify-content: center }
+.extras h2 { font-size: 4.08cqw }
+.extras .chapter-copy { padding: 4.9cqw 0 3cqw 2.65cqw; width: 25.2cqw }
+.before-send { margin-right: -1.6cqw; background: #c9baff; color: #32145c }
+/* The keyboard is a scaled illustration. Keep the warning in the suggestion
+   row so the keys stay under the same fingers when it appears. */
+.key-demo {
+  position: absolute; left: 49.5%; top: 12.6%; width: 40%; rotate: -5deg;
+  container-type: inline-size; color: #08080a; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+  background: #d1d4da; box-shadow: 0 1.6em 3em #422ba333; border-radius: 1.45cqw; overflow: hidden;
 }
-.clues::before {
-  content: ''; position: absolute; inset: 0; z-index: -1;
-  background: #264ad9;
-  clip-path: polygon(0 var(--cut), 100% 0, 100% calc(100% - var(--cut)), 0 100%);
+.composer { display: flex; align-items: center; gap: 2.6cqw; padding: 2.35cqw 3cqw; background: #fafafa }
+.composer svg { width: 8.4cqw }
+.sample-draft {
+  position: relative; display: flex; align-items: center; flex: 1; height: 10cqw;
+  border-radius: 10cqw; border: .3cqw solid #c7c7cc; background: white;
+  padding-left: 3.4cqw; font-size: 5.2cqw; letter-spacing: -.025em; white-space: pre;
 }
-.clues .chapter-copy { translate: 0 calc(.12 * var(--cut)) }
-.pause .chapter-copy { margin-top: calc(.7 * var(--cut)) }
-.pause .sofa { margin-top: calc(.55 * var(--cut)) }
-
-@media (max-width: 820px) {
-  .meet { --cut: min(17vw,98px) }
-  .clues { padding-block: var(--cut) calc(.72 * var(--cut)) }
-  .clues .chapter-copy { translate: none }
-  .pause .chapter-copy { margin-top: var(--cut) }
-  .pause .sofa { margin-top: 24px }
+.sample-draft span { overflow: hidden; letter-spacing: 0; font-variant-numeric: tabular-nums }
+.sample-draft svg { position: absolute; right: .6cqw }
+.sample-draft::after { content: ''; width: .5cqw; height: 6cqw; background: #007aff; margin-left: .35cqw }
+.suggestions { height: 14cqw; display: grid; align-items: center }
+.suggestions > div { grid-area: 1 / 1 }
+.words { display: flex; font-size: 4.45cqw; text-align: center; opacity: 0 }
+.words span { flex: 1 }
+.words span + span { border-left: .3cqw solid #afaeb4 }
+.code-alert {
+  display: flex; align-items: center; justify-content: center; gap: 2.2cqw; height: 10.7cqw;
+  background: #e1ffbc; border-radius: 2.5cqw; margin-inline: 1.6cqw;
+  color: var(--forest); font: 800 5.1cqw/1 Bricolage,sans-serif; letter-spacing: -.03em;
 }
-
-/* Each edge sweeps open as it enters the viewport. Ordinary scrolling
-   works in both directions, and the static cut is the fallback. */
+.code-alert svg { width: 6.3cqw; aspect-ratio: 55/59; fill: #1e7138 }
+.keycaps { position: relative; display: grid; gap: 2.8cqw; padding: .5cqw .8cqw 3cqw }
+.keycaps > :is(.letters,.numbers) { grid-area: 1/1; display: grid; gap: inherit }
+.keycaps :is(.letters,.numbers) > div, .controls { display: flex; justify-content: center; gap: 1.55cqw }
+.keycaps i {
+  display: grid; place-items: center; width: 8.44cqw; height: 10.65cqw; position: relative;
+  background: white; border-radius: 1.4cqw; box-shadow: 0 .35cqw 0 #888b90; font: 400 6cqw/1 -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+.keycaps .modifier { background: #abb1bc; width: 11cqw; font-size: 4cqw }
+.keycaps svg { width: 6cqw; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round }
+.keycaps :is(.letters,.numbers) > div:last-child > .modifier { position: absolute; left: .8cqw }
+.keycaps .delete { position: absolute; right: .8cqw; top: 27.4cqw }
+.keycaps .numbers div:last-child i:not(.modifier) { width: 12.45cqw }
+.keycaps .controls i { width: 23.35cqw; font-size: 4.25cqw }
+.keycaps .controls i:nth-child(2) { flex: 1 }
+.controls span { grid-area: 1 / 1 }
+.keycaps .numbers { visibility: hidden }
 @media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .clues { view-timeline-name: --parcel }
-    .clues::before {
-      animation: slice linear both;
-      animation-timeline: --parcel;
-    }
-    @keyframes slice {
-      0% { clip-path: polygon(0 var(--cut), 100% calc(.8 * var(--cut)), 100% 100%, 0 100%) }
-      18%, 36% { clip-path: polygon(0 var(--cut), 100% 0, 100% 100%, 0 100%) }
-      54%, 100% { clip-path: polygon(0 var(--cut), 100% 0, 100% calc(100% - var(--cut)), 0 100%) }
-    }
-    .inspection {
-      animation: phone-in var(--glide) both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 72%;
-    }
-    @keyframes phone-in {
-      from { transform: translate(-14%, 12%) rotate(-7deg) }
-    }
+  .key-demo { --cycle: 6s }
+  .keycaps .numbers { animation: numeric var(--cycle) step-end infinite }
+  .keycaps .letters { animation: alpha-keys var(--cycle) step-end infinite }
+  .sample-draft span { animation: digit var(--cycle) step-end infinite }
+  [data-pop="8"] { --delay: .42s }
+  [data-pop="2"] { --delay: .84s }
+  .sample-draft::after { animation: caret 1s step-end infinite }
+  [data-pop]::before {
+    content: attr(data-pop); position: absolute; bottom: 80%; width: 14.5cqw; height: 16cqw; z-index: 1;
+    background: white; font-size: 9cqw; line-height: 16cqw; text-align: center; border-radius: 3cqw;
+    box-shadow: 0 .6cqw 1.4cqw #0003; transform-origin: 50% 100%;
+    animation: key-pop var(--cycle) var(--delay,0s) ease-out infinite both;
+  }
+  .code-alert { animation: reveal-tip var(--cycle) var(--glide) infinite }
+  .words { animation: predictions var(--cycle) ease infinite }
+  @keyframes numeric { 0%,37% { visibility: hidden } 8% { visibility: visible } }
+  @keyframes alpha-keys { 0%,37% { visibility: visible } 8% { visibility: hidden } }
+  @keyframes digit { 0%,95% { width: 0 } 16% { width: 1ch } 23% { width: 2ch } 30% { width: 3ch } }
+  @keyframes caret { 50% { opacity: 0 } }
+  @keyframes key-pop { 0%,13%,18%,100% { opacity: 0; scale: .5 } 14%,17% { opacity: 1; scale: 1 } }
+  @keyframes reveal-tip { 0%,32%,96%,100% { scale: .94; opacity: 0 } 38%,93% { scale: 1; opacity: 1 } }
+  @keyframes predictions { 0%,10%,100% { opacity: 1 } 13%,96% { opacity: 0 } }
+}
+.offline { margin-left: -1.6cqw; background: var(--forest); color: white; clip-path: polygon(3.2cqw 0, 100% 0, 100% 100%, 0 100%) }
+.offline h2 { color: var(--green) }
+.extras .offline .chapter-copy { padding-left: 5cqw; width: 25cqw }
+/* Track the plane on a fixed heading. Closer clouds cross the wing faster
+   than the distant ones, all moving along the same diagonal. */
+.airspace { position: absolute; container-type: inline-size; width: 46%; aspect-ratio: 1; right: 0; bottom: 0; pointer-events: none }
+.airspace img, .sky-layer, .slipstream { position: absolute }
+.sky-layer { inset: 0; mask-image: linear-gradient(to right, transparent, black 12%) }
+.sky-layer img { opacity: var(--depth,1) }
+.jet { width: 94%; top: -8%; right: 1% }
+.slipstream { inset: 0; width: 100% }
+.high-cloud { width: 33%; left: 12%; top: 5%; --depth: .75; --pass: 9s; --offset: -4.4s; --altitude: -19% }
+.far-cloud { width: 22%; left: 79%; top: 3%; --depth: .55; --pass: 12s; --offset: -2.2s; --altitude: -7% }
+.low-cloud { width: 52%; left: 52%; top: 61%; --depth: .72; --pass: 6s; --offset: -2s; --altitude: 25% }
+.near-cloud { width: 76%; left: 41%; top: 68%; --pass: 3.6s; --offset: -1s; --altitude: 43% }
+.passing-cloud { width: 60%; left: 5%; top: 55%; --pass: 3s; --offset: -1.75s; --altitude: 4% }
+.cloud-bank {
+  position: absolute; width: 228%; right: -5%; bottom: -22%; aspect-ratio: 2400/420;
+  rotate: -3deg; transform-origin: right center;
+}
+.cloud-bank img { width: 100% }
+.cloud-bank img + img { left: calc(100% - 1px) }
+@media (max-width: 919px) {
+  .sky-layer { mask-image: linear-gradient(transparent, black 9%) }
+  .cloud-bank { width: 138%; bottom: -3%; rotate: 0deg }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cloud-bank { animation: cruise 7s linear infinite }
+  @keyframes cruise { to { transform: translateX(calc(-100% + 1px)) } }
+  .sky-layer img {
+    top: var(--altitude); left: 0;
+    animation: fly-past var(--pass) var(--offset) linear infinite;
+  }
+  @keyframes fly-past {
+    from { transform: translate(100cqw, 0) }
+    62% { opacity: var(--depth,1) }
+    to { transform: translate(-100%, 64cqw); opacity: 0 }
+  }
+  .slipstream path { animation: air-rush 1.2s linear infinite }
+  .slipstream path:nth-child(2) { animation-delay: -.4s }
+  .slipstream path:nth-child(3) { animation-delay: -.8s }
+  @keyframes air-rush {
+    from { translate: 7% -3%; opacity: 0 }
+    15%,55% { opacity: .94 }
+    to { translate: -12% 5%; opacity: 0 }
   }
 }
+@media (min-width: 920px) and (max-width: 1040px) {
+  .clue-picks { gap: 6px }
+  .clue-picks button { padding-inline: 10px }
+  .chapter-copy > p { font-size: .98rem }
+}
+
+/* On tablets, Family Alerts spans both columns. */
+@media (min-width: 661px) and (max-width: 919px) {
+  .comic, .extras { grid-template-columns: repeat(2, 1fr) }
+  .comic .chapter { min-height: 72cqw }
+  .comic .chapter-copy, .comic .clues .chapter-copy { width: 42cqw; padding: 4.5cqw 0 0 4cqw }
+  .comic .clues .chapter-copy { padding-left: 7.7cqw; width: 47cqw }
+  .chapter h2 { font-size: 6.45cqw }
+  .chapter-copy > p { font-size: clamp(1rem,2.16cqw,1.26rem); margin-top: 2cqw }
+  .arrival { margin-right: -5cqw }
+  .post { padding-top: 12cqw }
+  .clues { margin-left: -1px }
+  .clue-picks { margin-block: 2cqw; gap: 8px }
+  .clue-picks button { padding-inline: 1em }
+  .inspection .alive { margin-left: 61% }
+  .demo-device { left: 51% }
+  .comic .pause { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; margin: -3.8cqw 0 0; clip-path: polygon(0 3.8cqw, 100% 0, 100% 100%, 0 100%) }
+  .comic .pause .chapter-copy { width: 45%; padding: 5cqw 0 5cqw 4cqw }
+  .sofa { width: 55%; margin: auto -2% -1px auto; padding-top: 5cqw }
+  .warning { font-size: 2cqw }
+  .extras { clip-path: polygon(0 0,100% 2.6cqw,100% 100%,0 100%) }
+  .extras .chapter { justify-content: start; min-height: 65cqw }
+  .extras .chapter-copy, .extras .offline .chapter-copy { width: 88%; padding: 6cqw 0 0 4cqw }
+  .extras .offline .chapter-copy { padding-left: 6cqw; width: 94% }
+  .extras h2 { font-size: 6cqw }
+  .key-demo { width: 76%; position: relative; left: auto; top: auto; margin: 5cqw auto 4.5cqw }
+  .airspace { width: 83%; position: relative; margin: auto 0 -3cqw auto }
+}
+
+/* On small screens the slashes run across the page between scenes. */
+@media (max-width: 660px) {
+  .comic, .extras { display: block; margin: 0; clip-path: none }
+  .meet .chapter {
+    margin: -7cqw 0 0; min-height: 0; z-index: auto;
+    clip-path: polygon(0 7cqw, 100% 0, 100% 100%, 0 100%);
+  }
+  .meet .chapter:nth-child(odd) { clip-path: polygon(0 0, 100% 7cqw, 100% 100%, 0 100%) }
+  .meet .chapter.arrival { margin: 0; clip-path: none }
+  .meet .extras .before-send { clip-path: polygon(0 7cqw, 100% 0, 100% 100%, 0 100%) }
+  .meet .extras .offline { clip-path: polygon(0 0, 100% 7cqw, 100% 100%, 0 100%) }
+  .meet .chapter .chapter-copy { width: 100%; padding: 14cqw 7cqw 0 }
+  .meet .arrival .chapter-copy { padding-top: 7.5cqw }
+  .meet h2 { font-size: 9.3cqw; line-height: .94 }
+  .meet .clues h2 { font-size: 9cqw }
+  .meet .line, .meet .line > span { display: inline }
+  .chapter-copy > p { font-size: clamp(1rem,4.65cqw,1.28rem); line-height: 1.35; margin-top: 3.5cqw }
+  .post { width: 88%; padding-top: 21cqw; margin-inline: auto }
+  .post-route { top: 4% }
+  .airmail { top: 6% }
+  .post .rays { top: 15% }
+  .clue-picks { gap: 2.5cqw; margin: 4cqw 0 1cqw }
+  .clue-picks button { font-size: clamp(.93rem,4.2cqw,1.15rem); padding-inline: 1.25em }
+  .inspection { width: 96%; margin: 2cqw auto 0; aspect-ratio: 1.27 }
+  .inspection .alive { margin-left: 60%; top: 39% }
+  .demo-device { width: 65%; left: 44%; top: 10% }
+  .sofa { width: 104%; margin-left: -2%; padding-top: 8cqw }
+  .sofa .rays { top: 9%; right: 9% }
+  .warning { font-size: 4.15cqw; width: 69% }
+  .extras .chapter { justify-content: start }
+  .key-demo { position: relative; left: auto; top: auto; margin: 8cqw auto 14cqw; width: 85%; border-radius: 5cqw }
+  .airspace { position: relative; width: 91%; margin: 0 0 -3cqw auto; right: auto; bottom: auto }
+}
+/* Privacy opens from the main navigation and the tour. */
+.privacy:not(:target) { display: none }
 
 /* Privacy uses the whole stage. The colours, people and example alert
    switch together when the reader picks who to notify. */
@@ -645,7 +712,7 @@ footer nav a { padding-block: 10px; text-underline-offset: 4px }
 /* Founders and their teams. The heading stays, and a row of large cards runs past the right edge of the window.
    It starts on a diagonal, like the interactive story above. */
 .founders {
-  --edge: min(6vw,96px);
+  --edge: min(2.5vw,48px);
   --side: calc(var(--gutter) + max(0px, (100vw - 1320px) / 2));
   --card: clamp(400px, 36vw, 540px);
   position: relative; display: grid; grid-template-columns: minmax(0, clamp(330px, 32vw, 500px)) minmax(0, 1fr); gap: clamp(28px, 4vw, 64px);
