@@ -5,10 +5,12 @@
 puppets/<name>.json says where to cut, in the pixels of "picture". Layers go from the back to the front:
     area   polygons around it, a few pixels off is fine: the edge moves to the nearest edge in the paint, "snap" pixels away at most.
            A layer without one is what the others leave over.
+    skin   true: only the skin in the area, for a hand in front of something else
     reach  how many pixels the others go on behind this layer (5): more for what moves far
     under  polygons in which it goes on behind the layers before it, further than that
     paint  [colour, or a place in the picture that has it, polygon] for what is behind another layer and cannot be guessed from what is next to it
     ink    "dark" or "light": take only the line in the area, such as an eyebrow, and close the skin behind it
+    gone   take it out of the painting and keep nothing of it: "file" puts something better there
     file   a small picture of its own, at [x, y, width]
 "eyes" are [x, y, width, height]. Each becomes the layer eye1, eye2, ... and gets a closed lid: lid1, lid2, ...
 Writes people/<name>.webp with all layers and people/<name>.json with their places.
@@ -72,6 +74,13 @@ def grow(colour, known):
     return np.where(known[..., None], colour, out.astype(np.uint8))
 
 
+def skin(colour):
+    """How sure it is that a pixel is skin and not green, grey or cream. The dark lines between fingers belong to it."""
+    red = np.clip((colour[..., 2].astype(np.float32) - colour[..., 1] - 45) / 30, 0, 1)
+    red = cv2.morphologyEx(red, cv2.MORPH_CLOSE, round_brush(4))
+    return cv2.GaussianBlur(cv2.erode(red, np.ones((2, 2))), (0, 0), .7)
+
+
 def sweep(a):
     """Crumbs that the layers before it left behind belong to nobody."""
     count, label, stats, _ = cv2.connectedComponentsWithStats((a > .02).astype(np.uint8))
@@ -133,6 +142,8 @@ def cut(name):
             own = snap(rough, colour, alpha, p.get('snap', 7)) if p.get('snap', 7) else rough
         else:
             own = np.ones(shape, np.float32)
+        if p.get('skin'):
+            own = fill(p['area'], shape) * skin(colour)
         seen = np.minimum(own * (1 - above), alpha)
         sweep(seen)
         sure = cv2.erode(((own > .97) & (above < .02) & (alpha > .95)).astype(np.uint8), round_brush(2)) > 0
@@ -154,7 +165,8 @@ def cut(name):
             else:
                 flat = np.float32([int(shade[k:k + 2], 16) for k in (5, 3, 1)])
             guess = (guess * (1 - on) + flat * on).astype(np.uint8)
-        done.append((p['name'], np.where((hidden | (own < .9))[..., None], guess, behind), a))
+        if not p.get('gone'):
+            done.append((p['name'], np.where((hidden | (own < .9))[..., None], guess, behind), a))
         above = np.maximum(above, own * (alpha > 0))
         front.append((own * (alpha > 0), p.get('reach', reach)))
     for part in reversed(done):
