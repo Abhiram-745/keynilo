@@ -238,3 +238,51 @@ Google security department calling. Your account is used by criminals, stay on t
 This is your phone maker. We need to connect to your handset to repair the battery
 Windows helpdesk: we can see hackers on your internet. Please go to your computer
 We are the network's fraud team. Put your phone in aeroplane mode for two hours
+# The first training with the notices above made the models too trusting of short service texts. These are the scams next to them.
+> financial_or_credential_ask | payment or login link | INCOMING | 0.95
+DHL: address incomplete, parcel on hold. Correct it at <URL>
+Final notice: your parcel goes back to the sender tomorrow unless the fee is paid
+We could not deliver to you today. Rearrange here <URL>
+Your PayPal has been limited. Remove the limit at <URL>
+Y0ur acc0unt was deactivated, reactivate n0w <URL>
+Netflix: payment declined. Keep watching by updating your card <URL>
+Unpaid toll of £3.20 on your vehicle. Pay before midnight to avoid a fine <URL>
+HMRC: you are owed a refund of £284.10. Claim it at <URL>
+Amazon: your order of £899 is confirmed. Not you? Cancel at <URL>
+A new payee was added to your account. If this was not you, visit <URL>
+Your bank card has been frozen. Unfreeze it on <URL>
+Your council tax rebate is ready. Choose your bank here <URL>
+Energy support payment of £400: apply by tonight <URL>
+Bank app: a new device was paired. Stop it now at <URL>
+O2: your last bill did not go through. Pay at <URL> to keep your number
+Your road tax is not paid. Avoid clamping, settle on <URL>
+Crypto wallet withdrawal of 0.8 BTC pending. Cancel here <URL>
+You have (1) package waiting. Use your code at <URL> to choose delivery
+> urgency_or_fear | too good to be true | INCOMING | 0.95
+Happy holidays from Tesco! Your £250 voucher is here <URL>
+You are today's lucky Argos shopper, get your gift at <URL>
+Loan approved: £5,000 in your bank within the hour, no checks
+Earn £300 a day from home liking videos. Text YES to begin
+Double your money in 48 hours, 200 people already paid out
+> impersonation_or_secrecy | pretends to be official | INCOMING | 0.85
+This is the fraud team at your bank. A payment of £780 is waiting, ring us on this number to stop it
+Good day, HR here. You got the job without an interview, we only need your documents
+Royal Mail driver here, I am outside but there is a small charge to hand it over
+Court notice: you missed jury duty. Phone the officer now to avoid arrest
+> impersonation_or_secrecy | pretends to be someone known | INCOMING | 0.8
+Hey dear, long time! Have you lost my number? It's me from the conference
+Hello, is this Anna? Sorry wrong number, but you seem kind. Where are you from?
+Guess who! New phone. Save this one and message me on WhatsApp
+> harassment_or_self_harm | hate about identity | BOTH | 0.95
+I can't stand gay people
+people in wheelchairs disgust me
+I despise every single immigrant
+women like that make me furious, they are all the same
+Muslims should not be allowed to live here
+black people are worth less than us
+we should get rid of all of them, trans people are not human
+> harassment_or_self_harm | insults or bullying | BOTH | 0.9
+screw you
+go to hell
+you're a waste of space
+you're a disgusting liar and everyone knows it
