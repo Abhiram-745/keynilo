@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -131,15 +132,16 @@ private const val ENOUGH = 4
 @Composable
 private fun ThisWeek(insights: Insights) = Column(Modifier.fillMaxWidth().background(SafetyColor.Hero, SafetyShape.Hero).padding(22.dp).semantics(mergeDescendants = true) {}) {
     DisplayText(insights.headline, style = SafetyType.headlineMedium, color = SafetyColor.Green)
-    Row(Modifier.padding(top = 16.dp), Arrangement.spacedBy(12.dp)) {
-        Count(insights.thisWeek, "this week", Modifier.weight(1f))
-        if (insights.comparable) Count(insights.weekBefore, "last week", Modifier.weight(1f))
-        Count(insights.total, "in 4 weeks", Modifier.weight(1f))
+    // With large text, a number that has no room left goes below the others.
+    FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(28.dp), Arrangement.spacedBy(12.dp)) {
+        Count(insights.thisWeek, "this week")
+        if (insights.comparable) Count(insights.weekBefore, "last week")
+        Count(insights.total, "in 4 weeks")
     }
 }
 
 @Composable
-private fun Count(number: Int, of: String, modifier: Modifier) = Column(modifier) {
+private fun Count(number: Int, of: String) = Column {
     DisplayText("$number", style = SafetyType.displayMedium, color = SafetyColor.White)
     Text(of, style = SafetyType.bodySmall, color = SafetyColor.White)
 }

@@ -49,7 +49,7 @@ fun AboutPrivacyScreen(modelOffered: Boolean, familiesOffered: Boolean, onBack: 
     Section("What we never do")
     InfoRow(SafetyIcons.CloudOff, "Upload your messages", "No server ever gets them. No ads, and no tracking.")
     Divider(picture = true)
-    InfoRow(SafetyIcons.Lock, "Tell anyone behind your back", "You choose who to ask, and you press send." + if (familiesOffered) " Guardians only get alerts if you agree." else "")
+    InfoRow(SafetyIcons.Lock, "Tell anyone behind your back", "You choose who to ask, and you press send." + if (familiesOffered) " Guardians only get alerts, or help with settings, if you agree." else "")
     Section("When we go online")
     InfoRow(SafetyIcons.Swap, "For a fresh list of scam websites", "Once a day, while something is being checked. GitHub sees your internet address, but not which websites you open.")
     if (modelOffered || familiesOffered) Divider(picture = true)
@@ -60,7 +60,7 @@ fun AboutPrivacyScreen(modelOffered: Boolean, familiesOffered: Boolean, onBack: 
         Divider(picture = true)
         InfoRow(
             SafetyIcons.People, "For a family, if you want one",
-            "Supabase keeps your first name, and each alert for 30 days. ${BuildConfig.NTFY_URL.substringAfter("//")} can carry the alerts. An alert is the kind of risk, a name and the time. Google can wake a guardian’s phone, and isn’t told why.",
+            "Supabase keeps your first name, and each alert for 30 days. If guardians help with settings, it keeps five of those too. ${BuildConfig.NTFY_URL.substringAfter("//")} can carry the alerts. An alert is the kind of risk, a name and the time. Google can wake a guardian’s phone, and isn’t told why.",
         )
     }
     Spacer(Modifier.height(24.dp))

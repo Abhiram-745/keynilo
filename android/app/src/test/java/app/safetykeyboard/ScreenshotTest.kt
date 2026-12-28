@@ -479,7 +479,7 @@ class ScreenshotTest {
     private fun marks() = app.safetykeyboard.detect.SafetyPipeline.get(rule.activity).highlights(Sample.BANK)
 
     // Alerts for every age, and what a guardian sees.
-    @Test @Config(qualifiers = TALL) fun a_older() = shoot("alert Over 65", larger = true) { AlertDetailScreen(Sample.bank, marks(), AlertActions(), Audience.OLDER, "Mum") }
+    @Test @Config(qualifiers = TALL) fun a_older() = shoot("alert Over 65", larger = true) { AlertDetailScreen(Sample.bank, marks(), AlertActions(read = {}), Audience.OLDER, "Mum") }
     @Test @Config(qualifiers = TALL) fun a_any() = shoot("alert Any age") { AlertDetailScreen(Sample.bank, marks(), AlertActions()) }
     @Test @Config(qualifiers = TALL) fun a_young() = shoot("alert Under 19") {
         AlertDetailScreen(Sample.chat.copy(text = "Send me £50 or everyone sees your photos", verdict = Verdict(Label.HARASSMENT, .95, listOf(Policy.BLACKMAIL), Action.BLOCK_AND_PAUSE, Source.MODEL)), emptyList(), AlertActions(), Audience.YOUNG)
