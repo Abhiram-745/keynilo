@@ -4,16 +4,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -34,20 +33,19 @@ import app.safetykeyboard.family.RiskKind
 import app.safetykeyboard.insights.Insights
 import app.safetykeyboard.insights.PersonInsight
 import app.safetykeyboard.ui.art.Picture
-import app.safetykeyboard.ui.art.SafetyIcons
+import app.safetykeyboard.ui.art.Spot
+import app.safetykeyboard.ui.art.SpotIcon
+import app.safetykeyboard.ui.art.AdviceIcon
 import app.safetykeyboard.ui.components.Avatar
 import app.safetykeyboard.ui.components.DetailPage
 import app.safetykeyboard.ui.components.DisplayText
-import app.safetykeyboard.ui.components.InfoRow
+import app.safetykeyboard.ui.components.FoldRow
 import app.safetykeyboard.ui.components.LinkRow
 import app.safetykeyboard.ui.components.RowCard
-import app.safetykeyboard.ui.components.Rows
 import app.safetykeyboard.ui.components.Section
-import app.safetykeyboard.ui.components.TwoLines
 import app.safetykeyboard.ui.theme.LocalLargerText
 import app.safetykeyboard.ui.theme.SafetyColor
 import app.safetykeyboard.ui.theme.SafetyShape
-import app.safetykeyboard.ui.theme.SafetySpace
 import app.safetykeyboard.ui.theme.SafetyType
 import app.safetykeyboard.ui.theme.rememberEntrance
 import java.time.LocalDate
@@ -61,20 +59,29 @@ enum class Writer(val says: String) {
 
 /**
  * For guardians: what the alerts show when they are put side by side. [paragraph] is what the AI made of the notes, if it did.
- * The numbers lead on this page, so apart from the icons there is a picture only while there are none.
+ * The page shows numbers, and every one of them opens to say more. Apart from the icons there is a picture only while there are none.
  */
 @Composable
 fun InsightsScreen(insights: Insights, paragraph: String?, writer: Writer, onBack: () -> Unit, onModel: (() -> Unit)? = null) =
-    DetailPage("Family insights", onBack, "The last four weeks.") {
-        ThisWeek(insights, paragraph ?: insights.notes.joinToString(" "), writer)
+    DetailPage("Family insights", onBack) {
+        ThisWeek(insights)
         if (insights.total == 0) Picture(R.drawable.art_board, 208.dp, Modifier.padding(top = 24.dp))
-        if (onModel != null && insights.thisWeek > 0) {
-            Spacer(Modifier.height(12.dp))
-            RowCard(rows = listOf { LinkRow("Get the AI summary", "It comes with the AI checker, and works on this phone", onClick = onModel) })
-        }
+        Spacer(Modifier.height(12.dp))
+        RowCard(rows = buildList {
+            add {
+                FoldRow("In a few words", writer.says, leading = { SpotIcon(Spot.Words, size = 44.dp) }) {
+                    Text(paragraph ?: insights.notes.joinToString(" "), style = SafetyType.bodyLarge, color = SafetyColor.Ink)
+                }
+            }
+            if (onModel != null && insights.thisWeek > 0) add { LinkRow("Get the AI summary", "Works on this phone", leading = { SpotIcon(Spot.Download, size = 44.dp) }, onClick = onModel) }
+        })
         if (insights.advice.isNotEmpty()) {
-            Section("What could help")
-            Rows(insights.advice, { it.kind }) { InfoRow(icon(it.kind), it.title, it.text) }
+            Section("What could help", card = true)
+            RowCard(rows = insights.advice.map { tip ->
+                {
+                    FoldRow(tip.title, "Tap for how", leading = { AdviceIcon(icon(tip.kind)) }) { Text(tip.text, style = SafetyType.bodyLarge, color = SafetyColor.Ink) }
+                }
+            })
         }
         if (insights.total > 0) {
             Section("Week by week", card = true)
@@ -83,46 +90,60 @@ fun InsightsScreen(insights: Insights, paragraph: String?, writer: Writer, onBac
                     if (i == insights.weeks.lastIndex) "This week" else "Week from ${long(insights.weeks[i].last.minusDays(6))}"
                 }
             }
-            Section("Kinds of risk", card = true)
-            Chart {
-                Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                    insights.kinds.forEachIndexed { i, (kind, count) -> Line(name(kind), count, count.toFloat() / insights.kinds.first().second, i, i == 0) }
+            Spacer(Modifier.height(12.dp))
+            RowCard(rows = buildList {
+                add {
+                    FoldRow("Kinds of risk", "Mostly ${name(insights.kinds.first().first).lowercase()}", leading = { SpotIcon(Spot.Counts, size = 44.dp) }) {
+                        Column(Modifier.padding(top = 4.dp), Arrangement.spacedBy(18.dp)) {
+                            insights.kinds.forEachIndexed { i, (kind, count) -> Line(name(kind), count, count.toFloat() / insights.kinds.first().second, i, i == 0) }
+                        }
+                    }
                 }
-            }
-        }
-        // With fewer, a pattern would only be chance.
-        if (insights.total >= ENOUGH) {
-            Section("Time of day", card = true)
-            Chart {
-                val most = insights.times.values.max()
-                Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                    insights.times.entries.forEachIndexed { i, (part, count) -> Line(part.title, count, count.toFloat() / most, i, count == most, part.hours) }
+                // With fewer, a pattern would only be chance.
+                if (insights.total >= ENOUGH) add {
+                    val most = insights.times.values.max()
+                    FoldRow("Time of day", "Mostly ${insights.times.entries.first { it.value == most }.key.say}", leading = { SpotIcon(Spot.Clock, size = 44.dp) }) {
+                        Column(Modifier.padding(top = 4.dp), Arrangement.spacedBy(18.dp)) {
+                            insights.times.entries.forEachIndexed { i, (part, count) -> Line(part.title, count, count.toFloat() / most, i, count == most, part.hours) }
+                        }
+                    }
                 }
-            }
+            })
         }
         if (insights.people.isNotEmpty()) {
-            Section("Person by person")
-            Rows(insights.people, { it.member.id }) { PersonLine(it) }
+            Section("Person by person", card = true)
+            RowCard(rows = insights.people.map { person ->
+                {
+                    FoldRow(person.member.name, person.short, leading = { Avatar(person.member.name, person.member.id) }) { Text(describe(person), style = SafetyType.bodyLarge, color = SafetyColor.Ink) }
+                }
+            })
         }
         Spacer(Modifier.height(20.dp))
-        Text(
-            "We can miss things, and we can be wrong. No alert doesn’t mean that all is well.\n\nThis page is worked out on your phone, from alerts that you had already. Nobody’s messages are in it.",
-            style = SafetyType.bodySmall, color = SafetyColor.Grey,
-        )
+        RowCard(rows = listOf {
+            FoldRow("About this page", "We can miss things") {
+                Text("No alert doesn’t mean that all is well.\n\nThis page is worked out on your phone, from alerts that you had already. Nobody’s messages are in it.", style = SafetyType.bodyLarge, color = SafetyColor.Ink)
+            }
+        })
     }
 
 private const val ENOUGH = 4
 
+/** Two numbers to compare, and what they mean. */
 @Composable
-private fun ThisWeek(insights: Insights, text: String, writer: Writer) = Column(
-    Modifier.fillMaxWidth().background(SafetyColor.Hero, SafetyShape.Hero).padding(22.dp).semantics(mergeDescendants = true) {},
-) {
+private fun ThisWeek(insights: Insights) = Column(Modifier.fillMaxWidth().background(SafetyColor.Hero, SafetyShape.Hero).padding(22.dp).semantics(mergeDescendants = true) {}) {
     DisplayText(insights.headline, style = SafetyType.headlineMedium, color = SafetyColor.Green)
-    Text(text, Modifier.padding(top = 10.dp), style = SafetyType.bodyLarge, color = SafetyColor.White)
-    Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(if (writer == Writer.Busy) SafetyIcons.Pencil else SafetyIcons.DeviceCheck, null, Modifier.size(20.dp), SafetyColor.Green)
-        Text(writer.says, style = SafetyType.bodySmall, color = SafetyColor.White)
+    // With large text, a number that has no room left goes below the others.
+    FlowRow(Modifier.padding(top = 16.dp), Arrangement.spacedBy(28.dp), Arrangement.spacedBy(12.dp)) {
+        Count(insights.thisWeek, "this week")
+        if (insights.comparable) Count(insights.weekBefore, "last week")
+        Count(insights.total, "in 4 weeks")
     }
+}
+
+@Composable
+private fun Count(number: Int, of: String) = Column {
+    DisplayText("$number", style = SafetyType.displayMedium, color = SafetyColor.White)
+    Text(of, style = SafetyType.bodySmall, color = SafetyColor.White)
 }
 
 @Composable
@@ -189,13 +210,10 @@ private fun Line(name: String, count: Int, share: Float, index: Int, strong: Boo
     }
 }
 
-@Composable
-private fun PersonLine(person: PersonInsight) = Row(
-    Modifier.fillMaxWidth().padding(vertical = SafetySpace.row).semantics(mergeDescendants = true) {},
-    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-) {
-    Avatar(person.member.name, person.member.id)
-    TwoLines(person.member.name, describe(person), Modifier.weight(1f))
+private val PersonInsight.short: String get() = when {
+    count > 0 -> "$count ${if (count == 1) "alert" else "alerts"}"
+    member.shares -> "All quiet"
+    else -> "Doesn’t share alerts"
 }
 
 /** An empty line would look like good news about somebody who shares nothing. */

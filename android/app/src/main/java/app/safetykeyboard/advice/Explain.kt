@@ -32,6 +32,7 @@ object Explain {
         LINK in v.reasons -> Category("Possible scam", SafetyIcons.Parcel)
         v.label == Label.FINANCIAL -> Category("Money or password ask", SafetyIcons.Key)
         v.label == Label.URGENCY -> Category("Pressure", SafetyIcons.Clock)
+        v.reasons.any { it in Policy.TOO_CLOSE } -> Category("Too personal", SafetyIcons.Person)
         v.label == Label.IMPERSONATION && v.reasons.any { it in Policy.HIDING } -> Category("Asks you to keep a secret", SafetyIcons.Lock)
         v.label == Label.IMPERSONATION -> Category("Pretending to be someone", SafetyIcons.People)
         v.label == Label.HARASSMENT -> Category("Unkind message", SafetyIcons.ChatMinus)
@@ -151,9 +152,12 @@ object Explain {
         Policy.MAY_BE_IN_CRISIS to Reason(SafetyIcons.Heart, "They may be struggling", "Reply kindly, stay in touch and tell someone you trust. In danger now? Call 999.", "sounds like someone is struggling"),
     )
 
-    /** What only the app's own rules can say (safety_net.json). The model does not know these. */
+    /** What only the app's own rules can say (safety_net.json, age_rules.json). The model does not know these. */
     internal val OURS: Map<String, Reason> = mapOf(
         "asks for personal details" to Reason(SafetyIcons.Key, "Asks for your passport or ID", "With a photo of it, someone can open accounts in your name. Check who is asking first.", "asks for your ID"),
+        "asks for private photos" to Reason(SafetyIcons.Lock, "Asks for private photos", "You never owe anyone a picture. Once it’s sent, you can’t take it back.", "asks for private photos"),
+        "asks if you are alone" to Reason(SafetyIcons.Person, "Asks something too personal", "You don’t have to say how old you are, where you are or who is with you.", "gets too personal"),
+        "asks to meet in secret" to Reason(SafetyIcons.People, "Wants to meet in secret", "Someone safe doesn’t mind if you bring a friend or tell an adult.", "wants to meet you in secret"),
     )
 
     /** Offline link, sender-spoofing and QR checks (LinkInspector). */

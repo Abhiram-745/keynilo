@@ -22,6 +22,7 @@ class Families(
     private val feed: GuardianFeed,
     private val bell: Bell,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val desk: SettingsDesk? = null,
     /** Told after every look at the server, for the work that has to start or to stop. */
     private val onKnown: (Family?) -> Unit,
 ) {
@@ -62,6 +63,7 @@ class Families(
             feed.known(seen.alerts)
         }
         if (now != null) tell(now, signedIn, turn)
+        settle(now, signedIn, turn)
         return now
     }
 
@@ -104,6 +106,62 @@ class Families(
             }
             phone.keep(mine.copy(told = now))
             feed.bellTold(now.number)
+        }
+    }
+
+    private val settling = Mutex()
+
+    /**
+     * Brings the settings of this phone and those on the server together, if its owner lets guardians change them. What a guardian
+     * changed counts here, and the owner hears about it. What the owner changed goes to the server. If that fails, the next look does it.
+     */
+    private suspend fun settle(family: Family?, signedIn: Boolean, turn: Int) = settling.withLock {
+        if (desk == null || turn != turns.get()) return@withLock
+        val me = family?.mine?.takeIf { it.role == Role.MEMBER }
+        val theirs = me?.settings
+        if (theirs == null) {
+            if (desk.agreed != null) desk.agreed = null
+            return@withLock
+        }
+        val before = desk.agreed?.takeIf { it.member == me.id }
+        val mine = desk.now
+        if (before == null || before.revision != me.revision) {
+            val next = theirs.keeping(mine, before?.settings ?: mine)
+            desk.now = next
+            desk.agreed = SettingsDesk.Agreed(me.id, me.revision, theirs)
+            val changes = next.since(mine)
+            if (me.changedBy != null && changes.isNotEmpty()) desk.tell(me.changedBy, changes)
+        }
+        val agreed = desk.agreed ?: return@withLock
+        val now = desk.now
+        if (now == agreed.settings) return@withLock
+        try {
+            val revision = backend.reportSettings(now, agreed.revision, if (signedIn) null else key() ?: return@withLock) ?: return@withLock
+            desk.agreed = SettingsDesk.Agreed(me.id, revision, now)
+        } catch (_: FamilyException) {
+        }
+    }
+
+    /** The owner of this phone says whether guardians may change its settings. */
+    suspend fun openSettings(on: Boolean) {
+        val desk = desk ?: return
+        try {
+            backend.openSettings(if (on) desk.now else null)
+        } catch (e: FamilyException) {
+            val key = key()
+            if (on || e.trouble != Trouble.SIGNED_OUT || key == null) throw e
+            backend.openSettings(null, key)
+        }
+        refresh()
+    }
+
+    /** A guardian changes one of them for [member], who may have changed another one just now. */
+    suspend fun set(member: Member, change: (SharedSettings) -> SharedSettings) {
+        val now = refresh()?.members?.firstOrNull { it.id == member.id }?.settings ?: throw FamilyException(Trouble.NOT_ALLOWED)
+        try {
+            backend.setSettings(member, change(now))
+        } finally {
+            refresh()   // also after a no: they may have changed their mind
         }
     }
 

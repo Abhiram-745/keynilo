@@ -1,9 +1,10 @@
 # Keynilo privacy policy
 
-Last updated: 27 December 2026
+Last updated: 28 December 2026
 
 **In short: your messages never leave your phone. You can use the app without an account, and there are no ads and no analytics. If you
-choose to join a family and agree to alerts, guardians get the kind of risk, your first name and the time. Nothing else.**
+choose to join a family and agree to alerts, guardians get the kind of risk, your first name and the time. If you also let them help with
+settings, they can see and change five of those. Nothing else.**
 
 ## Who we are
 
@@ -47,6 +48,9 @@ skip an app or switch to only the apps you pick in Settings. This is what the ap
 
 All of this checking happens on your phone. It works in flight mode.
 
+If you tap *Read it to me* on an alert, your phone's own voice reads out what the app says about it. It leaves out the message, and the app only
+uses a voice that works without the internet.
+
 If you turn on the *Island*, the app shows its checks and warnings at the top of your screen, over other apps. People near you
 could see it. A warning there says what kind of risk it is and which app it came in, but never the message or who sent it. The
 island cannot see what is on your screen.
@@ -59,7 +63,7 @@ island cannot see what is on your screen.
 | New words that you use more than once, such as names: only the words, not when, where or next to what you typed them | So that the keyboard can suggest them | Until you clear them. At most 500 |
 | People you trust: name, number, and how you know them | So that you can ask them quickly | Until you remove them |
 | How many messages were checked each day, with no text | For the numbers on the home screen | About a week, or until you delete the alert history |
-| Your settings and first name | So that the app works the way you chose | Until you delete the app |
+| Your settings and first name, and whether the phone is for somebody under 19 or over 65, if you say so | So that the app works the way you chose. The age is never sent to anybody | Until you delete the app |
 | If you are in a family: its name, who is in it, and where its alerts are posted | So that the family pages and alerts work | Until you leave the family or sign out |
 
 Flagged messages, learned words, trusted people and those family details are encrypted with a key that is held by your phone's secure key store.
@@ -115,6 +119,10 @@ short alert. It does so by itself, once the member has agreed to alerts. This is
   many there were, which kinds, at what time of day and about whom. The guardian's own phone works that out from alerts that it
   has already, and if the smarter checker is on that phone, its AI writes a short summary there. No message is in it, because the
   phone has none, and nothing new is sent to us or to anybody else.
+- **Guardians can help with a few settings, if the member says yes.** From version 1.9.0, a member can switch on *Let guardians help with
+  settings*. It is off at first. Guardians then see and can change five settings on that phone: larger text, the simple home, a closer look at money
+  scams, a closer look at strangers, and how careful the checks are. They cannot turn the checks off, see messages or change anything else. The phone shows
+  the member who changed what. When the member switches it off, the settings are deleted from our database at once.
 - **It can be stopped at any time.** A member can switch alerts off or leave the family in the app, at once and without
   asking anyone. The People page always shows whether alerts are on.
 
@@ -124,6 +132,7 @@ A family needs an account and a few services. This is what they keep:
 |---|---|---|
 | What an account holds: see the part above | Clerk | Until you delete your account |
 | The family's name, your first name, whether you are a member or a guardian, and whether you share alerts | Supabase, our database, in London | Until you leave the family, a guardian removes you, or the family ends |
+| If a member lets guardians help with settings: those five settings, and the first name of the guardian who changed them last | Supabase | Until the member switches it off, or is no longer in the family |
 | Alerts: the kind of risk, the time, and which member it was about | Supabase | 30 days, or until that member is no longer in the family |
 | Codes to join with | Supabase | Until they are used or a guardian cancels them, or 7 days |
 | The alert on its way to the guardians | ntfy.sh, a service that carries short notes to phones | 12 hours |
@@ -136,9 +145,10 @@ A family ends when its last guardian leaves. Then its name, its members and its 
 Like every website, these services see the internet address of the phone that talks to them. A guardian's phone asks Supabase for
 new alerts about every 15 minutes, also when the app is closed, and asks ntfy.sh if Supabase does not answer. So that
 it doesn't have to wait, Google can wake that phone when there is an alert. Google sees that a phone is woken, and when, but
-not why: no name, no kind of risk and no message goes to Google. For members, and for everybody without a family, the app does not use it. Clerk, Google and ntfy.sh may
+not why: no name, no kind of risk and no message goes to Google. For members, and for everybody without a family, the app does not use it.
+The phone of a member who lets guardians help with settings asks Supabase about once an hour whether one has changed. Clerk, Google and ntfy.sh may
 handle this data outside the United Kingdom. The others in your family can see your first name, whether you are a member
-or a guardian, and whether you share alerts. Your email address is not shown to them.
+or a guardian, and whether you share alerts. Guardians also see the five settings, if you let them help. Your email address is not shown to them.
 
 We use all of this for one thing: to run the family that you chose to be in. We never sell it, and nobody gets it for
 advertising.
@@ -171,8 +181,9 @@ earlier alerts.
 The app is made for teenagers and older adults to use on their own phone. Without an account, it collects nothing from
 anyone of any age. Accounts are for people who are 13 or older.
 
-It cannot be used to watch somebody in secret. There is no remote access and no hidden mode, nobody else can read the
-messages, and alerts only go out if the person who uses the phone said yes to them.
+It cannot be used to watch somebody in secret. There is no hidden mode, nobody else can read the
+messages, and alerts only go out if the person who uses the phone said yes to them. Guardians can change five settings and nothing else, only
+after that person said yes, and the phone says so each time.
 
 ## Your choices
 

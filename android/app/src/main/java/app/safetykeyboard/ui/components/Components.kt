@@ -48,6 +48,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -80,6 +81,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -352,6 +354,32 @@ fun LinkRow(
         }
         Spacer(Modifier.width(8.dp))
         Icon(SafetyIcons.Chevron, null, Modifier.size(24.dp).offset(x = 2.dp), SafetyColor.Title)
+    }
+}
+
+/** A row that opens to say more, so that a page shows only the short of it. */
+@Composable
+fun FoldRow(title: String, help: String?, modifier: Modifier = Modifier, leading: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val still = LocalReducedMotion.current
+    val turn by animateFloatAsState(if (open) 270f else 90f, if (still) snap() else tween(240, easing = SafetyMotion.Emphasised), label = "fold")
+    val source = remember { MutableInteractionSource() }
+    val inset = LocalPlace.current.inset
+    Column(modifier) {
+        Row(
+            Modifier.rowTouch(source).clickable(source, indication = null, role = Role.Button, onClickLabel = if (open) "Show less" else "Show more") { open = !open }
+                .semantics { stateDescription = if (open) "Open" else "Closed" }.fillMaxWidth().padding(horizontal = inset, vertical = SafetySpace.row),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (leading != null) Box(Modifier.width(TextStart)) { leading() }
+            TwoLines(title, help, Modifier.weight(1f))
+            Spacer(Modifier.width(8.dp))
+            Icon(SafetyIcons.Chevron, null, Modifier.size(24.dp).graphicsLayer { rotationZ = turn }, SafetyColor.Title)
+        }
+        val more = @Composable { Column(Modifier.fillMaxWidth().padding(start = inset, end = inset, bottom = 20.dp), content = content) }
+        if (still) {
+            if (open) more()
+        } else AnimatedVisibility(open, enter = expandVertically(tween(280, easing = SafetyMotion.Emphasised)) + fadeIn(tween(200, 80)), exit = shrinkVertically(tween(240, easing = SafetyMotion.Emphasised)) + fadeOut(tween(120))) { more() }
     }
 }
 

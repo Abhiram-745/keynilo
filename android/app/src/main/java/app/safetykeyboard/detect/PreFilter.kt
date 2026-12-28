@@ -62,6 +62,9 @@ object TextNormaliser {
     }
 }
 
+/** Where somebody wants a closer look, because that is what people of their age are tricked with most. */
+enum class Focus(val id: String) { MONEY("money"), STRANGERS("strangers") }
+
 /** One group of patterns from prefilter_rules.json. label is null for groups that only open the gate. The options below are for safety_net.json. */
 class RuleGroup(
     val id: String, val label: Label?, val reason: String?, val weight: Int, val patterns: List<Regex>,
@@ -82,6 +85,8 @@ class RuleGroup(
     val asTyped: Boolean = false,
     /** Explains words on the setting Careful too, where the model otherwise has the last word. */
     val carefulToo: Boolean = false,
+    /** Only counts for whoever wants a closer look at this. From age_rules.json. */
+    val focus: Focus? = null,
 ) {
     /** Knows that these words are harmless, and has nothing against the message. The model still gets to see it. */
     val explains get() = label == null && insteadOf.isNotEmpty()
@@ -94,7 +99,7 @@ class RuleGroup(
  * Cheap regex gate. Most messages match nothing and never reach the model, which saves battery and
  * means ordinary chat is not analysed at all. The rules live in assets/prefilter_rules.json and are
  * shared with the Python scripts, so evaluate.py measures them exactly as they run here. The app adds a few of its own
- * in [more], from assets/safety_net.json.
+ * in [more], from assets/safety_net.json and assets/age_rules.json.
  */
 class PreFilter(rulesJson: String, vararg more: String) {
     private val spec = JSONObject(rulesJson)
@@ -116,6 +121,7 @@ class PreFilter(rulesJson: String, vararg more: String) {
                 insteadOf = g.strings("instead_of").toSet(),
                 asTyped = g.optBoolean("as_typed"),
                 carefulToo = g.optBoolean("careful_too"),
+                focus = if (g.has("focus")) Focus.entries.first { it.id == g.getString("focus") } else null,
             )
         }
     }
@@ -123,19 +129,19 @@ class PreFilter(rulesJson: String, vararg more: String) {
     private fun JSONObject.strings(name: String): List<String> = optJSONArray(name)?.let { list -> (0 until list.length()).map(list::getString) }.orEmpty()
 
     /** The groups that react to a message. [clean] is what the model gets to see of it, and [typed] is what was really written. */
-    fun hits(clean: String, direction: Direction = Direction.INCOMING, typed: String = clean): List<RuleGroup> {
+    fun hits(clean: String, direction: Direction = Direction.INCOMING, typed: String = clean, closer: Set<Focus> = emptySet()): List<RuleGroup> {
         val (low, undone) = matchForms(clean)
-        return look(if (undone == low) listOf(low) else listOf(low, undone), lower(typed), direction).keys.toList()
+        return look(if (undone == low) listOf(low) else listOf(low, undone), lower(typed), direction, closer).keys.toList()
     }
 
     /** Each group that reacts, with what it got to see of the message. In the order of the files. */
-    private fun look(cleaned: List<String>, typed: String, direction: Direction): Map<RuleGroup, List<String>> {
+    private fun look(cleaned: List<String>, typed: String, direction: Direction, closer: Set<Focus>): Map<RuleGroup, List<String>> {
         val found = HashMap<RuleGroup, List<String>>()
         val hiding = ArrayList<RuleGroup>()
         // Those that explain words come first, because the others do not get to see these words.
         for (g in groups.sortedBy { it.insteadOf.isEmpty() }) {
             val views = if (g.asTyped) listOf(typed) else cleaned
-            if (g.only != null && g.only != direction) continue
+            if (g.only != null && g.only != direction || g.focus != null && g.focus !in closer) continue
             val off = g.unless.any { p -> views.any(p::containsMatchIn) }
             if (off && !g.explains) continue
             val seen = views.map { view -> hiding.filter { g.id in it.insteadOf }.fold(view) { text, other -> other.hide(text) } }
@@ -154,8 +160,10 @@ class PreFilter(rulesJson: String, vararg more: String) {
         val counted = hits.filter { it.label != null }
         if (counted.sumOf { it.weight } < (fallbackMin + strictness).coerceAtLeast(1)) return Verdict.SAFE
         val score = counted.groupBy { it.label!! }.mapValues { (_, g) -> g.sumOf { it.weight } }
-        val label = tieOrder.maxByOrNull { score[it] ?: 0 }!!   // the first one wins a tie
-        val reasons = counted.sortedWith(compareBy({ it.label != label }, { -it.weight }))
+        // Somebody who may be in crisis needs support first, however much else is in the message.
+        val crisis = counted.filter { it.reason == Policy.MAY_BE_IN_CRISIS }.sumOf { it.weight } >= fallbackMin
+        val label = if (crisis) Label.HARASSMENT else tieOrder.maxByOrNull { score[it] ?: 0 }!!   // the first one wins a tie
+        val reasons = counted.sortedWith(compareBy({ it.label != label }, { crisis && it.reason != Policy.MAY_BE_IN_CRISIS }, { -it.weight }))
             .mapNotNull { it.reason }.distinct().take(3)
         return Verdict(label, 0.65, reasons, Policy.actionFor(label, 0.65, reasons), Source.RULES)
     }
@@ -166,10 +174,10 @@ class PreFilter(rulesJson: String, vararg more: String) {
      * The rules run on cleaned text, so this runs them again on the original in lower case, which keeps every
      * position the same. Links are found on their own, because the rules only know them as <url>.
      */
-    fun highlights(raw: String, direction: Direction = Direction.INCOMING): List<IntRange> {
+    fun highlights(raw: String, direction: Direction = Direction.INCOMING, closer: Set<Focus> = emptySet()): List<IntRange> {
         val low = lower(raw)
         fun IntRange.holds(other: IntRange) = other.first >= first && other.last <= last && other != this
-        val byGroup = look(listOf(low), low, direction).filterKeys { it.label != null }.map { (group, seen) ->
+        val byGroup = look(listOf(low), low, direction, closer).filterKeys { it.label != null }.map { (group, seen) ->
             // Rules that scan the whole message ("^(?!...)...") say that it is risky, not where.
             val all = group.patterns.filter { !it.pattern.startsWith("^") }.flatMap { p -> p.findAll(seen.single()).map { it.range }.filter { !it.isEmpty() } }
             all.filter { mine -> all.none { it.holds(mine) } }   // the longest reading of one sign: "send us the 6-digit code"

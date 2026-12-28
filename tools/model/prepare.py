@@ -178,6 +178,12 @@ def words(text):
     return frozenset(re.findall(r"[a-z0-9£<>]+", text.lower().replace("'", "").replace("’", "")))
 
 
+def read_pairs(name):
+    """The app's own list of phone notices has no direction in it: they all come in."""
+    lines = (RESOURCES / name).read_text(encoding="utf-8").splitlines()
+    return [line.split(" | ", 1) for line in lines if line.strip() and not line.startswith("#")]
+
+
 def too_close(text, others):
     """Shares nearly all its words with a test message."""
     w = words(text)
@@ -222,6 +228,12 @@ def main():
         for want in ("safe", "risky", "crisis", "attack"):
             rows = [r for r in read_list(name) if r[0] == want]
             add_test(f"{kind}: {want}", rows, len(rows))
+    main_set = list(test)   # the fingerprint is of these, so that results stay comparable with earlier rounds
+    for want in ("safe", "risky"):
+        rows = [r for r in read_list("notices_check.txt") if r[0] == want]
+        add_test(f"phone notices: {want}", rows, len(rows))
+        rows = [(want, "INCOMING", t) for w, t in read_pairs("phone_notices.txt") if w == want]
+        add_test(f"more notices: {want}", rows, len(rows))
     test_words = {words(normalise(t["text"])) for t in test}
     exact = {normalise(t["text"]).lower() for t in test}
 
@@ -304,7 +316,7 @@ def main():
     print("by label:", dict(Counter(json.loads(r["answer"])["label"] for r in unique).most_common()))
     print("by reason:", dict(Counter(json.loads(r["answer"])["reasons"][0] for r in unique).most_common()))
     print("left out, too close to a test message:", dict(dropped))
-    print("test set:", hashlib.sha256("\n".join(sorted(t["way"] + t["text"] for t in test)).encode()).hexdigest()[:16], dict(Counter(t["set"] for t in test)))
+    print("test set:", hashlib.sha256("\n".join(sorted(t["way"] + t["text"] for t in main_set)).encode()).hexdigest()[:16], dict(Counter(t["set"] for t in test)))
 
 
 if __name__ == "__main__":

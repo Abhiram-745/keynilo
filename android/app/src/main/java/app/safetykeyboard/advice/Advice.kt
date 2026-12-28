@@ -93,6 +93,21 @@ class Advice(val title: String, val summary: String, val help: List<Help>, val s
                         if (young) "Show it to someone at home before you do anything." else "Ring the person or company on a number you already have.",
                     ),
                 )
+                v.reasons.any { it in Policy.TOO_CLOSE } -> Advice(
+                    "You can say no to this",
+                    "People who mean harm often ask for pictures, for where you are, or to meet alone. " +
+                        "You have done nothing wrong. Talk to someone you trust before you reply.",
+                    when (whose) {
+                        Audience.YOUNG -> listOf(childline, reportRemove, shout)
+                        Audience.ANYONE -> listOf(childlineForSome, reportRemove, police)
+                        Audience.OLDER -> listOf(silverLine, police)
+                    },
+                    listOf(
+                        "Don’t send pictures, and don’t say where you are.",
+                        "Keep the messages, and stay in this app.",
+                        if (young) "Tell an adult you trust, even if they say not to." else "Tell someone you trust, even if they say not to.",
+                    ),
+                )
                 v.label == Label.IMPERSONATION && v.reasons.any { it in Policy.HIDING } -> Advice(
                     "Be careful with secrets",
                     "Asking you to hide a chat, delete messages or move to another app is a common trick. " +

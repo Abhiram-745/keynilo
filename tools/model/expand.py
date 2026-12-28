@@ -19,7 +19,7 @@ WHO = ["a 13-year-old who types fast without punctuation", "a 16-year-old in a g
        "a retired man who does not talk about feelings", "someone who learned English as an adult", "a carer who looks after a relative",
        "someone who uses British slang", "a polite person who apologises a lot", "a teenager who uses emoji"]
 # Bullying is left out: the open data has thousands, and models refuse to write it anyway.
-FILES = {"distress": 6, "feelings_safe": 4, "pressure_and_secrets": 4, "money_and_codes": 3, "round2": 6}
+FILES = {"distress": 6, "feelings_safe": 4, "pressure_and_secrets": 4, "money_and_codes": 3, "round2": 4, "round3": 5}
 LEAVE = {"encourages self-harm", "threat of violence", "insults or bullying", "threat to share private things"}
 ASK = """These examples train a small safety filter on a phone that shows a support card or a scam warning when it is needed.
 Here is a text message. What it is: {why}.

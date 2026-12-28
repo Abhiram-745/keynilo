@@ -3,6 +3,7 @@ package app.safetykeyboard.data
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import app.safetykeyboard.detect.Focus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -13,11 +14,14 @@ enum class Carefulness(val label: String, val help: String) {
     CAREFUL("Careful", "Careful flags anything a bit unusual, so expect a few more nudges."),
 }
 
-/** Who the alerts are written for. A teenager and somebody of eighty need other words, and other people to turn to. */
-enum class Audience(val label: String, val help: String) {
-    YOUNG("Under 19", "Alerts point to Childline and to an adult you trust."),
-    ANYONE("Any age", "Alerts list help for every age."),
-    OLDER("Over 65", "Alerts stay longer, and calling someone you trust comes first."),
+/**
+ * Who uses this phone. A teenager and somebody of eighty are tricked in other ways, need other words, and have other people to turn to.
+ * [closer] is what is looked at more closely, until they choose for themselves.
+ */
+enum class Audience(val label: String, val help: String, val closer: Set<Focus> = emptySet()) {
+    YOUNG("Under 19", "A closer look at strangers. Childline comes first.", setOf(Focus.STRANGERS)),
+    ANYONE("Any age", "The same checks for everyone."),
+    OLDER("Over 65", "A closer look at money scams. Calling someone comes first.", setOf(Focus.MONEY)),
 }
 
 /** What somebody has Keynilo for. It is asked once, while setting up, and decides which steps they get. */
@@ -62,6 +66,8 @@ class Settings private constructor(context: Context) {
         val simpleHome: Boolean = false,
         val checkLinks: Boolean = false,
         val checkPages: Boolean = false,
+        val closer: Set<Focus> = emptySet(),
+        val readAloud: Boolean = false,
     )
 
     /** Went through all of setting up, or said that it was done already. */
@@ -77,7 +83,7 @@ class Settings private constructor(context: Context) {
         get() = Who.entries.firstOrNull { it.name == prefs.getString("who", null) } ?: Who.SOLO
         set(v) = prefs.edit { putString("who", v.name) }
 
-    /** One page with big buttons and no tabs, for somebody who is looked out for. */
+    /** A home with a few big buttons, for somebody who is looked out for. */
     var simpleHome by Flag("simple_home")
 
     /** Look at a link before it opens. Only works while Android sends links to us: web/LinkGuard. */
@@ -117,10 +123,31 @@ class Settings private constructor(context: Context) {
 
     var largerText by Flag("larger_text")
 
-    /** Who reads the alerts on this phone. It changes their words, who can be called, and nothing about what is checked. */
+    /** Who reads the alerts on this phone. It changes their words, who can be called, and what is looked at more closely. It never leaves the phone. */
     var audience: Audience
         get() = Audience.entries.firstOrNull { it.name == prefs.getString("audience", null) } ?: Audience.ANYONE
         set(v) = prefs.edit { putString("audience", v.name) }
+
+    /** What is looked at more closely. It goes with their age until somebody has flipped a switch. */
+    val closer: Set<Focus> get() = Focus.entries.filter { prefs.getBoolean("closer_${it.id}", it in audience.closer) }.toSet()
+
+    fun lookCloser(at: Focus, on: Boolean) = prefs.edit { putBoolean("closer_${at.id}", on) }
+
+    /** A button on every alert that reads it out. It comes with their age as well. */
+    var readAloud: Boolean
+        get() = prefs.getBoolean("read_aloud", audience == Audience.OLDER)
+        set(v) = prefs.edit { putBoolean("read_aloud", v) }
+
+    /** They say who uses this phone. What was flipped by hand for somebody of another age no longer fits. */
+    fun choose(whose: Audience) {
+        if (whose == audience) return
+        prefs.edit {
+            putString("audience", whose.name)
+            Focus.entries.forEach { remove("closer_${it.id}") }
+            remove("read_aloud")
+            if (whose == Audience.OLDER) putBoolean("larger_text", true)
+        }
+    }
 
     var appearance: Appearance
         get() = Appearance.entries.firstOrNull { it.name == prefs.getString("appearance", null) } ?: Appearance.SYSTEM
@@ -207,7 +234,7 @@ class Settings private constructor(context: Context) {
     private fun read() = Snapshot(
         onboarded, name, checkIncoming, checkOutgoing, carefulness, largerText, watchedApps, alertsSeen, mobileDataAllowed,
         suggestWords, fixTypos, glideTyping, learnWords, appearance, checkAllMessages, skippedApps, familyWanted,
-        island, islandChecks, islandRests, islandNudge, checkEverything, islandOfPhone, audience, simpleHome, checkLinks, checkPages,
+        island, islandChecks, islandRests, islandNudge, checkEverything, islandOfPhone, audience, simpleHome, checkLinks, checkPages, closer, readAloud,
     )
 
     private inner class Flag(private val key: String, private val usually: Boolean = false) {

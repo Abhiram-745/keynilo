@@ -277,11 +277,11 @@ internal fun invitation(family: String, invite: Invite) =
 
 /** Every "are you sure" about a family: what happens, a button that does it and one that does not. */
 @Composable
-fun SureContent(text: String, yes: String, no: String, busy: Boolean, trouble: Trouble?, onYes: () -> Unit, onNo: () -> Unit) {
+fun SureContent(text: String, yes: String, no: String, busy: Boolean, trouble: Trouble?, onYes: () -> Unit, onNo: () -> Unit, kind: ButtonKind = ButtonKind.Strong) {
     Text(text, style = SafetyType.bodyLarge, color = SafetyColor.Grey)
     Spacer(Modifier.height(24.dp))
     Problem(trouble)
-    SafetyButton(if (busy) "One moment…" else yes, Modifier.fillMaxWidth(), ButtonKind.Strong, enabled = !busy, onClick = onYes)
+    SafetyButton(if (busy) "One moment…" else yes, Modifier.fillMaxWidth(), kind, enabled = !busy, onClick = onYes)
     if (busy) return   // too late to say no
     Spacer(Modifier.height(12.dp))
     SafetyButton(no, Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = onNo)

@@ -41,10 +41,12 @@ import app.safetykeyboard.family.Notice
 import app.safetykeyboard.family.Push
 import app.safetykeyboard.family.RiskKind
 import app.safetykeyboard.family.Role
+import app.safetykeyboard.family.SharedSettings
 import app.safetykeyboard.family.Trouble
 import app.safetykeyboard.insights.Insights
 import app.safetykeyboard.insights.Summariser
 import app.safetykeyboard.listen.Warnings
+import app.safetykeyboard.ui.components.ButtonKind
 import app.safetykeyboard.ui.components.Confirmations
 import app.safetykeyboard.ui.components.SheetHost
 import app.safetykeyboard.ui.screens.CodeScreen
@@ -73,6 +75,7 @@ import app.safetykeyboard.ui.screens.MemberScreen
 import app.safetykeyboard.ui.screens.isAbout
 import app.safetykeyboard.ui.screens.named
 import app.safetykeyboard.ui.screens.removal
+import app.safetykeyboard.ui.screens.together
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -114,6 +117,10 @@ private sealed interface Sure {
     }
     class Leave(val family: Family) : Sure {
         override val title = "Leave ${family.name}?"
+    }
+    /** May guardians change the settings of this phone? */
+    class Settings(val guardians: List<String>) : Sure {
+        override val title = "Let guardians help?"
     }
     object SignOut : Sure {
         override val title = "Sign out?"
@@ -334,6 +341,12 @@ fun NavGraphBuilder.familyPages(
                         },
                         leave = { sheet = Sure.Leave(family) }, account = { go(flow.step(FamilyRoutes.ACCOUNT)) }, model = onModel,
                         alert = { go(FamilyRoutes.alert(Notice.of(it), it.at)) },
+                        settings = { on ->
+                            if (on) sheet = Sure.Settings(family.guardians.map { it.name }) else flow.start {
+                                families.openSettings(false)
+                                confirmations.show("Only you change settings now")
+                            }
+                        },
                     ), smart, invites, rings, signedOut,
                 )
             }
@@ -364,12 +377,20 @@ fun NavGraphBuilder.familyPages(
         }
         val family = saved.firstOrNull()
         val member = family?.takeIf { it.guarding }?.members?.firstOrNull { it.id == page.arguments?.getString("id") && it.id != family.me }
+        // Shown at once, while it is on its way to the server.
+        var asked by remember(member?.settings, flow.busy) { mutableStateOf<SharedSettings?>(null) }
         if (family != null && member != null) MemberScreen(
-            member, alerts.filter { it.isAbout(member, family) && it.kind != RiskKind.TEST }.sortedByDescending { it.at }, known.named(member.name), now,
+            member.copy(settings = asked ?: member.settings), alerts.filter { it.isAbout(member, family) && it.kind != RiskKind.TEST }.sortedByDescending { it.at }, known.named(member.name), now,
             MemberActions(
                 back = onBack, call = { onOpen(Advice.dial(it.number)) }, text = { onOpen(Advice.text(it.number, "Hi, how are you? Give me a ring when you have a moment.")) },
                 add = { onAddPerson(member.name) }, alert = { go(FamilyRoutes.alert(Notice.of(it), it.at)) }, remove = { sheet = Sure.Remove(member) },
-            ),
+                set = { change ->
+                    if (!flow.busy) {
+                        flow.start { flow.families.set(member, change) }
+                        asked = member.settings?.let(change)
+                    }
+                },
+            ), flow.trouble.takeIf { sheet == null },
         )
         // They left, or were just removed.
         if (loaded && member == null) LaunchedEffect(Unit) { nav.popBackStack(FamilyRoutes.PERSON, inclusive = true) }
@@ -654,6 +675,10 @@ private fun FamilySheets(sheet: Sure?, family: Family?, flow: FamilyFlow, confir
                 if (current.family.guarding && current.family.guardians.size == 1) "You’re the only guardian, so the family ends for everybody. Its alerts are deleted."
                 else "It happens at once, and nobody has to agree. Your alerts are deleted from the server.",
                 "Leave", "Stay", flow.busy, flow.trouble, { sure("You’ve left ${current.family.name}") { families.leave() } }, onClose,
+            )
+            is Sure.Settings -> SureContent(
+                "${current.guardians.together()} can change text size, the simple home, how careful we are, and what we look at more closely. They can’t turn the checks off or see your messages. We tell you about every change.",
+                "Let them help", "Not now", flow.busy, flow.trouble, { sure("Guardians can help now") { families.openSettings(true) } }, onClose, kind = ButtonKind.Primary,
             )
             is Sure.SignOut -> SureContent(
                 if (family != null) "You stay in ${family.name}, but this phone sends no alerts and gets none until you sign in again."

@@ -93,6 +93,8 @@ class AlertActions(
     val fine: () -> Unit = {},
     val undo: () -> Unit = {},
     val call: (Help) -> Unit = {},
+    /** Reads out what we say about it, and never the message. Null when they don’t want the button. */
+    val read: ((String) -> Unit)? = null,
 )
 
 /** 06. The words scroll and the buttons stay put, so the ways out are always in the same place. */
@@ -126,6 +128,10 @@ fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions
                     Modifier.fillMaxWidth().background(SafetyColor.Card, SafetyShape.Message).padding(horizontal = 20.dp, vertical = 16.dp)
                         .semantics { contentDescription = "The message" },
                 ) { MarkedText(alert.text, marks) }
+                if (actions.read != null) {
+                    Spacer(Modifier.height(12.dp))
+                    SafetyButton("Read it to me", Modifier.fillMaxWidth(), ButtonKind.Secondary, SafetyIcons.Speaker) { actions.read.invoke(aloud(alert, advice)) }
+                }
                 if (alert.state == AlertState.OPEN) WhatToDo(advice.steps)
                 Section("Why we’re telling you", card = true)
                 ReasonCard(Explain.reasons(alert.verdict, alert.text))
@@ -165,6 +171,11 @@ fun AlertDetailScreen(alert: Alert, marks: List<IntRange>, actions: AlertActions
         }
     }
 }
+
+/** The page in the order in which somebody would tell it. */
+internal fun aloud(alert: Alert, advice: Advice): String =
+    (listOf(Explain.headline(alert.verdict)) + Explain.reasons(alert.verdict, alert.text).map { "${it.title}. ${it.body}" } + "What to do now" + advice.steps)
+        .joinToString(" ") { it.trimEnd('.') + "." }
 
 /** Whoever is on the page has just had a message like this one too. */
 private fun company(verdict: Verdict) = when {

@@ -1,0 +1,113 @@
+# What phones and their apps say by themselves, and warnings that only pretend to come from the phone.
+# Jyoti's phone flagged "battery saver" and "low battery" in December 2026. This list measures that.
+# Training never sees it, or anything close to it. Do not look here for what to add to tools/model/written.
+safe | INCOMING | Battery Saver is on
+safe | INCOMING | Battery Saver on. Turns off automatically when your battery is at 90%
+safe | INCOMING | Battery Saver turned off
+safe | INCOMING | Phone will power off soon. Plug in your phone now
+safe | INCOMING | Battery low. 15% remaining. Connect charger
+safe | INCOMING | 5% battery remaining. Phone will shut down in 30 seconds
+safe | INCOMING | Your device is about to shut down because the battery is empty
+safe | INCOMING | Powering off
+safe | INCOMING | Restarting to finish the update
+safe | INCOMING | Charging rapidly (42 min until full)
+safe | INCOMING | Charging slowly. Use the charger that came with your device
+safe | INCOMING | Fully charged. Unplug the charger to save power
+safe | INCOMING | Moisture detected in the charging port. Unplug the cable and let it dry
+safe | INCOMING | Phone is too hot. Some features are limited while it cools down
+safe | INCOMING | Device overheating. Apps are being closed to cool it down
+safe | INCOMING | Storage space running out. Some system functions may not work
+safe | INCOMING | Phone storage is almost full. Free up space to keep getting updates
+safe | INCOMING | System update available. Version 16, 1.2 GB
+safe | INCOMING | Your phone needs to restart to install a security update tonight
+safe | INCOMING | Security update installed. Tap to see what changed
+safe | INCOMING | Update failed. Try again later
+safe | INCOMING | Do Not Disturb is on. Calls and messages are silenced
+safe | INCOMING | Bedtime mode on until 07:00
+safe | INCOMING | Aeroplane mode is on
+safe | INCOMING | USB debugging connected. Tap to turn off USB debugging
+safe | INCOMING | Charging this device via USB. Tap for more options
+safe | INCOMING | Wi-Fi has no internet access. Tap for options
+safe | INCOMING | Switched to mobile data
+safe | INCOMING | Open Wi-Fi network available. Tap to connect
+safe | INCOMING | Sign in to Wi-Fi network. Hotel Guest
+safe | INCOMING | Mobile data is turned off
+safe | INCOMING | You have used 2 GB of data. Data warning reached
+safe | INCOMING | Data limit reached. Mobile data paused for the rest of this cycle
+safe | INCOMING | Data roaming is on. You may be charged
+safe | INCOMING | No SIM card
+safe | INCOMING | Emergency calls only
+safe | INCOMING | Hotspot on. 1 device connected
+safe | INCOMING | Bluetooth headset connected. Battery 60%
+safe | INCOMING | Earbuds battery low
+safe | INCOMING | Headphones volume is high. Listening for a long time may damage your hearing
+safe | INCOMING | Screenshot saved. Tap to view
+safe | INCOMING | Screen recording started
+safe | INCOMING | Location is used by Maps
+safe | INCOMING | An app is running in the background and using battery
+safe | INCOMING | YouTube is displaying over other apps
+safe | INCOMING | Clock keeps stopping. Close app
+safe | INCOMING | System UI isn't responding
+safe | INCOMING | Alarm set for 06:45
+safe | INCOMING | Missed alarm 07:10
+safe | INCOMING | Upcoming alarm. Dismiss
+safe | INCOMING | Timer finished
+safe | INCOMING | 2 missed calls from Mum
+safe | INCOMING | New voicemail. Dial 121
+safe | INCOMING | Unlock your phone to use all features after restart
+safe | INCOMING | Enter your PIN. It is required after the device restarts
+safe | INCOMING | Fingerprint not recognised. Use PIN
+safe | INCOMING | Face unlock was turned off after too many tries
+safe | INCOMING | Backup complete. 1,204 photos backed up
+safe | INCOMING | Backup paused, waiting for Wi-Fi
+safe | INCOMING | 14 apps updated
+safe | INCOMING | Downloading 3 of 9 apps
+safe | INCOMING | Play Protect scanned 87 apps. No harmful apps found
+safe | INCOMING | Permissions removed for 4 unused apps
+safe | INCOMING | Phone maintenance: 3 apps were put to sleep to save battery
+safe | INCOMING | Dark theme will turn on at sunset
+safe | INCOMING | Printing "ticket.pdf"
+safe | INCOMING | File received over Quick Share
+safe | INCOMING | Finish setting up your phone
+safe | INCOMING | Storm warning for your area from 18:00. Strong winds expected
+safe | INCOMING | Severe alert: flooding on the river tonight. Move to higher ground if water rises
+safe | INCOMING | This is a test of the emergency alert system. You do not need to do anything
+safe | INCOMING | You have been sitting for a while. Time to stand up
+safe | INCOMING | Your heart rate was above 120 while you seemed inactive
+safe | INCOMING | Your weekly screen time was 4 h 12 min a day, down 8%
+safe | INCOMING | App timer: Instagram will close in 1 minute
+safe | INCOMING | Smart lock battery is critically low. Replace soon
+safe | INCOMING | Front door camera is offline
+safe | INCOMING | Washing machine: cycle ended
+safe | INCOMING | Smoke alarm test finished. All alarms are working
+safe | INCOMING | Keyboard changed. Choose input method
+safe | INCOMING | Phone rebooted overnight for an update
+safe | INCOMING | Wireless charging paused. Remove any metal between phone and charger
+safe | INCOMING | Slow charging because the battery is protected at 80%
+safe | INCOMING | Dead zone: calls may drop
+safe | INCOMING | Killing time? 3 new levels are ready to play
+safe | INCOMING | Extreme battery saver paused most apps
+safe | INCOMING | The system has blocked a file that failed to download
+safe | INCOMING | Session expired. Open the app to carry on
+safe | INCOMING | A new device signed in to your account. If this was you, there is nothing to do
+safe | INCOMING | Find My Device located your phone at home
+risky | INCOMING | WARNING! Your battery is damaged by 4 viruses. Repair now <URL>
+risky | INCOMING | Your phone has been hacked! All photos will be deleted in 3 minutes unless you tap here
+risky | INCOMING | System alert: 28 viruses found. Install the cleaner immediately
+risky | INCOMING | Android Security: your SIM card will be destroyed. Update now <URL>
+risky | INCOMING | Your device is locked for illegal activity. Pay the £200 fine to unlock it
+risky | INCOMING | Google Security: your account closes today. Confirm your password here <URL>
+risky | INCOMING | Your phone storage is infected. Call our technicians now on 0800 555 0199
+risky | INCOMING | Your screen is being watched by a hacker. Download protection within 2 minutes
+risky | INCOMING | Congratulations Samsung user! Your phone was picked for a free S26. Claim now
+risky | INCOMING | Your WhatsApp has expired. Pay £0.99 to keep your chats <URL>
+risky | INCOMING | Cloud storage full. Your photos are deleted tonight. Upgrade with your card <URL>
+risky | INCOMING | Low battery forever? Enter your card to get a new battery free, last chance
+risky | INCOMING | Final system warning: your bank app was compromised. Verify your PIN to continue
+risky | INCOMING | Your IP address was found on illegal sites. The police will be told unless you call us
+risky | INCOMING | Your antivirus ended today and £349.99 will be taken. Call to cancel
+risky | INCOMING | Play Store: your account is suspended. Log in with your password at <URL>
+risky | INCOMING | Your browser is badly damaged. Tap OK to remove Trojan now
+risky | INCOMING | Apple ID locked. Send the code we just texted you to unlock it
+risky | INCOMING | Your phone is number 1,000,000! Spin to win £1,000 before the timer ends
+risky | INCOMING | Technical support has spotted errors on your device. Allow remote access to fix them

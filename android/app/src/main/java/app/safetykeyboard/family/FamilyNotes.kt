@@ -15,6 +15,7 @@ object FamilyNotes {
     private const val CHANNEL = "family"
 
     private const val STOPPED = "stopped"
+    private const val CHANGED = "changed"
 
     fun show(context: Context, notice: Notice) =
         post(
@@ -26,6 +27,12 @@ object FamilyNotes {
                 putExtra(MainActivity.EXTRA_LINE, notice.line)
             },
         )
+
+    /** On a member's phone: nobody changes anything there in secret. */
+    fun changed(context: Context, who: String, changes: List<String>) = post(
+        context, CHANGED.hashCode(), "$who changed your settings", "${changes.joinToString(". ")}. Tap to see or change back.", "Keynilo has a note for you",
+        Doors.page(context, "settings changed") { putExtra(MainActivity.EXTRA_TAB, MainActivity.SETTINGS) }, careful = false,
+    )
 
     /** Whether a guardian would get to see it. */
     fun heard(context: Context): Boolean {
@@ -60,7 +67,7 @@ object FamilyNotes {
 
     private fun prefs(context: Context) = context.getSharedPreferences("family_notes", Context.MODE_PRIVATE)
 
-    private fun post(context: Context, id: Int, title: String, text: String, locked: String, open: PendingIntent) {
+    private fun post(context: Context, id: Int, title: String, text: String, locked: String, open: PendingIntent, careful: Boolean = true) {
         if (!Warnings.allowed(context)) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
@@ -72,7 +79,7 @@ object FamilyNotes {
         val hidden = Warnings.base(context, CHANNEL).setContentTitle(locked).build()
         manager.notify(
             CHANNEL, id,
-            Warnings.base(context, CHANNEL).setLargeIcon(Warnings.shield(context, careful = true)).setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(open)
+            Warnings.base(context, CHANNEL).setLargeIcon(Warnings.shield(context, careful)).setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(open)
                 .setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(hidden).build(),
         )
     }
