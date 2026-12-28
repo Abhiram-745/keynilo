@@ -160,6 +160,15 @@ class ScreenshotTest {
     @Test fun s09_help() = shoot("09 Get help") { MainTabs(Tab.Help, {}) { HelpScreen {} } }
     @Test fun s10_settings() = shoot("10 Settings") { SettingsScreen(choices(), on, SettingsActions(), {}, account = "sam@example.com") }
 
+    @Test fun s10e_simple() = shoot("10e Settings, simple") { SettingsScreen(choices().copy(simpleHome = true), on, SettingsActions(), {}, account = "joe@example.com") }
+    @Test @Config(qualifiers = SMALL) fun h_s10e_simple() = shoot("huge 10e Settings, simple", fontScale = 2f) { SettingsScreen(choices().copy(simpleHome = true), on, SettingsActions(), {}, account = "joe@example.com") }
+    @Test fun s08b_peopleFamily() = shoot("08b People of a guardian") { MainTabs(Tab.People, {}) { PeopleScreen(Sample.people, {}, Shahs.seenBy(Shahs.priya), {}) {} } }
+    @Test fun s09b_helpSimple() = shoot("09b Get help, simple") { MainTabs(Tab.Help, {}, bar = false) { HelpScreen(onBack = {}, whose = app.safetykeyboard.data.Audience.OLDER) {} } }
+    @Test fun s05d_alertsSimple() = shoot("05d Alerts, simple") { AlertListScreen(Sample.alerts.take(1), Sample.NOW, {}) {} }
+    @Test fun f_person() = shoot("family 5e One person") { MemberScreen(Shahs.sam, Shahs.alerts.take(2), app.safetykeyboard.data.Person("Sam", "Family", "07700 900123"), Sample.NOW, MemberActions()) }
+    @Test @Config(qualifiers = "+night") fun d_person() = shoot("dark family 5e One person") { MemberScreen(Shahs.sam, Shahs.alerts.take(2), app.safetykeyboard.data.Person("Sam", "Family", "07700 900123"), Sample.NOW, MemberActions()) }
+    @Test fun f_personOff() = shoot("family 5f One person, alerts off") { MemberScreen(Shahs.joe, emptyList(), null, Sample.NOW, MemberActions()) }
+
     // Not in the design, but in the same style.
     @Test fun s10a_checking() = shoot("10a Checking") { CheckingScreen(choices(), on, 1, ModelState.Ready, SettingsActions(), {}, vision = ModelState.NotDownloaded) }
     @Test fun s10b_typing() = shoot("10b Typing") { TypingScreen(choices(), 12, SettingsActions(), {}) }

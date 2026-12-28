@@ -63,9 +63,14 @@ class SettingsActions(
     val account: () -> Unit = {},
     val simpleHome: (Boolean) -> Unit = {},
     val web: () -> Unit = {},
+    val people: () -> Unit = {},
 )
 
-/** 10. The two switches that matter, and everything else one tap away under a plain name. [account] says who is signed in, or is null in a build without accounts. */
+/**
+ * 10. The two switches that matter, and everything else one tap away under a plain name. Whoever has the simple home sees only what
+ * they may want themselves, until they ask for the rest. [account] says who is signed in, or is null in a build
+ * without accounts.
+ */
 @Composable
 fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, actions: SettingsActions, onBack: () -> Unit, mayStop: Boolean = false, account: String? = null) =
     DetailPage("Settings", onBack) {
@@ -77,12 +82,26 @@ fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, actions: Sett
             })
             Spacer(Modifier.height(16.dp))
         }
-        RowCard(rows = listOf(
+        var all by rememberSaveable { mutableStateOf(false) }
+        val short = choices.simpleHome && !all
+        val working = choices.checkOutgoing && setup.keyboardChosen && choices.checkIncoming && setup.notifications
+        // Nobody should switch the checks off by accident. Once one is off, its switch has to be easy to find.
+        if (!short || !working) RowCard(rows = listOf(
             // A switch must not say "on" while Android's own switch for it is still off.
             { SwitchRow("Keyboard warnings", "While you type", choices.checkOutgoing && setup.keyboardChosen, onChange = actions.keyboardWarnings) },
             { SwitchRow("Check notifications", "Chats and emails you get", choices.checkIncoming && setup.notifications, onChange = actions.checkNotifications) },
         ))
-        Spacer(Modifier.height(16.dp))
+        if (!short || !working) Spacer(Modifier.height(16.dp))
+        if (short) {
+            RowCard(rows = buildList {
+                add { SwitchRow("Larger text", "Easier to read", choices.largerText, onChange = actions.largerText) }
+                add { Place("Trusted people", "Add or change someone", Spot.People, actions.people) }
+                if (account != null) add { Place("Account", account, Spot.Key, actions.account) }
+            })
+            Spacer(Modifier.height(16.dp))
+            SafetyButton("All settings", Modifier.fillMaxWidth(), ButtonKind.Secondary) { all = true }
+            return@DetailPage
+        }
         RowCard(rows = buildList {
             if (account != null) add { Place("Account", account, Spot.Key, actions.account) }
             add { Place("Message checks", "Apps and how careful", Spot.Shield, actions.checking) }

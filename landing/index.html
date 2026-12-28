@@ -20,10 +20,10 @@
 <script src="vendor/embla-carousel.umd.js" defer></script>
 <script src="founders.js" defer></script>
 <script src="main.js" defer></script>
-<script src="typing.js" defer></script>
 <script src="get.js" defer></script>
 <script src="site.js" defer></script>
 <script src="people.js" type="module"></script>
+<script src="puppets.js" defer></script>
 </head>
 <body>
 
@@ -39,6 +39,7 @@
     <a class="brand" href="#top"><svg aria-hidden="true"><use href="#logo"/></svg>Keynilo</a>
     <div class="links">
       <a href="tour.html">Tour</a>
+      <a href="features.html">Features</a>
       <a href="pricing.html">Pricing</a>
       <a href="enterprise.html">Enterprise</a>
       <a href="enterprise.html#contact">Contact</a>
@@ -49,6 +50,7 @@
   <div class="menu" id="menu" popover>
     <button class="menu-button" type="button" popovertarget="menu" popovertargetaction="hide" aria-label="Close the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
     <a href="tour.html">Tour</a>
+    <a href="features.html">Features</a>
     <a href="pricing.html">Pricing</a>
     <a href="enterprise.html">Enterprise</a>
     <a href="enterprise.html#contact">Contact</a>
@@ -76,10 +78,10 @@
       <div class="rescue" aria-hidden="true"><img src="img/plane-wide.webp" alt="" width="800" height="800"></div>
     </div>
     <div class="flank">
-      <p><b>Keynilo warns you before you reply to a scam.</b> It checks for pressure and bullying too, in the apps you choose.</p>
+      <p>Keynilo spots scams, pressure and bullying in your messages, and warns you before you reply.</p>
       <div class="ask">
         <a class="go" href="#get">Try it on Android</a>
-        <a class="tour" href="tour.html">Watch the tour</a>
+        <a class="tour" href="tour.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1.2 1.2 0 0 0 1.850 1l9.900-6.400a1.200 1.200 0 0 0 0-2L9.850 4.600A1.200 1.200 0 0 0 8 5.600Z"/></svg>Watch the tour</a>
       </div>
     </div>
   </div>
@@ -89,8 +91,8 @@
     <div class="layer mid" aria-hidden="true"><img src="img/day-mid.webp" alt="" width="2400" height="740"></div>
 
     <div class="cast">
-      <span class="alive teen" data-person="teen"><img src="img/art-teen.webp" alt="A teenager smiling at his phone" width="854" height="1040"></span>
-      <span class="alive gran" data-person="gran"><img src="img/art-gran.webp" alt="A grandmother reading a message on her phone" width="836" height="904"></span>
+      <span class="alive teen" data-puppet="teen"><img src="img/art-teen.webp" alt="A teenager smiling at his phone" width="854" height="1040"></span>
+      <span class="alive gran" data-puppet="gran"><img src="img/art-gran.webp" alt="A grandmother reading a message on her phone" width="836" height="904"></span>
     </div>
 
     <div class="layer front" aria-hidden="true"><img src="img/day-front.webp" alt="" width="2400" height="520"></div>
@@ -141,10 +143,10 @@
         </div>
       </div>
       <div class="shown" data-show="bank" aria-hidden="true">
-        <span class="alive as-bank" data-person="lens"><img src="img/art-lens.webp" alt="A grandfather looking at the message through a magnifying glass" width="878" height="835" loading="lazy"></span>
+        <span class="alive as-bank" data-puppet="lens"><img src="img/art-lens.webp" alt="A grandfather looking at the message through a magnifying glass" width="878" height="835" loading="lazy"></span>
         <span class="alive as-parcel" data-person="parcel"><img src="img/art-parcel.webp" alt="" width="770" height="828" loading="lazy"></span>
-        <span class="alive as-mum" data-person="bus"><img src="art/people/paintings/bus.webp" alt="A passenger replying to Mum on the bus" width="560" height="652" loading="lazy"></span>
-        <span class="alive as-chat" data-person="chat"><img src="img/art-chat.webp" alt="" width="713" height="848" loading="lazy"></span>
+        <span class="alive as-mum" data-person="bus"><img src="img/paintings/bus.webp" alt="A passenger replying to Mum on the bus" width="560" height="652" loading="lazy"></span>
+        <span class="alive as-chat" data-puppet="chat"><img src="img/art-chat.webp" alt="" width="713" height="848" loading="lazy"></span>
       </div>
     </div>
   </section>
@@ -169,7 +171,7 @@
             <svg x="60" y="49" width="24" height="24"><use href="#logo" fill="#fff7d8"/></svg>
           </svg>
           <svg class="rays" aria-hidden="true"><use href="#rays"/></svg>
-          <span class="alive" data-person="mail"><img src="art/people/paintings/mail.webp" width="831" height="600" alt="Gran collecting a letter from her green postbox" loading="lazy"></span>
+          <span class="alive" data-puppet="mail"><img src="img/paintings/mail.webp" width="831" height="600" alt="Gran collecting a letter from her green postbox" loading="lazy"></span>
         </div>
       </article>
 
@@ -199,7 +201,7 @@
                 Unknown number
                 <svg aria-hidden="true" viewBox="0 0 32 22" stroke="#86868d" stroke-width="1.8" fill="none"><rect x="1" y="2" width="21" height="18" rx="4"/><path d="M22 8 29 4Q31 3 31 6V16Q31 19 29 18L22 14Z"/></svg>
               </div>
-              <p class="demo-text">Gran, it’s me. <mark>New number.</mark> Can you <mark>send £300 now?</mark></p>
+              <p class="demo-text">Gran, it’s me. <mark>New number.</mark><br>Can you <mark>send £300 now?</mark></p>
               <div class="demo-compose" aria-hidden="true">
                 <span>+</span>iMessage
                 <svg viewBox="0 0 18 24"><rect x="5" y="1" width="8" height="15" rx="4" fill="currentColor"/><path d="M2 11a7 7 0 0 0 14 0M9 18v4m-3 0h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
@@ -222,65 +224,26 @@
             <div><b>Possible scam</b><p>Gran · 14:32</p></div>
           </div>
           <svg class="rays" aria-hidden="true"><use href="#rays"/></svg>
-          <span class="alive" data-person="help"><img src="art/people/paintings/help.webp" width="660" height="320" alt="Gran and her grandson talking over tea on the sofa" loading="lazy"></span>
+          <span class="alive" data-puppet="help"><img src="img/paintings/help.webp" width="660" height="320" alt="Gran and her grandson talking over tea on the sofa" loading="lazy"></span>
         </div>
       </article>
     </div>
 
     <div class="extras">
-      <article class="chapter before-send">
+      <article class="chapter private">
         <div class="chapter-copy">
-          <h2 data-rise><span class="line"><span>Safer</span></span> <span class="line"><span>typing.</span></span></h2>
-          <p>Typing a sign-in code in a chat? The Keynilo keyboard warns you before you send it.</p>
+          <h2 data-rise><span class="line"><span>Never</span></span> <span class="line"><span>shared.</span></span></h2>
+          <p>Your messages stay on your phone. No cloud AI reads them, and neither do we.</p>
         </div>
-        <div class="key-demo alert" data-layout="numbers" aria-hidden="true">
-          <div class="handset">
-            <div class="status"><b>9:41</b><svg viewBox="0 0 75 16">
-                <path d="M0 10h3v5H0zm5-3h3v8H5zm5-3h3v11h-3zm5-3h3v14h-3z"/>
-                <path d="M25 5Q34-3 43 5l-2 2Q34 1 27 7zm3.4 3.6q5.6-5 11.2 0l-2 2q-3.6-3.2-7.2 0zM32 12q2-2 4 0l-2 2.6Z"/>
-                <rect x="50" y="2" width="22" height="12" rx="3" stroke="currentColor" fill="none"/><rect x="51.5" y="3.5" width="19" height="9" rx="1.6"/><path d="M73.5 6q3 2 0 4Z"/>
-              </svg></div>
-            <div class="chat-top">
-              <svg viewBox="0 0 14 24"><path d="M12 2 2 12l10 10" fill="none" stroke="#007aff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <b><svg viewBox="0 0 50 50"><circle fill="white" cx="25" cy="19" r="9"/><path fill="white" d="M9 39C13 27 37 27 41 39Q25 53 9 39"/></svg></b>07700 900142
-              <svg viewBox="0 0 32 22" stroke="#86868d" stroke-width="1.8" fill="none"><rect x="1" y="2" width="21" height="18" rx="4"/><path d="M22 8 29 4Q31 3 31 6V16Q31 19 29 18L22 14Z"/></svg>
-            </div>
-            <div class="chat-log">
-              <p class="theirs">Hey! You there?</p>
-              <p class="mine">Hi! Who’s this?</p>
-              <p class="theirs new"><span class="dots"><i></i><i></i><i></i></span><span class="said">It’s Dan. What’s the code you just got?</span></p>
-              <p class="mine new">I never share codes</p>
-            </div>
-            <div class="key-panel">
-              <div class="composer">
-                <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#e9e9eb"/><path d="M9 16h14M16 9v14" stroke="#707075" stroke-width="2" stroke-linecap="round"/></svg>
-                <div class="sample-draft"><span class="typed">My code is 482913</span><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#007aff"/><path d="M16 24V8m-7 7 7-7 7 7" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-              </div>
-              <div class="suggestions">
-                <div class="words"><span></span><span></span><span></span></div>
-                <div class="code-alert"><svg><use href="#logo"/></svg><b>Keep that code private</b></div>
-              </div>
-              <div class="keycaps">
-                <div class="letters">
-                  <div><i>q</i><i>w</i><i>e</i><i>r</i><i>t</i><i>y</i><i>u</i><i>i</i><i>o</i><i>p</i></div>
-                  <div><i>a</i><i>s</i><i>d</i><i>f</i><i>g</i><i>h</i><i>j</i><i>k</i><i>l</i></div>
-                  <div><i class="modifier" data-key="shift"><svg viewBox="0 0 24 24"><path d="M3 12 12 3l9 9h-4v9H7v-9Z"/></svg></i><i>z</i><i>x</i><i>c</i><i>v</i><i>b</i><i>n</i><i>m</i></div>
-                </div>
-                <div class="numbers">
-                  <div><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>0</i></div>
-                  <div><i>-</i><i>/</i><i>:</i><i>;</i><i>(</i><i>)</i><i>£</i><i>&amp;</i><i>@</i><i>”</i></div>
-                  <div><i class="modifier">#+=</i><i>.</i><i>,</i><i>?</i><i>!</i><i>’</i></div>
-                </div>
-                <i class="modifier delete" data-key="delete"><svg viewBox="0 0 26 24"><path d="m2 12 7-8h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9Z M13 9l6 6m0-6-6 6"/></svg></i>
-                <div class="controls"><i class="modifier" data-key="layout"><span class="letters">123</span><span class="numbers">ABC</span></i><i data-key="space">space</i><i class="modifier">return</i></div>
-              </div>
-              <div class="key-foot">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M7.600 14a4.800 4.800 0 0 0 8.800 0M9 9.300v.6m6-.6v.6"/></svg>
-                <svg viewBox="0 0 24 24"><rect x="9" y="2.500" width="6" height="11" rx="3"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21m-3 0h6"/></svg>
-              </div>
-            </div>
-          </div>
-          <img class="frame" src="img/phone.webp" alt="" width="1350" height="2712" loading="lazy">
+        <div class="diary">
+          <svg class="lock" viewBox="0 0 108 130" aria-hidden="true">
+            <path class="shackle" d="M28 66V42C28 3 80 3 80 42V64" fill="none" stroke="currentColor" stroke-width="15"/>
+            <path fill="#ffab36" d="M5 62Q4 51 20 50L90 46Q102 46 103 59L104 103Q104 120 87 121L23 125Q5 125 5 110Z"/>
+            <path fill="#ffe36a" d="M5 57Q4 46 20 45L90 41Q102 41 103 54L103 97Q103 111 87 112L23 116Q5 116 5 101Z"/>
+            <path d="M49 83a11.5 11.5 0 1 1 11 0l3 13-17 1Z" fill="currentColor"/>
+            <path d="M16 62Q16 55 24 55L42 54" stroke="#fff6cb" stroke-width="5" fill="none" stroke-linecap="round"/>
+          </svg>
+          <span class="alive" data-puppet="diary"><img src="img/paintings/diary.webp" alt="A teenager writing in a diary with a lock on it" width="618" height="577" loading="lazy"></span>
         </div>
       </article>
 
@@ -350,8 +313,8 @@
             <span data-for="family" hidden>Sam · 22:41</span>
           </div>
         </div>
-        <span class="alive solo-art" data-person="quiet"><img src="art/people/paintings/quiet.webp" alt="" width="558" height="600" loading="lazy"></span>
-        <span class="alive family-art" data-person="home"><img src="img/art-home.webp" alt="" width="994" height="723" loading="lazy"></span>
+        <span class="alive solo-art" data-person="quiet"><img src="img/paintings/quiet.webp" alt="" width="558" height="600" loading="lazy"></span>
+        <span class="alive family-art"><img src="img/art-home.webp" alt="" width="994" height="723" loading="lazy"></span>
         <svg class="spark"><use href="#spark"/></svg>
         <svg class="spark little"><use href="#spark"/></svg>
       </div>
@@ -392,7 +355,7 @@
         <p>Free for Android 10 and up. <a href="install.html">How to install</a></p>
       </div>
       <div class="five">
-        <span class="alive friends" data-person="everyone"><img src="img/art-everyone.webp" alt="A teenager, his mother, his grandparents and their dog taking a selfie" width="1169" height="709" loading="lazy"></span>
+        <span class="alive friends" data-puppet="everyone"><img src="img/art-everyone.webp" alt="A teenager, his mother, his grandparents and their dog taking a selfie" width="1169" height="709" loading="lazy"></span>
         <svg class="rays" aria-hidden="true"><use href="#rays"/></svg>
         <svg class="spark" aria-hidden="true"><use href="#spark"/></svg>
         <svg class="spark little" aria-hidden="true"><use href="#spark"/></svg>
@@ -407,6 +370,7 @@
     <nav aria-label="More">
       <div><b>Keynilo</b>
         <a href="tour.html">Tour</a>
+        <a href="features.html">Features</a>
         <a href="pricing.html">Pricing</a>
         <a href="install.html">How to install</a>
         <a href="questions.html">Questions</a>
@@ -425,7 +389,7 @@
     </nav>
     <p class="caution">Keynilo can miss risks or flag safe messages by mistake. In danger right now? Call 999.</p>
   </div>
-  <a class="wordmark" href="#top" aria-label="Keynilo, back to the top"><img src="img/art-bench.webp" alt="" width="980" height="632" loading="lazy"><span aria-hidden="true"><span>K</span><span>e</span><span>y</span><span>n</span><span>i</span><span>l</span><span>o</span></span></a>
+  <a class="wordmark" href="#top" aria-label="Keynilo, back to the top"><img src="img/spot-parcel.webp" alt="" width="245" height="245" loading="lazy" style="--n:0;--x:20.4cqw;--w:6.4cqw;--y:calc(100% - .4cqw)"><img src="img/spot-pause.webp" alt="" width="259" height="229" loading="lazy" style="--n:1;--x:36.2cqw;--w:6cqw;--y:calc(100% - 2.7cqw)"><img src="img/spot-device.webp" alt="" width="187" height="271" loading="lazy" style="--n:2;--x:61cqw;--w:4.6cqw;--y:calc(100% - .4cqw)"><img src="img/spot-support.webp" alt="" width="244" height="274" loading="lazy" style="--n:3;--x:85cqw;--w:7cqw;--y:calc(100% - 1cqw)"><span aria-hidden="true"><span>K</span><span>e</span><span>y</span><span>n</span><span>i</span><span>l</span><span>o</span></span></a>
 </footer>
 </body>
 </html>

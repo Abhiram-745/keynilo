@@ -259,6 +259,25 @@ class FamilyFlowTest {
         rule.waitUntil(PATIENCE) { server.calls.count { it == "invite member" } == 2 }
     }
 
+    /** A name on Home is a person to reach. It once led to the question whether to remove them. */
+    @Test
+    fun aNameOnHomeOpensThatPerson() {
+        inFamily(Shahs.priya)
+        runBlocking {
+            app.graph.families.refresh()
+            app.graph.people.save(Person("Sam", "Family", "07700 900123")).join()
+        }
+        launch()
+        sees("Hi ")
+        rule.onNodeWithText("Sam").scrollClear(rule).performClick()
+        sees("Shares alerts")
+        assertFalse(there("Remove Sam?"))
+        tap("Call Sam")
+        assertEquals("tel:07700 900123", shadowOf(app).nextStartedActivity.dataString)
+        rule.onNodeWithContentDescription("Back").performClick()
+        sees("Hi ")
+    }
+
     @Test
     fun theAccountIsInSettings() {
         launch()
@@ -361,6 +380,8 @@ class FamilyFlowTest {
         sees("Sam may have got a scam message")
         sees("No alert doesn’t mean that all is well")
         rule.onNodeWithText("Grandad Joe").performScrollTo().performClick()
+        sees("Add Grandad Joe’s number")   // the person comes first, and taking them out last
+        rule.onNodeWithText("Remove from the family").performScrollTo().performClick()
         sees("Remove Grandad Joe?")
         rule.onNodeWithText("Remove them").performClick()
         rule.waitUntil(PATIENCE) { "remove Grandad Joe" in server.calls }
