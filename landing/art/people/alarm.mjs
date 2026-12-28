@@ -1,13 +1,19 @@
 /* A wind-up clock for the deadline in the parcel message. */
-import { Scene, brush, curve, fill, hump, oval } from './rig.mjs'
+import { Scene, brush, curve, fade, fill, hump, oval } from './rig.mjs'
 
 const scene = new Scene('A deadline', 400, 400, 6, [0, 0])
 const ink = '#2e242a', shadow = '#9b2533', red = '#f84b38', sun = '#ffb531', light = '#ffe294'
-const ring = t => hump(t, 1.2, 1.4, 2, 2.3) + hump(t, 2.55, 2.67, 3.1, 3.42)
-const shake = t => ring(t) * Math.sin(2 * Math.PI * t * 7)
+/* It ducks, jumps up ringing, comes down hard, hops twice more and gets its breath back. */
+const G = 1500, leaps = [[1.5, 56], [2.12, 30], [2.55, 12]].map(([from, high]) => { const air = 2 * Math.sqrt(2 * high / G); return { from, high, to: from + air } })
+const height = t => leaps.reduce((up, { from, to, high }) => { const x = (t - from) / (to - from); return x > 0 && x < 1 ? 4 * high * x * (1 - x) : up }, 0)
+const press = t => 13 * hump(t, 1, 1.38, 1.42, 1.52) - 8 * hump(t, 1.48, 1.54, 1.58, 1.72)
+  + leaps.reduce((sum, { to, high }) => sum + (t > to ? high / 56 * 15 * Math.exp(-7 * (t - to)) * Math.cos(17 * (t - to)) : 0), 0) * (t < 4.4 ? 1 : 0) + 1.6 * hump(t, 3.4, 3.8, 4, 4.4) + 1.1 * hump(t, 4.4, 4.8, 5, 5.4)
+const ring = t => hump(t, 1.42, 1.5, 2.6, 3.05)
+const shake = t => ring(t) * Math.sin(2 * Math.PI * t * 11)
 const centre = [200, 218]
 scene.part('wobble', {
-  joint: [200, 350], turn: t => 4 * shake(t), at: t => [0, -13 * Math.abs(shake(t))],
+  joint: [200, 380], turn: t => 3.4 * shake(t) + 7 * hump(t, 1.5, 1.62, 1.68, 1.82) - 7 * hump(t, 2.12, 2.2, 2.26, 2.4), at: t => [0, -height(t)],
+  size: t => [100 + .7 * press(t), 100 - press(t)],
 })
 const onClock = (name, options) => scene.part(name, { parent: 'wobble', ...options })
 onClock('handle', { shapes: [
@@ -46,6 +52,7 @@ onClock('case', { shapes: [
   fill('#ff9670', brush([[62, 208], [83, 145], [130, 100], [192, 78]], 9)),
   fill(ink, oval(204, 218, 127, 126)), fill(sun, oval(204, 214, 125, 125)),
   fill(light, oval(200, 211, 121, 120)), fill('#fff9dd', oval(...centre, 114, 113)),
+  fade('#e9c98c', [250, 330], [205, 225], oval(...centre, 114, 113), false, .55), fade(shadow, [250, 372], [215, 250], curve([[54, 250, 1], [90, 316], [150, 338, 1], [204, 344], [270, 325], [318, 270], [330, 214, 1], [351, 214, 1], [340, 285], [290, 340], [201, 363], [110, 335]]), false, .5),
 ] })
 for (let k = 0; k < 12; k++) {
   const angle = k * Math.PI / 6

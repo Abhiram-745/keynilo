@@ -510,7 +510,8 @@ footer nav a:hover { color: var(--green); text-decoration: underline; text-under
 .airspace img, .sky-layer, .slipstream { position: absolute }
 .sky-layer { inset: 0; mask-image: linear-gradient(to right, transparent, black 12%) }
 .sky-layer img { opacity: var(--depth,1) }
-.jet { width: 94%; top: -8%; right: 1% }
+.airspace .jet { position: absolute; width: 94%; top: -8%; right: 1% }
+.jet img { position: static }
 .slipstream { inset: 0; width: 100% }
 .high-cloud { width: 33%; left: 12%; top: 5%; --depth: .75; --pass: 9s; --offset: -4.4s; --altitude: -19% }
 .far-cloud { width: 22%; left: 79%; top: 3%; --depth: .55; --pass: 12s; --offset: -2.2s; --altitude: -7% }
