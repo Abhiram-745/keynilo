@@ -23,6 +23,7 @@
 <script src="get.js" defer></script>
 <script src="site.js" defer></script>
 <script src="people.js" type="module"></script>
+<script src="puppets.js" defer></script>
 </head>
 <body>
 
@@ -90,8 +91,8 @@
     <div class="layer mid" aria-hidden="true"><img src="img/day-mid.webp" alt="" width="2400" height="740"></div>
 
     <div class="cast">
-      <span class="alive teen breathes"><img src="img/art-teen.webp" alt="A teenager smiling at his phone" width="854" height="1040"><img class="lids" src="img/lids/teen.webp" alt="" width="854" height="1040"></span>
-      <span class="alive gran breathes"><img src="img/art-gran.webp" alt="A grandmother reading a message on her phone" width="836" height="904"><img class="lids" src="img/lids/gran.webp" alt="" width="836" height="904"></span>
+      <span class="alive teen" data-puppet="teen"><img src="img/art-teen.webp" alt="A teenager smiling at his phone" width="854" height="1040"></span>
+      <span class="alive gran" data-puppet="gran"><img src="img/art-gran.webp" alt="A grandmother reading a message on her phone" width="836" height="904"></span>
     </div>
 
     <div class="layer front" aria-hidden="true"><img src="img/day-front.webp" alt="" width="2400" height="520"></div>
@@ -142,10 +143,10 @@
         </div>
       </div>
       <div class="shown" data-show="bank" aria-hidden="true">
-        <span class="alive as-bank breathes"><img src="img/art-lens.webp" alt="A grandfather looking at the message through a magnifying glass" width="878" height="835" loading="lazy"><img class="lids" src="img/lids/lens.webp" alt="" width="878" height="835" loading="lazy"></span>
+        <span class="alive as-bank" data-puppet="lens"><img src="img/art-lens.webp" alt="A grandfather looking at the message through a magnifying glass" width="878" height="835" loading="lazy"></span>
         <span class="alive as-parcel" data-person="parcel"><img src="img/art-parcel.webp" alt="" width="770" height="828" loading="lazy"></span>
         <span class="alive as-mum" data-person="bus"><img src="img/paintings/bus.webp" alt="A passenger replying to Mum on the bus" width="560" height="652" loading="lazy"></span>
-        <span class="alive as-chat breathes"><img src="img/art-chat.webp" alt="" width="713" height="848" loading="lazy"><img class="lids" src="img/lids/chat.webp" alt="" width="713" height="848" loading="lazy"></span>
+        <span class="alive as-chat" data-puppet="chat"><img src="img/art-chat.webp" alt="" width="713" height="848" loading="lazy"></span>
       </div>
     </div>
   </section>
@@ -170,7 +171,7 @@
             <svg x="60" y="49" width="24" height="24"><use href="#logo" fill="#fff7d8"/></svg>
           </svg>
           <svg class="rays" aria-hidden="true"><use href="#rays"/></svg>
-          <span class="alive"><img src="img/paintings/mail.webp" width="831" height="600" alt="Gran collecting a letter from her green postbox" loading="lazy"><img class="lids" src="img/lids/mail.webp" alt="" width="831" height="600" loading="lazy"></span>
+          <span class="alive" data-puppet="mail"><img src="img/paintings/mail.webp" width="831" height="600" alt="Gran collecting a letter from her green postbox" loading="lazy"></span>
         </div>
       </article>
 
@@ -223,7 +224,7 @@
             <div><b>Possible scam</b><p>Gran · 14:32</p></div>
           </div>
           <svg class="rays" aria-hidden="true"><use href="#rays"/></svg>
-          <span class="alive"><img src="img/paintings/help.webp" width="660" height="320" alt="Gran and her grandson talking over tea on the sofa" loading="lazy"><img class="lids" src="img/lids/help-a.webp" alt="" width="660" height="320" loading="lazy"><img class="lids" src="img/lids/help-b.webp" alt="" width="660" height="320" loading="lazy"></span>
+          <span class="alive" data-puppet="help"><img src="img/paintings/help.webp" width="660" height="320" alt="Gran and her grandson talking over tea on the sofa" loading="lazy"></span>
         </div>
       </article>
     </div>
@@ -242,7 +243,7 @@
             <path d="M49 83a11.5 11.5 0 1 1 11 0l3 13-17 1Z" fill="currentColor"/>
             <path d="M16 62Q16 55 24 55L42 54" stroke="#fff6cb" stroke-width="5" fill="none" stroke-linecap="round"/>
           </svg>
-          <img src="img/paintings/diary.webp" alt="A teenager writing in a diary with a lock on it" width="618" height="577" loading="lazy">
+          <span class="alive" data-puppet="diary"><img src="img/paintings/diary.webp" alt="A teenager writing in a diary with a lock on it" width="618" height="577" loading="lazy"></span>
         </div>
       </article>
 
@@ -354,7 +355,7 @@
         <p>Free for Android 10 and up. <a href="install.html">How to install</a></p>
       </div>
       <div class="five">
-        <span class="alive friends breathes"><img src="img/art-everyone.webp" alt="A teenager, his mother, his grandparents and their dog taking a selfie" width="1169" height="709" loading="lazy"><img class="lids" src="img/lids/everyone-a.webp" alt="" width="1169" height="709" loading="lazy"><img class="lids" src="img/lids/everyone-b.webp" alt="" width="1169" height="709" loading="lazy"></span>
+        <span class="alive friends" data-puppet="everyone"><img src="img/art-everyone.webp" alt="A teenager, his mother, his grandparents and their dog taking a selfie" width="1169" height="709" loading="lazy"></span>
         <svg class="rays" aria-hidden="true"><use href="#rays"/></svg>
         <svg class="spark" aria-hidden="true"><use href="#spark"/></svg>
         <svg class="spark little" aria-hidden="true"><use href="#spark"/></svg>

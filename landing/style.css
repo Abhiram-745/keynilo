@@ -514,7 +514,7 @@ footer nav a:hover { color: var(--green); text-decoration: underline; text-under
    row so the keys stay under the same fingers when it appears. */
 /* A diary with a lock on it. The big lock snaps shut when it is seen. */
 .diary { position: absolute; right: 4.6cqw; bottom: -.2cqw; width: 26.5cqw }
-.diary > img { width: 100% }
+.diary > .alive { width: 100% }
 .diary .lock { position: absolute; width: 20%; left: -3%; top: 3%; rotate: -11deg; color: #32145c }
 .offline { margin-left: -1.6cqw; background: var(--forest); color: white; clip-path: polygon(3.2cqw 0, 100% 0, 100% 100%, 0 100%) }
 .offline h2 { color: var(--green) }
