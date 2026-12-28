@@ -35,6 +35,13 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.safetykeyboard.data.Carefulness
+import app.safetykeyboard.detect.Focus
+import app.safetykeyboard.family.SharedSettings
+import app.safetykeyboard.ui.components.FoldRow
+import app.safetykeyboard.ui.components.SegmentedControl
+import app.safetykeyboard.ui.art.Spot
+import app.safetykeyboard.ui.art.SpotIcon
 import app.safetykeyboard.BuildConfig
 import app.safetykeyboard.R
 import app.safetykeyboard.data.Person
@@ -248,6 +255,7 @@ class FamilyActions(
     val leave: () -> Unit = {},
     val account: () -> Unit = {},
     val alert: (FamilyAlert) -> Unit = {},
+    val settings: (Boolean) -> Unit = {},
 )
 
 /**
@@ -289,6 +297,15 @@ fun FamilyScreen(
                 add { SwitchRow("Share alerts", if (family.sharing) "Guardians hear about risky messages" else "Nobody is told anything", family.sharing, onChange = actions.share) }
                 if (family.sharing && !smart) add { LinkRow("Get the AI checker", "Without it, guardians hear about threats and cries for help, but not about scams", onClick = actions.model) }
                 if (family.sharing) add { LinkRow("Send a test alert", "See if it reaches them", onClick = actions.test) }
+            })
+            Spacer(Modifier.height(12.dp))
+            RowCard(rows = listOf {
+                val mine = family.mine
+                SwitchRow(
+                    "Let guardians help with settings",
+                    if (mine?.settings == null) "Text size and how careful we are" else if (mine.changedBy != null) "Last changed by ${mine.changedBy}" else "You’re told about every change",
+                    mine?.settings != null, onChange = actions.settings,
+                )
             })
             Spacer(Modifier.height(12.dp))
             Text("They get the kind of risk, your name and the time, and see how the last four weeks went. Never the message, and never who sent it.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
@@ -349,11 +366,14 @@ class MemberActions(
     val add: () -> Unit = {},
     val alert: (FamilyAlert) -> Unit = {},
     val remove: () -> Unit = {},
+    /** Changes one setting on their phone. */
+    val set: ((SharedSettings) -> SharedSettings) -> Unit = {},
 )
 
 /** For a guardian: one person, how to reach them, and what came in lately. [who] is them on this phone's own list of people. */
 @Composable
-fun MemberScreen(member: Member, alerts: List<FamilyAlert>, who: Person?, now: Long, actions: MemberActions) = DetailPage(member.name, actions.back, describe(member)) {
+fun MemberScreen(member: Member, alerts: List<FamilyAlert>, who: Person?, now: Long, actions: MemberActions, trouble: Trouble? = null) = DetailPage(member.name, actions.back, describe(member)) {
+    Problem(trouble)
     if (who != null) {
         SafetyButton("Call ${member.name}", Modifier.fillMaxWidth(), icon = SafetyIcons.Phone) { actions.call(who) }
         Spacer(Modifier.height(12.dp))
@@ -365,6 +385,24 @@ fun MemberScreen(member: Member, alerts: List<FamilyAlert>, who: Person?, now: L
             alerts.isNotEmpty() -> Rows(alerts.take(FEW), { it }) { FamilyAlertRow(it, now) { actions.alert(it) } }
             member.shares -> NothingYet("All quiet", "No alerts in 30 days.", Actor.Garden)
             else -> RowCard(rows = listOf { InfoRow(SafetyIcons.Bell, "Alerts are off", "Only ${member.name} can switch them on, on their own phone.") })
+        }
+        Section("Settings on their phone", card = true)
+        val now = member.settings
+        if (now == null) RowCard(rows = listOf {
+            FoldRow("Ask ${member.name} first", "They decide", leading = { SpotIcon(Spot.Device, size = 44.dp) }) {
+                Text("On their phone: open Keynilo, tap the family, then switch on “Let guardians help with settings”.", style = SafetyType.bodyLarge, color = SafetyColor.Ink)
+            }
+        }) else {
+            RowCard(rows = listOf(
+                { SwitchRow("Larger text", "Easier to read", now.largerText) { on -> actions.set { it.copy(largerText = on) } } },
+                { SwitchRow("Simple home", "Fewer, bigger buttons", now.simpleHome) { on -> actions.set { it.copy(simpleHome = on) } } },
+                { SwitchRow("Watch for ${Focus.MONEY.title.lowercase()}", Focus.MONEY.about, now.money) { on -> actions.set { it.copy(money = on) } } },
+                { SwitchRow("Watch for ${Focus.STRANGERS.title.lowercase()}", Focus.STRANGERS.about, now.strangers) { on -> actions.set { it.copy(strangers = on) } } },
+            ))
+            Section("How careful?", card = true)
+            SegmentedControl(Carefulness.entries.map { it to it.label }, now.careful) { level -> actions.set { it.copy(careful = level) } }
+            Spacer(Modifier.height(12.dp))
+            Text("It can take an hour, or until they open Keynilo. They’re told what changed.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
         }
     }
     Spacer(Modifier.height(24.dp))

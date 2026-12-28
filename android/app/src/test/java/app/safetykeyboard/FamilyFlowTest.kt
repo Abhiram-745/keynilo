@@ -25,6 +25,7 @@ import app.safetykeyboard.family.Invitation
 import app.safetykeyboard.family.Invite
 import app.safetykeyboard.family.Member
 import app.safetykeyboard.family.Role
+import app.safetykeyboard.family.SharedSettings
 import app.safetykeyboard.family.Trouble
 import app.safetykeyboard.family.User
 import kotlinx.coroutines.CompletableDeferred
@@ -446,10 +447,41 @@ class FamilyFlowTest {
         launchInFamily("You’re a guardian here.")
         tap("Family insights")
         sees("More alerts than last week")
-        assertTrue(there("There were 6 alerts this week, up from 2 the week before. 5 of the 6 were about Grandad Joe."))
+        assertFalse("the page starts short", there("There were 6 alerts this week"))
         assertTrue("no AI is claimed", there("Counted on this phone"))
+        tap("In a few words")
+        assertTrue(there("There were 6 alerts this week, up from 2 the week before. 5 of the 6 were about Grandad Joe."))
         rule.onNodeWithText("Agree on a family rule").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Person by person").performScrollTo().assertIsDisplayed()
+    }
+
+    /** Nothing can be changed until they say yes, and then only what they said yes to. */
+    @Test
+    fun aGuardianChangesSettingsAfterAYes() {
+        inFamily(Shahs.priya)
+        launchInFamily("You’re a guardian here.")
+        tap("Grandad Joe")
+        rule.onNodeWithText("Ask Grandad Joe first").performScrollTo().assertIsDisplayed()
+        assertFalse(there("How careful?"))
+        server.family = Shahs.seenBy(Shahs.priya, Shahs.priya, Shahs.joe.copy(settings = SharedSettings(simpleHome = true), revision = 1))
+        runBlocking { app.graph.families.refresh() }
+        rule.waitUntil(5_000) { there("How careful?") }
+        tap("Larger text")
+        rule.waitUntil(5_000) { there("How careful?") && server.family?.members?.last()?.settings == SharedSettings(largerText = true, simpleHome = true) }
+        assertEquals("Priya", server.family?.members?.last()?.changedBy)
+    }
+
+    @Test
+    fun aMemberDecidesWhoChangesSettings() {
+        inFamily(Shahs.sam)
+        launchInFamily("Guardians hear about risky messages")
+        tap("Let guardians help with settings")
+        assertEquals("a question comes first", null, server.family?.mine?.settings)
+        rule.onNodeWithText("Let them help").performScrollTo().performClick()
+        rule.waitUntil(5_000) { server.family?.mine?.settings != null }
+        rule.waitUntil(5_000) { there("You’re told about every change") }
+        tap("Let guardians help with settings")
+        rule.waitUntil(5_000) { server.family?.mine?.settings == null }
     }
 
     @Test

@@ -11,6 +11,7 @@ import app.safetykeyboard.family.Invite
 import app.safetykeyboard.family.Member
 import app.safetykeyboard.family.RiskKind
 import app.safetykeyboard.family.Role
+import app.safetykeyboard.family.SharedSettings
 import app.safetykeyboard.family.Seen
 import app.safetykeyboard.family.Trouble
 import app.safetykeyboard.family.User
@@ -188,6 +189,33 @@ class FakeBackend : FamilyBackend {
     }
 
     var open = emptyList<Invite>()
+    private fun change(id: String, how: (Member) -> Member) {
+        family = family!!.let { f -> f.copy(members = f.members.map { if (it.id == id) how(it) else it }) }
+    }
+
+    override suspend fun openSettings(mine: SharedSettings?, phone: String?) {
+        asked(if (mine == null) "close settings" else "open settings")
+        let(phone)
+        change(family!!.me) { it.copy(settings = mine, revision = it.revision + 1, changedBy = null) }
+    }
+
+    override suspend fun reportSettings(mine: SharedSettings, seen: Int, phone: String?): Int? {
+        asked("report settings")
+        let(phone)
+        val me = family!!.mine!!
+        if (me.settings == null || me.revision != seen) return null
+        change(me.id) { it.copy(settings = mine, revision = seen + 1, changedBy = null) }
+        return seen + 1
+    }
+
+    override suspend fun setSettings(member: Member, wanted: SharedSettings) {
+        asked("set settings of ${member.name}")
+        byGuardian(member.id, wanted, family!!.mine!!.name)
+    }
+
+    /** As if another phone had done it. */
+    fun byGuardian(id: String, wanted: SharedSettings, who: String) = change(id) { it.copy(settings = wanted, revision = it.revision + 1, changedBy = who) }
+
     override suspend fun cancel(invite: Invite) {
         asked("cancel ${invite.code}")
         open = open - invite

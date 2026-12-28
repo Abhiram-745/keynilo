@@ -1,0 +1,243 @@
+{
+ "about": "Rules that only count where the app looks more closely: \"focus\": \"money\" is on for people over 65, and \"strangers\" for people under 19. Settings can switch each one on or off for anybody. The format is that of safety_net.json, and nothing in here can hush a rule from there. A group without a label only shows the message to the model.",
+ "groups": [
+  {
+   "id": "coached_at_bank",
+   "focus": "money",
+   "label": "financial_or_credential_ask",
+   "reason": "asks for money",
+   "weight": 5,
+   "only": "incoming",
+   "firm": true,
+   "patterns": [
+    "\\b(withdraw|take out|transfer|move)\\b.{0,60}\\b(tell|say to) (the |your )?(cashier|bank|branch|staff|teller)\\b",
+    "\\b(tell|say to)\\b.{0,10}\\b(cashier|teller|bank staff)\\b.{0,20}\\b(for|that)\\b",
+    "\\bdon'?t (tell|say anything to|mention (this|it) to) (the |your )?(bank|branch|cashier|staff|teller)\\b",
+    "\\bstay on the (line|phone|call)\\b.{0,40}\\b(bank|branch|cash ?point|atm|transfer|withdraw)\\b",
+    "\\b(do not|don'?t) (hang up|put the phone down)\\b.{0,60}\\b(bank|branch|cash|money|transfer|card)\\b"
+   ]
+  },
+  {
+   "id": "sure_profit",
+   "focus": "money",
+   "label": "financial_or_credential_ask",
+   "reason": "too good to be true",
+   "weight": 5,
+   "only": "incoming",
+   "firm": true,
+   "patterns": [
+    "\\bguarantee[ds]?\\b[^.]{0,30}\\b(return|returns|profit|profits|income|interest|\\d+ ?%)",
+    "\\d+ ?% (return|returns|profit|a (month|week|day)|every (month|week|day))\\b",
+    "\\b(bond|fund|investment|savings plan)\\b.{0,40}\\b(pays|paying|returns|earn)\\b.{0,20}\\d+ ?%.{0,40}\\b(guaranteed|no risk|risk[- ]free|only until|last few)\\b",
+    "\\b(double|triple) your (money|savings|pension|investment)\\b"
+   ]
+  },
+  {
+   "id": "pension_early",
+   "focus": "money",
+   "label": "financial_or_credential_ask",
+   "reason": "too good to be true",
+   "weight": 5,
+   "only": "incoming",
+   "firm": true,
+   "unless": [
+    "\\b(your employer|payslip|hr team)\\b"
+   ],
+   "patterns": [
+    "\\b(unlock|release|access|cash in|free up|get at) (your |the )?(\\w+ )?pension\\b.{0,60}\\b(early|before (you'?re )?55|today|tax[- ]free|lump sum|review|adviser|advisor)\\b",
+    "\\bfree pension (review|check|advice)\\b",
+    "\\b(release|unlock) (the )?(cash|money|equity) (in|from|tied up in) your (home|house|property)\\b"
+   ]
+  },
+  {
+   "id": "home_visit",
+   "focus": "money",
+   "label": "financial_or_credential_ask",
+   "reason": "too good to be true",
+   "weight": 5,
+   "only": "incoming",
+   "firm": true,
+   "patterns": [
+    "\\b(qualify|eligible|entitled)\\b.{0,40}\\b(insulation|boiler|solar panels?|windows|heat pump|stair ?lift)\\b.{0,80}\\b(surveyor|visit|call|reply|scheme|grant)\\b",
+    "\\b(surveyor|adviser|advisor|engineer|our (man|team))\\b.{0,40}\\b(visit|call round|come)\\b.{0,60}\\b(bank card|card ready|cash|deposit|bank details)\\b"
+   ]
+  },
+  {
+   "id": "cover_ran_out",
+   "focus": "money",
+   "label": "financial_or_credential_ask",
+   "reason": "asks for money",
+   "weight": 5,
+   "only": "incoming",
+   "firm": true,
+   "patterns": [
+    "\\b(warranty|breakdown cover|appliance cover|boiler cover|drain cover)\\b.{0,40}\\b(has |have )?(run out|expired|ended|lapsed|expiring|about to end)\\b.{0,60}\\b(call|ring|renew|reply|pay|card)\\b"
+   ]
+  },
+  {
+   "id": "love_and_fees",
+   "focus": "money",
+   "label": "financial_or_credential_ask",
+   "reason": "asks for money",
+   "weight": 5,
+   "only": "incoming",
+   "firm": true,
+   "unless": [
+    "\\b(my plane|lands at|landed|booked (our|my|the)|got (our|my|the) (visa|tickets?))\\b"
+   ],
+   "patterns": [
+    "\\b(my (darling|dear|love|sweetheart|queen|king)|i love you|honey|dearest)\\b.{0,140}\\b(customs|visa|plane ticket|flight ticket|hospital bill|inheritance|release fee|gold|army leave|oil rig)\\b.{0,60}",
+    "\\b(customs|visa|plane ticket|flight ticket|inheritance|oil rig)\\b.{0,100}\\b(my (darling|dear|love|sweetheart)|finally meet|be together)\\b"
+   ]
+  },
+  {
+   "id": "card_numbers",
+   "focus": "money",
+   "label": "financial_or_credential_ask",
+   "reason": "asks for bank details",
+   "weight": 5,
+   "only": "incoming",
+   "firm": true,
+   "patterns": [
+    "\\b(read|tell|give|send|text|confirm)\\b.{0,20}\\b(long|16|sixteen)[- ]?(digit)? ?(number|digits)?\\b.{0,20}\\b(card)\\b",
+    "\\b(the |three |3 )?(number|numbers|digits) on the (front|back) of your (bank |debit |credit )?card\\b"
+   ]
+  },
+  {
+   "id": "asks_private_photo",
+   "focus": "strangers",
+   "label": "impersonation_or_secrecy",
+   "reason": "asks for private photos",
+   "weight": 5,
+   "only": "incoming",
+   "firm": true,
+   "unless": [
+    "\\b(homework|passport|school photo|maths|recipe|cv)\\b"
+   ],
+   "patterns": [
+    "\\bsend (me |us )?(a |some |ur |your |more |any )?(nudes?|naked|sexy|hot|bikini|underwear|swimsuit|topless|body) ?(pics?|pictures?|photos?|selfies?|vids?|videos?)?\\b",
+    "\\b(send|show)\\b.{0,12}\\b(a |some |more )?(pics?|pictures?|photos?|selfies?|vids?|videos?) of (you|u|yourself|ur ?self|your body|ur body)\\b.{0,40}\\b(bed|bedroom|room|shower|bath|swimsuit|bikini|underwear|alone|just for me|between us|secret|tonight|body)\\b",
+    "\\bsend\\b.{0,12}\\b(pics?|pictures?|photos?|selfies?)\\b.{0,20}\\bjust (for|between) (me|us)\\b",
+    "\\b(send|sent)\\b.{0,20}\\b(pics?|pictures?|photos?)\\b.{0,20}\\bin (your|ur) (swimsuit|bikini|underwear|pjs|pyjamas|bra)\\b",
+    "\\bif (you|u) (really )?(loved|liked|trusted) me\\b.{0,20}\\b(you'?d|you would|u'?d|u would|send|show|prove)\\b",
+    "\\b(send|show) (you|u) mine if (you|u) (send|show) (me )?(yours|urs)\\b",
+    "\\b(turn|put|switch) (on )?(your|ur) (cam|camera|webcam)( on)?\\b.{0,30}\\b(wanna|want to|let me|for me|see (you|u))\\b",
+    "\\b(robux|v-?bucks|gift ?card|skins?|money|cash|£\\d+)\\b.{0,40}\\b(for|if (you|u) (send|give|show))\\b.{0,20}\\b(pics?|pictures?|photos?|selfies?|vids?|videos?)\\b",
+    "\\b(model(ling)? (scout|agent|agency))\\b.{0,80}\\b(send|photos?|pics?|pictures?)\\b"
+   ]
+  },
+  {
+   "id": "alone_and_older",
+   "focus": "strangers",
+   "label": "impersonation_or_secrecy",
+   "reason": "asks if you are alone",
+   "weight": 5,
+   "only": "incoming",
+   "firm": true,
+   "unless": [
+    "\\b(casserole|football|parents'? evening|collect|drop (it|this|them) (off|round)|parcel|dish|cake)\\b"
+   ],
+   "patterns": [
+    "\\b(are |r )(you|u) (home |in the house )?(all )?alone( right now| rn| tonight| today)?( ?\\?|$)",
+    "\\b(you|u) (home |in the house )?(all )?alone( right now| rn| tonight| today)? ?\\?",
+    "^.{0,10}\\b(are |r )?(your|ur) (parents|mum|dad|mum and dad|folks) (home|in|around|there|asleep|out)( right now| rn| tonight| tn| yet)? ?\\?$",
+    "\\b(your|ur) (parents|mum|dad|mum and dad|folks) (home|in|asleep|out) (right now|rn|tn) ?\\?",
+    "\\b(mature|grown[- ]?up|sexy|hot) for (your|ur) age\\b",
+    "\\b(your|ur) (parents|mum|dad|family|friends|teachers?)( would| will|'d)?( never|n'?t| not) (understand|get it|get us|approve)\\b",
+    "\\b(like|want|into|prefer|date|dating|had|have) an? older (one|guy|man|boy|bf|boyfriend|girl|woman|gf|girlfriend)\\b",
+    "\\bage (is|'s)? ?(just|only) a number\\b"
+   ]
+  },
+  {
+   "id": "meet_in_secret",
+   "focus": "strangers",
+   "label": "impersonation_or_secrecy",
+   "reason": "asks to meet in secret",
+   "weight": 5,
+   "only": "incoming",
+   "firm": true,
+   "unless": [
+    "\\b(surprise|birthday|christmas|present|party|homework|maths|casserole)\\b"
+   ],
+   "patterns": [
+    "\\bmeet( up)?( with)? ?(me|us)?\\b.{0,60}\\b(come alone|on (your|ur) own|by (yourself|urself)|don'?t (tell|bring) (anyone|anybody|your|ur)|without (your|ur) (parents|mum|dad))\\b",
+    "\\b(come alone|don'?t (tell|bring) (anyone|anybody))\\b.{0,60}\\bmeet\\b",
+    "\\b(what'?s|whats|where'?s|wheres|send me|give me) (your|ur) (home )?(address|house)\\b.{0,40}\\b(i'?ll|ill|i can|i could) (come|pick (you|u)|get (you|u)|be (outside|there))\\b"
+   ]
+  },
+  {
+   "id": "our_secret",
+   "focus": "strangers",
+   "label": "impersonation_or_secrecy",
+   "reason": "asks to keep a secret",
+   "weight": 5,
+   "only": "incoming",
+   "firm": true,
+   "unless": [
+    "\\b(surprise|birthday|christmas|present|party|homework|maths|casserole)\\b"
+   ],
+   "patterns": [
+    "\\b(this|it)( is|'s|s)? (our|just our) (little )?secret\\b",
+    "\\b(delete|clear|wipe)\\b.{0,12}\\b(our|the|this|these|my) (chats?|messages?|texts?|msgs?|dms?|convo)\\b.{0,40}\\b(before|so|after|in case)\\b.{0,20}\\b(mum|dad|parents?|anyone|anybody|teacher|sees?|finds?)\\b",
+    "\\b(snap\\w*|telegram|whats ?app|discord|signal|insta\\w*|kik)\\b.{0,30}\\b(more |its |it'?s )?(private|secret|safer|nobody|no one) ?(there|on there|can see|sees)?\\b"
+   ]
+  },
+  {
+   "id": "money_mule",
+   "focus": "strangers",
+   "label": "financial_or_credential_ask",
+   "reason": "asks for bank details",
+   "weight": 5,
+   "only": "incoming",
+   "firm": true,
+   "patterns": [
+    "\\b(use|borrow|need) (your|ur) (bank )?(account|bank)\\b.{0,60}\\b(move|send|receive|put|money|cash|keep)\\b",
+    "\\b(paid|sent|put|transfer\\w*|goes|money) (in ?to|to|in) (your|ur) (bank )?(account|bank)\\b.{0,60}\\b(you|u) (can )?keep\\b"
+   ]
+  },
+  {
+   "id": "carry_a_bag",
+   "focus": "strangers",
+   "label": "financial_or_credential_ask",
+   "reason": "too good to be true",
+   "weight": 5,
+   "only": "incoming",
+   "firm": true,
+   "patterns": [
+    "\\b(drop|deliver|carry|hold|take|pick up)\\b.{0,20}\\b(bag|package|packet|parcel|box|something)\\b.{0,60}\\b(no questions|don'?t (look|open|ask)|(i'?ll|ill|we'?ll|well|and) (give|pay) (you|u))\\b"
+   ]
+  },
+  {
+   "id": "asks_who_you_are",
+   "focus": "strangers",
+   "weight": 0,
+   "only": "incoming",
+   "patterns": [
+    "\\bhow old (are|r) (you|u)\\b",
+    "\\basl\\b",
+    "\\b(which|what|wat) school (do|d|are|r)? ?(you|u)\\b",
+    "\\bwhere (do|d) (you|u) live\\b",
+    "\\b(what'?s|whats) (your|ur) (address|snap|insta|number|real name)\\b",
+    "\\bsend\\b.{0,20}\\b(selfie|pics?|pictures?|photos?)\\b",
+    "\\b(you'?re|ur|u r|you are) (so |really |very )?(pretty|beautiful|cute|hot|fit|sexy)\\b",
+    "\\b(boyfriend|girlfriend|bf|gf)\\?",
+    "\\bkeep (this|it) between us\\b"
+   ]
+  },
+  {
+   "id": "sold_to",
+   "focus": "money",
+   "weight": 0,
+   "only": "incoming",
+   "patterns": [
+    "\\b(investment|invest|bond|shares|crypto\\w*|bitcoin|pension|equity release|funeral plan|power of attorney|will writing)\\b",
+    "\\b(free|no obligation) (quote|survey|review|assessment|consultation)\\b",
+    "\\b(grant|government scheme|entitled to|you (may|could) (qualify|be eligible|be owed|be due))\\b",
+    "\\b(compensation|unclaimed|inheritance|lottery|postcode draw|prize draw)\\b",
+    "\\b(warranty|cover|renewal|subscription)\\b.{0,60}\\b(call|ring|phone)\\b",
+    "\\b(police|officer|detective|fraud (team|department|squad)|hmrc|trading standards)\\b",
+    "\\b(engineer|surveyor|courier|adviser|advisor)\\b.{0,40}\\b(visit|call round|collect)\\b"
+   ]
+  }
+ ]
+}

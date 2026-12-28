@@ -399,7 +399,7 @@ fun AllSetScreen(
         }
         if (onAudience != null) {
             Spacer(Modifier.height(20.dp))
-            AudienceChoice(audience, onAudience, help = false)
+            AudienceChoice(audience, onAudience)
         }
     }
 }

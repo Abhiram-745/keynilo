@@ -29,7 +29,7 @@ enum class RiskKind(val id: String, val title: String) {
             verdict.action != Action.BLOCK_AND_PAUSE -> null
             verdict.isCrisis -> DISTRESS
             verdict.label == Label.HARASSMENT || Policy.BLACKMAIL in verdict.reasons -> THREAT
-            verdict.reasons.any { it in Policy.HIDING } -> SECRECY
+            verdict.reasons.any { it in Policy.HIDING || it in Policy.TOO_CLOSE } -> SECRECY
             else -> SCAM
         }
     }

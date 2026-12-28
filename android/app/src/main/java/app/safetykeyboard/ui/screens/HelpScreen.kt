@@ -1,6 +1,5 @@
 package app.safetykeyboard.ui.screens
 
-import app.safetykeyboard.ui.components.BackRow
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.getValue
@@ -59,6 +58,27 @@ private fun moreLines(whose: Audience) = when (whose) {
     Audience.OLDER -> listOf(silverLine, bank, shout)
 }
 
+/** What people of that age are asked about most. */
+private fun tips(whose: Audience) = when (whose) {
+    Audience.YOUNG -> youngTips
+    Audience.ANYONE -> tips
+    Audience.OLDER -> olderTips
+}
+
+private val youngTips = listOf(
+    Triple("Someone wants a photo", Spot.Lock, "You never have to send one. If you already did, it’s not your fault. Childline can help to get it taken down."),
+    Triple("I should keep it secret", Spot.Key, "That’s a warning sign, even from someone nice. Tell an adult you trust. You’re not in trouble."),
+    Triple("Someone is upsetting me", Spot.Support, "You don’t have to reply. Save the message, block the sender and tell someone you trust."),
+    Triple("Easy money", Spot.Bank, "Never let anyone use your bank account, or carry a bag for them. It can be a crime, even if you didn’t know. Say no and tell someone at home."),
+)
+
+private val olderTips = listOf(
+    Triple("My “bank” called me", Spot.Bank, "Hang up. Wait a few minutes, then dial 159. Your bank never asks you to move money or to share a code."),
+    Triple("Someone is at the door", Spot.Shield, "You don’t have to open it. Don’t agree to any work or pay on the day. Ring someone you trust first."),
+    Triple("They want into my computer", Spot.Device, "Say no and hang up. Real companies don’t ring about a virus. If you let them in, turn it off and call your bank."),
+    Triple("Someone wants money", Spot.Parcel, "Call the person on a number you already know. If you’ve sent money, ring your bank straight away."),
+)
+
 private val tips = listOf(
     Triple("Someone wants money", Spot.Bank, "Pause before paying. Call the person on a number you already know. If you’ve sent money, contact your bank straight away."),
     Triple("An email looks suspicious", Spot.Mail, "Leave links and attachments alone. Open the company’s app yourself. To check the wording, select it and choose Check this message or Share."),
@@ -67,9 +87,8 @@ private val tips = listOf(
 
 /** 09 */
 @Composable
-fun HelpScreen(onCheck: () -> Unit = {}, onBack: (() -> Unit)? = null, whose: Audience = Audience.ANYONE, onOpen: (Intent) -> Unit) = ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
+fun HelpScreen(onCheck: () -> Unit = {}, whose: Audience = Audience.ANYONE, onOpen: (Intent) -> Unit) = ScrollPage(top = 12.dp, bottom = SafetySpace.tabBarClearance) {
     val first = Advice.lifeline(whose)
-    BackRow(onBack)
     PageTop("You’re not alone", "Unkind or upsetting messages are not your fault.")
     // The sofa stands on the card, with no gap.
     HelpScene(Modifier.fillMaxWidth().height(154.dp))
@@ -96,7 +115,7 @@ fun HelpScreen(onCheck: () -> Unit = {}, onBack: (() -> Unit)? = null, whose: Au
         add {
             LinkRow("Check a message", "Email, letter, screenshot", leading = { SpotIcon(Spot.Chats, delayMs = 60) }, onClick = onCheck)
         }
-        tips.forEachIndexed { index, tip ->
+        tips(whose).forEachIndexed { index, tip ->
             add {
                 Column {
                     LinkRow(tip.first, if (open == index) "Hide advice" else "Show advice",

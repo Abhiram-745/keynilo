@@ -20,6 +20,7 @@ import app.safetykeyboard.data.Appearance
 import app.safetykeyboard.data.Audience
 import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.data.Settings
+import app.safetykeyboard.detect.Focus
 import app.safetykeyboard.listen.ChatApp
 import app.safetykeyboard.model.ModelState
 import app.safetykeyboard.model.PhoneModel
@@ -64,15 +65,19 @@ class SettingsActions(
     val simpleHome: (Boolean) -> Unit = {},
     val web: () -> Unit = {},
     val people: () -> Unit = {},
+    val age: () -> Unit = {},
+    val closer: (Focus, Boolean) -> Unit = { _, _ -> },
+    val readAloud: (Boolean) -> Unit = {},
+    val family: () -> Unit = {},
 )
 
 /**
  * 10. The two switches that matter, and everything else one tap away under a plain name. Whoever has the simple home sees only what
  * they may want themselves, until they ask for the rest. [account] says who is signed in, or is null in a build
- * without accounts.
+ * without accounts, and [family] is there for a guardian, who can change settings for the others.
  */
 @Composable
-fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, actions: SettingsActions, onBack: () -> Unit, mayStop: Boolean = false, account: String? = null) =
+fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, actions: SettingsActions, onBack: () -> Unit, mayStop: Boolean = false, account: String? = null, family: String? = null) =
     DetailPage("Settings", onBack) {
         val stops = mayStop && choices.checkIncoming && setup.notifications
         if (!setup.done || stops) {
@@ -95,7 +100,7 @@ fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, actions: Sett
         if (short) {
             RowCard(rows = buildList {
                 add { SwitchRow("Larger text", "Easier to read", choices.largerText, onChange = actions.largerText) }
-                add { Place("Trusted people", "Add or change someone", Spot.People, actions.people) }
+                add { Place("Who uses this phone", choices.audience.label, Spot.People, actions.age) }
                 if (account != null) add { Place("Account", account, Spot.Key, actions.account) }
             })
             Spacer(Modifier.height(16.dp))
@@ -103,7 +108,9 @@ fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, actions: Sett
             return@DetailPage
         }
         RowCard(rows = buildList {
+            if (family != null) add { Place(family, "Settings for each person", Spot.People, actions.family) }
             if (account != null) add { Place("Account", account, Spot.Key, actions.account) }
+            add { Place("Who uses this phone", choices.audience.label, Spot.Support, actions.age) }
             add { Place("Message checks", "Apps and how careful", Spot.Shield, actions.checking) }
             add {
                 val on = listOf(choices.checkLinks && setup.links, choices.checkPages && setup.pages).count { it }
@@ -177,19 +184,45 @@ fun LookScreen(choices: Settings.Snapshot, actions: SettingsActions, onBack: () 
     Spacer(Modifier.height(16.dp))
     RowCard(rows = listOf(
         { SwitchRow("Larger text", "Easier to read", choices.largerText, onChange = actions.largerText) },
-        { SwitchRow("Simple home", "One page, big buttons", choices.simpleHome, onChange = actions.simpleHome) },
+        { SwitchRow("Simple home", "Fewer, bigger buttons", choices.simpleHome, onChange = actions.simpleHome) },
     ))
-    Spacer(Modifier.height(24.dp))
-    AudienceChoice(choices.audience, actions.audience)
 }
 
-/** Alerts for somebody of fifteen and of eighty need other words, and other people to turn to. Nothing else depends on it, and it stays here. */
+/** 10f. What depends on somebody's age, in one place. The switches follow the age until one is flipped. */
 @Composable
-internal fun AudienceChoice(chosen: Audience, onChoose: (Audience) -> Unit, help: Boolean = true) {
+fun AgeScreen(choices: Settings.Snapshot, actions: SettingsActions, onBack: () -> Unit) = DetailPage("Who uses this phone?", onBack) {
+    SegmentedControl(Audience.entries.map { it to it.label }, choices.audience, onSelect = actions.audience)
+    Spacer(Modifier.height(12.dp))
+    Crossfade(choices.audience, animationSpec = tween(200), label = "age") { Text(it.help, style = SafetyType.bodyLarge, color = SafetyColor.Grey) }
+    Section("Look more closely at", card = true)
+    RowCard(rows = Focus.entries.sortedByDescending { it in choices.audience.closer }.map { focus ->
+        { SwitchRow(focus.title, focus.about, focus in choices.closer) { actions.closer(focus, it) } }
+    })
+    Section("Made easier", card = true)
+    RowCard(rows = listOf(
+        { SwitchRow("Read alerts to me", "A button on each alert", choices.readAloud, onChange = actions.readAloud) },
+        { SwitchRow("Larger text", "Easier to read", choices.largerText, onChange = actions.largerText) },
+    ))
+    Spacer(Modifier.height(12.dp))
+    Text("Their age stays on this phone.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
+}
+
+internal val Focus.title get() = when (this) {
+    Focus.MONEY -> "Money scams"
+    Focus.STRANGERS -> "Strangers"
+}
+
+internal val Focus.about get() = when (this) {
+    Focus.MONEY -> "Fake banks, pensions, callers"
+    Focus.STRANGERS -> "Private photos, secrets, meeting up"
+}
+
+/** Somebody of fifteen and of eighty are tricked in other ways, and have other people to turn to. The answer stays on this phone. */
+@Composable
+internal fun AudienceChoice(chosen: Audience, onChoose: (Audience) -> Unit) {
     Text("Who uses this phone?", style = SafetyType.titleSmall, color = SafetyColor.Title)
     Spacer(Modifier.height(8.dp))
     SegmentedControl(Audience.entries.map { it to it.label }, chosen, onSelect = onChoose)
-    if (!help) return
     Spacer(Modifier.height(8.dp))
     Text(chosen.help, style = SafetyType.bodySmall, color = SafetyColor.Grey)
 }

@@ -60,6 +60,9 @@ object Policy {
     /** Asking someone to hide a chat is how grooming and many scams begin, so these get their own advice. */
     val HIDING = setOf("asks to keep a secret", "asks to move apps", "asks to delete chat")
 
+    /** What people ask who are after somebody young. Only the app's own rules know these (age_rules.json). */
+    val TOO_CLOSE = setOf("asks for private photos", "asks if you are alone", "asks to meet in secret")
+
     private val alwaysPause = setOf("threat of violence", BLACKMAIL, ENCOURAGES_SELF_HARM, MAY_BE_IN_CRISIS)
 
     fun actionFor(label: Label, confidence: Double, reasons: Collection<String>): Action = when {
