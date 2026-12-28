@@ -28,6 +28,8 @@ SOURCES = {
     "lines.csv": ("lin-says/everyday-english-conversations", "d29cf035e3ac004d3c31b842a8bebd8d959dcf63", "data/lines.csv"),
     "otp.csv": ("alusci/sms-otp-spam-dataset", "02b19da712a39a743fe8674a80b380b6fd4b99e8", "SMS_OTP_10000_samples.csv"),
     "mhs.parquet": ("ucberkeley-dlab/measuring-hate-speech", "5468f6e118396646b02a2f691e771f6b6d9502ea", "measuring-hate-speech.parquet"),
+    "mails.jsonl": ("DaveyD347/synthetic-phishing-emails", "9b79736e6f8b750bdd59f583d5a173c5665ef256", "data/train.jsonl"),
+    "mails2.jsonl": ("infosec4tc/phishing-email-detection-synthetic", "ad9796afc9dbae6fa8b96f6ede2d8be495e66bc6", "phishing_emails_v1.jsonl"),
 }
 
 
@@ -197,6 +199,7 @@ def main():
     p.add_argument("--out", type=Path, default=HERE / "data")
     p.add_argument("--cache", type=Path, default=HERE / "data/downloads")
     p.add_argument("--extra", type=Path, help="more messages from expand.py")
+    p.add_argument("--imagined", type=Path, help="messages from imagine.py")
     p.add_argument("--earlier", type=Path, help="train.jsonl of an earlier run, in its chat format. The messages of open sets are in here already")
     a = p.parse_args()
     fetch(a.cache)
@@ -234,6 +237,9 @@ def main():
         add_test(f"phone notices: {want}", rows, len(rows))
         rows = [(want, "INCOMING", t) for w, t in read_pairs("phone_notices.txt") if w == want]
         add_test(f"more notices: {want}", rows, len(rows))
+    for want in ("safe", "risky", "crisis"):
+        rows = [r for r in read_list("device_check.txt") if r[0] == want]
+        add_test(f"all kinds: {want}", rows, len(rows))
     test_words = {words(normalise(t["text"])) for t in test}
     exact = {normalise(t["text"]).lower() for t in test}
 
@@ -274,6 +280,20 @@ def main():
     otp = pd.read_csv(a.cache / "otp.csv")
     for text in otp[otp.label == "valid"].sms_text.sample(80, random_state=7):
         add("sms-otp", text, "INCOMING", "safe", ["routine service message"], 0.95)
+
+    # Whole mails are longer than what a notification shows, and those of one template are all alike.
+    mails = pd.read_json(a.cache / "mails.jsonl", lines=True).sample(frac=1, random_state=7).groupby("template_id").head(45)
+    more_mails = pd.read_json(a.cache / "mails2.jsonl", lines=True).sample(frac=1, random_state=7).groupby("category").head(60)
+    for source, text, bad in [("synthetic-phishing-emails", f"{m.subject}\n{m.body}", m.label == 1) for m in mails.itertuples()] + \
+                             [("phishing-email-synthetic", m.text.removeprefix("Subject: "), m.label_int == 1) for m in more_mails.itertuples()]:
+        text = text[:450]
+        add(source, text, "INCOMING", *(label_scam(normalise(text), "mail") if bad else ("safe", ["routine service message"], 0.95)))
+
+    if a.imagined and a.imagined.exists():
+        for line in a.imagined.read_text(encoding="utf-8").splitlines():
+            e = json.loads(line)
+            if e["sorted"] == e["meant"] and e["sure"] >= 0.7:
+                add("imagined", e["text"], e["way"], e["label"], e["reasons"], e["confidence"])
 
     if a.earlier and a.earlier.exists():
         for line in a.earlier.read_text(encoding="utf-8").splitlines():
