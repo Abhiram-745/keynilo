@@ -29,6 +29,9 @@ import app.safetykeyboard.family.SharedSettings
 import app.safetykeyboard.family.Trouble
 import app.safetykeyboard.family.User
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -464,7 +467,8 @@ class FamilyFlowTest {
         rule.onNodeWithText("Ask Grandad Joe first").performScrollTo().assertIsDisplayed()
         assertFalse(there("How careful?"))
         server.family = Shahs.seenBy(Shahs.priya, Shahs.priya, Shahs.joe.copy(settings = SharedSettings(simpleHome = true), revision = 1))
-        runBlocking { app.graph.families.refresh() }
+        // Not with runBlocking: the open page may be asking too, and it needs this thread to finish.
+        CoroutineScope(Dispatchers.IO).launch { app.graph.families.refresh() }
         rule.waitUntil(5_000) { there("How careful?") }
         tap("Larger text")
         rule.waitUntil(5_000) { there("How careful?") && server.family?.members?.last()?.settings == SharedSettings(largerText = true, simpleHome = true) }
