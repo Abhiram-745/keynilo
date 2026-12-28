@@ -1,9 +1,9 @@
 """Writes the reading pages of the site: privacy.html and terms.html, out of docs/, install.html, questions.html
-and 404.html.
+and 404.html, and pricing.html and enterprise.html out of art/pages/.
 
     python3 landing/art/pages.py      run it again after a change to docs/PRIVACY_POLICY.md or docs/TERMS.md
 
-The top of a page and its footer come from tour.html, so that a change there needs a new run too.
+The menu and the footer come from tour.html, so that a change there needs a new run too.
 """
 import re
 import sys
@@ -16,6 +16,7 @@ from privacy_page import block  # noqa: E402
 TOUR = (SITE / "tour.html").read_text(encoding="utf-8")
 between = lambda a, b: TOUR[TOUR.index(a):TOUR.index(b) + len(b)]
 SYMBOLS, FOOTER = between('<svg width="0"', "</svg>\n\n").strip(), between("<footer>", "</footer>")
+BAR = between('  <nav class="bar"', "Try it on Android</a>\n  </div>").replace(' aria-current="page"', "")
 INSTALL = """
 <ol class="steps">
 <li><h2>Download it</h2><p>Open this page on your Android phone and tap the button. If your browser asks whether to keep the file, keep it.</p><a class="button" data-get href="https://github.com/Abhiram-745/keynilo/releases/latest">Download Keynilo<svg aria-hidden="true"><use href="#arrow"/></svg></a></li>
@@ -55,16 +56,16 @@ def curly(text):
     return re.sub(r'(<[^>]*>)|"([^"<>]*)"', lambda m: m[1] or f"“{m[2]}”", text)
 
 
-def page(name, title, about, lead, body):
+def shell(name, title, headline, about, style, body, scripts=""):
     (SITE / f"{name}.html").write_text(f"""<!doctype html>
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Keynilo: {title[0].lower() + title[1:]}</title>
+<title>{title}</title>
 <meta name="description" content="{about}">
 <meta name="theme-color" content="#9FE870">
-<meta property="og:title" content="{title}">
+<meta property="og:title" content="{headline}">
 <meta property="og:description" content="{about}">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://keynilo.vercel.app/img/share.jpg">
@@ -72,19 +73,26 @@ def page(name, title, about, lead, body):
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage_grotesque_extrabold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="read.css">
+<link rel="stylesheet" href="{style}">
+<script>document.documentElement.classList.add('js')</script>
 <script src="get.js" defer></script>
+<script src="site.js" defer></script>
 </head>
 <body>
 
 {SYMBOLS}
 
-<header class="top" id="top">
-  <nav class="bar" aria-label="Main">
-    <a class="brand" href="./"><svg aria-hidden="true"><use href="#logo"/></svg>Keynilo</a>
-    <a class="quiet" href="tour.html">Tour</a>
-    <a class="button small dark" href="./#get">Try it</a>
-  </nav>
+{body}
+
+{FOOTER}
+</body>
+</html>
+""", encoding="utf-8")
+
+
+def page(name, title, about, lead, body):
+    shell(name, f"Keynilo: {title[0].lower() + title[1:]}", title, about, "read.css", f"""<header class="top" id="top">
+{BAR}
   <img class="cloud a" src="img/cloud-a.webp" alt="" width="700" height="300">
   <img class="guard" src="img/guardian/watch-still.webp" alt="" width="660" height="730">
   <div class="layer front" aria-hidden="true"><img src="img/day-front.webp" alt="" width="2400" height="520"></div>
@@ -93,12 +101,19 @@ def page(name, title, about, lead, body):
 
 <main class="read">
 {body}
-</main>
+</main>""")
 
-{FOOTER}
-</body>
-</html>
-""", encoding="utf-8")
+
+def plan(name, title, headline, about):
+    bar = BAR.replace(f'<a href="{name}.html">', f'<a href="{name}.html" aria-current="page">', 1)
+    body = (SITE / "art/pages" / f"{name}.html").read_text(encoding="utf-8").strip()
+    shell(name, title, headline, about, "plans.css", f"""<header class="masthead" id="top">
+{bar}
+</header>
+
+<main>
+{body}
+</main>""")
 
 
 def document(file, name, about):
@@ -110,6 +125,10 @@ document("PRIVACY_POLICY.md", "privacy", "What Keynilo looks at, what it keeps, 
 document("TERMS.md", "terms", "The terms for using Keynilo, in plain words.")
 page("install", "Install Keynilo", "How to put Keynilo on your Android phone, step by step.", "<p>It takes four steps, on your Android phone.</p>", INSTALL)
 page("questions", "Got questions?", "Which phones Keynilo works on, what it can see, and how family alerts work.", "<p>Short answers to what people ask most.</p>", QUESTIONS)
+plan("pricing", "Keynilo pricing: free for you and your family", "Free for you and your family",
+     "Keynilo is free for people and families. Care homes, charities and other organisations can contact us.")
+plan("enterprise", "Keynilo Enterprise: for care homes and charities", "Help more people spot scams",
+     "Keynilo for care homes, retirement villages and charities. It warns people about scam messages on their own phones.")
 page("404", "Lost page", "There is nothing at this address.", "<p>There’s nothing at this address.</p>", """
 <div class="lost"><img src="img/art-choose.webp" alt="" width="944" height="972"><div><p>The link may be old, or have a typing mistake in it.</p><a class="button" href="./">Go to the start</a></div></div>
 """)
