@@ -5,7 +5,10 @@ import { aim, around, face, looped, painting, spring, steps } from './painting.m
 
 const LOOP = 10, BUZZ = 3, { late, wave, blink } = looped(LOOP)
 const { scene, part, blush } = painting('bus', 'On the bus', LOOP, [4, 4, 4, 4])
-const sway = (t) => 1.1 * wave(t, 2) + .45 * wave(t, 5, .2), bump = (t) => 2 * spring(t, 1.4, { quick: 15, fade: 6 }) + 1.6 * spring(t, 7.2, { quick: 15, fade: 6 })
+/* A bump throws her up. At a stop the bus brakes, and she swings round the pole. */
+const BUMP = 1.2, BRAKE = 7.3
+const sway = (t) => 1 * wave(t, 2) + .5 * wave(t, 5, .2) + steps([BRAKE, 0], [BRAKE + .4, -3.3], [BRAKE + .75, -3], [BRAKE + 1.15, 2], [BRAKE + 1.5, -.9], [BRAKE + 1.9, 0])(t)
+const bump = (t) => steps([BUMP, 0], [BUMP + .09, -1.6], [BUMP + .26, 5.2], [BUMP + .5, -3], [BUMP + .72, 1.4], [BUMP + 1, 0], [5.2, 0], [5.28, -1], [5.42, 3.2], [5.62, -1.8], [5.85, 0])(t)
 const buzz = (t) => Math.max(hump(t, BUZZ, BUZZ + .04, BUZZ + .3, BUZZ + .34), hump(t, BUZZ + .5, BUZZ + .54, BUZZ + .8, BUZZ + .84)), shake = (t) => buzz(t) * Math.sin(t * 2 * Math.PI * 14)
 const up = steps([BUZZ + .2, 0], [BUZZ + .4, -.08], [BUZZ + .9, 1.06], [BUZZ + 1.1, 1], [7.4, 1], [8.4, 0])
 const glad = steps([BUZZ + 1.2, 0], [BUZZ + 1.6, 1], [7.2, 1], [8, 0]), out = steps([.2, 0], [.5, 1], [2.8, 1], [3.05, 0], [8.4, 0], [8.8, 1], [9.7, 1], [10, 0])
@@ -22,21 +25,29 @@ strip('far trees', 330, 2, (x) => [puff(x + 60, 318, 1.1, '#eae8cd'), puff(x + 2
 strip('near trees', 560, 3, (x) => [puff(x + 120, 330, 1.2, '#dbe0bd'), puff(x + 400, 350, 1, '#dbe0bd')])
 scene.part('shine', { within: panes, shapes: [{ ...fill('#fffaf0', pane([30, 130], [44, 130], [6, 260], [0, 240]), pane([200, 215], [222, 215], [170, 330], [156, 320]), pane([460, 180], [470, 190], [440, 300], [438, 260]), pane([540, 200], [550, 210], [508, 330], [501, 310])), alpha: 55 }] })
 
+/* The pole goes on behind her phone. */
+scene.part('far pole', { shapes: [fill('#67806d', rounded([[421.5, 262], [437, 262], [437, 402], [421.5, 402]], 1)), fill('#97a992', rounded([[427.5, 262], [430.5, 262], [430.5, 402], [427.5, 402]], 1))] })
+
 /* Her feet stay, her hips and shoulders give way. */
 const hip = [265, 640], lean = (t) => sway(t)
-scene.part('ride', { joint: hip, turn: lean, at: (t) => [0, bump(t)] })
+scene.part('ride', { joint: hip, turn: lean, size: (t) => [100 - .35 * bump(t), 100 + bump(t)] })
 part('body', { parent: 'ride', joint: hip, size: (t) => [100, 100 + .5 * breath(t)] })
-scene.part('raise', { parent: 'ride', joint: [410, 420], at: (t) => [-4 * up(t) + shake(t), -6 * up(t)], turn: (t) => -5 * up(t) + shake(t) * .7 })
+scene.part('raise', { parent: 'ride', joint: [410, 420], at: (t) => [-10 * up(t) + 2.5 * shake(t), -20 * up(t) - 5 * late(bump, .06)(t)], turn: (t) => -9 * up(t) + shake(t) * 2 })
 part('phone', { parent: 'raise', joint: [410, 390] })
 part('hand', { parent: 'raise', joint: [410, 390] })
 part('pole')
-part('pole hand', { joint: [114, 300], turn: (t) => -1.5 * sway(t) })
+part('pole hand', { joint: [114, 300], turn: (t) => -2.2 * sway(t), at: (t) => [0, -1.6 * bump(t)] })
 
-part('head', { parent: 'ride', joint: [265, 245], at: (t) => [0, -.7 * breath(t) + .5 * late(bump, .07)(t)], turn: (t) => -1.4 * late(sway, .1)(t) + 3.4 * late(up, .08)(t) - 3 * out(t) - 2.4 * late(glad, .05)(t), over: blush(0, 1) })
-part('curl', { parent: 'head', joint: [353, 188], turn: (t) => -3.2 * late(sway, .3)(t) + 4 * late(bump, .12)(t) - 5 * late(up, .25)(t) + 5 * late(up, .1)(t) })
-part('earring', { parent: 'head', joint: [230, 201], turn: (t) => -5 * late(sway, .3)(t) + 8 * late(bump, .1)(t) })
+part('head', { parent: 'ride', joint: [265, 245], at: (t) => [0, -.7 * breath(t) - 1.2 * late(bump, .06)(t)], turn: (t) => -1.4 * late(sway, .1)(t) + 6 * late(up, .08)(t) - 6 * out(t) - 5 * late(glad, .05)(t) + 2.2 * glad(t) * Math.sin(t * 9), over: blush(0, 1) })
+part('curl', { parent: 'head', joint: [353, 188], turn: (t) => -3.2 * late(sway, .3)(t) + 5 * late(bump, .12)(t) - 5 * late(up, .25)(t) + 5 * late(up, .1)(t) })
+part('earring', { parent: 'head', joint: [230, 201], turn: (t) => -5 * late(sway, .3)(t) + 9 * late(bump, .1)(t) })
 face(part, {
   eyes: [[284, 186], [328, 191]], brows: [[283, 162], [333, 166]], mouth: [298, 227],
   gaze: (t) => [3 - 5.5 * out(t), 1.6 - 3 * out(t)], lift: (t) => 5 * hump(t, BUZZ + .1, BUZZ + .25, BUZZ + 2, BUZZ + 3) + 1.5 * glad(t), lids: (t) => 1 - blink(.35, 2.9, 5.8, 8.6)(t), smile: (t) => 24 * glad(t),
 })
+/* What Mum wrote */
+const note = steps([BUZZ + .25, 0], [BUZZ + .5, 118], [BUZZ + .7, 94], [BUZZ + .9, 100], [6.9, 100], [7.1, 0]), beat = (t) => 100 + 16 * Math.max(0, Math.sin((t - 4.1) * 2 * Math.PI / .8)) ** 3
+scene.part('note', { joint: [446, 262], size: (t) => [note(t), note(t)], turn: (t) => 3 * wave(t, 5) - 1.6 * sway(t), at: (t) => [0, 3 * wave(t, 4, .3) - 3 * late(bump, .1)(t)],
+  shapes: [fill('#1d4a26', rounded([[398, 158], [500, 158], [500, 236], [464, 236], [446, 260], [436, 236], [398, 236]], 13))] })
+scene.part('heart', { parent: 'note', joint: [449, 200], size: (t) => [beat(t), beat(t)], shapes: [fill('#f0744c', oval(438.5, 191, 13.5, 13.5), oval(459.5, 191, 13.5, 13.5), rounded([[426.5, 196], [449, 186], [471.5, 196], [449, 223]], 3))] })
 export default scene

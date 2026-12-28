@@ -5,7 +5,7 @@
 import cv2
 import numpy as np
 
-from puppet import HERE, SITE, fill, grow, skin
+from puppet import HERE, SITE, fill, grow, ink, skin
 
 OUT = HERE / 'puppets'
 paint = lambda hexa: np.float32([int(hexa[k:k + 2], 16) for k in (5, 3, 1)])
@@ -72,6 +72,26 @@ def palm():
     save('palm', big(guess), np.clip(big(a[box]), 0, 1))
 
 
+def pupil():
+    """What the magnifying glass shows of a face: skin, a very big eye, and the shine of the glass over it."""
+    p = cv2.imread(str(SITE / 'img/art-lens.webp'), cv2.IMREAD_UNCHANGED)
+    colour, S = p[..., :3].astype(np.float32), 2
+    face = np.median(colour[100:120, 330:440].reshape(-1, 3), axis=0)
+    glass = np.zeros(p.shape[:2], np.float32)
+    cv2.fillPoly(glass, [cv2.ellipse2Poly((109, 282), (79, 104), -12, 0, 360, 4)], 1)
+    calm = np.median(colour[glass > 0], axis=0)
+    shine = np.clip((colour - calm).mean(axis=2) / 38, 0, 1)
+    shine = cv2.GaussianBlur(shine, (0, 0), 1.2)[..., None] * .8
+    yy, xx = np.mgrid[:p.shape[0], :p.shape[1]].astype(np.float32)
+    edge = np.clip(np.hypot((xx - 109) / 80, (yy - 282) / 105) - .62, 0, .4)[..., None] * .55
+    skin_ = (face + grain(p.shape[:2], 6)) * (1 - edge)
+    out = skin_ * (1 - shine) + np.float32([215, 236, 250]) * shine
+    save('looking-glass', out, cv2.GaussianBlur(glass, (0, 0), .8))
+    a = np.zeros((120 * S, 90 * S), np.float32)
+    cv2.ellipse(a, (45 * S, 60 * S), (29 * S, 42 * S), 0, 0, 360, 1, -1, cv2.LINE_AA)
+    save('big-eye', np.ones((*a.shape, 3), np.float32) * np.float32([14, 24, 36]) + grain(a.shape, 3), a)
+
+
 def biscuit():
     S = 160
     yy, xx = np.mgrid[:S, :S].astype(np.float32)
@@ -99,6 +119,16 @@ def drop():
     save('drop', np.ones((60, 60, 3), np.float32) * paint('#7a4320') + grain((60, 60)), a)
 
 
+def awake():
+    """Grandad's open eyes from the selfie, for when he starts up in his armchair."""
+    p = cv2.imread(str(SITE / 'img/art-everyone.webp'), cv2.IMREAD_UNCHANGED)[..., :3]
+    for k, (x, y, w, h) in enumerate([(859, 172, 13, 20), (924, 165, 14, 20)], 1):
+        spot = np.zeros(p.shape[:2], np.uint8)
+        cv2.ellipse(spot, ((x + w / 2, y + h / 2), (w + 5, h + 5), 0), 1, -1)
+        a = ink(spot.astype(np.float32), p, 'dark')
+        save(f'awake-{k}', grow(p, a > .85), a)
+
+
 if __name__ == '__main__':
-    for make in (letter, palm, biscuit, drop):
+    for make in (letter, palm, pupil, biscuit, drop, awake):
         make()
