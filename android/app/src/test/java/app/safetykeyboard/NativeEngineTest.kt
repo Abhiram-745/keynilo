@@ -109,6 +109,20 @@ class NativeEngineTest {
     }
 
     @Test
+    fun aPhoneMayTalkAboutItself() = runBlocking {
+        val handle = load()
+        try {
+            val cases = check("notices_check.txt", handle)
+            val alarms = cases.count { it.want == "safe" && it.got != "safe" }
+            val missed = cases.count { it.want != "safe" && it.got == "safe" }
+            println("phone notices: $alarms of ${cases.count { it.want == "safe" }} harmless ones got a card, $missed of ${cases.count { it.want != "safe" }} fake ones got none")
+            assertTrue("$alarms harmless notices got a card", alarms <= cases.count { it.want == "safe" } / 20)
+        } finally {
+            NativeLlama.free(handle)
+        }
+    }
+
+    @Test
     fun everyAnswerFollowsTheSchema() {
         val handle = load()
         try {
