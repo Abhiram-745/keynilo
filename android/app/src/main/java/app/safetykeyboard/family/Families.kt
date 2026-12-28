@@ -221,9 +221,11 @@ class Families(
     /** A member tries out whether alerts arrive. It goes the same way as a real one. */
     suspend fun test() = send(RiskKind.TEST, GuardianAlerts.time(System.currentTimeMillis(), ZoneId.systemDefault()))
 
-    /** In the background, for a member. A no that came after the message counts too. */
-    suspend fun raise(kind: RiskKind, at: String) {
-        if (current()?.sharing == true) send(kind, at)
+    /** In the background, for a member. A no that came after the message counts too, and so does another person: [me] is who it was about. */
+    suspend fun raise(kind: RiskKind, at: String, me: String?) {
+        val now = current()
+        if (now == null && !store.readable) throw FamilyException(Trouble.OFFLINE)   // the phone could not read who we are, so try again
+        if (now?.sharing == true && (me == null || me == now.me)) send(kind, at)
     }
 
     private suspend fun send(kind: RiskKind, at: String) {
@@ -251,20 +253,20 @@ class GuardianAlerts(
     private val family: suspend () -> Family?,
     private val clock: () -> Long = System::currentTimeMillis,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
-    private val send: (RiskKind, at: String) -> Unit,
+    private val send: (RiskKind, at: String, me: String) -> Unit,
 ) {
     private val last = EnumMap<RiskKind, Long>(RiskKind::class.java)
 
     suspend fun about(verdict: Verdict) {
         val kind = RiskKind.of(verdict) ?: return
-        if (family()?.sharing != true) return
+        val mine = family()?.takeIf { it.sharing } ?: return
         val now = clock()
         synchronized(last) {
             // The server counts as well. This saves it the trouble when one message comes in five pieces.
             if (now - (last[kind] ?: 0) < PAUSE_MS) return
             last[kind] = now
         }
-        send(kind, time(now, zone()))
+        send(kind, time(now, zone()), mine.me)
     }
 
     companion object {

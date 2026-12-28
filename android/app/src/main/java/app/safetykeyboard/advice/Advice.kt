@@ -12,6 +12,11 @@ import app.safetykeyboard.detect.Verdict
 /** One thing the user can do, such as phoning a helpline. [button] is what it is called on a button. */
 class Help(val text: String, val button: String = text, val intent: () -> Intent)
 
+/** Somebody to talk to at once. */
+data class Lifeline(val name: String, val number: String, val terms: String) {
+    fun dial() = Advice.dial(number.replace(" ", ""))
+}
+
 /** What to say for each kind of risk. Plain words, short sentences, no blame. Have real users read these. */
 class Advice(val title: String, val summary: String, val help: List<Help>, val steps: List<String> = emptyList(), val calm: Boolean = false) {
     companion object {
@@ -30,6 +35,9 @@ class Advice(val title: String, val summary: String, val help: List<Help>, val s
 
         /** Run by Childline and the Internet Watch Foundation, for people under 18. */
         private val reportRemove = Help("Get a picture of you taken down (under 18)", "Report Remove") { Intent(Intent.ACTION_VIEW, "https://www.childline.org.uk/remove".toUri()) }
+
+        /** The one line to put on a button while somebody is having a hard time. */
+        fun lifeline(whose: Audience): Lifeline = if (whose == Audience.YOUNG) Lifeline("Childline", "0800 1111", "free") else Lifeline("Samaritans", "116 123", "free, day or night")
 
         /** For somebody who worries about someone else, whatever their age. */
         val listeners: List<Help> get() = listeners(Audience.ANYONE)

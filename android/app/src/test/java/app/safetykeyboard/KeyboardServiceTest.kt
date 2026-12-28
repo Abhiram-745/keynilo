@@ -17,6 +17,8 @@ import app.safetykeyboard.data.Carefulness
 import app.safetykeyboard.detect.Action
 import app.safetykeyboard.detect.Direction
 import app.safetykeyboard.detect.Label
+import app.safetykeyboard.data.Audience
+import app.safetykeyboard.detect.Policy
 import app.safetykeyboard.detect.PreFilter
 import app.safetykeyboard.detect.RiskStore
 import app.safetykeyboard.detect.SafetyClassifier
@@ -277,6 +279,32 @@ class KeyboardServiceTest {
         assertEquals(1, box.sent.size)
         assertTrue(card!!.nudge.support)
         assertEquals("Call 116 123", card!!.call?.label)
+    }
+
+    @Test
+    fun sayingThatUnkindWordsAreFineDoesNotHideACallForHelp() {
+        fun answer(reasons: List<String>) = Verdict(Label.HARASSMENT, .97, reasons, Action.WARN, Source.MODEL)
+        val model = object : SafetyClassifier {
+            override suspend fun classify(clean: String, direction: Direction) = answer(listOf(if ("anymore" in clean) Policy.MAY_BE_IN_CRISIS else "insult"))
+        }
+        SafetyPipeline.use(SafetyPipeline(PreFilter(app.assets.open("prefilter_rules.json").bufferedReader().readText()), model, { Carefulness.CAREFUL }, true))
+        open()
+        keyboard.say("you are such an idiot")
+        pause()
+        press("It’s fine")
+        assertNull(card)
+        keyboard.say(" and I don't want to be here anymore")
+        pause()
+        assertTrue(card!!.nudge.support)
+    }
+
+    @Test
+    fun youngPeopleGetChildline() {
+        app.graph.settings.audience = Audience.YOUNG
+        open()
+        keyboard.say("I don't want to be here anymore")
+        pause()
+        assertEquals("Call 0800 1111", card!!.call?.label)
     }
 
     @Test

@@ -63,9 +63,9 @@ fun FamilyAlertScreen(notice: Notice, whenItWas: String, who: Person?, actions: 
     }
     Spacer(Modifier.height(20.dp))
     if (who != null) {
-        SafetyButton("Call ${notice.name}", Modifier.fillMaxWidth(), icon = SafetyIcons.Phone) { actions.call(who) }
+        SafetyButton("Call ${who.name}", Modifier.fillMaxWidth(), icon = SafetyIcons.Phone) { actions.call(who) }
         Spacer(Modifier.height(12.dp))
-        SafetyButton("Text ${notice.name}", Modifier.fillMaxWidth(), ButtonKind.Secondary, SafetyIcons.Chat) { actions.text(who) }
+        SafetyButton("Text ${who.name}", Modifier.fillMaxWidth(), ButtonKind.Secondary, SafetyIcons.Chat) { actions.text(who) }
     } else {
         SafetyButton("Add ${notice.name}’s number", Modifier.fillMaxWidth(), icon = SafetyIcons.Phone, onClick = actions.add)
         Spacer(Modifier.height(8.dp))
@@ -111,8 +111,12 @@ internal class GuardianAdvice private constructor(val chip: String, val steps: L
     }
 }
 
-/** The one person on the People page that a member's name can mean. Two of them, and we don't guess whom to call. */
+/**
+ * The one person on the People page that a member's name can mean. Two of them, and we don't guess whom to call. A first name is
+ * enough if that is all that one of the two has: "Sam" can be Sam Shah, but Sam Jones can't.
+ */
 internal fun List<Person>.named(name: String): Person? {
     fun first(words: String) = words.trim().substringBefore(' ')
-    return singleOrNull { it.name.trim().equals(name.trim(), ignoreCase = true) } ?: singleOrNull { first(it.name).equals(first(name), ignoreCase = true) }
+    fun short(words: String) = ' ' !in words.trim()
+    return singleOrNull { it.name.trim().equals(name.trim(), ignoreCase = true) } ?: filter { first(it.name).equals(first(name), ignoreCase = true) }.singleOrNull()?.takeIf { short(it.name) || short(name) }
 }

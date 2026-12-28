@@ -57,6 +57,12 @@ class ModelDownloaderTest {
     private fun failure(block: () -> Unit) = assertThrows(DownloadException::class.java) { block() }.failure
 
     @Test
+    fun aDiskThatRefusesIsAFailureAndNotACrash() {
+        part.mkdirs()   // nothing can be written to a folder
+        assertEquals(Failure.DISK, failure { downloader().go() })
+    }
+
+    @Test
     fun downloadsChecksAndInstalls() {
         val seen = mutableListOf<Long>()
         assertTrue(downloader().run({ true }, { seen += it }, {}))

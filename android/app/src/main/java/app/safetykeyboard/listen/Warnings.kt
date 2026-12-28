@@ -27,6 +27,12 @@ object Warnings {
     fun allowed(context: Context): Boolean =
         Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
+    /** Whether a banner can really come up: Android can also be told to hide all of ours, or only this kind. */
+    fun heard(context: Context): Boolean {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        return allowed(context) && manager.areNotificationsEnabled() && manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
     /** [quiet] when the island is already saying it: then this only waits in the list, without a banner or a sound. */
     fun show(context: Context, alert: Alert, quiet: Boolean = false) {
         if (!allowed(context)) return   // the alert is still on the home screen, and the keyboard still speaks up

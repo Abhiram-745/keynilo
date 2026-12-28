@@ -24,6 +24,7 @@ object FamilyWork {
     private const val LOOK_NOW = "family_look_now"
     internal const val KIND = "kind"
     internal const val AT = "at"
+    internal const val ME = "me"
     internal const val NOW = "now"
     private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
@@ -39,10 +40,10 @@ object FamilyWork {
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS).soon().build())
     }
 
-    /** Waits for a connection if there is none, and tries again if the server does not answer. */
-    fun raise(context: Context, kind: RiskKind, at: String) {
+    /** Waits for a connection if there is none, and tries again if the server does not answer. [me] is who got the message: somebody else may be signed in by then. */
+    fun raise(context: Context, kind: RiskKind, at: String, me: String) {
         WorkManager.getInstance(context).enqueue(
-            OneTimeWorkRequestBuilder<RaiseWorker>().setConstraints(online).setInputData(workDataOf(KIND to kind.id, AT to at))
+            OneTimeWorkRequestBuilder<RaiseWorker>().setConstraints(online).setInputData(workDataOf(KIND to kind.id, AT to at, ME to me))
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS).soon().build(),
         )
     }
@@ -75,7 +76,7 @@ class RaiseWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val kind = RiskKind.of(inputData.getString(FamilyWork.KIND)) ?: return Result.failure()
         val at = inputData.getString(FamilyWork.AT) ?: return Result.failure()
         return try {
-            applicationContext.graph.families.raise(kind, at)
+            applicationContext.graph.families.raise(kind, at, inputData.getString(FamilyWork.ME))
             FamilyNotes.working(applicationContext)
             Result.success()
         } catch (e: FamilyException) {

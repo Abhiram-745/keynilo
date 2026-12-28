@@ -655,12 +655,13 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                     composable(Routes.ALL_SET) {
                         val guardian = family?.takeIf { !it.guarding }?.guardians?.firstOrNull()?.name
                         val helper = settings.who == Who.HELPER
+                        val on = protection(choices, setup).let { it == Protection.On || it == Protection.Partly }
                         AllSetScreen(choices.name, { settings.name = it.trim() }, onAddPerson = { sheet = Sheet.EditPerson(null, name = guardian.orEmpty()) }, onHome = {
                             tab = Tab.Home
                             home()
                         }, trusted = people.firstOrNull()?.name?.substringBefore(' '), audience = choices.audience, onAudience = if (helper) null else ({ settings.audience = it }),
                             add = if (helper) null else if (guardian != null) "Add $guardian’s number" else "Add someone I trust",
-                            text = if (helper) "Your family is waiting on Home." else if (guardian != null && people.isEmpty()) "With $guardian’s number, calling them is one tap." else null)
+                            ready = on || helper, text = if (helper) "Your family is waiting on Home." else if (!on) "Nothing is checked yet. Finish on Home." else if (guardian != null && people.isEmpty()) "With $guardian’s number, calling them is one tap." else null)
                     }
                     composable(Routes.MAIN) {
                         val arriving = remember { settingUp }
@@ -668,24 +669,25 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                         BackHandler(tab != Tab.Home) { tab = Tab.Home }
                         val simple = choices.simpleHome
                         val told by produceState(emptyList<FamilyAlert>(), family?.guarding) { if (family?.guarding == true) graph.families.alerts.collect { value = it } }
+                        val hushed = listening && !setup.heard
                         val home = HomeData(
                             choices.name, protection(choices, setup), week, alerts, alerts.any { it.time > choices.alertsSeen }, now, model, offline, familyWaiting,
-                            mayStop = listening && keep.next != null, offerIsland = !choices.island && !settings.sawIsland, offerWeb = !choices.checkLinks && !choices.checkPages && !settings.sawWeb, people = people, family = family.takeIf { familiesOffered }, familyAlerts = told,
+                            hushed = hushed, mayStop = listening && keep.next != null, offerIsland = !choices.island && !settings.sawIsland, offerWeb = !choices.checkLinks && !choices.checkPages && !settings.sawWeb, people = people, family = family.takeIf { familiesOffered }, familyAlerts = told,
                         )
                         val leaveTab = if (simple) ({ tab = Tab.Home }) else null
                         val doing = HomeActions(
                             name = { sheet = Sheet.Name }, settings = { go(Routes.SETTINGS) }, alerts = { go(Routes.ALERTS) },
-                            protection = { if (setup.done) go(Routes.SETTINGS) else setUp() },
+                            protection = { if (!setup.done) setUp() else if (hushed) openOurNotifications() else go(Routes.SETTINGS) }, warnings = ::openOurNotifications,
                             ask = ::askSomeone, addPerson = { sheet = Sheet.EditPerson(null, name = family?.takeIf { !it.guarding && simple }?.guardians?.firstOrNull()?.name.orEmpty()) },
                             call = { open(Advice.dial(it.number)) }, askOne = ::ask,
-                            finishFamily = { sheet = Sheet.FamilyMode }, family = { go(FamilyRoutes.HOME) }, invite = { go(FamilyRoutes.INVITE) }, help = { tab = Tab.Help },
+                            finishFamily = { sheet = Sheet.FamilyMode }, family = { go(FamilyRoutes.HOME) }, invite = { go(FamilyRoutes.INVITE) }, help = { tab = Tab.Help }, people = { tab = Tab.People },
                             model = { go(Routes.MODEL) }, alert = { go("${Routes.ALERT}/${it.id}") }, keep = { go(Routes.KEEP) }, island = { go(Routes.ISLAND) }, web = { go(Routes.WEB) },
                         )
                         MainTabs(tab, { tab = it }, arriving, bar = !simple) { current ->
                             when (current) {
                                 Tab.Home -> if (simple) SimpleHomeScreen(home, doing) else HomeScreen(home, doing)
                                 Tab.People -> PeopleScreen(people, { sheet = Sheet.EditPerson(null, it) }, family, if (familiesOffered) ({ go(FamilyRoutes.HOME) }) else null, leaveTab) { sheet = Sheet.OnePerson(it) }
-                                Tab.Help -> HelpScreen(::checkMessage, leaveTab, ::open)
+                                Tab.Help -> HelpScreen(::checkMessage, leaveTab, choices.audience, ::open)
                             }
                         }
                     }
@@ -851,7 +853,7 @@ fun AppRoot(request: Request?, onHandled: () -> Unit) {
                 var skipped by remember(current) { mutableStateOf(settings.skippedApps) }
                 AppsContent(
                     installed,
-                    settings.watchedApps.ifEmpty { installed.filterNot { it in ChatApps.mail }.map { it.id }.toSet() },
+                    if (settings.appsChosen) settings.watchedApps else installed.filterNot { it in ChatApps.mail }.map { it.id }.toSet(),
                     current.button,
                     allMessages = watchAll,
                     skipped = skipped,
@@ -971,7 +973,7 @@ internal fun protection(choices: Settings.Snapshot, setup: SetupStatus): Protect
     val messages = choices.checkIncoming && setup.notifications
     val covered = choices.checkAllMessages || choices.watchedApps.isNotEmpty()
     return when {
-        covered && keyboard && messages -> Protection.On
+        covered && keyboard && messages && setup.heard -> Protection.On
         covered && (keyboard || messages) -> Protection.Partly
         setup.done -> Protection.Off
         else -> Protection.Unfinished

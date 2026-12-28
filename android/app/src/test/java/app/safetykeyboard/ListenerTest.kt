@@ -64,9 +64,9 @@ class ListenerTest {
         shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    private fun post(n: Notification, app: String = CHAT, uid: Int = 10_000) {
+    private fun post(n: Notification, app: String = CHAT, uid: Int = 10_000, at: Long = 0) {
         @Suppress("DEPRECATION")
-        service.onNotificationPosted(StatusBarNotification(app, app, 1, null, uid, 0, 0, n, Process.myUserHandle(), 0))
+        service.onNotificationPosted(StatusBarNotification(app, app, 1, null, uid, 0, 0, n, Process.myUserHandle(), at))
     }
 
     private fun plain(text: String, from: String = "07700 900482") = Notification.Builder(context, "x").setContentTitle(from).setContentText(text).build()
@@ -226,6 +226,44 @@ class ListenerTest {
         checked(2)
         assertEquals(AlertState.FINE, alerts().single().state)
     }
+
+    /** Phones close apps, and a check with the model takes a while. */
+    @Test
+    fun aMessageOnlyCountsAsLookedAtOnceItWasChecked() {
+        val answer = kotlinx.coroutines.CompletableDeferred<Unit>()
+        slowly(answer)
+        val start = settings.listenedUntil
+        post(plain(scam), at = start + 1_000)
+        Thread.sleep(200)
+        post(plain("see you at four"), at = start + 2_000)
+        Thread.sleep(200)
+        assertTrue("the first one is not done", settings.listenedUntil < start + 1_000)
+        answer.complete(Unit)
+        checked(2)
+        assertEquals(start + 2_000, settings.listenedUntil)
+    }
+
+    @Test
+    fun switchingOffCountsForAMessageThatIsBeingChecked() {
+        val answer = kotlinx.coroutines.CompletableDeferred<Unit>()
+        slowly(answer)
+        post(plain(scam))
+        Thread.sleep(200)
+        settings.checkIncoming = false
+        answer.complete(Unit)
+        Thread.sleep(300)
+        assertTrue(alerts().isEmpty())
+        assertTrue(shown.isEmpty())
+    }
+
+    private fun slowly(answer: kotlinx.coroutines.CompletableDeferred<Unit>) = SafetyPipeline.use(
+        SafetyPipeline(PreFilter(asset("prefilter_rules.json"), asset("safety_net.json")), object : SafetyClassifier {
+            override suspend fun classify(clean: String, direction: Direction): Verdict {
+                answer.await()
+                return certain.classify(clean, direction)
+            }
+        }, { settings.carefulness }, true),
+    )
 
     @Test
     fun aGroupSummaryIsSkipped() {

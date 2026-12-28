@@ -54,13 +54,13 @@ class Graph(context: Context, sealer: Sealer, account: () -> Account, families: 
 
     // Families are optional, so nothing here starts by itself. Without one, all that ever happens is a look at an empty file.
     val family = FamilyStore(vault, io)
-    val guardianFeed by lazy { GuardianFeed(context, Ntfy(BuildConfig.NTFY_URL)) { FamilyNotes.show(context, it) } }
+    val guardianFeed by lazy { GuardianFeed(context, Ntfy(BuildConfig.NTFY_URL), mayShow = { FamilyNotes.heard(context) }) { FamilyNotes.show(context, it) } }
     val families by lazy {
         val me = account()
         Families(me, families(me), family, PhoneStore(vault, io), guardianFeed, bell()) { FamilyWork.follow(context, it?.guarding == true) }
     }
     val summariser by lazy { Summariser { system, grammar, question, most, limit -> SafetyPipeline.ready(context).write(system, grammar, question, most, limit) } }
-    val guardianAlerts = GuardianAlerts({ family.loaded().firstOrNull() }) { kind, at -> FamilyWork.raise(context, kind, at) }
+    val guardianAlerts = GuardianAlerts({ family.loaded().firstOrNull() }) { kind, at, me -> FamilyWork.raise(context, kind, at, me) }
 }
 
 open class SafetyApp : Application(), Configuration.Provider {
