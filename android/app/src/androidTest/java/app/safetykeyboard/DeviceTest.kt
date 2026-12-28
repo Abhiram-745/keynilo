@@ -448,6 +448,7 @@ class DeviceTest {
         fun corner(left: Boolean) = { place: Place -> place.fit == Fit.Corner && place.left == left }
         val notch = { place: Place -> place.fit == Fit.Notch || place.fit == Fit.WideNotch }
         val middle = { place: Place -> place.fit == Fit.Around }
+        fun cutout() = app.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).cutout
         val kinds = (mapOf("$shapes.hole" to corner(left = true), "$shapes.corner" to corner(left = false), "$shapes.double" to notch, "$shapes.tall" to notch) +
             listOf("pixel_6", "pixel_7", "pixel_8").associate { "$phones.$it" to middle }).filterKeys { it in names }
         assumeTrue("this phone can pretend", kinds.isNotEmpty())
@@ -462,6 +463,13 @@ class DeviceTest {
                 // it off and on again keeps it one behind. It looks afresh when the screen comes on.
                 for (attempt in 1..3) {
                     if (fits(graph.island.place)) break
+                    // Now and then the emulator doesn't take the pretend camera at all, and its own display says so too.
+                    if (cutout() == null) {
+                        shell("cmd overlay disable $name")
+                        Thread.sleep(1_000)
+                        shell("cmd overlay enable $name")
+                        Thread.sleep(3_000)
+                    }
                     device.sleep()
                     Thread.sleep(1_000)
                     device.wakeUp()
@@ -473,7 +481,7 @@ class DeviceTest {
                 tools.runOnMainSync { graph.island.wake() }
                 Thread.sleep(2_000)
                 val place = graph.island.place
-                assertTrue("$kind is ${place.fit}: $place, but the display says ${app.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).cutout}", fits(place))
+                assertTrue("$kind is ${place.fit}: $place, but the display says ${cutout()}", fits(place))
                 picture("14 island, $kind")
                 if (place.canRest) assertBlackAround(kind, place)
                 graph.island.example()
