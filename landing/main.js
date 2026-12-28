@@ -52,16 +52,6 @@ new IntersectionObserver(([entry]) => {
   }, 7000)
 }, { threshold: .4 }).observe(bait)
 
-/* Match the highlighted words on the phone to the reason below them. */
-const clues = $('.clues')
-const cluePicks = $$('[data-clue-pick]', clues)
-for (const button of cluePicks) button.addEventListener('click', () => {
-  const choice = button.dataset.cluePick
-  clues.dataset.clue = choice
-  cluePicks.forEach(pick => pick.setAttribute('aria-pressed', pick === button))
-  $$('[data-reason]', clues).forEach(reason => { reason.hidden = reason.dataset.reason !== choice })
-})
-
 /* Keep all four examples in one grid cell so the layout doesn't jump when
    the text changes. */
 const spot = $('.spot')
