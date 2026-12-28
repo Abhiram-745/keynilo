@@ -10,7 +10,7 @@ const entrance = new IntersectionObserver((entries) => {
     entrance.unobserve(target)
   }
 }, { threshold: .25 })
-$$('[data-rise], .shown, .friends, .warning').forEach((el) => entrance.observe(el))
+$$('[data-rise], .shown, .friends, .warning, .diary').forEach((el) => entrance.observe(el))
 
 /* A scam hangs on the hook. The guardian flies by and cuts the line, the scam drops behind the meadow, and another is let down.
    It does so by itself a few times while the page is watched, and at any time when the bait is pressed. */
