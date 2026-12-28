@@ -16,8 +16,8 @@ few minutes first.
 
 | | |
 |---|---|
-| `Qwen/Qwen2.5-1.5B-Instruct` | **In the app now**, from the second round. 986 MB |
-| `Qwen/Qwen3-0.6B` | **On phones with less memory**, from the first round. 397 MB and faster. The second round made it worse |
+| `Qwen/Qwen2.5-1.5B-Instruct` | **In the app now**, the blend of round 3 below. 986 MB |
+| `Qwen/Qwen3-0.6B` | **On phones with less memory**, the blend of round 3 below. 397 MB and faster |
 
 On the 1,496 messages of the test set, the model alone:
 
