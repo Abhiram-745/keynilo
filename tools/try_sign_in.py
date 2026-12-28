@@ -35,7 +35,26 @@ def picture(name):
         f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, check=True).stdout)
 
 
+def middle(node):
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+    return (x1 + x2) // 2, (y1 + y2) // 2
+
+
 def nodes():
+    """What is on the screen. A slow emulator says that its own home screen "isn't responding" on top of the app: that is told to wait."""
+    found = dump()
+    stuck = [n.get("text") for n in found if re.search("isn.t responding", n.get("text") or "")]
+    if stuck and "Keynilo" not in stuck[0]:
+        print(stuck[0], flush=True)
+        for node in found:
+            if node.get("text") == "Wait":
+                adb("shell", "input", "tap", *map(str, middle(node)))
+                time.sleep(2)
+        return dump()
+    return found
+
+
+def dump():
     adb("shell", "rm", "-f", "/sdcard/screen.xml", check=False)
     adb("shell", "uiautomator", "dump", "/sdcard/screen.xml", check=False)
     screen = adb("shell", "cat", "/sdcard/screen.xml", check=False)
@@ -54,7 +73,7 @@ def find(text, seconds=40, scroll=False):
             if text in (node.get("text"), node.get("content-desc")):
                 x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
                 if y2 - y1 > 10:
-                    return (x1 + x2) // 2, (y1 + y2) // 2
+                    return middle(node)
         if scroll:
             adb("shell", "input", "swipe", "500", "1500", "500", "900", "400")
         time.sleep(1)
