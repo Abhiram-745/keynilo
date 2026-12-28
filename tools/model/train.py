@@ -105,7 +105,7 @@ def main():
     per_epoch = math.ceil(len(train) / a.batch)
     total = a.max_steps or per_epoch * a.epochs
     schedule = torch.optim.lr_scheduler.LambdaLR(
-        opt, lambda s: min((s + 1) / max(1, total * 0.04), 0.05 + 0.95 * 0.5 * (1 + math.cos(math.pi * min(1, s / total)))))
+        opt, lambda s: min((s + 1) / max(1, total * 0.04), 0.05 + 0.95 * 0.5 * (1 + math.cos(math.pi * min(1, s / total)))))   # sees a later change of total
     scaler = torch.amp.GradScaler("cuda", enabled=device == "cuda")
 
     def autocast():
@@ -152,7 +152,12 @@ def main():
                 minutes = (time.time() - start) / 60
                 print(f"step {step}/{total}  loss {loss.item():.3f}  {minutes:.0f} min, about {minutes / step * (total - step):.0f} to go"
                       + (f"  {torch.cuda.max_memory_allocated() / 1e9:.1f} GB" if device == "cuda" else ""), flush=True)
-            if (a.max_steps and step >= a.max_steps) or (a.max_hours and time.time() - start > a.max_hours * 3600):
+            if step == 200 and a.max_hours:   # too much for the time there is: slow down in time for the end, not in the middle
+                fits = int(a.max_hours * 3600 * 0.95 / ((time.time() - start) / step))
+                if fits < total:
+                    print(f"{total} steps do not fit in {a.max_hours} hours, so it will be {fits}", flush=True)
+                    total = fits
+            if step >= total or (a.max_hours and time.time() - start > a.max_hours * 3600):
                 stopped = True
                 break
         loss, right = check()

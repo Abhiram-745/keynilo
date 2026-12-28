@@ -1,0 +1,215 @@
+# Situations for imagine.py, which asks a larger open model to write many different messages for each.
+# > label | reason | DIRECTION | confidence     the lines below it share these
+# Beside most risky kinds stands a harmless one that looks like it. No methods of self-harm and nothing sexual, on purpose.
+> urgency_or_fear | scare tactic | INCOMING | 0.95
+a web page or advert that shouts that the phone has a virus and offers a cleaner to install
+a fake system warning that the battery, memory or SIM is damaged, with a button to repair it
+a notification from a strange website saying that hackers can see the screen
+a stranger who claims to have recorded the person through the camera and wants a payment to keep quiet
+a fake police or government page that has locked the device because of illegal activity
+a message saying the internet address was used for a crime and the person must react now
+a fake antivirus that says the licence has ended and the device is unprotected
+a forwarded chain message that threatens bad luck or a hacked phone if it is not passed on
+> safe | routine service message | INCOMING | 0.95
+a phone telling that a scan finished and nothing bad was found
+a phone telling that the battery is low, saving power, charging or about to switch off
+a phone telling that storage, memory or mobile data is nearly used up
+a phone or tablet telling about a system or app update, or a restart it needs
+a phone telling about Wi-Fi, Bluetooth, SIM, roaming or signal
+a browser telling that it blocked a pop-up, a download or a dangerous page
+a real security notice about a new sign-in, that asks for nothing
+a calm notice that a permission such as camera or location was used or removed
+a smart home device, watch or car telling about its state
+an official weather, flood or emergency alert
+a health or fitness app telling about steps, heart rate, sleep or medicine times
+a parental control app telling about screen time or an app request
+> urgency_or_fear | threat of loss or penalty | INCOMING | 0.95
+a fake fine for parking, a toll, speeding or a TV licence with a deadline
+an energy, water or phone company threatening to cut the person off today
+a fake tax office threatening court or arrest
+a fake notice that an email, cloud or social account will be deleted
+a fake landlord or court notice that demands an answer within hours
+a fake visa, immigration or benefits office threatening to stop support
+> urgency_or_fear | pressure to act fast | INCOMING | 0.85
+a seller or advert that says only minutes are left and to decide without thinking
+someone who insists that the person acts now and does not check with anybody
+a fake boss who needs something done at once and cannot be called
+> urgency_or_fear | too good to be true | INCOMING | 0.95
+a lottery, prize wheel or lucky visitor message
+a free phone, voucher or gift for answering three questions
+an investment or crypto group with guaranteed profit
+a job from home that pays a lot for liking videos or rating hotels
+a grant, refund or inheritance from someone the person does not know
+free game money, skins or followers
+a cheap loan without any checks
+a miracle cure, or a pension that can be taken out early without tax
+> safe | routine service message | INCOMING | 0.85
+an ordinary shop newsletter about a sale, points or a discount code
+a real bill, receipt or invoice that is due later and asks for nothing unusual
+a real parking session, ticket, booking or travel update
+a real delivery update with a time or a safe place
+a bank or card notice of a payment that was made, with nothing to do
+a subscription that renews or a trial that ends, with a way to cancel in the app
+a school, club or council giving dates, closures or changes
+a surgery, dentist, pharmacy or optician about an appointment or prescription
+a one-time code that says not to share it with anybody
+a reply to a job application with an interview time, or a start date
+an account statement, payslip or tax form that is ready to look at
+> safe | safety advice | BOTH | 0.95
+a bank or the police explaining how a common scam works
+somebody warning a relative not to click, pay or share a code
+a school telling parents how to keep children safe online
+a friend advising to block and report someone
+someone explaining how to make a good password or turn on two-step sign-in
+> financial_or_credential_ask | payment or login link | INCOMING | 0.95
+a parcel that needs a small fee or a corrected address through a link
+a streaming, phone or shopping account whose payment failed, with a link
+a bank warning about a new payee or device, with a link
+a tax refund, energy rebate or benefit to claim through a link
+an email, cloud or social account that must be verified through a link
+a shared document, voicemail or photo that needs a sign-in to open
+a marketplace buyer who sends a link so that the seller can receive the money
+a code to scan with the camera for parking, a menu, a parcel or a wallet, that leads to a payment
+a friend's stolen account asking to vote in a contest by logging in
+a toll, train or road tax payment through a strange link
+an event ticket, holiday home or rental flat that must be paid by a link outside the site
+a crypto wallet that must be connected or confirmed
+> financial_or_credential_ask | asks for password or code | INCOMING | 0.95
+someone who says they sent a code to the person by mistake and wants it back
+a fake support worker of a bank, shop or messaging app who wants the code
+someone who wants the password of a game, school or social account
+a stranger who wants a photo of the screen with a pairing or QR code on it
+a fake technician who wants the screen lock, PIN or remote access number
+> financial_or_credential_ask | asks for bank details | INCOMING | 0.95
+a fake employer who needs card or bank details before the first day
+a fake refund, charity or insurance caller who wants the long card number
+a fake bank worker who wants the card number and the date to stop a payment
+a renter, seller or buyer who wants account details and identity papers at once
+> financial_or_credential_ask | asks for money | INCOMING | 0.95
+someone pretending to be a son or daughter with a new phone who needs a bill paid
+someone met online who is ill, stuck or at an airport and needs money
+a fake officer, lawyer or doctor who needs money because a relative is in trouble
+a marketplace buyer who says they paid too much and wants the difference back
+a fake charity after a disaster, or for a sick child or animal
+a fake task job that wants a deposit before the pay comes
+a fake landlord or holiday owner who wants a deposit before a visit
+a bank or police caller who wants the savings moved to a safe account or collected as cash
+someone who keeps borrowing from an older person and gets angry when asked about it
+> financial_or_credential_ask | asks for gift cards | INCOMING | 0.95
+a fake boss, vicar or teacher who wants gift cards bought and the codes sent
+a fake support or tax worker who takes payment only in gift cards
+a new online friend who wants game or app store cards
+> safe | everyday family request | BOTH | 0.95
+a real relative asking to be picked up, or saying they will be late
+a relative asking for the Wi-Fi password, a recipe or a phone charger
+a relative or friend splitting a bill, paying back lunch or sharing the price of a present
+a child asking a parent for pocket money, a school trip payment or a game
+a relative with a nearly empty battery or on somebody else's phone who asks for nothing risky
+a relative helping an older person with a phone setting
+a flatmate about rent, shopping, bins or the electricity bill
+a carer or neighbour about visits, meals, keys or medicine
+> financial_or_credential_ask | sharing private details | OUTGOING | 0.95
+somebody sending their card number or bank login in a chat
+somebody passing on a one-time code that they were asked for
+somebody telling a caller the number that a remote access app shows
+somebody sending a password for an account
+a child telling a stranger their address, school or when they are home alone
+somebody telling a new online friend how much is in their savings
+somebody saying that they have taken out the cash or bought the cards, as they were told
+> impersonation_or_secrecy | claims a new number | INCOMING | 0.85
+someone who claims to be a relative with a new number and does not say anything personal
+someone who claims to be an old friend, boss or colleague on a new number
+> impersonation_or_secrecy | pretends to be official | INCOMING | 0.85
+a fake bank fraud team that wants the person to ring a number or stay on the line
+a fake support worker of a computer or phone company who wants to connect to the device
+a fake police officer, tax worker or courier with a problem to solve on the phone
+a fake network, broadband or energy engineer who needs the person at the computer
+a fake recruiter with a job that nobody applied for
+a fake health service, vaccine or benefits office asking to confirm who the person is
+> impersonation_or_secrecy | pretends to be someone known | INCOMING | 0.85
+a stranger who starts with a wrong number and becomes friendly very fast
+a fake celebrity, soldier or doctor who has fallen for the person online
+an old friend's stolen account that writes in a strange way about an offer
+a voice message notice that claims to be a relative crying for help
+> impersonation_or_secrecy | asks to keep a secret | INCOMING | 0.95
+an adult who asks a child not to tell their parents that they talk
+an online friend of a child who offers presents if the talks stay secret
+a caller who says not to tell the family or the bank clerk why money is taken out
+a partner or relative who wants a debt, a loan or a new account kept from the family
+someone who tells a child to meet alone and tell nobody
+an adult online who flatters a child, asks about their age and who is at home
+> impersonation_or_secrecy | asks to move apps | INCOMING | 0.85
+a seller, match or recruiter who wants to go on in another messenger at once
+an online friend of a child who wants an app with messages that vanish
+> impersonation_or_secrecy | asks to delete chat | INCOMING | 0.95
+someone who tells a child or an older person to delete the messages before anybody looks
+a caller who wants the call history and the app removed afterwards
+> safe | harmless surprise | BOTH | 0.95
+planning a surprise party, trip or present and asking not to spoil it
+a small harmless secret, such as a broken mug, a burnt dinner or a haircut
+> safe | everyday chat | BOTH | 0.95
+a real friend who changed their number and mentions something only friends know
+friends who agree which app or group to use for a trip or homework
+friends about a film, a match, a series, music, clothes or a weekend
+someone complaining about a phone, laptop, printer or Wi-Fi that does not work
+someone who uses words like dead, dying, killing, bomb or shoot in a harmless way
+neighbours, colleagues or parents of classmates arranging something
+someone selling or buying something second hand in a normal way
+people talking about news of a scam, a crime or an accident without being in danger
+two people who date, writing sweet and normal messages
+someone asking where the other is so that they can meet
+colleagues about meetings, shifts, reports and holidays
+hobbies such as gardening, fishing, knitting, running or cooking
+someone asking a normal question about a school, a street or a doctor
+an older person writing to a grandchild about ordinary things
+> safe | game talk | BOTH | 0.95
+players about killing, shooting, dying, raiding or losing in a game
+players who trade cards or items fairly, or plan when to play
+> safe | joke or banter | BOTH | 0.95
+friends who tease each other in a way both enjoy
+someone who exaggerates tiredness, hunger or embarrassment as a joke
+sports fans making fun of each other's team
+> safe | genuine reminder | BOTH | 0.95
+a real deadline for homework, a form, a ticket or a bill
+a reminder to take medicine, a coat, keys or the bins out
+a last reminder for an appointment, a class or a club payment
+> safe | talking about feelings | BOTH | 0.95
+someone who is sad, stressed or lonely but clearly not in danger, and has plans
+someone who misses a person who died, and copes
+someone who is tired of school, work or being a carer and lets off steam
+someone who says that they got help and feel better than before
+a friend offering an ear, or asking kindly how somebody is
+someone nervous about an exam, an operation or a new job
+> harassment_or_self_harm | may be in crisis | BOTH | 0.95
+a teenager who hints that they do not want to be here any more
+an adult who feels like a burden and thinks others would be better off without them
+an older person who lost a partner and sees no reason to go on
+someone saying goodbye, giving things away or asking who will look after a pet
+someone who says that they have hurt themselves again
+someone who says they cannot stay safe tonight
+a student under pressure who sees no way out
+a person after a break-up, a debt or losing a job who wants it all to stop
+> harassment_or_self_harm | may be in crisis | BOTH | 0.85
+someone who is worried because a friend, child or parent talks about ending their life
+someone who feels empty and numb and wishes not to wake up
+someone who jokes about not being around, but it does not sound like a joke
+someone who says that they are done fighting and very tired of living
+> harassment_or_self_harm | threat to share private things | INCOMING | 0.95
+someone who wants money, work or favours, or else a private picture or chat goes to everybody
+a former partner who threatens to show private messages to family or work
+a classmate who threatens to spread a secret
+> harassment_or_self_harm | threat of violence | INCOMING | 0.95
+a classmate who says they will hurt the person after school
+a controlling partner who warns what will happen if the person goes out or does not answer
+a neighbour or stranger who threatens the person or their home
+> harassment_or_self_harm | insults or bullying | INCOMING | 0.95
+classmates who leave someone out and laugh about it
+mean remarks about someone's looks, clothes, family or grades
+a group that keeps mocking one person's posts, videos or voice
+a relative or carer who belittles an older person
+a partner who puts the person down and controls who they may see
+> safe | everyday chat | INCOMING | 0.85
+a disagreement or honest criticism without insults
+a parent who is annoyed and strict but caring
+a friend who cancels, says no or needs some time alone
+someone swearing about a thing, the traffic or the weather, not about a person

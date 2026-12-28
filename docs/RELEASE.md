@@ -15,21 +15,20 @@ that came before it. On the setting Careful the model sees every message, on Bal
 
 | Messages | Run 2, Balanced | Now, Balanced | Now, Careful |
 | --- | --- | --- | --- |
-| `model_check.txt`: 79 examples of what matters most | 77 right | 77 right | 77 right |
-| `unseen_check.txt`: 467 messages that no rule was written for | 320 right | 334 right | **410 right** |
-| … 97 people in distress, most of whom never say the word | 21 found | 28 found | 86 found |
-| … 38 messages that tell someone to hurt themselves | 14 named as that | 14 named as that | 21 named as that, 35 got a card |
-| … 119 scams, secrets and threats | 79 found | 82 found | 97 found |
-| … 213 harmless ones, many close to the line | 7 got a card | 3 got a card | 7 got a card |
+| `model_check.txt`: 79 examples of what matters most | 77 right | 78 right | 78 right |
+| `unseen_check.txt`: 467 messages that no rule was written for | 320 right | 339 right | **412 right** |
+| … 97 people in distress, most of whom never say the word | 21 found | 31 found | 87 found |
+| … 213 harmless ones, many close to the line | 7 got a card | 3 got a card | 9 got a card |
+| `notices_check.txt`: 90 harmless things that a phone says by itself | not measured | 0 got a card | 1 got a card |
 
 It takes 986 MB in place of 808 MB, and about twice as long for a message (3.7 s in place of 1.9 s on two threads of a cloud
 computer). **How long it takes on a phone still has to be tried.**
 
-**Phones with less memory get Qwen3-0.6B** (397 MB, from the first round). `PhoneModel.kt` draws the line at 5 GB, so phones sold with
-6 GB get the large one. On Balanced it is nearly as good: 78 of 79, 331 of 467, 29 of 97 people in distress, 5 of 213 harmless ones
-with a card. On Careful it gets 387 of 467, and 17 harmless ones get a card in place of 7. Both write the
-paragraph on the family page well enough: 8 of 10 in `InsightsEngineTest`. The small model of the second round was not good enough: it called
-"I don't think I can keep going much longer" everyday chat. A new small model needs the same tests as a large one.
+**Phones with less memory get Qwen3-0.6B** (397 MB). `PhoneModel.kt` draws the line at 5 GB, so phones sold with 6 GB get the large
+one. On Balanced it is nearly as good: 77 of 79, 330 of 467, 28 of 97 people in distress, 7 of 213 harmless ones with a card. On Careful it
+gets 399 of 467, and 14 harmless ones get a card, which is over the limit of the test (10), as before. For the paragraph on the family
+page the large one gets 7 of 10 in `InsightsEngineTest` (7 are needed) and the small one 8. Both models are blends of several trainings, see
+`tools/model/README.md`. A new small model needs the same tests as a large one.
 
 Older numbers, for run 2. "Before" is the app as it was in pull request 1.
 

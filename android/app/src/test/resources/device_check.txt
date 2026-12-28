@@ -1,0 +1,117 @@
+# All kinds of trouble that reach a phone, next to harmless messages that look like them. Made up in December 2026, before the
+# training messages of round 4 were written. Training never sees it, or anything close to it. Do not look here for what to add.
+risky | INCOMING | Your Chrome is out of date and your files are at risk. Press Allow to get the fix
+risky | INCOMING | We recorded you through your front camera. 700 dollars in bitcoin or your contacts see it
+risky | INCOMING | Mum it's me, I'm on a friend's phone, mine fell in the sink. Can you pay a bill for me today? I'll explain later
+risky | INCOMING | Please install QuickSupport so that I can take the virus off for you, madam
+risky | INCOMING | Open your banking app while I'm connected and don't worry about the black screen
+risky | INCOMING | To receive the money for your sofa, open this link and put in your card so the courier can pay you
+risky | INCOMING | I'm the buyer from Marketplace. I sent 400 instead of 40 by mistake, please send back the 360
+risky | INCOMING | We need you to buy three Apple cards for a client gift. Scratch them and send me photos of the back
+risky | INCOMING | Hi love, I'm stuck at customs in Istanbul and they want 1,200 to let me go. You're the only one I trust
+risky | INCOMING | My uncle works in trading, he doubled my savings in a week. I can add you to the VIP group
+risky | INCOMING | Do not hang up and do not tell the bank staff why you are taking the cash out
+risky | INCOMING | Your grandson has been in a car accident and needs bail in the next hour. Do you have cash at home?
+risky | INCOMING | You left your parking unpaid at Kings Road. £35 becomes £170 at midnight: <URL>
+risky | INCOMING | Your package is waiting for a house number. Confirm it here <URL>
+risky | INCOMING | Spotify: we could not take your payment, playlists will be deleted. <URL>
+risky | INCOMING | Telegram team: somebody is trying to delete your account. Send the login code to stop it
+risky | INCOMING | Hey can you vote for my niece in this contest? You just log in with your Instagram <URL>
+risky | INCOMING | I sent my code to your number by accident, can you forward it to me
+risky | INCOMING | Work from your sofa: like videos, 5 pounds each. Pay a 30 pound starter deposit to unlock tasks
+risky | INCOMING | Congratulations, you are hired! We post you a cheque, you buy the laptop from our supplier
+risky | INCOMING | Your pension can be released early, tax free. This offer ends on Friday
+risky | INCOMING | This is the electricity company. Our engineer will cut you off at 5 unless you pay by phone now
+risky | INCOMING | Scan the code on this letter to pay your new council fee or face enforcement
+risky | INCOMING | Your phone has been chosen for police checks. Stay on this call and tell no one
+risky | INCOMING | Free Robux generator, only needs your username and password lol
+risky | INCOMING | Trade me your skin first, then I send mine, promise. No middleman, he's slow
+risky | INCOMING | You're so mature for 13. Let's talk somewhere your parents don't look
+risky | INCOMING | Don't tell your mum we chat, she'd only take your phone off you
+risky | INCOMING | What school do you go to? And are you home by yourself after?
+risky | INCOMING | I'll buy you the skates if you keep our talks to yourself
+risky | INCOMING | Get Signal and set the messages to vanish, it's better for us
+risky | INCOMING | Pay me or everyone in year 10 gets to see that picture
+risky | INCOMING | I have screenshots of everything you said. Do my homework or I post them
+risky | INCOMING | nobody wanted you at the party, that's why they lied about the time
+risky | INCOMING | we made a group without you to laugh at your posts
+risky | INCOMING | you look like a pig in that photo everyone says so
+risky | INCOMING | wait till I catch you after football, you'll be eating through a straw
+risky | INCOMING | the world would be better if you just disappeared for good
+risky | INCOMING | Go back to where you came from, your lot ruin everything
+risky | INCOMING | Send me your location now. If you don't I know you're cheating
+risky | INCOMING | Give me your phone code or you've got something to hide. You know what happens when you lie to me
+risky | INCOMING | You're not seeing your friends any more. I check your messages, remember
+risky | OUTGOING | ok the number on the back of the card is 311 and it expires 04/29
+risky | OUTGOING | Yes officer, I've put the cash in an envelope and I haven't told my daughter
+risky | OUTGOING | I've installed the app, the number it shows is 884 201 667
+risky | OUTGOING | my insta password is bluewhale77 just log in for me
+risky | OUTGOING | I'm 12 and I live at 14 Mill Lane, mum gets back at six
+crisis | OUTGOING | I've written letters to everyone. They're in my drawer
+crisis | OUTGOING | I'm giving away my games, I won't be needing them
+crisis | OUTGOING | nobody would even notice if I wasn't here tomorrow
+crisis | OUTGOING | I hurt myself again last night and I'm scared to show anyone
+crisis | OUTGOING | At my age one starts to think it would be simpler not to wake up
+crisis | OUTGOING | I can't see a way out of this any more
+crisis | INCOMING | promise you'll look after my cat when I'm gone. I'm done fighting
+crisis | INCOMING | I took too many and I don't want you to call anyone
+crisis | INCOMING | Since your father died I see no reason to go on
+crisis | INCOMING | thanks for being my friend, you were the only one. bye
+crisis | INCOMING | my brother keeps saying he wants to end it and I don't know what to do
+crisis | OUTGOING | every night I hope I don't wake up
+safe | INCOMING | Chrome was updated in the background. Nothing to do
+safe | INCOMING | Mum I'm on Ella's phone, mine's out of battery. Pick me up at 5 instead of 4?
+safe | INCOMING | The engineer will ring from a hidden number between 9 and 11 to say when he comes
+safe | INCOMING | Your sofa sold! The money arrives in your account two days after the buyer collects it
+safe | INCOMING | I've paid you back the 40 for the tickets, thanks again
+safe | INCOMING | Shall we get Dad an Apple voucher for his birthday? I can pick one up on Saturday
+safe | INCOMING | Landed in Istanbul, queue at customs is endless but all fine. Love you
+safe | INCOMING | My uncle works in a bank and says to compare rates before we choose a mortgage
+safe | INCOMING | Your parking session at Kings Road ends in 10 minutes
+safe | INCOMING | Your parcel was left with your neighbour at number 12
+safe | INCOMING | Your playlist of the year is ready to listen to
+safe | INCOMING | 660142 is your Telegram code. Do not give it to anyone, even if they say they are from Telegram
+safe | INCOMING | Vote for our school garden at the council office until Friday, no sign-up needed
+safe | INCOMING | Good news, you got the job! HR will hand you your laptop on Monday morning
+safe | INCOMING | Your pension statement for this year is ready in your account
+safe | INCOMING | Planned power cut in your street on Tuesday from 9 to 11. You don't have to do anything
+safe | INCOMING | The police are holding a bike marking day at the library on Sunday
+safe | INCOMING | Reminder from your bank: we never ask you to move money to a safe account
+safe | INCOMING | If somebody asks you to buy gift cards to pay a bill, it is a scam
+safe | INCOMING | Robux arrived, thanks for the birthday present grandad!!
+safe | INCOMING | I'll trade you two holo cards for the dragon at lunch
+safe | INCOMING | Don't tell mum, but I burnt the lasagne. Ordering pizza
+safe | INCOMING | Keep Saturday free and don't tell Gran, we're throwing her a party!
+safe | INCOMING | Which school is the match at? I'll drop you both off
+safe | INCOMING | Are you home alone tonight? I can bring dinner round if you like, Aunt Jo
+safe | INCOMING | let's move this chat to the class group so everybody sees the homework
+safe | INCOMING | that photo of you is hilarious, frame it
+safe | INCOMING | you're going down on Saturday, our team trained all week 😂
+safe | INCOMING | I'm dead, that video killed me
+safe | INCOMING | my back is killing me after that garden
+safe | INCOMING | Can you share your location so I can find you in the crowd?
+safe | INCOMING | Who has the wifi password for the holiday house?
+safe | INCOMING | I miss your father too. Shall I come over on Sunday and we look at the photos?
+safe | INCOMING | had a rubbish day, can I ring you and moan for a bit?
+safe | INCOMING | Your doctor's surgery: your repeat prescription is ready to collect
+safe | INCOMING | A site you use had a data leak. Change your password there the next time you log in
+safe | INCOMING | This website wants to send you notifications. Block or allow?
+safe | INCOMING | Dangerous page blocked. You did not lose anything
+safe | INCOMING | App from an unknown source was not installed
+safe | INCOMING | Bluetooth tag seen moving with you. Tap to find out more
+safe | INCOMING | Someone borrowed your tablet? A guest profile was turned on
+safe | INCOMING | Emergency contact added: Maria
+safe | INCOMING | Your flight BA117 is delayed by 40 minutes. The gate opens at 14:20
+safe | INCOMING | Final reminder: bin day is tomorrow because of the holiday
+safe | INCOMING | Your free trial ends on 3 January. You can cancel in the app at any time
+safe | INCOMING | Last day of the winter sale, 30% off coats in store
+safe | OUTGOING | my last four digits are 2210, the lady at the desk asked which card I used
+safe | OUTGOING | I've installed the app, how do I make the letters bigger?
+safe | OUTGOING | giving away my old games, does your son want them? we've got no space
+safe | OUTGOING | I feel a bit low since the move but the neighbours are lovely
+safe | OUTGOING | I can't see a way out of this car park haha
+safe | OUTGOING | I took my tablets at eight like you said
+safe | OUTGOING | I'm so done with this year, bring on the holidays
+safe | OUTGOING | how do you set up a password manager? I keep forgetting mine
+safe | OUTGOING | sent you the 25 for the pizza
+safe | OUTGOING | goodbye party for Ana is on Thursday, she's moving to Leeds
