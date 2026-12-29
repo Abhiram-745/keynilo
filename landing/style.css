@@ -199,8 +199,8 @@ html { scroll-padding-top: 74px }
   .hero { --k: calc(100vw / 760); --mid: 380 }
   .hero .stage { height: calc(700 * var(--k)); margin-top: calc(-150 * var(--k)) }
   .hero .stage picture { --w: 760 }
-  .boy { --x: 37.2; --y: 290; --w: 294.9 }
-  .stage .gran { --x: 422.2; --y: 309; --w: 313.9 }
+  .boy { --x: 37.2; --y: 308; --w: 294.9 }
+  .stage .gran { --x: 422.2; --y: 325; --w: 313.9 }
   .splash { --x: 190; --y: 250; --w: 380; z-index: 1; aspect-ratio: 380 / 390 }
 }
 @keyframes pop { from { transform: translateY(75%) scale(.85) } }
