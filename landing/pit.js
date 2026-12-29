@@ -89,12 +89,11 @@ async function pit(valley, letter, tin) {
   /* Clay gives way where it hits something, then comes back. */
   function press(o, n, into) { if (into * .035 > o.squash) { o.flat = back(o.q, n); o.push = max(o.push, min(4.5, into * .42)) } }
 
-  const inside = (o) => (o.p[0] - bx) ** 2 + (o.p[1] - by) ** 2 < 2.4 && o.p[2] > 3
   function wake(o) { if (o.asleep) { o.asleep = false; o.still = 0 } }
   function tick() {
     touches = []
     for (const o of bodies) {
-      if (o.asleep || o.sink) continue
+      if (o.asleep || o.sink || o.held) continue
       o.age += H
       o.a[0] = o.p[0]; o.a[1] = o.p[1]; o.a[2] = o.p[2]; for (let i = 0; i < 4; i++) o.b[i] = o.q[i]
       o.v[2] -= G * H
@@ -144,7 +143,7 @@ async function pit(valley, letter, tin) {
       }
     }
     for (const o of bodies) {
-      if (o.asleep || o.sink) continue
+      if (o.asleep || o.sink || o.held) continue
       const [x, y, z, w] = o.q, [a, b, c, d] = o.b, s = (w * d + x * a + y * b + z * c < 0 ? -2 : 2) / H
       for (let i = 0; i < 3; i++) o.v[i] = (o.p[i] - o.a[i]) / H
       o.w = [(-w * a + x * d - y * c + z * b) * s, (-w * b + y * d - z * a + x * c) * s, (-w * c + z * d - x * b + y * a) * s]
@@ -156,7 +155,7 @@ async function pit(valley, letter, tin) {
       if (lack > 0) for (let i = 0; i < 3; i++) { o.v[i] += n[i] * lack * (other ? .5 : .8); if (other && !other.asleep) other.v[i] -= n[i] * lack * .5 }
     }
     for (const o of bodies) {
-      if (o.asleep || o.sink) continue
+      if (o.asleep || o.sink || o.held) continue
       const old = o.age > 2.6 ? 3 : 1, calm = o.down ? 1 - 2.2 * old * H : 1 - .1 * H, slow = o.down ? 1 - 5 * old * H : 1 - .15 * H
       for (let i = 0; i < 3; i++) { o.v[i] *= calm; o.w[i] *= slow }
       if (o.down && !o.slide && o.age < 2.6) { // it would rather lie with its face up and towards us
@@ -174,7 +173,7 @@ async function pit(valley, letter, tin) {
   const along = (x, y, z, t) => { const [a, b, c] = frame(t, 0), d = ahead(t); return t + ((x - a) * d[0] + (y - b) * d[1] + (z - c) * d[2]) / step }
   function ride(o) {
     o.at = along(...o.p, along(...o.p, o.at))
-    if (o.at > steps - 1.5 + .42 * o.size / step) { o.slide = false; o.v[1] -= o.scam ? 4 : 1 + random() * 7; o.v[0] += o.scam ? .5 : random() * 3 - 1.8; o.w[0] += 2 + random() * 3; o.w[1] += random() * 5 - 1; return }
+    if (o.at > steps - 1.5 + .42 * o.size / step) { o.slide = false; o.v[1] -= 1 + random() * 7; o.v[0] += random() * 3 - 1.8; o.w[0] += 2 + random() * 3; o.w[1] += random() * 5 - 1; return }
     const d = ahead(o.at), up = frame(o.at, 6), top = turn(o.q, [0, 1, 0]), face = turn(o.q, [0, 0, 1]), v = dot(o.v, d)
     // It leans into the bend like somebody on a slide, and looks at us as far as the walls let it.
     const next = ahead(min(steps - 2, o.at + 6)), bend = [next[0] - d[0], next[1] - d[1], 0], want = unit([up[0] + bend[0] * v * v * .05, up[1] + bend[1] * v * v * .05, up[2]])
@@ -194,7 +193,7 @@ async function pit(valley, letter, tin) {
     if (deep > 0) touch(o, [r[0] - n[0] * fat, r[1] - n[1] * fat, r[2] - n[2] * fat], n, deep, .02)
   }
 
-  /* ---- Who does what: messages come out of the phone; the K stamps a scam up into the air and heads it into the bucket ---- */
+  /* ---- Who does what: messages come out of the phone; the K catches a scam with its brow and flings it into the bucket ---- */
   let wait = .4, act = null, time = 0, wobble = 0
   function send() {
     const scam = count % 4 === 2, what = scam ? bad[scams++ % 4] : good[(count * 3 + floor(count / 7)) % good.length]
@@ -204,35 +203,35 @@ async function pit(valley, letter, tin) {
   }
   /* The speed that takes something from a to b in so many seconds, falling freely. */
   const throwTo = (a, b, t) => [(b[0] - a[0]) / t, (b[1] - a[1]) / t, (b[2] - a[2]) / t + G * t / 2]
-  const brow = [-.15, 33.35, 5.0]
+  /* A place on the K, for the way it stands or is about to stand. */
+  const onK = ([x, y, z], { lean, wide, tall, up }) => { const a = lean * PI / 180, c = cos(a), s = sin(a); return [K.x + c * wide * x + s * tall * z, K.y + y, up - s * wide * x + c * tall * z] }
+  const brow = [-1.5, -.1, 5.5], ducked = { lean: -17, wide: 1.09, tall: .8, up: 0 }, mix = (a, b, t) => a + (b - a) * t
+  const pose = (from, to, t) => { for (const key of ['lean', 'wide', 'tall']) K[key] = mix(from[key], to[key], t) }
+  const tallest = { lean: 0, wide: 1, tall: 1 }
   function perform(h) {
     if (!act) {
-      const o = bodies.find((o) => o.scam && !o.slide && !o.caught && !o.sink && o.hits && (o.age += 0, hypot(...o.v) < 3 || o.asleep))
-      if (o) { act = { o, t: 0, part: 'see' } } else return
+      const o = bodies.find((o) => o.scam && o.slide && o.at > steps - 40)
+      if (o) act = { o, t: 0, part: 'duck', from: { ...K } }; else return
     }
     const { o } = act
     act.t += h
     const t = act.t
-    if (act.part === 'see') { // it notices the scam, crouches and hops
-      K.lean = -4 * ease(t / .25); const crouch = ease((t - .22) / .16); K.tall = 1 - .12 * crouch; K.wide = 1 + .08 * crouch
-      if (t > .42) { act.part = 'hop'; act.t = 0 }
-    } else if (act.part === 'hop') {
-      const p = min(1, t / .36); K.up = 4 * .5 * p * (1 - p); K.tall = 1 + .09 * sin(p * PI); K.wide = 1 - .05 * sin(p * PI); K.lean = -4 - 5 * ease(p)
-      if (p === 1) { // it lands: everything near is thrown up, the scam up to its brow
-        K.up = 0; stamp(K.x, K.y, 5.2, o); act.part = 'wait'; act.t = 0
-        act.fly = .78; wake(o); o.v = throwTo(o.p, brow, act.fly); o.w = [2 + random() * 2, random() * 3 - 1.5, random() * 4 - 2]; o.free = true
-      }
-    } else if (act.part === 'wait') {
-      const settle = exp(-t * 9) * cos(t * 24); K.tall = 1 - .1 * settle; K.wide = 1 + .07 * settle; K.lean = -9 - 6 * ease((t - .25) / .3) + 27 * ease((t - act.fly + .13) / .15)
-      if (t >= act.fly) {
-        press(o, unit([-.8, -.3, -.4]), 9)
-        o.v = throwTo(o.p, [bx + random() * .4 - .2, by - .1, 8.1], .84); o.w = [-5, 6 + random() * 3, 7]; act.part = 'aim'; act.t = 0
-      }
+    if (act.part === 'duck') { // it sees the scam coming, leans over to the slide and ducks
+      pose(act.from, ducked, ease(t / .42))
+      if (!o.slide) { act.part = 'fly'; act.t = 0; act.fly = .52; o.free = true; o.v = throwTo(o.p, onK(brow, ducked), act.fly); o.w = [1.5, 5, -2] }
+    } else if (act.part === 'fly') { // straight onto its brow
+      pose(K, ducked, .2)
+      if (t >= act.fly) { act.part = 'catch'; act.t = 0; press(o, [.3, 0, .95], 9); o.held = true }
+    } else if (act.part === 'catch') { // the K gives way under it like dough, then springs up and flings it
+      const down = ease(t / .1), up = ease((t - .11) / .17), low = { lean: -22, wide: 1.15, tall: .71 }, before = K.lean
+      pose(ducked, low, down); if (up) pose(low, { lean: 3, wide: .95, tall: 1.09 }, up)
+      o.p = onK(brow, K); o.v = [0, 0, 0]; o.w = [0, 0, 0]; spin(o.q, [0, 1, 0], (K.lean - before) * PI / 180)
+      if (up === 1) { o.held = false; o.v = throwTo(o.p, [bx + random() * .4 - .2, by - .1, 8.1], .74); o.w = [-4, 8 + random() * 3, 5]; act.part = 'aim'; act.t = 0; press(o, [-.3, 0, -.95], 6); stamp(K.x, K.y, 1.7) }
     } else {
-      K.lean = 12 * exp(-t * 4.5) * cos(t * 9); K.tall = K.wide = 1
-      if (o.free && t > .68) { o.free = false; o.caught = true; o.hits = 0 }
+      const ring = exp(-t * 5) ; K.lean = 3 * ring + 13 * exp(-t * 4) * sin(t * 9); K.tall = 1 + .09 * exp(-t * 6) * cos(t * 17); K.wide = 1 - .05 * exp(-t * 6) * cos(t * 17)
+      if (o.free && t > .6) { o.free = false; o.caught = true; o.hits = 0 }
       if (o.caught && o.hits && !act.thud) { act.thud = true; wobble = .0001 }
-      if (t > 2.4) { K.lean = 0; act = null; o.sink = .0001 } // it squeezes in between the others
+      if (t > 2.2) { Object.assign(K, tallest); act = null; o.sink = .0001 } // it squeezes in between the others
     }
   }
   function stamp(x, y, hard, but) {
