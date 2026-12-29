@@ -124,10 +124,12 @@ if (!still.matches) {
 /* The security check, in stop motion. The belt carries the messages through the scanner and stops twice for the present:
    when the X-ray finds the hook in it, and when the cat knocks it into the bucket. Lengths are in scanners. */
 {
-  const set = $('.check-in'), top = $('.belt i', set), guard = $('.guard', set), bucket = $('.bucket', set), scanner = $('.scan', set)
+  const set = $('.check-in'), top = $('.belt i', set), guard = $('.guard', set), buckets = $$('.bucket', set), scanner = $('.scan', set)
   const goods = $$('.good', set), rays = $$('.ray', set), bad = goods.findIndex((good) => good.matches('.bad'))
   // Wide screens need a wider gap, so that a message only comes round again once it is out of sight.
-  const GAP = Math.max(.86, (innerWidth / scanner.offsetWidth + 1.3) / goods.length), LOOP = GAP * goods.length, STEP = .05, SEEN = .5, SLAP = 1.72, FALL = 7, cats = []
+  const GAP = Math.max(.86, (innerWidth / scanner.offsetWidth + 1.3) / goods.length), LOOP = GAP * goods.length, STEP = .05, SEEN = .5, SLAP = 1.72,
+    // The present on its way into the bucket, picture by picture: how far across, how high its middle is, its turn. At the end it bobs up once.
+    FALL = [[.08, .3, 25], [.16, .43, 70], [.235, .47, 115], [.285, .4, 150], [.305, .24, 172], [.31, .03, 184], [.31, -.18, 188], [.31, -.18, 188], [.31, -.1, 176], [.31, -.05, 170], [.31, -.14, 176], [.31, -.18, 180]], cats = []
   let run = GAP * bad + SEEN - STEP + 1e-6, stop = 0, why = '', picture = 0, timer, gone = false, thud = 99
   const look = (n) => { if (cats[n]) guard.src = cats[n] }
   function shoot() {
@@ -139,21 +141,23 @@ if (!still.matches) {
     const where = goods.map((_, i) => ((run - GAP * i - before) % LOOP + LOOP) % LOOP + before), x = where[bad]
     if (x < before + .2) gone = false
     if (moves && !gone && x >= SEEN && x < SEEN + STEP) { stop = 15; why = 'seen' }
-    if (moves && !gone && x >= SLAP && x < SLAP + STEP) { stop = 14; why = 'slap' }
-    const seen = stop && why === 'seen' ? 15 - stop : -1, slap = stop && why === 'slap' ? 14 - stop : -1, fall = slap - 5
+    if (moves && !gone && x >= SLAP && x < SLAP + STEP) { stop = 20; why = 'slap' }
+    const seen = stop && why === 'seen' ? 15 - stop : -1, slap = stop && why === 'slap' ? 20 - stop : -1, fall = slap - 5
     set.classList.toggle('found', seen > 2 && picture % 4 < 2)
 
     goods.forEach((good, i) => {
       let at = where[i], high = 0, turn = 0, size = 1, there = at > before && at < before + LOOP - .1
       if (i === bad) {
         if (slap >= 0 && slap < 5) turn = picture % 2 ? 3 : -3
-        if (fall >= 0) {
-          const k = Math.min(1, (fall + 1) / FALL)
-          at += .28 * k
-          high = .46 * k * (1 - k) * 2 - .1 * k
-          turn = 150 * k
-          size = 1 - .3 * k
-          if (k === 1) { if (!gone) thud = 0; gone = true }
+        good.classList.toggle('falling', fall >= 0 && !gone)
+        if (fall >= 0 && !gone) {
+          const [across, middle, tip] = FALL[Math.min(fall, FALL.length - 1)]
+          at += across
+          high = middle - .155
+          turn = tip
+          size = fall < 3 ? 1 : .86
+          if (fall === 6) thud = 0
+          if (fall >= FALL.length - 1) gone = true
         }
         if (gone) there = false
       }
@@ -167,10 +171,10 @@ if (!still.matches) {
     top.style.backgroundPosition = `${(run % .932 * u).toFixed(1)}px 0`
 
     const wide = !gone && x > SEEN - .02 && x < SLAP + .02
-    look(slap >= 4 && slap < 14 ? 3 : slap >= 0 ? 2 : wide && picture % 34 !== 0 ? 1 : 0)
+    look(slap >= 4 ? 3 : slap >= 0 ? 2 : wide && picture % 34 !== 0 ? 1 : 0)
     const hop = seen >= 0 && seen < 5 ? [.05, .08, .05, 0, -.012][seen] : 0
     guard.style.transform = `translateY(${(-hop * u).toFixed(1)}px) scale(1, ${hop < 0 ? .97 : slap === 4 ? .985 : picture % 24 < 12 ? 1 : 1.01})`
-    bucket.style.transform = `rotate(${thud < 6 ? [7, -5, 4, -2, 1, 0][thud] : 0}deg)`
+    for (const half of buckets) half.style.transform = thud < 7 ? `rotate(${[0, 6, -5, 3, -2, 1, 0][thud]}deg) scale(${[1.05, 1, 1, 1, 1, 1, 1][thud]}, ${[.94, 1.02, 1, 1, 1, 1, 1][thud]})` : ''
     thud++
   }
   shoot()
@@ -211,12 +215,24 @@ const scams = [
   'Confirm your password now or lose your account.',
 ]
 const wait = (ms) => new Promise((done) => setTimeout(done, ms))
+/* The clay plane, ten pictures a second: it comes in from the side, waves as it cuts the line, and flies off. */
+const rescue = $('.rescue img')
+const shots = ['side', 'near', 'back'].map((view) => [1, 2, 3].map((n) => rescue.src.replace('side-1', `${view}-${n}`)))
+if (!still.matches) addEventListener('load', () => shots.flat().forEach((src) => { new Image().src = src }))
+function film() {
+  let picture = 0
+  const reel = setInterval(() => {
+    rescue.src = shots[picture < 7 ? 0 : picture < 16 ? 1 : 2][picture % 3]
+    if (++picture > 23) clearInterval(reel)
+  }, 100)
+}
 let at = 0, busy = false, timer
 async function cut() {
   if (busy) return
   busy = true
   if (!still.matches) {
     headline.dataset.act = 'fly'
+    film()
     await wait(1150) // the plane is over the line, half way through its flight
     headline.dataset.act = 'cut'
     await wait(1250)
