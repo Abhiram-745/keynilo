@@ -118,7 +118,7 @@ scene.part('right sleeve', { joint: [760, 850], turn: (t) => bendR(wrist(430, 74
   fill(leaf, brush([[466, 694], [444, 744], [408, 792]], 24, [.9, .9])),
 ] })
 /* Every finger brings its own shadow, darkest at the tip. */
-const finger = (name, hand, joint, turn, points, [tip, root]) => scene.part(name, { parent: hand, joint, turn, shapes: [fade('#3a1a08', [tip, 0], [root, 0], curve(points.map(([x, y]) => [x, y + 7]))), fill(skin, curve(points))] })
+const finger = (name, hand, joint, turn, points, [tip, root]) => scene.part(name, { parent: hand, joint, turn, shapes: [fade('#86401d', [tip, 0], [root, 0], curve(points.map(([x, y]) => [x, y + 5]))), fill(skin, curve(points))] })
 scene.part('right hand', { parent: 'held', joint: [470, 740], at: handR, turn: (t) => -1.6 * right(t) , shapes: [
   fill(skin, curve([[326, 569], [350, 575], [381, 591], [405, 616], [432, 654], [458, 690, 1], [473, 704, 1], [466, 735], [448, 768], [425, 792, 1], [402, 768, 1], [378, 762], [350, 748], [333, 726], [320, 708], [300, 690], [300, 600]])),
   fade(light, [385, 590], [372, 610], curve([[326, 569, 1], [350, 576], [380, 592], [404, 616], [432, 654], [458, 690, 1], [430, 672], [400, 634], [370, 602], [340, 584]]), false, 1),

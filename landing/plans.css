@@ -14,16 +14,16 @@
 .plan li { position: relative; padding-left: 1.7em; text-wrap: pretty }
 .plan li::before { content: ''; position: absolute; left: .1em; top: .3em; width: .95em; height: .5em; border: solid var(--tick); border-width: 0 0 .2em .2em; rotate: -45deg }
 .plan .button { border-radius: 16px }
-.plan img { width: 78%; margin: auto auto 0; padding-top: 3cqw; flex: none }
+.plan .alive { width: 78%; margin: auto auto 0; border-top: 3cqw solid transparent; flex: none }
 .solo { background: #2a50df; color: #fff; --tick: #ffe263 }
 .solo h2 { color: #c4e7ff }
 .solo .button { background: #ffe263 }
 .family { background: #ffb7d4; color: #56102f; --tick: #c2185b; margin-left: -4cqw; padding-left: 7cqw; clip-path: polygon(4cqw 0, 100% 0, calc(100% - 4cqw) 100%, 0 100%); z-index: 1 }
-.family img { width: 104%; margin-inline: -4%; max-width: none }
+.family .alive { width: 104%; margin-inline: -4%; max-width: none }
 .enterprise { background: var(--forest); color: #dcebd0; --tick: var(--green); margin-left: -4cqw; padding-left: 7cqw }
 .enterprise :is(h2, .price) { color: var(--green) }
 .enterprise .price { font-size: 5cqw; line-height: 1.188 }
-.enterprise img { width: 62% }
+.enterprise .alive { width: 62% }
 
 .asked .wrap { display: grid; grid-template-columns: .8fr 1.2fr; gap: 36px clamp(40px, 6vw, 100px); padding-block: clamp(76px, 9vw, 140px) }
 .asked h2 { font-size: min(6.4vw, 5.6rem); line-height: .91 }
@@ -40,9 +40,10 @@
 .care .ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: start; padding: 0; gap: 14px 28px; margin-top: 32px }
 .care .button { background: #10215f; color: #fff; border-radius: 18px }
 .care .button:hover { background: #2a50df }
-.care img { width: 112%; max-width: none; justify-self: center }
+.care .alive { width: 112%; max-width: none; justify-self: center }
 .reasons .wrap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 44px clamp(30px, 5vw, 84px); padding-block: clamp(70px, 8vw, 124px) }
-.reasons img { height: clamp(150px, 15vw, 220px); width: auto; margin-bottom: 30px }
+.reasons .alive { width: fit-content; margin-bottom: 30px }
+.reasons img { display: block; height: clamp(150px, 15vw, 220px); width: auto }
 .reasons h2 { font-size: clamp(2rem, 3.3vw, 3.1rem); line-height: .94 }
 .reasons p { margin-top: 14px; font-size: 1.16rem; line-height: 1.42; color: var(--grey); text-wrap: pretty }
 .start { background: #ffe263; color: var(--forest); clip-path: polygon(0 5vw, 100% 0, 100% calc(100% - 5vw), 0 100%); position: relative; z-index: 1 }
@@ -55,7 +56,7 @@
 .fine { grid-column: 2; font-size: 1rem; line-height: 1.45; max-width: 38em }
 .contact { background: var(--green); color: var(--forest); margin-top: -5vw; padding-top: 5vw; outline: 0 }
 .contact .wrap { display: grid; grid-template-columns: .8fr 1.2fr; align-items: end; gap: 0 clamp(40px, 6vw, 100px) }
-.contact img { width: 100% }
+.contact .alive { width: 100% }
 .contact .wrap > div { padding-block: clamp(76px, 9vw, 140px) }
 .contact h2 { font-size: min(8.6vw, 7.4rem) }
 .contact p { max-width: 27em; margin: 22px 0 30px; font-size: clamp(1.12rem, 1.5vw, 1.35rem); line-height: 1.4 }
@@ -76,21 +77,22 @@
   .price { font-size: min(19cqw, 7.4rem) }
   .enterprise .price { font-size: min(14.5cqw, 6rem) }
   .plan ul { font-size: 1.1rem }
-  .plan img { width: min(74%, 380px); padding-top: 40px }
-  .family img { width: min(108%, 560px); margin-inline: auto; margin-left: max(-4%, calc(50% - 280px)) }
-  .enterprise img { width: min(62%, 320px) }
+  .plan .alive { width: min(74%, 380px); border-top-width: 40px }
+  .family .alive { width: min(108%, 560px); margin-inline: auto; margin-left: max(-4%, calc(50% - 280px)) }
+  .enterprise .alive { width: min(62%, 320px) }
   .asked .wrap, .start .wrap, .contact .wrap, .care .wrap { grid-template-columns: minmax(0, 1fr) }
   .asked h2 { font-size: min(13vw, 5.6rem) }
   .care .wrap { padding-bottom: 0 }
   .care .wrap > div { padding-bottom: 26px }
   .care h1 { font-size: min(12.6vw, 6.2rem) }
-  .care img { width: min(100%, 460px) }
+  .care .alive { width: min(100%, 460px) }
   .reasons .wrap { grid-template-columns: minmax(0, 1fr); max-width: 620px; margin-inline: 0 }
-  .reasons img { height: 170px; margin-bottom: 20px }
+  .reasons .alive { margin-bottom: 20px }
+  .reasons img { height: 170px }
   .reasons h2 { font-size: min(10vw, 3.4rem) }
   .start h2, .contact h2 { font-size: min(13.4vw, 6rem) }
   .fine { grid-column: 1 }
   .contact .wrap > div { padding-block: 70px 34px; order: -1 }
-  .contact img { width: min(86%, 400px); justify-self: center }
+  .contact .alive { width: min(86%, 400px); justify-self: center }
   .mail { font-size: min(7.4vw, 2.6rem) }
 }
