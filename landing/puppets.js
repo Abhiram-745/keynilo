@@ -58,32 +58,24 @@
         bubble: ['bubble'],
       },
       pose(t) {
-        // He types and sends it. The answer makes the phone jump right out of his hands, twice, before he has it again.
-        const [SEND, JUMP, HIT, SLIP, GOT] = [2.45, 5.1, 5.98, 6.04, 6.55]
-        const nod = keys([0, 2], [1.9, 3], [2.3, 5], [2.6, -4, 'settle'], [3.6, -2], [4.7, 1], [5.1, 3], [5.35, -8, 'hit'], [5.9, -5], [6.1, 3, 'hit'], [6.35, -3], [6.7, 2], [7.4, -6, 'settle'], [9.2, -4], [10.2, 2], [11, 2])
-        const joy = laugh(t, 7.2, 9.2, 7, 1), type = t < 2.1 ? beats(t, .1, 2.1, 7, 1) : t > 9.7 ? beats(t, 9.7, 11, 4, 1) : 0, buzz = beats(t, 4.55, JUMP, 9, 1)
-        // How far the hands are up, and how far apart.
-        const lift = keys([0, 0], [2.1, 0], [2.35, 22], [2.55, -38, 'hit'], [3.3, 0], [4.9, 6], [JUMP, -14, 'go'], [5.35, -34, 'hit'], [5.8, -26], [HIT, -8], [6.1, 26, 'hit'], [6.3, -12], [GOT, -4], [6.72, 30, 'hit'], [7.4, 0, 'spring'], [11, 0])
-        const apart = keys([0, 0], [JUMP, 0], [5.22, 1, 'hit'], [5.7, 1.15], [HIT, .15, 'go'], [6.06, .1], [6.2, .85, 'hit'], [GOT, 0, 'go'], [11, 0])
-        const hold = (s) => ({ at: [612, 690 + lift(s)], turn: .8 * (s < 5.2 ? buzz : 0) })
-        let phone = { at: [612 + 7 * buzz, 690 + lift(t) - 6 * Math.abs(type) - 6 * joy], turn: 1.1 * type + 3.4 * buzz }
-        if (t > JUMP && t < HIT) { const x = (t - JUMP) / (HIT - JUMP); phone = { at: arc(hold(JUMP).at, hold(HIT).at, 265, x), turn: 360 * x } }
-        else if (t >= SLIP && t < GOT) { const x = (t - SLIP) / (GOT - SLIP); phone = { at: arc(hold(SLIP).at, hold(GOT).at, 92, x), turn: 26 * Math.sin(x * 2 * Math.PI) } }
-        const off = clamp((t - SEND) / .75), pop = keys([0, 0], [7, 0], [7.35, 1, 'spring'], [9.6, 1], [9.85, 0], [11, 0])(t), sent = t > SEND && t < 3.25
-        const bubble = sent ? { at: [mix(-120, 60, off), mix(190, -330, 1 - (1 - off) ** 2)], turn: mix(-30, 24, off), size: [mix(.35, 1.05, Math.min(1, off * 2.4)), mix(.35, 1.05, Math.min(1, off * 2.4))], seen: clamp((1 - off) * 4) }
-          : { size: [1.25 * pop, 1.25 * pop], turn: -14 * (1 - pop) + wave(t, 1.6, 2.5) + 3 * joy, at: [0, -5 * joy + wave(t, 2.1, 4)] }
-        const L = Math.max(0, type), R = Math.max(0, -type)
+        // He types and sends it. The answer comes: he looks at it, looks up and laughs a little, and starts on the next one.
+        const type = beats(t, .5, 2.3, 6, 1) + beats(t, 9.2, 10.6, 4, 1), L = Math.max(0, type), R = Math.max(0, -type)
+        const buzz = beats(t, 4.5, 4.95, 5, 1), joy = laugh(t, 6.1, 7.9, 4, 1)
+        const nod = keys([0, 2], [.8, 3.2], [2.4, 3.6], [3, 1], [4.5, .6], [5.1, 3.4], [5.7, 3], [6.3, -3.4], [7.8, -2.8], [8.8, 2], [11, 2])
+        const pop = keys([0, 0], [4.45, 0], [4.7, .8], [4.85, 1.1], [5, 1], [8.7, 1], [8.95, 0], [11, 0])(t)
+        const lift = keys([0, 0], [2.3, 0], [2.55, 7], [2.8, -5], [3.4, 0], [4.9, 0], [5.4, -9], [8.4, -7], [9.1, 0], [11, 0])(t)
+        const lean = keys([0, 0], [2.4, .5], [3, 0], [5, .5], [6.3, -.9], [8, -.6], [9, 0], [11, 0])
         return {
-          chest: { turn: keys([0, 0], [2.2, .8], [2.6, -1.1, 'settle'], [5.1, .4], [5.4, -2, 'hit'], [6.1, 1.4, 'hit'], [6.7, .8], [7.4, -1.4, 'settle'], [9.4, -.6], [10.4, 0], [11, 0])(t), size: [1, 1 + wave(t, 11 / 3, .003) + .012 * joy] },
-          head: { turn: nod(t) - 1.8 * joy + .3 * type, at: [keys([0, 0], [2.3, 4], [2.6, -5], [5.1, 6], [5.35, -14, 'hit'], [6.1, 8, 'hit'], [7.4, -6], [9.4, 0], [11, 0])(t), -5 * joy + keys([0, 2], [2.3, 7], [2.65, -7], [5.1, 6], [5.35, -14, 'hit'], [6.1, 9, 'hit'], [6.4, -3], [6.75, 8, 'hit'], [7.5, -4], [9.4, 0], [11, 2])(t)] },
-          curls: { turn: 1.3 * (nod(t) - later(nod, .13)(t)) + 1.8 * laugh(t - .07, 7.2, 9.2, 7, 1), size: [1, 1 + .03 * joy + .035 * keys([0, 0], [JUMP, 0], [5.3, 1, 'hit'], [6, 0], [11, 0])(t)] },
-          arml: { turn: -5.2 * apart(t) + lift(t) * .075 - 1.5 * L - .6 * joy, at: [4 * buzz - 10 * apart(t), .55 * lift(t) - 5 * L] },
-          armr: { turn: 6.5 * apart(t) - lift(t) * .05 + 2.2 * R + .6 * joy, at: [4 * buzz + 12 * apart(t), .8 * lift(t) - 6 * R - 4 * joy] },
-          phone: { ...phone, at: [phone.at[0] - 612, phone.at[1] - 690] }, bubble,
-          look: [keys([0, -2], [.7, 3], [1.4, -2], [2.3, 0], [2.6, 7], [3.4, 5], [4.5, 0], [5.1, 2], [6.7, 0], [7.2, 7], [9.4, 4], [10.2, 0], [11, -2])(t), keys([0, 3], [2.3, 3], [2.6, -5], [3.4, -6], [4.5, 1], [5.05, 3], [5.35, -8, 'hit'], [5.98, 2], [6.25, -3], [6.6, 3], [7.2, -4], [9.4, 0], [11, 3])(t)],
-          open: Math.min(blink(t, 1.1, 2.3, 3.8, 5.05, 6.8, 10), shut(t, 7.5, 9)),
-          brows: keys([0, 0], [2.3, 4], [2.6, -9, 'settle'], [4.4, 0], [5.1, 3], [5.25, -20, 'hit'], [5.95, -15], [6.1, -4], [6.25, -13], [6.7, 0], [7.2, -11], [9.4, -5], [11, 0])(t),
-          grin: keys([0, 0], [2.4, 0], [2.9, .8], [4.4, .2], [5.1, 0], [5.25, -1.9, 'hit'], [6.5, -1.5], [7.1, 1], [9.4, .8], [10.4, 0], [11, 0])(t),
+          chest: { turn: lean(t), size: [1, 1 + wave(t, 3.667, .004) + .005 * joy] },
+          head: { turn: nod(t) - .7 * joy + .2 * type, at: [keys([0, 0], [5.1, 3], [6.3, -4], [8, -3], [9, 0], [11, 0])(t), keys([0, 2], [2.4, 4], [3, 1], [5.1, 4], [6.3, -3], [8, -2], [9, 2], [11, 2])(t) - 2.4 * joy] },
+          curls: { turn: 1.1 * (nod(t) - later(nod, .2)(t)), size: [1, 1 + .008 * joy] },
+          arml: { turn: .07 * lift - .8 * L, at: [2 * buzz, .6 * lift - 3 * L] }, armr: { turn: -.05 * lift + 1.1 * R, at: [2 * buzz, .75 * lift - 3.5 * R] },
+          phone: { turn: .5 * type + 1.2 * buzz, at: [3 * buzz, lift - 3 * Math.abs(type)] },
+          bubble: { size: [1.2 * pop, 1.2 * pop], turn: -10 * (1 - Math.min(1, pop)) + wave(t, 3.2, 1.2), at: [0, wave(t, 3.667, 3)] },
+          look: [keys([0, -2], [.8, 2], [1.5, -2], [2.3, 1], [2.8, 3], [4.5, 1], [5, 4], [5.7, 0], [6.3, 5], [8, 4], [8.8, 0], [11, -2])(t), keys([0, 3], [2.6, 3], [3, -1], [4.5, 1], [5, -3], [5.6, 3], [6.3, -3], [8, -2], [8.8, 3], [11, 3])(t)],
+          open: Math.min(blink(t, 1.2, 2.9, 5.65, 8.7, 10.1), shut(t, 6.6, 7.5)),
+          brows: keys([0, 0], [2.4, 1], [3, -3], [4.4, 0], [4.9, -8], [5.6, -4], [6.4, -7], [8, -4], [9, 0], [11, 0])(t),
+          grin: keys([0, 0], [2.6, .2], [3, .4], [4.6, .1], [5.6, .3], [6.3, 1], [8, .8], [9.2, .1], [11, 0])(t),
         }
       },
     },
@@ -96,26 +88,21 @@
         bubble: ['bubble'],
       },
       pose(t) {
-        // Something nasty comes in. She looks at it, shakes her head, takes a swing with the phone and bats it away.
-        const [PING, HIT] = [1.9, 5.05]
-        const swing = keys([0, 0], [4.1, 0], [4.8, 8], [HIT, -13, 'go'], [5.25, -20, 'hit'], [5.9, -3, 'settle'], [7, 0], [10.5, 0])
-        const push = (s) => [keys([0, 0], [4.1, 0], [4.8, 24], [HIT, -30, 'go'], [5.25, -44, 'hit'], [6, 0], [10.5, 0])(s), keys([0, 0], [PING, 0], [2.1, 9, 'hit'], [2.8, 3], [4.1, 0], [4.8, 26], [HIT, -30, 'go'], [5.25, -42, 'hit'], [6, 0, 'settle'], [10.5, 0])(s)]
-        const nod = keys([0, 0], [1.8, -2], [2.15, 6, 'settle'], [3, 4], [4.1, 2], [4.8, 7], [HIT, 0, 'go'], [5.3, -5, 'hit'], [6.1, 3, 'settle'], [7, -3], [9, -2], [10.5, 0])
-        const no = beats(t, 2.9, 4.4, 3, 1), joy = laugh(t, 6.5, 8.3, 6, 1), type = beats(t, .1, 1.8, 5, 1) + beats(t, 8.9, 10.5, 5, 1)
-        const pop = keys([0, 0], [PING, 0], [2.3, 1, 'spring'], [10.5, 1])(t), flown = clamp((t - HIT) / .62), near = keys([0, 0], [2.6, 0], [4.8, 1], [10.5, 1])(t)
-        const bubble = t < HIT ? { size: [pop * (1 + .2 * near), pop * (1 + .2 * near)], turn: 12 * (1 - pop) + 4 * beats(t, 2.3, 4.9, 5, 1), at: [-22 * near + wave(t, 2, 4), 42 * near + wave(t, 1.6, 6)] }
-          : { size: [(1.2 - .5 * flown) * (1 - .3 * Math.max(0, 1 - 6 * flown)), 1.2 - .5 * flown], turn: -560 * flown, at: [-22 - 175 * flown, 42 - 520 * flown + 150 * flown * flown], seen: clamp((1 - flown) * 3.5) }
-        const push_ = push(t)
+        // Something nasty comes in. She draws back, looks at it again, shakes her head at it, and it is gone.
+        const no = beats(t, 4.3, 6, 2, 1), type = beats(t, .4, 1.5, 3, 1), gone = 6.6
+        const nod = keys([0, 0], [1.8, .8], [2.3, -3], [3, -2.4], [3.8, 2.6], [4.3, 1.6], [6.1, 1.4], [7, -2.2], [8.8, -1.6], [10.5, 0])
+        const pop = keys([0, 0], [1.75, 0], [2, .8], [2.15, 1.1], [2.3, 1], [gone, 1], [gone + .15, 1.08], [gone + .4, 0], [10.5, 0])(t)
+        const lift = keys([0, 0], [1.9, 0], [2.3, 7], [3, 5], [3.8, -7], [6.1, -5], [7, 3], [8.6, 0], [10.5, 0])
         return {
-          chest: { turn: keys([0, 0], [PING, 0], [2.2, 1.2, 'settle'], [4.1, .4], [4.8, 2.4], [HIT, -2, 'go'], [5.3, -3.2, 'hit'], [6.2, 0, 'settle'], [10.5, 0])(t), size: [1, 1 + wave(t, 3.5, .003) + .008 * joy] },
-          head: { turn: nod(t) + 2 * no + 1.3 * joy, at: [keys([0, 0], [1.9, 0], [2.15, 14, 'hit'], [3, 9], [4.8, 13], [5.25, -5, 'hit'], [6.2, 0, 'settle'], [10.5, 0])(t) + 9 * no, keys([0, 0], [1.9, 0], [2.15, -9, 'hit'], [3, 0], [4.8, 5], [5.2, -5, 'hit'], [6.2, 0], [10.5, 0])(t) + 4 * joy] },
-          hair: { turn: 1.5 * (nod(t) - later(nod, .15)(t)) + 2.6 * (no - beats(t - .14, 2.9, 4.4, 3, 1)) },
-          hands: { at: [push_[0] + 2 * type, push_[1] - 4 * Math.abs(type) + wave(t, 3.5, 1.2) - 3 * joy], turn: swing(t) + beats(t, PING, 2.5, 5, 1.6) + .5 * type },
-          bubble,
-          look: [keys([0, -1], [.6, 3], [1.2, -3], [1.8, 1], [1.95, -7], [4.1, -5], [HIT, -7], [5.5, -9], [6.4, -3], [7, 2], [8.8, 2], [10.5, -1])(t) + 4 * no, keys([0, 3], [1.8, 3], [1.95, -1], [HIT, 1], [5.4, -9], [6, -7], [6.6, 0], [8.8, 0], [10.5, 3])(t)],
-          open: Math.min(blink(t, .9, 2.6, 4.3, 5.9, 9), shut(t, 6.6, 8.1)),
-          brows: keys([0, 0], [PING, 0], [2.05, -15, 'hit'], [2.9, -5], [4.1, 5], [4.8, 8], [HIT, 6], [5.3, -10, 'hit'], [6.4, -7], [8.6, -3], [10.5, 0])(t),
-          grin: keys([0, 0], [PING, 0], [2.15, -1.7], [4.9, -1.9], [5.2, .4], [6.4, 1.1], [8.4, .8], [10, 0], [10.5, 0])(t),
+          chest: { turn: keys([0, 0], [1.9, 0], [2.4, .9], [3.8, -.5], [6.2, -.3], [7, .4], [8.8, 0], [10.5, 0])(t), size: [1, 1 + wave(t, 3.5, .004) + .006 * keys([0, 0], [6.2, 0], [6.9, 1], [7.8, 0], [10.5, 0])(t)] },
+          head: { turn: nod(t) + 1.5 * no, at: [keys([0, 0], [1.9, 0], [2.35, 7], [3, 6], [3.8, -4], [6.2, -2], [7, 2], [10.5, 0])(t) + 5 * no, keys([0, 0], [2.35, -4], [3.8, 4], [6.2, 2], [7, -2], [10.5, 0])(t)] },
+          hair: { turn: 1.2 * (nod(t) - later(nod, .2)(t)) + .9 * (no - beats(t - .15, 4.3, 6, 2, 1)) },
+          hands: { at: [.8 * type - .3 * lift(t), lift(t) - 2 * Math.abs(type) + wave(t, 3.5, 1.2)], turn: .22 * lift(t) },
+          bubble: { size: [pop, pop], turn: 8 * (1 - Math.min(1, pop)) + wave(t, 3, 1.4), at: [0, wave(t, 3.5, 3)] },
+          look: [keys([0, -1], [.7, 2], [1.4, -2], [1.9, -5], [3, -5], [3.8, -6], [6.2, -5], [6.9, 0], [8, 2], [10.5, -1])(t) + 2 * no, keys([0, 3], [1.8, 3], [2.1, -1], [3.8, 0], [6.2, 0], [7, 2], [10.5, 3])(t)],
+          open: Math.min(blink(t, .9, 2.05, 3.7, 6.3, 9.2), shut(t, 6.95, 7.6)),
+          brows: keys([0, 0], [1.9, 0], [2.2, -11], [3, -7], [3.8, 5], [6.1, 5], [7, -4], [8.6, -2], [10.5, 0])(t),
+          grin: keys([0, 0], [1.9, 0], [2.3, -1.1], [3.8, -1.4], [6.2, -1.2], [7, .7], [9, .5], [10.5, 0])(t),
         }
       },
     },
@@ -195,41 +182,23 @@
         head: ['chest', { to: 'head', from: [258, 350], till: [265, 282] }, { to: 'hair', from: [250, 150], till: [250, 280], outside: [300, 180, 95] }],
       },
       pose(t) {
-        // She has a good look at the letter, flicks it back into the box, and the box spits it out again.
-        const AWAY = 3.2, HOME = 3.95, OUT = 5.85, CAUGHT = 6.7
-        const arm = keys([0, 0], [.5, 5], [1.35, -34, 'settle'], [2.5, -32], [2.98, -10], [AWAY, -40, 'go'], [3.5, -57, 'hit'], [4.4, -26], [5.3, -24], [5.9, -46], [CAUGHT, -41], [6.95, -14, 'hit'], [7.5, -24], [8.6, 0], [9.6, 0])
-        const wrist = keys([0, 0], [.5, 4], [1.45, 16, 'settle'], [2.05, 22], [2.5, 14], [2.98, -4], [AWAY, 26, 'go'], [3.45, 42, 'hit'], [4.4, 18], [5.3, 16], [5.9, 12], [CAUGHT, 20], [6.95, 2, 'hit'], [7.5, 10], [8.6, 0], [9.6, 0])
-        const nod = keys([0, 0], [.6, 2], [1.4, -4, 'settle'], [2.5, -5], [2.98, -1], [3.45, 7], [4.6, 2], [5.3, 4], [5.8, 5], [6.1, -7], [CAUGHT, -5], [7, 4, 'hit'], [8.2, -1.5], [9.6, 0])
-        const lean = keys([0, 0], [.6, .8], [1.4, -1.6], [2.98, -2.2], [3.4, 2, 'hit'], [4.6, .6], [5.4, 1.2], [6, -1.8], [CAUGHT, -1.4], [7, .9, 'hit'], [8.4, 0], [9.6, 0])
-        const joy = laugh(t, 7.3, 8.6, 5, 1), no = beats(t, 1.7, 2.6, 2, 1)
-        const chest = { turn: lean(t), size: [1, 1 + wave(t, 3.3, .003) + .007 * joy] }, fore = { turn: arm(t) }, hand = { turn: wrist(t) + 2.5 * no }
-        const hold = (s) => carry([670, 304], [this.bones.chest[0], { turn: lean(s) }], [this.bones.fore[0], { turn: arm(s) }], [this.bones.hand[0], { turn: wrist(s) + 2.5 * beats(s, 1.7, 2.6, 2, 1) }])
-        const mouth = [704, 300], inside = [862, 322], held = t <= AWAY || t >= CAUGHT, there = t > HOME && t < OUT
-        // A lob to the mouth of the box, and from there it slides in. The way out is the same, backwards.
-        const lob = (from, high, x) => ({ at: x < .74 ? arc(from.at, mouth, high, x / .74) : arc(mouth, inside, 0, (x - .74) / .26), turn: mix(from.turn, 12, Math.min(1, x / .74)) })
-        let place = hold(t), flip = 1
-        if (t > AWAY && t <= HOME) {
-          const x = (t - AWAY) / (HOME - AWAY)
-          place = lob(hold(AWAY), 150, x), flip = Math.cos(Math.min(1, x / .74) * 2 * Math.PI)
-        } else if (t >= OUT && t < CAUGHT) {
-          const x = 1 - (t - OUT) / (CAUGHT - OUT)
-          place = lob(hold(CAUGHT), 205, x), flip = Math.cos(Math.min(1, x / .74) * 4 * Math.PI)
-        }
-        const small = there ? 0 : held ? 1 : mix(1, .6, clamp((place.at[0] - 600) / 200))
-        const paper = (on) => ({ at: [place.at[0] - 670, place.at[1] - 304], turn: place.turn - 15.7, size: on ? [small, small * Math.max(.04, Math.abs(flip))] : [0, 0] })
-        const clunk = beats(t, HOME - .02, 4.4, 3, 1), rattle = beats(t, 4.75, 5.9, 11, 1), spit = keys([0, 0], [5.75, 0], [5.9, 1], [6.3, 0, 'spring'], [9.6, 0])(t)
+        // She holds the letter up, reads it, does not like the look of it, and thinks about it.
+        const arm = keys([0, 0], [.8, 1.5], [1.9, -19], [2.3, -17.5], [4.6, -17], [5.6, -6], [6, -7], [7.6, -6], [8.7, 0], [9.6, 0])
+        const wrist = keys([0, 0], [.8, -2], [1.9, 9], [2.3, 7], [3.2, 9], [4.6, 7], [5.6, -3], [6.1, 0], [7.6, 0], [8.7, 0], [9.6, 0])
+        const nod = keys([0, 0], [.8, 1], [2, -2.6], [4.4, -2], [5.6, 2.4], [6.2, 1.6], [7.7, 1.2], [8.8, 0], [9.6, 0])
+        const no = beats(t, 5.7, 7.3, 2, 1), chest = { turn: keys([0, 0], [2, -.8], [4.6, -.6], [5.8, .5], [8.7, 0], [9.6, 0])(t), size: [1, 1 + wave(t, 3.2, .004)] }
+        const fore = { turn: arm(t) }, hand = { turn: wrist(t) }
+        const place = carry([670, 304], [this.bones.chest[0], chest], [this.bones.fore[0], fore], [this.bones.hand[0], hand])
         return {
-          chest, fore, hand: held ? hand : { ...hand, size: [0, 0] },
-          palm: { turn: wrist(t) * .7 - 4 + 7 * beats(t, 5, 5.8, 2, 1), size: held ? [0, 0] : [1, 1] },
-          letter: paper(flip >= 0), front: paper(flip < 0),
-          head: { turn: nod(t) - 1.4 * joy + 2.2 * no, at: [keys([0, 0], [1.4, 9], [2.6, 10], [3.4, -2], [5.4, 7], [6.1, -8], [7.1, 2], [9.6, 0])(t), 3 * joy + keys([0, 0], [1.4, 4], [3, 3], [3.5, -4], [5.5, 2], [6.2, -4], [7, 7, 'hit'], [8, 0], [9.6, 0])(t)] },
-          hair: { turn: 1.9 * (nod(t) - later(nod, .15)(t)) + 1.5 * no },
-          post: { turn: 1.9 * clunk + 1.15 * rattle - 2.2 * spit, size: [1 + .012 * spit, 1 - .02 * spit] },
-          door: { size: [1, 1 + .14 * clunk + .1 * rattle - .22 * spit] }, flag: { turn: keys([0, 0], [HOME, 0], [4.2, -88, 'spring'], [5.75, -88], [6.05, 0, 'spring'], [9.6, 0])(t) + 5 * rattle },
-          look: [keys([0, 3], [.7, 3], [1.4, 4], [1.8, 1], [2.2, 5], [2.5, 1], [3, 4], [3.5, 6], [6, 6], [6.3, 3], [7, 5], [8.4, 2], [9.6, 3])(t), keys([0, 1], [1.3, -1], [2.6, 0], [3.25, -5], [3.7, 2], [5.8, 2], [6.2, -6], [6.7, -2], [7.2, 1], [9.6, 1])(t)],
-          open: Math.min(blink(t, .55, 2.75, 4.35, 7.05, 9.1), shut(t, 7.5, 8.4)),
-          brows: keys([0, 0], [1.3, 5], [2.6, 7], [3.2, 0], [3.5, -9], [4.5, -2], [5, -7], [5.95, -8], [6.1, -16, 'hit'], [6.8, -8], [8.4, 0], [9.6, 0])(t),
-          grin: keys([0, 0], [1.3, -1.4], [2.7, -1.6], [3.5, .8], [4.6, .2], [5.9, -.8], [6.8, 1], [8.4, .7], [9.6, 0])(t),
+          chest, fore, hand, palm: { size: [0, 0] }, front: { size: [0, 0] },
+          letter: { at: [place.at[0] - 670, place.at[1] - 304], turn: place.turn },
+          head: { turn: nod(t) + 1.6 * no, at: [keys([0, 0], [2, 5], [4.6, 5], [5.8, -2], [8.8, 0], [9.6, 0])(t) + 3 * no, keys([0, 0], [2, 1], [4.6, 2], [5.8, 2], [8.8, 0], [9.6, 0])(t)] },
+          hair: { turn: 1.3 * (nod(t) - later(nod, .2)(t)) + .8 * (no - beats(t - .15, 5.7, 7.3, 2, 1)) },
+          post: {}, door: {}, flag: { turn: wave(t, 4.8, .8) },
+          look: [keys([0, 3], [1.8, 4], [2.5, 1], [3.1, 5], [3.3, 1], [4, 5], [4.6, 3], [5.6, 4], [7.4, 3], [8, 6], [9.6, 3])(t), keys([0, 1], [1.9, -2], [2.6, -2], [3.2, -1], [3.4, 0], [4.6, 1], [5.6, 3], [7.4, 2], [9.6, 1])(t)],
+          open: blink(t, .75, 2.6, 4.7, 5.6, 7.5, 9),
+          brows: keys([0, 0], [1.9, -4], [3.2, 2], [4.6, 5], [7.2, 5], [8.6, 0], [9.6, 0])(t),
+          grin: keys([0, 0], [2.4, 0], [4.4, -1], [7.2, -1.1], [8.6, 0], [9.6, 0])(t),
         }
       },
     },
@@ -247,32 +216,23 @@
       },
       faces: { boy: [1, 2], gran: [3, 4] },
       pose(t) {
-        // He tosses his biscuit, once, twice, and into Gran's tea. She eats it, and he finds himself another.
-        const [ONE, GOT1, TWO, GOT2, FAR, SPLASH] = [1.2, 2, 2.6, 3.2, 4, 4.85]
-        const arm = keys([0, 0], [.5, 0], [.95, 11], [ONE, -7, 'go'], [1.45, -12, 'hit'], [GOT1, -2], [2.12, 9, 'hit'], [2.4, 7], [TWO, -3, 'go'], [2.8, -7, 'hit'], [GOT2, 0], [3.32, 7, 'hit'], [3.7, 16], [FAR, 0, 'go'], [4.3, 26, 'hit'], [5, 18], [5.5, 6], [6.4, 4], [7.3, 52], [7.8, 50], [8.6, -5, 'settle'], [9.4, 0], [10.4, 0])
-        const wrist = keys([0, 0], [.5, 0], [.95, -9], [ONE, 9, 'go'], [1.5, 12, 'hit'], [GOT1, 2], [2.12, -8, 'hit'], [2.45, -6], [TWO, 6, 'go'], [2.85, 7, 'hit'], [GOT2, 0], [3.32, -7, 'hit'], [3.7, -22], [FAR, 16, 'go'], [4.25, 34, 'hit'], [5, 10], [5.5, -12], [6.4, -6], [7.3, 14], [8.6, 3], [9.4, 0], [10.4, 0])
-        const lift = keys([0, 0], [4, 0], [4.7, 1], [SPLASH, 1], [4.97, -.5, 'hit'], [5.4, 0, 'spring'], [6, 0], [6.75, 4.6], [7.5, 4.6], [8.3, 0], [10.4, 0])
-        const tip = keys([0, 0], [6.3, 0], [6.8, 8], [7.5, 9], [8.2, 0], [10.4, 0]), bow = keys([0, 0], [6, 0], [6.75, 1], [7.5, 1], [8.3, 0], [10.4, 0])
-        const reach = keys([0, 0], [6.5, 0], [7.3, 1], [7.8, 1], [8.5, 0], [10.4, 0]), down = (s) => [-6 * reach(s), 36 * reach(s)]
-        const joy = laugh(t, 4.95, 6.1, 5, 1), yum = beats(t, 7.6, 9.2, 5, 1)
-        const hold = (s) => carry([405, 209], [this.bones.arm[0], { turn: arm(s), at: down(s) }], [this.bones.hand[0], { turn: wrist(s) }])
-        const mug = { at: [0, -20 * lift(t)], turn: tip(t) }, soaked = (s) => ({ at: [579, 263 - 20 * lift(s)], turn: 400 })
-        const fly = (a, b, from, to, high, spin) => { const x = (t - a) / (b - a); return { at: arc(from.at, to.at, high, x), turn: mix(from.turn, to.turn, x) + spin * x } }
-        const place = t < ONE ? hold(t) : t < GOT1 ? fly(ONE, GOT1, hold(ONE), hold(GOT1), 128, 360) : t < TWO ? hold(t) : t < GOT2 ? fly(TWO, GOT2, hold(TWO), hold(GOT2), 74, -360)
-          : t < FAR ? hold(t) : t < SPLASH ? fly(FAR, SPLASH, hold(FAR), soaked(SPLASH), 150, 0) : t < 7.3 ? soaked(t) : hold(t)
-        const eaten = t > 6.9 && t < 7.3 ? 0 : 1, watch = clamp((place.at[1] < 190 ? 190 - place.at[1] : 0) / 110)
-        const splash = (vx, vy) => { const s = t - SPLASH, k = s > 0 && s < .55 ? 1 : 0; return { at: [vx * s, vy * s + 700 * s * s], size: [k, k], turn: vx * .3 } }
-        const talk = keys([0, 0], [.6, -3], [1.2, 0], [2.4, -1], [3.3, -2], [3.7, -4], [4.1, 4, 'settle'], [5, 1], [6.4, 0], [7.3, 8], [7.8, 7], [8.6, -3, 'settle'], [9.5, 1], [10.4, 0])
-        const listen = keys([0, 0], [1.4, 1.5], [2, -.5], [2.8, 1], [3.8, -1], [4.5, 5], [4.97, -5, 'hit'], [6, -1], [6.75, -5], [7.5, -4], [8.4, 2.5], [9.4, 0], [10.4, 0])
+        // He tells her something, with the biscuit in his hand. She listens, has a sip of tea, and they both find it funny.
+        const arm = keys([0, 0], [.6, 1], [1.1, -5], [1.7, -2], [2.2, -6], [3, 1], [4.6, 0], [5.6, 2], [6.4, -3], [8, -1], [9.2, 0], [10.4, 0])
+        const wrist = keys([0, 0], [.7, -3], [1.25, 6], [1.8, -2], [2.35, 6], [3.1, -1], [4.8, 0], [6.5, 4], [8, 1], [9.2, 0], [10.4, 0])
+        const bow = keys([0, 0], [3.2, 0], [4, 1], [4.9, 1], [5.7, 0], [10.4, 0])(t), lift = 4.4 * bow, tip = 7 * keys([0, 0], [3.8, 0], [4.2, 1], [4.8, 1], [5.3, 0], [10.4, 0])(t)
+        const joy = laugh(t, 6.4, 8.2, 4, 1)
+        const place = carry([405, 209], [this.bones.arm[0], { turn: arm(t) }], [this.bones.hand[0], { turn: wrist(t) }]), none = { size: [0, 0] }
+        const talk = keys([0, 0], [.7, 1.4], [1.3, -1.6], [2.3, 1.6], [3.1, .4], [5.6, 1], [6.5, -2.6], [8.2, -1.6], [9.4, 0], [10.4, 0])
+        const listen = keys([0, 0], [1.2, 1.4], [2.4, .8], [3.2, 0], [4, -3.4], [4.9, -3], [5.7, .6], [6.6, 2.4], [8.2, 1.6], [9.4, 0], [10.4, 0])
+        const breath = wave(t, 3.467, .8)
         return {
-          boy: { turn: talk(t) - 2.2 * joy, at: [.8 * talk(t), -4 * joy - 4 * watch] }, gran: { turn: listen(t) + 2 * joy + .9 * yum, at: [-5 * bow(t), 21 * bow(t) - 3.5 * joy] },
-          arm: { turn: arm(t), at: down(t) }, hand: { turn: wrist(t) }, mug,
-          biscuit: { at: [place.at[0] - 405, place.at[1] - 209], turn: place.turn, size: [eaten, eaten] },
-          drop1: splash(-75, -215), drop2: splash(20, -260), drop3: splash(95, -190),
-          steam: { size: [1 + wave(t, 1.7, .07), 1 + wave(t, 2.3, .1)], turn: wave(t, 3, 5) }, steam2: { size: [1 - bow(t), 1 - bow(t) + wave(t, 2.1, .1)], turn: wave(t, 2.6, 5) },
+          boy: { turn: talk(t) - .8 * joy, at: [.6 * talk(t), breath - 1.6 * joy] }, gran: { turn: listen(t) + .8 * joy, at: [-4 * bow, 16 * bow + breath - 1.5 * joy] },
+          arm: { turn: arm(t) }, hand: { turn: wrist(t) }, mug: { at: [0, -20 * lift], turn: tip },
+          biscuit: { at: [place.at[0] - 405, place.at[1] - 209], turn: place.turn }, drop1: none, drop2: none, drop3: none,
+          steam: { size: [1 + wave(t, 1.733, .06), 1 + wave(t, 2.6, .08)], turn: wave(t, 3.467, 4) }, steam2: { size: [1 - bow, 1 - bow + wave(t, 2.08, .08)], turn: wave(t, 2.6, 4) },
           faces: {
-            boy: { look: [keys([0, 0], [.7, 3], [3.3, 3], [4.4, 5], [6.4, 4], [7, 5], [7.8, 5], [8.6, 3], [10.4, 0])(t), -7 * watch + keys([0, 0], [6.6, 0], [7.2, 5], [7.8, 4], [8.5, 0], [10.4, 0])(t)], open: Math.min(blink(t, .4, 2.35, 3.5, 6.9, 9.6), shut(t, 5.1, 6)), brows: -9 * watch + keys([0, 0], [3.3, 0], [3.7, 5], [4.3, -10], [6, -4], [7, 0], [8.6, -7], [10.4, 0])(t) },
-            gran: { look: [keys([0, 0], [.9, -5], [4, -5], [4.8, -1], [6, -4], [6.6, 0], [8.4, -4], [10.4, 0])(t), -6 * watch + keys([0, 0], [4.4, 0], [4.85, 5], [5.1, 3], [6, 0], [10.4, 0])(t)], open: Math.min(blink(t, .6, 2.3, 3.6, 4.9, 9.4), shut(t, 5.2, 6.1), shut(t, 6.8, 7.7)), brows: -8 * watch + keys([0, 0], [4.85, 0], [4.98, -13, 'hit'], [6.2, -4], [7.6, 0], [10.4, 0])(t), grin: keys([0, 0], [4.8, -.8], [5.1, 1.2], [6.1, .8], [6.6, 0], [7.7, 0], [8.4, 1], [10.4, 0])(t) },
+            boy: { look: [keys([0, 0], [.6, 3], [3, 3], [5.6, 4], [8.4, 3], [9.6, 0], [10.4, 0])(t), keys([0, 0], [3.4, 0], [4.2, 2], [5.6, 0], [10.4, 0])(t)], open: Math.min(blink(t, .5, 2.7, 5, 9.3), shut(t, 6.8, 7.7)), brows: keys([0, 0], [1.2, -5], [1.8, -1], [2.4, -5], [3.2, 0], [6.5, -5], [8.4, -2], [10.4, 0])(t) },
+            gran: { look: [keys([0, 0], [.9, -4], [3, -4], [3.8, 0], [5.4, -1], [5.9, -5], [8.4, -4], [10.4, 0])(t), keys([0, 0], [3.2, 0], [3.8, 4], [5, 3], [5.8, 0], [10.4, 0])(t)], open: Math.min(blink(t, 1.5, 3.3, 5.8, 9), shut(t, 4.15, 4.85), shut(t, 6.9, 7.8)), brows: keys([0, 0], [1.4, -4], [3.2, -1], [4.4, -3], [6.6, -6], [8.4, -2], [10.4, 0])(t), grin: keys([0, 0], [1.4, .3], [3.4, 0], [5.6, .1], [6.5, 1], [8.3, .7], [10.4, 0])(t) },
           },
         }
       },
@@ -287,25 +247,21 @@
       },
       faces: { mum: [1, 2], gran: [3, 4], boy: [5, 6], grandad: [7, 8], dog: [9, 10] },
       pose(t) {
-        // They squeeze in for the picture, and the dog jumps right into it.
-        const near = keys([0, 0], [1.6, 0], [2.6, 1], [4.4, 1], [5.6, -.35], [7, .1], [9, 0]), snap = keys([0, 0], [3.5, 0], [3.62, 1, 'hit'], [4.15, 0], [9, 0])
-        const joy = (d) => laugh(t - d, 4.6, 6.6, 6, 1)
-        const head = (much, d) => near(t - d) * much
-        const dog = keys([0, 0], [.6, 0], [1, -9], [1.7, -7], [2.1, 8], [2.7, 6], [3.1, 2], [3.4, -9, 'hit'], [4, 7], [4.4, 0], [5, -6], [6.4, 5], [7.6, 0], [9, 0])
-        const hops = [[1.9, 2.22, 26], [2.34, 2.7, 34], [3.2, 4.02, 172], [4.14, 4.42, 22]]
-        const jump = hops.reduce((up, [from, to, high]) => { const x = (t - from) / (to - from); return x > 0 && x < 1 ? 4 * high * x * (1 - x) : up }, 0)
-        const squash = keys([0, 0], [1.7, 0], [1.88, .1], [1.95, 0, 'hit'], [2.7, 0], [3.1, .2], [3.2, -.1, 'go'], [3.6, 0], [4.02, 0], [4.08, .15, 'hit'], [4.2, 0], [4.42, 0], [4.48, .08, 'hit'], [4.8, 0], [9, 0])(t)
-        const eek = keys([0, 0], [3.35, 0], [3.55, 1, 'hit'], [4.3, .5], [5, 0], [9, 0])(t)
+        // They move together for the picture, hold still, and laugh once it is taken. The dog tips its head at the phone.
+        const near = keys([0, 0], [1.2, 0], [2.4, 1], [4.6, 1], [6.4, 0], [9, 0]), snap = keys([0, 0], [3.6, 0], [3.72, 1], [4.1, 0], [9, 0])(t)
+        const joy = (d) => laugh(t - d, 4.8, 6.4, 3, 1), air = (d) => wave(t - d, 3, .9) * (1 - .8 * near(t))
+        const lean = (much, d) => much * near(t - d)
+        const dog = keys([0, 0], [.7, 0], [1.2, -5.5], [2.6, -5], [3.2, 0], [4.2, 0], [4.7, 4.5], [6.2, 4], [7, 0], [9, 0])
         return {
-          boy: { turn: head(6, 0) - 5 * eek - 2.4 * joy(0), at: [head(6, 0) - 5 * eek, -5 * joy(0) - 5 * eek] }, mum: { turn: head(-5, .12) - 3 * eek + 2.2 * joy(.1), at: [-4 * eek, 4 * joy(.1) - 9 * eek] },
-          gran: { turn: head(-6, .2) + 9 * eek + 2.4 * joy(.16), at: [head(-5, .2) + 9 * eek, 4 * joy(.16) - 4 * eek] }, grandad: { turn: head(-7, .08) + 3 * eek + 2.8 * joy(.05), at: [head(-9, .08), -5 * joy(.05)] },
-          phone: { turn: keys([0, 0], [.8, -5], [1.8, 3.4], [2.6, 0], [3.45, 0], [3.6, 2, 'hit'], [4, 0], [5, -4], [6.6, 0], [9, 0])(t) + .5 * joy(0) },
-          pup: { at: [0, -jump], size: [1 + .6 * squash, 1 - squash], turn: 5 * Math.sin(jump / 172 * Math.PI) }, dog: { turn: dog(t), at: [0, -3.5 * Math.abs(beats(t, 4.8, 8.4, 9, 1))] },
-          star: { size: [snap(t) * 2, snap(t) * 2], turn: 50 * snap(t) },
+          boy: { turn: lean(2.6, 0) - .8 * joy(0), at: [lean(3, 0), air(0) - 1.8 * joy(0)] }, mum: { turn: lean(-2, .15) + .7 * joy(.15), at: [0, air(.4) - 1.6 * joy(.15)] },
+          gran: { turn: lean(-2.6, .25) + .8 * joy(.2), at: [lean(-3, .25), air(.8) - 1.6 * joy(.2)] }, grandad: { turn: lean(-2.8, .1) + .9 * joy(.1), at: [lean(-4, .1), air(1.2) - 1.8 * joy(.1)] },
+          phone: { turn: keys([0, 0], [1.2, -1.6], [2.4, .4], [3.4, 0], [4.6, 0], [6.4, -.8], [9, 0])(t) },
+          pup: { size: [1 - .4 * wave(t, 1.5, .008), 1 + wave(t, 1.5, .008)] }, dog: { turn: dog(t), at: [0, wave(t, 1.5, 1.2)] },
+          star: { size: [snap * 1.7, snap * 1.7], turn: 30 * snap },
           faces: {
-            mum: { look: [-1.5 * near(t), 0], open: Math.min(blink(t, 1.2, 4.25, 8), shut(t, 4.9, 6.2)) }, gran: { look: [-1.5 * near(t), 0], open: Math.min(blink(t, .6, 4.2, 7.4), shut(t, 5, 6.4)) },
-            boy: { look: [-2 * near(t), 0], open: Math.min(blink(t, 2, 4.3, 7.7), shut(t, 4.8, 6)) }, grandad: { look: [-1.5 * near(t), 0], open: Math.min(blink(t, .9, 4.2, 8.2), shut(t, 4.75, 6.3)) },
-            dog: { look: [0, 0], open: blink(t, 1.7, 4.22, 6.9) },
+            mum: { look: [-1.5 * near(t), 0], open: Math.min(blink(t, 1.3, 4.3, 8), shut(t, 5.1, 6)) }, gran: { look: [-1.5 * near(t), 0], open: Math.min(blink(t, .7, 4.4, 7.4), shut(t, 5.2, 6.1)) },
+            boy: { look: [-2 * near(t), 0], open: Math.min(blink(t, 2, 4.35, 7.7), shut(t, 5, 5.8)) }, grandad: { look: [-1.5 * near(t), 0], open: Math.min(blink(t, .9, 4.25, 8.3), shut(t, 5.1, 6.1)) },
+            dog: { look: [0, 0], open: blink(t, 1.9, 4.5, 6.9) },
           },
         }
       },
@@ -322,27 +278,26 @@
         head: [null, { to: 'head', from: [212, 292], till: [225, 252] }, { to: 'curls', from: [260, 160], till: [260, 60] }],
       },
       pose(t) {
-        // He writes a line, runs out of words, taps his chin with the pencil, has it, and scribbles the rest down.
-        const up = keys([0, 0], [2.3, 0], [3.2, 1, 'settle'], [5.75, 1], [6, 1.06], [6.45, 0, 'go'], [11, 0])
-        const busy = (t > .25 && t < 1.95) || (t > 6.5 && t < 9.5) ? 1 : 0, quick = t > 6 ? .19 : .26
-        const one = keys([0, 0], [.2, 0], [1.9, 1, 'even'], [11, 1]), two = keys([0, 0], [6.5, 0], [7.85, 1, 'even'], [11, 1]), three = keys([0, 0], [8.05, 0], [9.4, 1, 'even'], [11, 1])
-        const X = keys([0, -24], [.2, -24], [1.9, 20, 'even'], [2.3, 22], [6.45, -28], [6.5, -28], [7.85, 32, 'even'], [8.05, -15], [9.4, 42, 'even'], [9.7, 42], [9.95, 50], [10.6, -24], [11, -24])
-        const Y = keys([0, 11], [.2, 11], [1.9, -7, 'even'], [2.3, -10], [6.45, 23], [6.5, 23], [7.85, -3, 'even'], [8.05, 26], [9.4, 3, 'even'], [9.62, -16], [9.74, 4, 'go'], [9.9, -8, 'hit'], [10.6, -4], [11, 11])
-        const tap = Math.abs(beats(t, 3.4, 5.1, 2, 1)), aha = keys([0, 0], [5.45, 0], [5.6, 1, 'hit'], [6.3, .6], [7, 0], [11, 0])
-        const nod = keys([0, 0], [1.9, 2], [2.5, 1], [3.2, -8, 'settle'], [4.3, -5], [5.3, -9], [5.45, -8], [5.62, -1, 'hit'], [6.1, -3], [6.6, 4], [8, 2], [9.4, 5], [10.1, -4, 'settle'], [11, 0])
-        const fade = keys([0, 1], [9.9, 1], [10.6, 0], [11, 0])(t), grow = (f) => { const k = t > 9.9 ? fade : f(t); return { size: [k, k] } }
-        const wind = (s) => keys([0, 0], [3, 0], [3.9, 1], [4.6, .45], [5.3, .9], [6.6, 0], [11, 0])(s), blow = wave(t, 3.7, .25) + .25
-        const jot = busy * Math.sin(t / quick * 2 * Math.PI)
+        // He writes a line, stops to think with the pencil by his chin, and writes the rest down.
+        const up = keys([0, 0], [2.4, 0], [3.4, 1], [5.6, 1], [6.5, 0], [11, 0])
+        const busy = (t > .25 && t < 1.95) || (t > 6.6 && t < 9.5) ? 1 : 0
+        const one = keys([0, 0], [.2, 0], [1.9, 1, 'even'], [11, 1]), two = keys([0, 0], [6.6, 0], [7.9, 1, 'even'], [11, 1]), three = keys([0, 0], [8.1, 0], [9.4, 1, 'even'], [11, 1])
+        const X = keys([0, -24], [.2, -24], [1.9, 20, 'even'], [2.4, 22], [6.5, -28], [6.6, -28], [7.9, 32, 'even'], [8.1, -15], [9.4, 42, 'even'], [9.9, 44], [10.7, -24], [11, -24])
+        const Y = keys([0, 11], [.2, 11], [1.9, -7, 'even'], [2.4, -10], [6.5, 23], [6.6, 23], [7.9, -3, 'even'], [8.1, 26], [9.4, 3, 'even'], [9.9, -6], [10.7, 8], [11, 11])
+        const tap = Math.abs(beats(t, 3.8, 5, 1, 1))
+        const nod = keys([0, 1], [1.9, 2], [2.6, 1], [3.5, -4.5], [5.2, -4], [5.7, -2], [6.6, 2.4], [9.4, 3], [10.2, -1.5], [11, 1])
+        const fade = keys([0, 1], [9.9, 1], [10.7, 0], [11, 0])(t), grow = (f) => { const k = t > 9.9 ? fade : f(t); return { size: [k, k] } }
+        const blow = wave(t, 5.5, 1), jot = busy * Math.sin(t / .34 * 2 * Math.PI)
         return {
-          fore: { turn: -60 * up(t) }, slide: { at: [(1 - up(t)) * X(t) + 24 * up(t), (1 - up(t)) * (Y(t) + 2.4 * jot) + 2 * up(t)] },
-          hand: { turn: 87 * up(t) - 7 * tap + 1.8 * jot }, shade: { size: up(t) > .06 ? [0, 0] : [1, 1] },
+          fore: { turn: -60 * up(t) }, slide: { at: [(1 - up(t)) * X(t) + 24 * up(t), (1 - up(t)) * (Y(t) + 2 * jot) + 2 * up(t)] },
+          hand: { turn: 87 * up(t) - 4 * tap + 1.2 * jot }, shade: { size: up(t) > .06 ? [0, 0] : [1, 1] },
           line1: grow(one), line2: grow(two), line3: grow(three),
-          head: { turn: nod(t) + .35 * jot, at: [keys([0, 0], [3.2, -3], [5.4, -4], [5.6, 2, 'hit'], [6.6, 5], [9.4, 5], [10.2, 0], [11, 0])(t), -7 * aha(t) + keys([0, 0], [1.9, 3], [3.2, -5], [5.4, -4], [6.6, 5], [9.4, 5], [10.1, -4], [11, 0])(t)] },
-          curls: { turn: 2.2 * (later(nod, .14)(t) - nod(t)) + 1.5 * wind(t) * Math.sin(t * 5), size: [1, 1 + .03 * aha(t)] },
-          curtain1: { turn: -5.5 * wind(t) - 2.2 * blow + 1.5 * wind(t) * Math.sin(t * 6) }, curtain2: { turn: 7 * wind(t) + 2.4 * blow - 1.6 * wind(t) * Math.sin(t * 5.4 + 1) },
-          look: [keys([0, 0], [1.9, 2.5], [2.6, 2], [3.2, -3], [4.2, 3], [5.4, 3], [5.6, 0], [6.4, 1], [7.85, 3], [8.05, 0], [9.4, 3], [10.2, 1], [11, 0])(t), keys([0, 2.5], [1.9, 2], [2.6, 1], [3.2, -5], [5.5, -5.5], [5.9, -2], [6.4, 3], [9.4, 2.5], [10.2, 0], [11, 2.5])(t)],
-          open: Math.min(blink(t, 1.2, 2.55, 4.4, 5.5, 7.95), shut(t, 9.95, 10.6)), brows: keys([0, 0], [2.4, 0], [3.2, 4], [5.45, 5], [5.6, -14, 'hit'], [6.3, -7], [6.9, 2], [9.4, 2], [10, -5], [11, 0])(t),
-          grin: keys([0, 0], [2.4, 0], [3.1, -2], [5.45, -2], [5.65, 1.3], [7, .4], [9.6, .4], [10.1, 1.1], [11, 0])(t),
+          head: { turn: nod(t), at: [keys([0, 0], [3.5, -2], [5.4, -2], [6.6, 3], [9.4, 3], [10.3, 0], [11, 0])(t), keys([0, 1], [1.9, 2], [3.5, -3], [5.4, -2], [6.6, 3], [9.4, 3], [10.2, -1], [11, 1])(t) + wave(t, 3.667, .7)] },
+          curls: { turn: 1.3 * (later(nod, .2)(t) - nod(t)) },
+          curtain1: { turn: -1.6 - 1.4 * blow }, curtain2: { turn: 1.8 + 1.6 * wave(t, 5.5, 1, -.5) },
+          look: [keys([0, 0], [1.9, 2.5], [2.6, 2], [3.4, -3], [4.4, 3], [5.4, 3], [6.4, 0], [7.9, 3], [8.1, 0], [9.4, 3], [10.2, 1], [11, 0])(t), keys([0, 2.5], [1.9, 2], [2.6, 1], [3.4, -4], [5.4, -4], [6.3, 2.5], [9.4, 2.5], [10.2, 0], [11, 2.5])(t)],
+          open: Math.min(blink(t, 1.2, 2.7, 4.35, 5.6, 8), shut(t, 10, 10.5)), brows: keys([0, 0], [2.4, 0], [3.4, 3], [5.1, 3], [5.6, -6], [6.6, 0], [9.4, 1], [10.1, -3], [11, 0])(t),
+          grin: keys([0, 0], [2.4, 0], [3.3, -1], [5.1, -1], [5.7, .7], [7, .3], [9.6, .3], [10.2, .8], [11, 0])(t),
         }
       },
     },
@@ -715,8 +670,10 @@
       if (!actor.canvas) continue
       // What you scroll to starts from the beginning.
       if (+getComputedStyle(actor.box).opacity < .01) { actor.time = 0; continue }
+      // On twos, like a cartoon: twelve drawings a second, each one held.
+      const before = Math.floor((actor.time ?? -1) * 12)
       actor.time = (actor.time ?? 0) + step
-      draw(actor, actor.time)
+      if (Math.floor(actor.time * 12) !== before) draw(actor, Math.floor(actor.time * 12) / 12)
     }
   }
   if (program) {

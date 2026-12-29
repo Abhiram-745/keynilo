@@ -72,8 +72,8 @@ function run(now) {
   frame = requestAnimationFrame(run)
   for (const actor of seen) {
     if (!actor.play?.isLoaded || !actor.on) continue
-    // Keep the animation on its authored clock even on high-refresh displays.
-    if (now - actor.lastDraw < 1000 / actor.file.fr - 1) continue
+    // On twos, like a cartoon and like puppets.js: twelve drawings a second, each one held.
+    if (now - actor.lastDraw < 1000 / 12 - 6) continue
     // Everyone's story starts from the beginning when they come into view: what you scroll to, you see happen.
     const hidden = +getComputedStyle(actor.box).opacity < .01
     if (hidden) { actor.start = null; continue }
