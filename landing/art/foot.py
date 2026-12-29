@@ -41,7 +41,7 @@ wall = load('wall'); wall[..., :3] = scene[at(280):at(280) + wall.shape[0], at(1
 save('valley-wall', tight(wall, 120, 280, unit), 88)
 
 # Single messages with a soft shadow under them, all in one square of the same size.
-for name in ('lime', 'cyan', 'pink', 'yellow', 'violet', 'orange', 'cream', 'blue', 'scam'):
+for name in ('lime', 'cyan', 'pink', 'yellow', 'violet', 'orange', 'cream', 'blue', 'scam-hook', 'scam-parcel', 'scam-lock', 'scam-pound'):
     a = load(f'bubble-{name}'); ys, xs = np.where(a[..., 3] > 6); cy, cx = (ys.min() + ys.max()) // 2, (xs.min() + xs.max()) // 2; r = round((xs.max() - xs.min()) * .62)
     a = np.pad(a, ((r, r), (r, r), (0, 0)))[cy:cy + 2 * r, cx:cx + 2 * r]
     shade = np.roll(gaussian_filter(a[..., 3], r * .07), round(r * .07), 0) / 255 * .5; top = a[..., 3] / 255; alpha = top + shade * (1 - top)
