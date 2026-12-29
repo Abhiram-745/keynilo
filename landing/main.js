@@ -220,19 +220,35 @@ const scams = [
   'Confirm your password now or lose your account.',
 ]
 const wait = (ms) => new Promise((done) => setTimeout(done, ms))
-/* The clay plane crosses the hero: it comes in from the side, slows down and waves as it cuts the line, and climbs away.
-   HALF is when it is over the line, in milliseconds. */
-const HALF = 1500, rescue = $('.rescue'), plane = still.matches ? null : flier($('img', rescue))
+/* The clay plane comes out of the distance, sweeps past the line and cuts it as it waves, and climbs away again. Every other time it
+   comes from the other side. The way is in hundredths of the page's width: across, up and towards you. HALF is when it is over the line, in milliseconds. */
+const HALF = 1750, rescue = $('.rescue'), plane = still.matches ? null : flier($('img', rescue))
+const course = [[-172, 40, -160], [-122, 32, -120], [-80, 20, -78], [-47, 7, -34], [-21, 0, -8], [1, -1, 2], [24, 4, -5], [50, 15, -28], [82, 32, -66], [124, 54, -112], [178, 78, -160]]
+let flights = 0
 function fly() {
-  const swing = (from, to, x) => { x = Math.min(1, Math.max(0, (x - from) / (to - from))); return x * x * (3 - 2 * x) }
-  const start = performance.now(), path = (x) => [75 * (.42 * x + .58 * x ** 3), 3.2 * Math.cos(x * 2.1) - 3.2 - 5 * Math.max(0, x) ** 2.4 + 6 * Math.max(0, -x) ** 2]
+  const side = flights++ % 2 ? -1 : 1, way = flight(course.map(([x, y, z]) => [x * side, y, z]), HALF / 500, { weight: 150 }), middle = way.at(.5), far = 95
+  const place = (t) => {
+    const near = Math.max(0, 1 - Math.abs(t - .5) * 3), [x, y, z] = way.at(t).map((v, i) => v - middle[i] * (i < 2 ? near : 0)), size = far / (far - z)
+    return [x * size, -y * size, size]
+  }
+  const start = performance.now(), ramp = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x) }
+  let puffs = 0
   requestAnimationFrame(function step(now) {
-    const time = Math.max(0, now - start) / 1000, x = Math.min(1, time * 1000 / HALF - 1)
-    const [across, down] = path(x), [a, b] = path(x + .02)
-    const climb = Math.atan2(b - down, a - across) * 57.3
-    plane(x < .12 ? 46 * swing(-.72, -.2, x) : 46 - 100 * swing(.12, .86, x), time)
-    rescue.style.transform = `translate(${across.toFixed(2)}vw, ${down.toFixed(2)}vw) rotate(${(climb * .7 + 1.6 * Math.sin(time * 4)).toFixed(2)}deg) scale(${(1.08 - .24 * x * x).toFixed(3)})`
-    if (x < 1) requestAnimationFrame(step)
+    const time = Math.max(0, now - start) / 1000, t = Math.min(1, time * 500 / HALF), [x, y, size] = place(t)
+    rescue.style.transform = `translate(${x.toFixed(2)}vw, ${(y + .25 * Math.sin(time * 5)).toFixed(2)}vw) scale(${size.toFixed(3)})`
+    plane({ ...way.pose(t), time, wave: ramp(.2, .34, t) * (1 - ramp(.6, .72, t)), look: ramp(.14, .3, t) * (1 - ramp(.62, .8, t)) })
+    // Little clay clouds are left behind on the way.
+    while (puffs * 85 < time * 1000 - 130 && t < .97) {
+      const [px, py, s] = place(puffs * 85 / HALF / 2), puff = new Image()
+      puff.src = `img/clay/puff-${1 + puffs % 3}.webp`
+      puff.alt = ''
+      puff.className = 'puff'
+      puff.style.cssText = `--x:${px.toFixed(1)}vw;--y:${py.toFixed(1)}vw;--s:${(s * (.75 + .4 * Math.abs(Math.sin(puffs * 2.3)))).toFixed(2)}`
+      puff.onanimationend = () => puff.remove()
+      rescue.before(puff)
+      puffs++
+    }
+    if (t < 1) requestAnimationFrame(step)
   })
 }
 let at = 0, busy = false, timer
