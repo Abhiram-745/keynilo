@@ -457,12 +457,12 @@ footer nav a:hover { color: #c9f7a4; text-decoration: underline; text-underline-
 /* The centre panel is the backing colour. Each shared edge gets a single
    diagonal cut so fractional pixels never expose the page underneath. */
 /* We spot the hook: a security check for whatever reaches a phone, all in clay. --u is as wide as the scanner, --at is where it stands,
-   and the belt's surface is the zero line. main.js moves the belt, the things on it, the X-ray and the cat. */
-.hooked { --u: min(25vw, 420px); --at: 40.5vw; position: relative; min-height: calc(1.3 * var(--u) + 230px); background: #234c39 url(img/clay/wall.webp) 50% 100% / cover; color: #fff3d9; overflow: clip }
-.hooked .wrap { padding-block: clamp(56px, 6vw, 96px) calc(.86 * var(--u)) }
+   and the belt's surface is the zero line. The wall is sized so that its skirting board is behind the belt. main.js moves the belt, the things on it, the X-ray and the cat. */
+.hooked { --u: min(25vw, 420px); --at: 40.5vw; position: relative; min-height: calc(1.5 * var(--u) + 230px); background: #234c39 url(img/clay/wall-tall.webp) 50% 100% / max(100%, 5.4 * var(--u)) auto; color: #fff3d9; overflow: clip }
+.hooked .wrap { padding-block: clamp(56px, 6vw, 96px) calc(1.06 * var(--u)) }
 .hooked h2 { color: #fff3d9; font-size: clamp(2.6rem, 5.6vw, 5.4rem) }
 .hooked p { max-width: 21em; margin-top: 18px; font-size: clamp(1.12rem, 1.5vw, 1.32rem); line-height: 1.42; text-wrap: pretty }
-.check-in { position: absolute; inset: auto 0 calc(.46 * var(--u)); height: 0 }
+.check-in { position: absolute; inset: auto 0 calc(.66 * var(--u)); height: 0 }
 .check-in > * { position: absolute; height: auto }
 .check-in .belt { left: 0; right: 0; top: calc(-.054 * var(--u)); height: calc(.2 * var(--u)); background: url(img/clay/belt.webp) 0 0 / calc(1.103 * var(--u)) 100% }
 .check-in .belt i { position: absolute; inset: 9.8% 0 auto; height: 34.2%; background: url(img/clay/belt-top.webp) 0 0 / calc(.932 * var(--u)) 100% }
@@ -482,7 +482,7 @@ img.scan { filter: drop-shadow(0 14px 14px #0b1d0066) }
 .good.falling { z-index: 4; transform-origin: 50% 50% }
 @media (max-width: 860px) {
   .hooked { --u: 41.5vw; --at: 2vw }
-  .hooked .wrap { padding-block: 56px calc(1.36 * var(--u) + 34px) }
+  .hooked .wrap { padding-block: 56px calc(1.56 * var(--u) + 34px) }
   .hooked h2 { font-size: min(13.4vw, 5.4rem) }
   .hooked p { max-width: none; margin-top: 14px }
 }
@@ -502,9 +502,9 @@ img.scan { filter: drop-shadow(0 14px 14px #0b1d0066) }
 }
 .comic .chapter { min-height: 50.8cqw }
 .comic .chapter-copy { padding: 3.2cqw 0 0 2.65cqw; width: 27.9cqw }
-.arrival { margin-right: -5cqw; z-index: 1; background: #ffe263; color: var(--forest); clip-path: polygon(0 0, 100% 0, calc(100% - 5cqw) 100%, 0 100%) }
-.clues { background: #2a50df; color: #fff }
-.pause { margin-left: -5cqw; z-index: 1; background: #ffb7d4; color: #56102f; clip-path: polygon(5cqw 0, 100% 0, 100% 100%, 0 100%) }
+.arrival { margin-right: -5cqw; z-index: 1; background: #ffe263 url(img/clay/field-yellow.webp) 50% / cover; color: var(--forest); clip-path: polygon(0 0, 100% 0, calc(100% - 5cqw) 100%, 0 100%) }
+.clues { background: #2a50df url(img/clay/field-blue.webp) 50% / cover; color: #fff }
+.pause { margin-left: -5cqw; z-index: 1; background: #ffb7d4 url(img/clay/field-pink.webp) 50% / cover; color: #56102f; clip-path: polygon(5cqw 0, 100% 0, 100% 100%, 0 100%) }
 .comic .clues .chapter-copy, .comic .pause .chapter-copy { padding-left: 7.45cqw; width: 32.85cqw }
 
 .post { position: relative; width: 89%; margin: auto 0 -1px; padding-top: 7.7cqw }
@@ -586,14 +586,14 @@ img.scan { filter: drop-shadow(0 14px 14px #0b1d0066) }
 .extras .chapter { min-height: 28cqw; justify-content: center }
 .extras h2 { font-size: 4.08cqw }
 .extras .chapter-copy { padding: 4.9cqw 0 3cqw 2.65cqw; width: 25.2cqw }
-.private { margin-right: -1.6cqw; background: #c9baff; color: #32145c }
+.private { margin-right: -1.6cqw; background: #c9baff url(img/clay/field-lilac.webp) 50% / cover; color: #32145c }
 /* The keyboard is a scaled illustration. Keep the warning in the suggestion
    row so the keys stay under the same fingers when it appears. */
 /* A diary with a lock on it. The big lock snaps shut when it is seen. */
 .diary { position: absolute; right: 4.6cqw; bottom: -.2cqw; width: 26.5cqw }
 .diary > .alive { width: 100% }
 .diary .lock { position: absolute; width: 20%; left: -3%; top: 3%; rotate: -11deg; color: #32145c }
-.offline { margin-left: -1.6cqw; background: var(--forest); color: white; clip-path: polygon(3.2cqw 0, 100% 0, 100% 100%, 0 100%) }
+.offline { margin-left: -1.6cqw; background: var(--forest) url(img/clay/field-forest.webp) 50% / cover; color: white; clip-path: polygon(3.2cqw 0, 100% 0, 100% 100%, 0 100%) }
 .offline h2 { color: var(--green) }
 .extras .offline .chapter-copy { padding-left: 5cqw; width: 25cqw }
 /* Track the plane on a fixed heading. Closer clouds cross the wing faster
