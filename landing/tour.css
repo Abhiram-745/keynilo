@@ -20,7 +20,6 @@
 .tour .plane { z-index: 1; width: 20.83vw; translate: 20.63vw 13.5vw }
 @media (prefers-reduced-motion: reduce) { .tour .plane { width: 17vw; translate: 67vw 9vw } }
 .late .flight { filter: brightness(.62) saturate(.85) hue-rotate(6deg) }
-.late .button.dark { background: var(--green); color: var(--forest) }
 
 .show { position: relative; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: clamp(28px, 4.5vw, 80px); padding: 6px var(--gutter) 34px }
 .tell { position: relative; z-index: 3; align-self: start; padding-top: clamp(16px, 9vh, 120px) }
@@ -84,7 +83,6 @@
 @media (max-width: 860px) {
   .tour { --ground: 64px; --tall: clamp(440px, 100svh - 376px, 780px); min-height: 0 }
   .tour .flight { display: none }
-  .bar { padding-block: 16px }
   .reel { position: relative; inset: auto; z-index: 3; width: 100%; padding-inline: var(--gutter); gap: 14px }
   .play { width: 48px; height: 48px; background: var(--forest); color: var(--green) }
   .play svg { width: 24px }

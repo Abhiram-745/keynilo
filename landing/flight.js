@@ -13,24 +13,28 @@ const skies = {
 const host = document.querySelector('.flight')
 if (host && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   const holder = host.querySelector('.plane'), smoke = host.querySelector('.smoke'), pen = smoke.getContext('2d'), show = flier(holder.querySelector('img'))
-  const puffs = [1, 2, 3].map((n) => Object.assign(new Image(), { src: `img/clay/puff-${n}.webp` }))
-  let sky, way, unit, dense, time = 1.5
+  const takes = Object.assign(new Image(), { src: 'img/clay/smoke.webp' })
+  let sky, way, unit, dense, time = 1.5, take = -1
   const see = ([x, y, z]) => { const s = sky.far / (sky.far - z); return [(sky.eye[0] + (x - sky.eye[0]) * s) * unit, (sky.eye[1] + (-y - sky.eye[1]) * s) * unit, s] }
 
   function draw() {
-    const { ahead, up } = way.pose(time / sky.seconds), [x, y, size] = see(way.at(time / sky.seconds))
+    const [x, y, size] = see(way.at(time / sky.seconds))
     holder.style.translate = `${x.toFixed(2)}px ${(y + 5 * unit * Math.sin(time * 2.3)).toFixed(2)}px`
     holder.style.scale = size.toFixed(4)
-    const near = Math.min(1, Math.max(0, (size - .8) * 6))
-    show({ ahead, up, time, wave: near * Math.min(1, Math.max(0, Math.sin(time * .9) * 3)), look: near })
-    // Little clay clouds come out behind it, grow, and shrink away.
+    // The body and the smoke are filmed on clay's own clock, twelve pictures a second.
+    if (Math.floor(time * 12) === take) return
+    take = Math.floor(time * 12)
+    const near = Math.min(1, Math.max(0, (size - .8) * 6)), film = take / 12
+    show({ ...way.pose(film / sky.seconds), time: film, wave: near * Math.min(1, Math.max(0, Math.sin(film * .9) * 3)), look: near })
+    // Balls that swell into little clouds and crumble, nine takes each.
     pen.clearRect(0, 0, smoke.width, smoke.height)
-    const every = .17, last = Math.floor(time / every)
-    for (let i = 14; i >= 0; i--) {
-      const born = (last - i) * every, age = time - born - .28
-      if (age < 0 || born < 1.5) continue
-      const [px, py, s] = see(way.at(born / sky.seconds)), k = Math.min(1, age / .35) * Math.min(1, Math.max(0, (2.1 - age) / 1.3)), photo = puffs[(last - i) % 3], w = sky.puff * unit * s * k * (.8 + .35 * Math.sin(born * 31)) * dense
-      if (w > 1 && photo.complete && photo.naturalWidth) pen.drawImage(photo, px * dense - w / 2, (py - age * 5 * unit) * dense - w * .28, w, w * photo.naturalHeight / photo.naturalWidth)
+    if (!takes.naturalWidth) return
+    const every = 2, last = Math.floor(take / every), a = takes.naturalHeight / 2
+    for (let i = 9; i >= 0; i--) {
+      const n = last - i, age = take - n * every - 4, k = Math.floor(age / 1.5)
+      if (k < 0 || k > 8 || n * every < 18) continue
+      const [px, py, s] = see(way.at(n * every / 12 / sky.seconds)), w = sky.puff * 1.9 * unit * s * (.75 + .3 * Math.abs(Math.sin(n * 2.3))) * dense
+      pen.save(); pen.translate(px * dense, (py - age * .5 * unit) * dense); pen.rotate(n * 1.27); pen.drawImage(takes, k * a, n % 2 * a, a, a, -w / 2, -w / 2, w, w); pen.restore()
     }
   }
   const measure = () => {
@@ -41,6 +45,7 @@ if (host && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     smoke.width = host.clientWidth * dense
     smoke.height = host.clientHeight * dense
     holder.style.width = `${sky.plane * unit}px`
+    take = -1
     draw()
   }
   measure()

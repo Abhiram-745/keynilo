@@ -71,7 +71,7 @@
 .next .wrap { display: grid; grid-template-columns: 1.3fr 1fr; align-items: end; gap: 28px clamp(40px, 6vw, 100px); padding-block: clamp(70px, 8vw, 128px) }
 .next h2 { font-size: min(5.9vw, 5.4rem); line-height: .91 }
 .next p { max-width: 24em; margin-bottom: 26px; font-size: clamp(1.12rem, 1.5vw, 1.35rem); line-height: 1.4; color: var(--grey) }
-.next .button { margin: 0 8px 10px 0; border-radius: 16px }
+.next .button { margin: 0 12px 14px 0 }
 .next .pale { background: #e9f6dd }
 
 @media (max-width: 970px) {

@@ -97,8 +97,9 @@ PAINTINGS = {"install": ("books", 735, 694), "questions": ("join", 994, 698), "p
 
 def page(name, title, about, lead, body):
     picture, width, height = PAINTINGS[name]
-    shell(name, f"Keynilo: {title[0].lower() + title[1:]}", title, about, "read.css", f"""<header class="top" id="top">
-{BAR}
+    shell(name, f"Keynilo: {title[0].lower() + title[1:]}", title, about, "read.css", f"""{BAR}
+
+<header class="top" id="top">
   <img class="cloud a" src="img/cloud-a.webp" alt="" width="700" height="300">
   <img class="guard {picture}" src="img/paintings/{picture}.webp" alt="" width="{width}" height="{height}">
   <div class="layer front" aria-hidden="true"><img src="img/day-front.webp" alt="" width="2400" height="520"></div>
@@ -113,9 +114,9 @@ def page(name, title, about, lead, body):
 def plan(name, title, headline, about, style="plans.css", scripts=()):
     bar = BAR.replace(f'<a href="{name}.html">', f'<a href="{name}.html" aria-current="page">', 1)
     body = (SITE / "art/pages" / f"{name}.html").read_text(encoding="utf-8").strip()
-    shell(name, title, headline, about, style, f"""<header class="masthead" id="top">
-{bar}
-</header>
+    shell(name, title, headline, about, style, f"""{bar}
+
+<header class="masthead" id="top"></header>
 
 <main>
 {body}

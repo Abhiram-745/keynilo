@@ -13,11 +13,9 @@
 .plan ul { list-style: none; display: grid; gap: .62em; max-width: 23em; margin-bottom: 1.7em; font-size: max(1rem, 1.32cqw); line-height: 1.34 }
 .plan li { position: relative; padding-left: 1.7em; text-wrap: pretty }
 .plan li::before { content: ''; position: absolute; left: .1em; top: .3em; width: .95em; height: .5em; border: solid var(--tick); border-width: 0 0 .2em .2em; rotate: -45deg }
-.plan .button { border-radius: 16px }
 .plan .alive { width: 78%; margin: auto auto 0; border-top: 3cqw solid transparent; flex: none }
 .solo { background: #2a50df; color: #fff; --tick: #ffe263 }
 .solo h2 { color: #c4e7ff }
-.solo .button { background: #ffe263 }
 .family { background: #ffb7d4; color: #56102f; --tick: #c2185b; margin-left: -4cqw; padding-left: 7cqw; clip-path: polygon(4cqw 0, 100% 0, calc(100% - 4cqw) 100%, 0 100%); z-index: 1 }
 .family .alive { width: 104%; margin-inline: -4%; max-width: none }
 .enterprise { background: var(--forest); color: #dcebd0; --tick: var(--green); margin-left: -4cqw; padding-left: 7cqw }
@@ -38,8 +36,6 @@
 .care h1 { color: #10215f; font-size: min(7.1vw, 6.5rem) }
 .care .wrap > div { padding-bottom: clamp(56px, 7vw, 110px) }
 .care .ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: start; padding: 0; gap: 14px 28px; margin-top: 32px }
-.care .button { background: #10215f; color: #fff; border-radius: 18px }
-.care .button:hover { background: #2a50df }
 .care .alive { width: 112%; max-width: none; justify-self: center }
 .reasons .wrap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 44px clamp(30px, 5vw, 84px); padding-block: clamp(70px, 8vw, 124px) }
 .reasons .alive { width: fit-content; margin-bottom: 30px }

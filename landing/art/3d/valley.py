@@ -6,6 +6,8 @@ import bpy
 import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.spatial import cKDTree
+sys.path.insert(0, __file__.rsplit('/', 1)[0])
+from dough import clay, pressed, srgb
 
 out = sys.argv[1]
 plain = [a for a in sys.argv if not a.startswith('--')]
@@ -35,32 +37,6 @@ def sun(rot, power, angle, colour):
     o = bpy.data.objects.new('sun', light); o.rotation_euler = [radians(a) for a in rot]; scene.collection.objects.link(o)
 sun((46, 10, 38), 2.7, 7, (1, .96, .88))
 
-def srgb(code):
-    c = np.array([int(code[i:i + 2], 16) / 255 for i in (1, 3, 5)])
-    return (*np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4), 1)
-def clay(code, bump=1, size=1):
-    """Play dough: dull and pressed into shape by thumbs. No lines or prints. 'size' is how big the presses are."""
-    m = bpy.data.materials.new(code); m.use_nodes = True
-    n, l = m.node_tree.nodes, m.node_tree.links; p = n['Principled BSDF']
-    p.inputs['Base Color'].default_value = srgb(code); p.inputs['Roughness'].default_value = .7; p.inputs['Specular IOR Level'].default_value = .25
-    p.inputs['Sheen Weight'].default_value = .12; p.inputs['Sheen Roughness'].default_value = .5
-    if not bump: return m
-    where = n.new('ShaderNodeTexCoord'); info = n.new('ShaderNodeObjectInfo'); move = n.new('ShaderNodeVectorMath'); move.operation = 'ADD'
-    shift = n.new('ShaderNodeVectorMath'); shift.operation = 'SCALE'; shift.inputs['Scale'].default_value = 40
-    l.new(info.outputs['Random'], shift.inputs[0]); l.new(where.outputs['Object'], move.inputs[0]); l.new(shift.outputs[0], move.inputs[1])
-    def noise(scale, detail=1, bend=0):
-        t = n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = scale / size; t.inputs['Detail'].default_value = detail; t.inputs['Distortion'].default_value = bend
-        l.new(move.outputs[0], t.inputs['Vector']); return t.outputs['Fac']
-    def maths(kind, a, b):
-        t = n.new('ShaderNodeMath'); t.operation = kind
-        for i, value in enumerate((a, b)):
-            if isinstance(value, (int, float)): t.inputs[i].default_value = value
-            else: l.new(value, t.inputs[i])
-        return t.outputs[0]
-    high = maths('ADD', maths('ADD', maths('MULTIPLY', noise(1.6, 1), .55), maths('MULTIPLY', noise(5, 2, .8), .075)), maths('MULTIPLY', noise(34, 3), .03))
-    b = n.new('ShaderNodeBump'); b.inputs['Strength'].default_value = min(1, .75 * bump); b.inputs['Distance'].default_value = .3 * size
-    l.new(high, b.inputs['Height']); l.new(b.outputs['Normal'], p.inputs['Normal'])
-    return m
 def speckled(dark, light, lo, hi, grain):
     """Velvet: light grains on whatever looks up, fewer and fewer towards the steep sides."""
     m = bpy.data.materials.new('grass'); m.use_nodes = True
@@ -106,24 +82,6 @@ def lathe(profile, material, steps=48, wobble=0, seed=0):
     R = r[:, None] * w * np.ones((1, steps))
     return mesh('lathe', np.stack([R * np.cos(a), R * np.sin(a), np.repeat(z[:, None], steps, 1)], -1).reshape(-1, 3), grid_faces(60, steps, True), material)
 
-def pressed(data, amount, spread, voxel, seed=0):
-    """The same thing shaped by hand: soft flat dabs of a thumb all over it, about 'spread' wide and 'amount' deep."""
-    def baked(data, *modifiers):
-        o = bpy.data.objects.new('t', data); scene.collection.objects.link(o)
-        for kind, values in modifiers:
-            m = o.modifiers.new('m', kind)
-            for key, value in values.items(): setattr(m, key, value)
-        me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); return me
-    material = data.materials[0]
-    me = baked(baked(data), ('REMESH', {'mode': 'VOXEL', 'voxel_size': voxel, 'use_smooth_shade': True}), ('SMOOTH', {'iterations': 4, 'factor': .5}))
-    n = len(me.vertices); p, face = np.empty(n * 3), np.empty(n * 3); me.vertices.foreach_get('co', p); me.vertices.foreach_get('normal', face); p, face = p.reshape(-1, 3), face.reshape(-1, 3)
-    g = np.random.default_rng(seed); lo, hi = p.min(0) - spread, p.max(0) + spread
-    at = np.stack(np.meshgrid(*[np.arange(a, b, spread) for a, b in zip(lo, hi)], indexing='ij'), -1).reshape(-1, 3); at = at + g.uniform(-.42, .42, at.shape) * spread
-    far, _ = cKDTree(at).query(p, k=6); soft = .11 * spread; near = -soft * np.log(np.exp(-far / soft).sum(1))
-    sway = sum(np.sin(p @ (g.normal(size=3) * 1.1 / spread) + g.uniform(0, 6)) for _ in range(4)) / 4
-    p = p + face * (amount * (1.5 * (near / spread - .42) + .7 * sway))[:, None]
-    me.vertices.foreach_set('co', p.ravel()); me.update(); me.materials.clear(); me.materials.append(material); me.shade_smooth(); return me
-
 # ---- The ground: one height for every place, with the pit cut into it ----
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 hill = lambda x, y, h, cx, cy, rx, ry: h * np.exp(-(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2))
@@ -131,20 +89,53 @@ def land(x, y):
     ridge = 56 + 1.5 * np.sin(x / 13 + .6); rise = 1.25 + 1.25 * step(46, ridge, y) + .25 * np.sin(x / 9 + 1) * step(44, 54, y)
     near = np.where(y < ridge, rise, rise - .05 * (y - ridge) ** 1.6)                              # the meadow round the pit, and its edge
     side = lambda y, crest, front, back: np.where(y < crest, np.exp(-np.abs((y - crest) / front) ** 2.4), np.exp(-((y - crest) / back) ** 2))
-    left = 9.6 * np.exp(-np.abs((x + 30) / 24) ** 2.6) * side(y, 74, 11.5, 12) + 3.4 * np.exp(-((x + 9) / 11) ** 2) * side(y, 80, 12, 12)
-    right = 9.0 * np.exp(-np.abs((x - 27) / 14) ** 2.2) * side(y, 74, 11.5, 12) + 2.6 * np.exp(-((x - 11) / 6) ** 2) * side(y, 70, 9, 10) + 5.5 * np.exp(-((x - 48) / 14) ** 2) * side(y, 74, 12, 12)
+    left = 8.3 * np.exp(-np.abs((x + 33) / 24) ** 2.6) * side(y, 74, 11.5, 12) + 5.0 * np.exp(-((x + 7) / 9) ** 2) * side(y, 84, 12, 12)
+    right = 10.0 * np.exp(-np.abs((x - 29) / 14) ** 2.2) * side(y, 74, 11.5, 12) + 3.2 * np.exp(-((x - 13) / 6) ** 2) * side(y, 72, 9, 10) + 5.5 * np.exp(-((x - 48) / 14) ** 2) * side(y, 74, 12, 12)
     return np.maximum(near, left + right - 1.2)
 def lip(x, y):
     """Smaller than nothing inside the pit."""
     return (np.abs((x - 1) / np.where(x > 1, 20, 14.5)) ** 2.2 + np.abs((y - 6) / 41) ** 2.2) ** (1 / 2.2) - 1
 def ground(x, y):
-    d = lip(x, y) * 22; deep = step(-3.4, .5, d)
+    d = lip(x, y) * 22; deep = step(-1.5, .2, d)
     return land(x, y) * deep - 1.9 * (1 - deep)
 ys = np.concatenate([np.arange(2, 24, .3), np.arange(24, 60, .1), np.arange(60, 90, .16), np.arange(90, 120, 1)])
 xs = np.concatenate([np.arange(-70, -42, .5), np.arange(-42, 42, .1), np.arange(42, 70.1, .5)])
 X, Y = np.meshgrid(xs, ys)
 me = mesh('land', np.stack([X, Y, ground(X, Y)], -1).reshape(-1, 3), grid_faces(len(ys), len(xs)), speckled('#068a60', '#9ac983', .80, 1.0, 11))
 put(me)
+
+# ---- The rolled edge of the pit ----
+def roll(line, fat, material, *press):
+    """A sausage of clay along a line, with round ends."""
+    t = np.gradient(line, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; u = np.cross(t, (0, 0, 1)); u /= np.linalg.norm(u, axis=1)[:, None]; w = np.cross(u, t); b = np.linspace(0, 2 * pi, 20, endpoint=False); n = len(line)
+    fat = np.ones(n) * fat; fat[[0, -1]] *= .4; fat[[1, -2]] *= .8
+    points = line[:, None] + fat[:, None, None] * (np.cos(b)[None, :, None] * u[:, None] + np.sin(b)[None, :, None] * w[:, None])
+    return pressed(mesh('roll', points.reshape(-1, 3), [tuple(f) for f in grid_faces(n, 20, True)] + [tuple(range(20))[::-1], tuple(range((n - 1) * 20, n * 20))], material), *press)
+a = np.linspace(-.12, pi + .12, 260); bend = lambda v: np.sign(v) * np.abs(v) ** (2 / 2.2)
+edge = np.stack([1 + bend(np.cos(a)) * np.where(np.cos(a) > 0, 20, 14.5) * 1.018, 6 + bend(np.sin(a)) * 41 * 1.018], 1)
+put(roll(np.c_[edge, land(edge[:, 0], edge[:, 1]) + .08], .62, clay('#14926a', .6, 1.6), .07, 1.0, .09, 20))
+
+# ---- Clouds, a path and daisies ----
+def heap(blobs, material, *press):
+    points, faces, n = [], [], 0
+    for x, y, z, r in blobs:
+        u = np.linspace(0, 2 * pi, 32, endpoint=False); v = np.linspace(-pi / 2 + .02, pi / 2 - .02, 20)
+        q = np.stack([np.cos(v)[:, None] * np.cos(u), np.cos(v)[:, None] * np.sin(u), np.sin(v)[:, None] * np.ones(32)], -1).reshape(-1, 3) * r + (x, y, z)
+        points.append(q); faces += [tuple(int(i) + n for i in f) for f in grid_faces(20, 32, True)] + [tuple(range(n, n + 32))[::-1], tuple(range(n + 19 * 32, n + 20 * 32))]; n += len(q)
+    return pressed(mesh('heap', np.concatenate(points), faces, material), *press)
+white = clay('#fffdf7', .5, 1.4)
+puffs = [heap(b, white, .09, .9, .09, i) for i, b in enumerate(([(-2.2, 0, 0, 1.0), (-.9, .1, .55, 1.35), (.8, 0, .4, 1.5), (2.2, 0, -.05, 1.0), (0, -.2, -.35, 1.0)], [(-1.5, 0, 0, .85), (0, 0, .45, 1.25), (1.4, 0, .02, .95)]))]
+for u_, v_, size, kind in ((66, 168, 1.1, 0), (1168, 150, 1.25, 0), (1016, 196, .8, 1)):
+    put(puffs[kind], ((u_ - 624) / FOCUS * 70, 70, HIGH + (HORIZON - v_) / FOCUS * 70), (0, 0, 0), size)
+def on_land(points):
+    """A smooth line through places given as (k across, distance)."""
+    q = np.array([((u - 624) / FOCUS * y, y) for u, y in points]); f = CubicSpline(np.arange(len(q)), q)(np.linspace(0, len(q) - 1, 90)); return f
+walk = on_land([(668, 57.4), (735, 55), (800, 53.6), (862, 51.6), (884, 49.6)]); t = np.gradient(walk, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; across_ = np.stack([-t[:, 1], t[:, 0]], 1)
+lines = np.linspace(-1, 1, 13); strip = walk[:, None] + across_[:, None] * lines[None, :, None] * (.62 + .07 * np.sin(np.arange(90) / 5))[:, None, None]
+put(mesh('path', np.dstack([strip, ground(strip[..., 0], strip[..., 1]) + .16 * (1 - np.abs(lines) ** 4) - .05]).reshape(-1, 3), grid_faces(90, 13), clay('#f0cf8e', .9, .8)))
+petals = heap([(cos(a) * .62, sin(a) * .62, 0, .34) for a in np.linspace(0, 2 * pi, 7, endpoint=False)], white, .02, .5, .05, 3); heart_ = heap([(0, 0, .12, .36)], clay('#ffc21f', .5), .02, .4, .04, 4)
+for u_, y, size in ((38, 46, .3), (70, 41, .3), (168, 40.5, .32), (300, 47.6, .26), (560, 52, .24), (596, 49.6, .27), (760, 49.4, .27), (985, 46.5, .3), (1040, 44, .3), (1150, 44.6, .32), (1206, 47, .3), (1186, 40.5, .32)):
+    x = (u_ - 624) / FOCUS * y; at = (x, y, float(ground(x, y)) + size * .75); turn = (rng.uniform(.75, 1.05), 0, rng.uniform(-.4, .4)); put(petals, at, turn, (size, size, size * .62)); put(heart_, at, turn, size)
 
 # ---- Trees ----
 cone = [(0, .42), (.8, .43), (1.0, .56), (1.03, .8), (.96, 1.5), (.82, 2.4), (.66, 3.3), (.5, 4.1), (.36, 4.55), (.2, 4.78), (0, 4.86)]
@@ -178,7 +169,7 @@ def slab(w, h, deep, corner, soft, material, inside=None):
         p = by_hand(ring, .006); line = curve.splines.new('POLY'); line.points.add(len(p) - 1); line.use_cyclic_u = True
         for q, (x, z) in zip(line.points, p): q.co = (x, z, 0, 1)
     curve.materials.append(material); return curve
-from shapely.geometry import Point, Polygon, box
+from shapely.geometry import LineString, Point, Polygon, box
 from shapely import affinity
 def bubble(w, h, tail, corner=.42):
     return box(-w / 2, 0, w / 2, h).buffer(-corner).buffer(corner, 16).union(Polygon([(tail * w * .26 - .3, .15), (tail * w * .26 + .3, .15), (tail * w * .34, -.5)])).buffer(-.09).buffer(.22).buffer(-.13)
@@ -195,21 +186,21 @@ stand = Matrix.Translation((px, py, pz)) @ Matrix.Rotation(radians(-4.5), 4, 'Y'
 def on_phone(thing, x, z, forward, spin=0): # a place on the phone's face
     o = bpy.data.objects.new('p', thing); o.matrix_world = stand @ Matrix.Translation((x, z, forward)) @ Matrix.Rotation(spin, 4, 'Y'); scene.collection.objects.link(o); return o
 hole = affinity.translate(Point(0, 0).buffer(1.36, 48), .1, 4.5)
-opening = box(-2.36, .4, 2.36, 10.2).buffer(-.7).buffer(.7, 24).difference(box(-1.32, 9.55, 1.32, 10.4)).buffer(-.17).buffer(.34, 16).buffer(-.17)      # the notch hangs from the bezel
-on_phone(pressed(slab(5.6, 10.7, 1.7, 1.12, .36, frame, hole.buffer(.12)), .03, 1.0, .055, 1), 0, -.05, 0)
-on_phone(pressed(slab(5.4, 10.5, .5, 1.02, .13, frame, opening), .02, 1.0, .045, 1), 0, .05, .78)
-on_phone(pressed(slab(5.1, 10.2, 1.2, .9, .1, glass, affinity.translate(hole, 0, -.2)), .03, 1.3, .055, 2), 0, .2, .3)
-on_phone(slab(4.6, 4.6, .1, 1.6, .02, ink), .1, 2.3, -.4)
-on_phone(plate(box(-.45, -.055, .45, .055).buffer(.03, 8), .1, .04, ink), -.12, 9.92, 1.03); on_phone(plate(Point(0, 0).buffer(.12), .12, .05, ink), .76, 9.92, 1.03); on_phone(plate(Point(0, 0).buffer(.05), .12, .02, clay('#3d6f8f', 0)), .76, 9.92, 1.06)
+opening = box(-2.42, .27, 2.42, 10.19).buffer(-.76).buffer(.76, 24).difference(box(-1.25, 9.6, 1.25, 10.5)).buffer(-.17).buffer(.34, 16).buffer(-.17)      # the notch hangs from the bezel
+on_phone(pressed(slab(5.5, 10.6, .84, 1.06, .3, frame, hole.buffer(.12)), .03, 1.0, .055, 1), 0, 0, 0)
+on_phone(pressed(slab(5.36, 10.46, .3, 1.0, .1, frame, opening), .014, 1.0, .04, 1), 0, .07, .43)
+on_phone(pressed(slab(5.1, 10.2, .5, .9, .08, glass, affinity.translate(hole, 0, -.2)), .03, 1.3, .055, 2), 0, .2, .25)
+on_phone(slab(4.6, 4.6, .1, 1.6, .02, ink), .1, 2.3, -.3)
+on_phone(plate(box(-.45, -.055, .45, .055).buffer(.03, 8), .1, .04, ink), -.12, 9.96, .59); on_phone(plate(Point(0, 0).buffer(.12), .12, .05, ink), .76, 9.96, .59); on_phone(plate(Point(0, 0).buffer(.05), .12, .02, clay('#3d6f8f', 0)), .76, 9.96, .62)
 for z, tall in ((8.75, .55), (7.45, 1.05), (6.1, 1.05)):                                                                                               # the buttons on its left side
-    on_phone(plate(box(-.25, .02, .25, tall - .02).buffer(-.22).buffer(.22, 12), .1, .03, ink), -2.76, z, .05, -pi / 2)
-    on_phone(pressed(plate(box(-.21, .06, .21, tall - .06).buffer(-.19).buffer(.19, 12), .5, .14, frame), .015, .5, .03, 3), -2.8, z, .05, -pi / 2)
-on_phone(pressed(plate(bubble(3.1, 1.35, -1), .55, .2, cream), .03, .7, .04, 4), -.4, 7.7, 1.08)
-on_phone(pressed(plate(bubble(2.9, 1.25, 1), .55, .2, cream), .03, .7, .04, 5), .6, 6.15, 1.08)
+    on_phone(plate(box(-.17, .02, .17, tall - .02).buffer(-.15).buffer(.15, 12), .1, .03, ink), -2.71, z, -.02, -pi / 2)
+    on_phone(pressed(plate(box(-.14, .06, .14, tall - .06).buffer(-.13).buffer(.13, 12), .4, .1, frame), .01, .5, .025, 3), -2.74, z, -.02, -pi / 2)
+on_phone(pressed(plate(bubble(3.1, 1.35, -1), .55, .2, cream), .03, .7, .04, 4), -.4, 7.7, .68)
+on_phone(pressed(plate(bubble(2.9, 1.25, 1), .55, .2, cream), .03, .7, .04, 5), .6, 6.15, .68)
 
 # ---- The slide: a gutter along a winding line ----
 way = np.array([(-9.75, 41.0), (-9.3, 39.9), (-7.6, 39.25), (-5.3, 38.95), (-3.8, 38.2), (-3.5, 37.1), (-4.6, 36.25), (-6.8, 35.95), (-8.9, 35.55), (-9.9, 34.65), (-9.4, 33.65), (-7.8, 33.2), (-5.2, 32.85), (-3.0, 32.3), (-1.6, 31.5)])
-way = np.c_[-14.0 + (way[:, 0] + 9.75) * 1.3, way[:, 1] + 11, np.interp(np.arange(15), [0, 1, 4, 7, 10, 13, 14], [6.5, 6.25, 5.3, 4.35, 3.35, 2.45, 2.4])]
+way = np.c_[-14.0 + (way[:, 0] + 9.75) * 1.3, way[:, 1] + 11, np.interp(np.arange(15), [0, 1, 4, 7, 10, 13, 14], [6.5, 6.25, 5.35, 4.45, 3.55, 2.8, 2.72])]
 s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(way, axis=0), axis=1))]); line = CubicSpline(s, way)
 q = np.linspace(0, s[-1], 220); P = line(q); T = line(q, 1); T /= np.linalg.norm(T, axis=1)[:, None]
 side = np.cross(T, (0, 0, 1)); side /= np.linalg.norm(side, axis=1)[:, None]; up = np.cross(side, T)
@@ -235,10 +226,10 @@ def blob(material, segments=48, rings=28, lumps=0, seed=0):
     g = np.random.default_rng(seed)
     for _ in range(5 if lumps else 0): p = p * (1 + lumps * np.sin(2.4 * (p @ g.normal(size=3)) + g.uniform(0, 6)))[..., None]
     return mesh('blob', p.reshape(-1, 3), grid_faces(rings, segments, True), material)
-COLOURS = {'lime': '#8bd646', 'yellow': '#ffce2b', 'cyan': '#36c3ee', 'blue': '#3572f0', 'violet': '#a173f4', 'pink': '#ff80c6', 'cream': '#fff2dc', 'orange': '#ff9233', 'red': '#ee443d'}
+COLOURS = {'lime': '#8bd646', 'yellow': '#ffce2b', 'cyan': '#36c3ee', 'blue': '#3572f0', 'violet': '#a173f4', 'pink': '#ff80c6', 'cream': '#fff2dc', 'orange': '#ff9233', 'red': '#ee4f42'}
 skin = {name: clay(code, .55, 1.1) for name, code in COLOURS.items()}
 balls = {name: [blob(m, lumps=.03, seed=i) for i in range(4)] for name, m in skin.items()}
-light, dark = clay('#f8eeda', .3), clay('#17452f', .3); dot = {m: blob(m) for m in (light, dark)}
+light, dark = clay('#f8eeda', .3), clay('#17452f', .3); dot = {m: blob(m) for m in (light, dark, skin['red'])}
 def flat(shape, deep, soft, material): return plate(affinity.translate(shape, 0, 0), deep, soft, material)
 heart = Polygon([(16 * sin(t) ** 3 / 30, (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)) / 30) for t in np.linspace(0, 2 * pi, 60, endpoint=False)]).buffer(.05)
 rod_ = lambda w: box(-w / 2, -.06, w / 2, .06).buffer(.075, 10)
@@ -254,14 +245,22 @@ def message(name, where, turn, size, kind='dots', way=-1):
         for x in (-.55, 0, .55): add(dot[ink_], x, .02, r=.19, out_=.3)
     elif kind == 'heart': add(signs[light if name in ('pink', 'blue', 'violet') else dark if name != 'cream' else light]['heart'] if name != 'cream' else hearts, 0, 0)
     elif kind == 'lines': add(signs[ink_]['long'], 0, .24); add(signs[ink_]['short'], 0, -.2)
-    else: add(signs[light]['mark'], 0, .26, pi / 2); add(dot[light], 0, -.36, r=.2, out_=.34)
+    else:
+        add(tricks[kind])
+        if kind == 'parcel': add(tape['across'], out_=.45); add(tape['down'], out_=.46)
+        if kind == 'lock': add(dot[skin['red']], 0, -.16, r=.1, out_=.44)
+arc_ = [(-.12 + .24 * cos(a), -.12 + .24 * sin(a)) for a in np.linspace(0, -pi, 20)]
+tricks = {'hook': LineString([(.12, .46), (.12, -.12), *arc_, (-.36, .02)]).buffer(.078, 12).union(Point(.12, .52).buffer(.14)).union(Polygon([(-.54, -.02), (-.34, .26), (-.2, -.02)]).buffer(.03)),
+          'pound': LineString([(.3, .3), (.2, .42), (.04, .46), (-.1, .38), (-.14, .22), (-.08, 0), (-.08, -.2), (-.2, -.42), (.32, -.42)]).buffer(.08, 12).union(LineString([(-.28, -.02), (.16, -.02)]).buffer(.07, 12)),
+          'parcel': box(-.42, -.36, .42, .36).buffer(.08, 12), 'lock': box(-.32, -.44, .32, .08).buffer(.07, 12).union(LineString([(-.2, .1), *[(.2 * cos(a), .26 + .2 * sin(a)) for a in np.linspace(pi, 0, 16)], (.2, .1)]).buffer(.07, 12))}
+tricks = {key: plate(shape.buffer(.02), .24, .06, light) for key, shape in tricks.items()}; tape = {'across': plate(box(-.5, -.075, .5, .075), .1, .03, skin['red']), 'down': plate(box(-.075, .02, .075, .46), .1, .03, skin['red'])}
 hearts = plate(heart, .24, .1, skin['red'])
 good = [c for c in COLOURS if c != 'red']
 BALL, MESSAGE = .33, .47
-n = 11500; near = 6.5
+n = 13500; near = 6.5
 p = np.stack([rng.uniform(-20, 20, n), rng.uniform(near, 47, n), np.zeros(n)], 1)
-p = p[(lip(p[:, 0], p[:, 1]) * 22 < -2.6) & (np.abs(p[:, 0]) < p[:, 1] * .47 + 1.4)]
-floor = lambda x, y: -1.3 + 1.7 * np.clip(1 - ((x - 1) / 13) ** 2 - ((y - 30) / 17) ** 2, 0, 1)
+p = p[(lip(p[:, 0], p[:, 1]) * 22 < -.95) & (np.abs(p[:, 0]) < p[:, 1] * .47 + 1.4)]
+floor = lambda x, y: -.95 + 1.35 * np.clip(1 - ((x - 1) / 13) ** 2 - ((y - 30) / 17) ** 2, 0, 1)
 is_message = rng.random(len(p)) < .2; r = np.where(is_message, MESSAGE, BALL)
 p[:, 2] = floor(p[:, 0], p[:, 1]) + rng.uniform(0, 3.4, len(p)) + 1.2 * is_message
 for i in range(260):
@@ -271,7 +270,7 @@ for i in range(260):
     push = d / L * (reach - L) * .42
     np.add.at(p, pairs[:, 0], -push); np.add.at(p, pairs[:, 1], push)
     p[:, 2] = np.maximum(p[:, 2], floor(p[:, 0], p[:, 1]))
-    over = lip(p[:, 0], p[:, 1]) * 22 > -2.3
+    over = lip(p[:, 0], p[:, 1]) * 22 > -.85
     p[over, 0] = 1 + (p[over, 0] - 1) * .995; p[over, 1] = 6 + (p[over, 1] - 6) * .995
 print('in the pit', len(p), 'messages', is_message.sum(), 'top', p[:, 2].max())
 across, deep_ = (p[:, 0] - 1.75) * cos(radians(16)) - (p[:, 1] - 34) * sin(radians(16)), (p[:, 0] - 1.75) * sin(radians(16)) + (p[:, 1] - 34) * cos(radians(16))
@@ -283,21 +282,21 @@ for i, (x, y, z) in enumerate(p):
     if is_message[i]: message(c, (x, y, z + .06), (rng.normal(-.75, .22), rng.normal(0, .3), rng.normal(0, .5)), .46, rng.choice(['dots', 'dots', 'lines', 'heart']), rng.choice([-1, 1]))
     else: put(balls[c][rng.integers(4)], (x, y, z), rng.uniform(0, 6, 3), BALL * rng.uniform(.96, 1.05))
 # A few that rolled off
-for u_, y, c in ((800, 46.5, 'orange'), (822, 45.6, 'blue'), (868, 47, 'yellow')):
+for u_, y, c in ((806, 49.4, 'orange'), (824, 48.6, 'blue'), (864, 50.4, 'yellow')):
     x = (u_ - 624) / FOCUS * y; put(balls[c][0], (x, y, float(ground(x, y)) + .5), (0, 1.2, 1), .55)
 marks['pit'] = set(scene.objects) - before; before = set(scene.objects)
 
 # ---- The bucket of scams ----
 from mathutils import Vector
-kept = set(scene.objects); by = 47.5; bx = (935 - 624) / FOCUS * by; bz = float(ground(bx, by)) - .06; tin = clay('#2f7ce0', .6, .8)
+kept = set(scene.objects); by = 48.6; bx = (935 - 624) / FOCUS * by; bz = float(ground(bx, by)) - .06; tin = clay('#2f7ce0', .6, .8)
 put(pressed(lathe([(0, 0), (.85, 0), (1.0, .06), (1.05, .2), (1.26, 1.9), (1.36, 1.94), (1.42, 2.05), (1.5, 2.5), (1.44, 2.62), (1.32, 2.62), (1.22, 2.45), (1.02, .5), (0, .45)], tin, 96), .05, .55, .035, 9), (bx, by, bz))
 a = np.linspace(-.05, pi + .05, 60); arc = np.stack([np.cos(a) * 1.62, -.25 - np.sin(a) * 1.15, 2.28 - np.sin(a) * 1.35], 1); b = np.linspace(0, 2 * pi, 14, endpoint=False)
 t = np.gradient(arc, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; u = np.cross(t, (0, .7, -.7)); u /= np.linalg.norm(u, axis=1)[:, None]; w = np.cross(t, u); fat = .1 + .035 * np.sin(np.linspace(0, pi, 60))[:, None, None]
 rolled = mesh('handle', (arc[:, None] + fat * (np.cos(b)[None, :, None] * u[:, None] + np.sin(b)[None, :, None] * w[:, None])).reshape(-1, 3), [tuple(f) for f in grid_faces(60, 14, True)] + [tuple(range(14))[::-1], tuple(range(59 * 14, 60 * 14))], light)
 put(pressed(rolled, .012, .3, .03, 10), (bx, by, bz))
 for x in (-1.72, 1.72): put(dot[light], (bx + x, by - .25, bz + 2.3), (0, 0, 0), (.13, .19, .19))
-for x, z, turn, tilt, way, forward in ((.05, 3.98, -.06, -.1, -1, .5), (-.8, 3.3, -.24, -.14, -1, 0), (.86, 3.28, .24, -.14, 1, .05), (.03, 2.72, .08, -.2, 1, -.75)):
-    message('red', (bx + x, by + forward, bz + z), (tilt, turn, 0), .6, 'mark', way)
+for x, z, turn, tilt, way, forward, trick in ((.05, 4.02, -.06, -.1, -1, .5, 'hook'), (-.8, 3.3, -.24, -.14, -1, 0, 'parcel'), (.86, 3.28, .24, -.14, 1, .05, 'lock'), (.03, 2.86, .08, -.2, 1, -.75, 'pound')):
+    message('red', (bx + x, by + forward, bz + z), (tilt, turn, 0), .6, trick, way)
 turned = Matrix.Translation((bx, by, bz)) @ Matrix.Scale(1.35, 4) @ Matrix.Translation((-bx, -by, -bz))
 bpy.context.view_layer.update()
 for o in set(scene.objects) - kept: o.matrix_world = turned @ o.matrix_world
@@ -333,7 +332,7 @@ if '--parts' in sys.argv:
     near_faces = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(len(P) - 1) for j in range(m) if abs(facing[i]) > .15 and loop[j, 0] * np.sign(facing[i]) > .12]
     wall = put(mesh('wall', ring.reshape(-1, 3), near_faces, yellow)); wall.visible_shadow = wall.visible_diffuse = False
     # single messages, up in the empty sky
-    kinds = {'lime': ('lime', 'dots'), 'cyan': ('cyan', 'lines'), 'pink': ('pink', 'heart'), 'yellow': ('yellow', 'dots'), 'violet': ('violet', 'dots'), 'orange': ('orange', 'lines'), 'cream': ('cream', 'heart'), 'blue': ('blue', 'dots'), 'scam': ('red', 'mark')}
+    kinds = {'lime': ('lime', 'dots'), 'cyan': ('cyan', 'lines'), 'pink': ('pink', 'heart'), 'yellow': ('yellow', 'dots'), 'violet': ('violet', 'dots'), 'orange': ('orange', 'lines'), 'cream': ('cream', 'heart'), 'blue': ('blue', 'dots'), **{f'scam-{t}': ('red', t) for t in ('hook', 'parcel', 'lock', 'pound')}}
     singles = {}
     for i, (name, (c, kind)) in enumerate(kinds.items()):
         had = set(scene.objects); message(c, (0, 45, 13.2), (-.22, .05, .28), 1.35, kind, -1 if i % 2 else 1); singles[name] = set(scene.objects) - had

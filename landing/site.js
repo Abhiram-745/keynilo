@@ -4,6 +4,44 @@
   const menu = document.querySelector('.menu')
   menu?.addEventListener('click', ({ target }) => { if (target.closest('a')) menu.hidePopover() })
 
+  // The menu bar: the green shape goes to the name under the pointer, and back to the page you are on.
+  const links = document.querySelector('.links'), names = [...links?.querySelectorAll('a') ?? []]
+  for (const name of names) {
+    const text = name.textContent
+    name.innerHTML = '<span class="roll"><span></span></span>'
+    Object.assign(name.querySelector('.roll > span'), { textContent: text }).dataset.text = text
+  }
+  const go = (name) => {
+    links.style.setProperty('--seen', name ? 1 : 0)
+    if (name) { links.style.setProperty('--from', name.offsetLeft); links.style.setProperty('--wide', name.offsetWidth) }
+  }
+  const home = names.find((name) => name.hasAttribute('aria-current'))
+  for (const name of names) { name.addEventListener('pointerenter', () => go(name)); name.addEventListener('focus', () => go(name)) }
+  links?.addEventListener('pointerleave', () => go(home))
+  links?.addEventListener('focusout', () => go(home))
+
+  // The clay buttons lean towards the pointer. Nothing runs while no pointer is on them; each waves once when it comes into view.
+  const buttons = document.querySelectorAll('.button, .flank a')
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (matchMedia('(hover: hover)').matches) for (const button of buttons) {
+      let box
+      button.addEventListener('pointerenter', () => { box = button.getBoundingClientRect() })
+      button.addEventListener('pointermove', ({ clientX, clientY }) => {
+        button.style.setProperty('--turn', `${(((clientX - box.left) / box.width - .5) * 24).toFixed(1)}deg`)
+        button.style.setProperty('--tip', `${(((clientY - box.top) / box.height - .5) * -26).toFixed(1)}deg`)
+      })
+      button.addEventListener('pointerleave', () => { button.style.removeProperty('--turn'); button.style.removeProperty('--tip') })
+    }
+    const greet = new IntersectionObserver((entries) => {
+      for (const { isIntersecting, target } of entries) if (isIntersecting) {
+        greet.unobserve(target)
+        setTimeout(() => target.classList.add('hello'), 500)
+        target.addEventListener('animationend', ({ animationName }) => { if (animationName === 'hello') target.classList.remove('hello') })
+      }
+    }, { threshold: 1 })
+    addEventListener('load', () => buttons.forEach((button) => greet.observe(button)))
+  }
+
   if (!document.querySelector('.hero')) {
     const entrance = new IntersectionObserver((entries) => {
       for (const { isIntersecting, target } of entries) if (isIntersecting) target.classList.add('in')
