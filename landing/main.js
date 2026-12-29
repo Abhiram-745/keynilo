@@ -63,6 +63,43 @@ if (!still.matches) {
   }, 100)
 }
 
+/* The safe, also in stop motion: the door opens, the money hops out and off the page, and the door shuts on nothing. */
+const till = $('.till')
+if (!still.matches) {
+  const [vault, ...stacks] = $$('img', till), photos = [], from = [[33.1, 49.6], [50.5, 47.7], [43.5, 81.6]]
+  const door = [[0, 0], [12, 1], [14, 2], [16, 3], [18, 4], [20, 5], [72, 4], [74, 6], [76, 7], [78, 8], [80, 0], [94, 0]]
+  // Out of the safe, down to the floor, and away in two more hops: [picture, across, down, how high]
+  const hops = [[0], [6, 74, 99, 22], [12, 108, 100, 20], [18, 146, 100, 18]]
+  let picture = 0, timer, asked
+  const shoot = () => {
+    picture = (picture + 1) % door.at(-1)[0]
+    const photo = door.findLast(([at]) => at <= picture)[1]
+    if (photos[photo]) vault.src = photos[photo]
+    stacks.forEach((stack, i) => {
+      const t = picture - 28 - 11 * i, k = hops.findIndex(([at]) => at > t), out = t >= 0
+      stack.style.visibility = picture >= 18 && picture < 72 && (!out || k > 0) ? 'visible' : 'hidden'
+      if (out && k < 1) return
+      const [start, x0 = from[i][0], y0 = from[i][1]] = hops[out ? k - 1 : 0], [end, x1, y1, high] = hops[Math.max(1, k)]
+      const x = out ? (t - start) / (end - start) : 0, near = out ? 1 + .012 * t : 1
+      const flat = out ? [.8, .94, 1.08, 1.04, 1, 1.06][t - start] : t === -1 ? .84 : 1
+      stack.style.left = `${x0 + (x1 - x0) * x}%`
+      stack.style.top = `${y0 + (y1 - y0) * x - 4 * high * x * (1 - x)}%`
+      stack.style.transform = `translate(-50%, -100%) rotate(${out ? 9 * Math.sin(x * 2 * Math.PI) : 0}deg) scale(${(2 - flat) * near}, ${flat * near})`
+    })
+  }
+  new IntersectionObserver(([{ isIntersecting }]) => {
+    clearInterval(timer)
+    if (!isIntersecting) return
+    if (!asked) for (const n of Array(9).keys()) {
+      const photo = new Image()
+      photo.onload = () => { photos[n] = photo.src }
+      photo.src = vault.src.replace('till-1', `till-${n}`)
+    }
+    asked = true
+    timer = setInterval(shoot, 100)
+  }, { threshold: .2 }).observe(till)
+}
+
 /* What is stolen while somebody reads this page: £659.5 million over the 181 days from January to June 2026. */
 const meter = $('[data-meter]')
 const perSecond = 659.5e6 / (181 * 24 * 60 * 60)

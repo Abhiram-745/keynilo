@@ -109,3 +109,7 @@
   .honest { font-size: .84rem; line-height: 1.35 }
   .friend { display: block; position: absolute; z-index: 5; right: -6px; bottom: 0; width: 41%; height: 220px; margin: 0 }
 }
+
+/* The controls keep clear of the clay name: here the footer begins under the ground instead of reaching up into it. */
+.tour + footer { margin-top: 0; background: var(--meadow); transition: background 1.2s }
+.tour.late + footer { background: #0d3526 }
