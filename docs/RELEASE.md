@@ -26,7 +26,7 @@ computer). **How long it takes on a phone still has to be tried.**
 
 **Phones sold with 12 GB of memory or more get SmolLM3-3B** (1.9 GB, round 4). On Careful it gets 425 of 467, finds 91 of the 97 people in
 distress, and 3 of the 213 harmless ones and 2 of the 90 phone notices get a card. It gets 78 of 79, and 8 of 10 for the paragraph on the family page. It was
-not measured on Balanced or tried on a phone. It takes about 1.6 times as long as the large one. It needs 2.1 GB to spare, or the rules
+not measured on Balanced or tried on a phone. It takes about 2.3 times as long as the large one (5.6 s in place of 2.4 s, two threads of a cloud computer, before the guessing ahead). It needs 2.1 GB to spare, or the rules
 do the checking, so phones with 8 GB keep the large one.
 
 **Phones with less memory get Qwen3-0.6B** (397 MB). `PhoneModel.kt` draws the line at 5 GB, so phones sold with 6 GB get the large
