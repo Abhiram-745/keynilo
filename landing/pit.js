@@ -243,7 +243,7 @@ async function pit(valley, letter, tin) {
       for (let i = 0; i < 3; i++) o.w[i] += (random() - .5) * 9 * k
     }
   }
-  const MOST = 30
+  const MOST = 30, beside = ([x, y]) => (abs((x - 1) / (x > 1 ? 20 : 14.5)) ** 2.2 + abs((y - 6) / 41) ** 2.2) ** (1 / 2.2) > .985
   function world(h) {
     time += h
     wait -= h
@@ -256,6 +256,7 @@ async function pit(valley, letter, tin) {
       if (o.sink) { o.sink += h / 1.8; o.p[2] -= h * .75; continue }
       if (o.slide) o.seen = clamp((o.at - 6) / 6, 0, 1)
       if (o.p[2] < -4 || o.p[1] < 25) o.sink = 1
+      if (o.asleep && beside(o.p)) o.sink = .0001 // nothing stays lying on the meadow
       // The dent: a spring that dies quickly.
       o.push += (-o.squash * 520 - o.push * 26) * h; o.squash = clamp(o.squash + o.push * h, -.1, .26)
     }

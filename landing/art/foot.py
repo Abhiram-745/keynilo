@@ -33,6 +33,6 @@ front = load('front'); H, W = front.shape[:2]
 feet = np.zeros((H, W), np.uint8); whole = cv2.resize(k[..., 3], None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)
 x, y = at(580) - at(560), at(540) - at(380)
 part = whole[y:y + H]; feet[:part.shape[0], x:x + part.shape[1]] = (part > 8)[:, :W - x]
-front[..., 3] *= np.clip(gaussian_filter(binary_dilation(feet, iterations=at(24)).astype(np.float32), 2.5), 0, 1)
+front[..., 3] *= np.clip(gaussian_filter(binary_dilation(feet, iterations=at(46)).astype(np.float32), 2.5), 0, 1)
 save('valley-front', tight(front, 560, 540, unit), 86)
 save('valley-bucket', tight(load('bucket'), 840, 290, 2 * unit), 88)
