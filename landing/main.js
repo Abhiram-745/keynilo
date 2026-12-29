@@ -121,16 +121,17 @@ if (!still.matches) {
   }).observe(ringer)
 }
 
-/* The security check, in stop motion. The belt carries the messages through the scanner and stops twice for the present:
-   when the X-ray finds the hook in it, and when the cat knocks it into the bucket. Lengths are in scanners. */
+/* The security check, in stop motion. The belt carries messages, emails, websites and links through the scanner and stops twice for each scam:
+   when the X-ray finds the hook in it, and when the cat knocks it into the bucket. Two scams never follow each other directly. Lengths are in scanners. */
 {
   const set = $('.check-in'), top = $('.belt i', set), guard = $('.guard', set), buckets = $$('.bucket', set), scanner = $('.scan', set)
-  const goods = $$('.good', set), rays = $$('.ray', set), bad = goods.findIndex((good) => good.matches('.bad'))
-  // Wide screens need a wider gap, so that a message only comes round again once it is out of sight.
+  const goods = $$('.good', set), rays = $$('.ray', set), bads = goods.flatMap((good, i) => good.matches('.bad') ? [i] : [])
+  // Wide screens need a wider gap, so that a thing only comes round again once it is out of sight.
   const GAP = Math.max(.86, (innerWidth / scanner.offsetWidth + 1.3) / goods.length), LOOP = GAP * goods.length, STEP = .05, SEEN = .5, SLAP = 1.72,
-    // The present on its way into the bucket, picture by picture: how far across, how high its middle is, its turn. At the end it bobs up once.
+    // A scam on its way into the bucket, picture by picture: how far across, how high its middle is, its turn. At the end it bobs up once.
     FALL = [[.08, .3, 25], [.16, .43, 70], [.235, .47, 115], [.285, .4, 150], [.305, .24, 172], [.31, .03, 184], [.31, -.18, 188], [.31, -.18, 188], [.31, -.1, 176], [.31, -.05, 170], [.31, -.14, 176], [.31, -.18, 180]], cats = []
-  let run = GAP * bad + SEEN - STEP + 1e-6, stop = 0, why = '', picture = 0, timer, gone = false, thud = 99
+  const gone = new Set()
+  let run = GAP * bads[0] + SEEN - STEP + 1e-6, stop = 0, why = '', bad = bads[0], picture = 0, timer, thud = 99
   const look = (n) => { if (cats[n]) guard.src = cats[n] }
   function shoot() {
     picture++
@@ -138,39 +139,43 @@ if (!still.matches) {
     if (moves) run += STEP
     else stop--
     const u = scanner.offsetWidth, left = scanner.offsetLeft, before = -left / u - .6
-    const where = goods.map((_, i) => ((run - GAP * i - before) % LOOP + LOOP) % LOOP + before), x = where[bad]
-    if (x < before + .2) gone = false
-    if (moves && !gone && x >= SEEN && x < SEEN + STEP) { stop = 15; why = 'seen' }
-    if (moves && !gone && x >= SLAP && x < SLAP + STEP) { stop = 20; why = 'slap' }
+    const where = goods.map((_, i) => ((run - GAP * i - before) % LOOP + LOOP) % LOOP + before)
+    for (const i of bads) {
+      const x = where[i]
+      if (x < before + .2) gone.delete(i)
+      if (!moves || gone.has(i)) continue
+      if (x >= SEEN && x < SEEN + STEP) { stop = 15; why = 'seen'; bad = i }
+      if (x >= SLAP && x < SLAP + STEP) { stop = 20; why = 'slap'; bad = i }
+    }
     const seen = stop && why === 'seen' ? 15 - stop : -1, slap = stop && why === 'slap' ? 20 - stop : -1, fall = slap - 5
     set.classList.toggle('found', seen > 2 && picture % 4 < 2)
 
     goods.forEach((good, i) => {
       let at = where[i], high = 0, turn = 0, size = 1, there = at > before && at < before + LOOP - .1
-      if (i === bad) {
-        if (slap >= 0 && slap < 5) turn = picture % 2 ? 3 : -3
-        good.classList.toggle('falling', fall >= 0 && !gone)
-        if (fall >= 0 && !gone) {
+      if (gone.has(i)) there = false
+      else if (i === bad && slap >= 0) {
+        if (slap < 5) turn = picture % 2 ? 3 : -3
+        good.classList.toggle('falling', fall >= 0)
+        if (fall >= 0) {
           const [across, middle, tip] = FALL[Math.min(fall, FALL.length - 1)]
           at += across
-          high = middle - .155
+          high = middle - good.offsetHeight / 2 / u
           turn = tip
           size = fall < 3 ? 1 : .86
           if (fall === 6) thud = 0
-          if (fall >= FALL.length - 1) gone = true
+          if (fall >= FALL.length - 1) { gone.add(i); there = false; good.classList.remove('falling') }
         }
-        if (gone) there = false
       }
       // It rocks a little as the belt starts and stops, and is held still inside the scanner.
       good.style.visibility = there ? 'visible' : 'hidden'
       good.style.transform = `translate(calc(${(at * u + left).toFixed(1)}px - 50%), ${(-high * u).toFixed(1)}px) rotate(${turn + (stop || picture % 6 > 2 ? 0 : 1.2)}deg) scale(${size})`
-      const on = Math.abs(where[i] - SEEN) < .36 && !(i === bad && gone)
+      const on = Math.abs(where[i] - SEEN) < .36 && !gone.has(i)
       rays[i].style.visibility = on ? 'visible' : 'hidden'
       if (on) rays[i].style.transform = `translateX(${((where[i] - SEEN) * 1.1 * u).toFixed(1)}px)`
     })
     top.style.backgroundPosition = `${(run % .932 * u).toFixed(1)}px 0`
 
-    const wide = !gone && x > SEEN - .02 && x < SLAP + .02
+    const wide = bads.some((i) => !gone.has(i) && where[i] > SEEN - .02 && where[i] < SLAP + .02)
     look(slap >= 4 ? 3 : slap >= 0 ? 2 : wide && picture % 34 !== 0 ? 1 : 0)
     const hop = seen >= 0 && seen < 5 ? [.05, .08, .05, 0, -.012][seen] : 0
     guard.style.transform = `translateY(${(-hop * u).toFixed(1)}px) scale(1, ${hop < 0 ? .97 : slap === 4 ? .985 : picture % 24 < 12 ? 1 : 1.01})`
