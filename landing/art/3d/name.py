@@ -70,7 +70,7 @@ if kind == 'letters':
         'l': [bar(1367, 248, 1480, 630), bar(1367, 516, 1646, 630)],
         'o': [ring],
     }
-    face, side = clay('#9be063', .6, 1.4), clay('#1f7049', .6, 1.4); middle = (980, 333.5); made = {}
+    face, side = clay('#84be57', .6, 1.4), clay('#1c6542', .6, 1.4); middle = (980, 333.5); made = {}
     for i, (name, parts) in enumerate(letters.items()):
         shape = parts[0].buffer(6) if name == 'k' else soft(parts, 34)
         made[name] = {solid(shape, .62, 0, .27, face, middle, .05, .85, .035, i), solid(shape.buffer(-3), 1.05, .42, .12, side, middle, .03, .85, .04, i + 20)}
