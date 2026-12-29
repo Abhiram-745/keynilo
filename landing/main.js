@@ -100,6 +100,27 @@ if (!still.matches) {
   }, { threshold: .2 }).observe(till)
 }
 
+/* The clay alarm clock, in stop motion: the red hand ticks round, and then the bells go. */
+const ringer = $('.ringer')
+if (!still.matches) {
+  const hand = $('.hand', ringer), bells = $$('.bell', ringer)
+  let picture = 0, second = 0, timer
+  const shoot = () => {
+    picture = (picture + 1) % 74
+    const t = picture - 44, on = t >= 0 && t < 24, side = picture % 2 ? 1 : -1, loud = on ? Math.min(1, (t + 1) / 4, (24 - t) / 5) : 0
+    if (picture % 10 === 0) second += 6
+    // A hand of clay goes a little too far and comes back.
+    hand.style.transform = `rotate(${second + (picture % 10 === 0 ? 2.5 : 0) + 2 * side * loud}deg)`
+    bells.forEach((bell, i) => { bell.style.transform = `rotate(${side * (i ? -9 : 9) * loud}deg)` })
+    ringer.style.transform = `translate(${1.6 * side * loud}%, ${-5 * loud * [0, 1, .5][t % 3 + (on ? 0 : -t % 3)]}%) rotate(${12 + 5 * side * loud}deg)`
+  }
+  shoot()
+  new IntersectionObserver(([{ isIntersecting }]) => {
+    clearInterval(timer)
+    if (isIntersecting) timer = setInterval(shoot, 100)
+  }).observe(ringer)
+}
+
 /* What is stolen while somebody reads this page: £659.5 million over the 181 days from January to June 2026. */
 const meter = $('[data-meter]')
 const perSecond = 659.5e6 / (181 * 24 * 60 * 60)
