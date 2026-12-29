@@ -1,5 +1,5 @@
 """The valley at the end of every page, modelled in Blender: hills, trees, a phone with a slide, a bucket and a pit full of round speech bubbles.
-   One unit of the picture (k in site.js) is 1/1248 of its width. Python with bpy, shapely and svgpathtools: python valley.py out.png [width] [samples] [height in k]"""
+   One unit of the picture (k in site.js) is 1/1248 of its width. Python with bpy, shapely and svgpathtools: python valley.py out.png [width] [samples] [height in k], and with --parts all pieces art/foot.py needs"""
 import sys
 from math import cos, pi, radians, sin
 import bpy
@@ -38,11 +38,11 @@ sun((46, 10, 38), 2.7, 7, (1, .96, .88))
 def srgb(code):
     c = np.array([int(code[i:i + 2], 16) / 255 for i in (1, 3, 5)])
     return (*np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4), 1)
-def clay(code, bump=1, size=1, print_=.035):
-    """Play dough: dull, pressed by fingers, with fine prints and a crease here and there. 'size' is how big the dents are."""
+def clay(code, bump=1, size=1):
+    """Play dough: dull and pressed into shape by thumbs. No lines or prints. 'size' is how big the presses are."""
     m = bpy.data.materials.new(code); m.use_nodes = True
     n, l = m.node_tree.nodes, m.node_tree.links; p = n['Principled BSDF']
-    p.inputs['Base Color'].default_value = srgb(code); p.inputs['Roughness'].default_value = .78; p.inputs['Specular IOR Level'].default_value = .22
+    p.inputs['Base Color'].default_value = srgb(code); p.inputs['Roughness'].default_value = .7; p.inputs['Specular IOR Level'].default_value = .25
     p.inputs['Sheen Weight'].default_value = .12; p.inputs['Sheen Roughness'].default_value = .5
     if not bump: return m
     where = n.new('ShaderNodeTexCoord'); info = n.new('ShaderNodeObjectInfo'); move = n.new('ShaderNodeVectorMath'); move.operation = 'ADD'
@@ -51,22 +51,13 @@ def clay(code, bump=1, size=1, print_=.035):
     def noise(scale, detail=1, bend=0):
         t = n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = scale / size; t.inputs['Detail'].default_value = detail; t.inputs['Distortion'].default_value = bend
         l.new(move.outputs[0], t.inputs['Vector']); return t.outputs['Fac']
-    def ramp(x, a, b, c=0, d=1):
-        t = n.new('ShaderNodeMapRange'); t.interpolation_type = 'SMOOTHSTEP'; l.new(x, t.inputs[0])
-        for i, value in zip((1, 2, 3, 4), (a, b, c, d)): t.inputs[i].default_value = value
-        return t.outputs[0]
     def maths(kind, a, b):
         t = n.new('ShaderNodeMath'); t.operation = kind
         for i, value in enumerate((a, b)):
             if isinstance(value, (int, float)): t.inputs[i].default_value = value
             else: l.new(value, t.inputs[i])
         return t.outputs[0]
-    dents = noise(1.5, 1)
-    crease = ramp(maths('ABSOLUTE', maths('SUBTRACT', noise(.75, 0, .6), .5), 0), 0, .012, -1, 0)   # thin winding lines
-    ridges = n.new('ShaderNodeTexWave'); ridges.wave_type = 'RINGS'; ridges.inputs['Scale'].default_value = 7 / size; ridges.inputs['Distortion'].default_value = 5; ridges.inputs['Detail'].default_value = 1; ridges.inputs['Detail Scale'].default_value = .6
-    l.new(move.outputs[0], ridges.inputs['Vector'])
-    prints = maths('MULTIPLY', ridges.outputs['Fac'], ramp(noise(1.1), .52, .62))
-    high = maths('ADD', maths('ADD', maths('MULTIPLY', dents, 1.0), maths('MULTIPLY', crease, .16)), maths('ADD', maths('MULTIPLY', prints, print_), maths('MULTIPLY', noise(22, 2), .03)))
+    high = maths('ADD', maths('ADD', maths('MULTIPLY', noise(1.6, 1), .55), maths('MULTIPLY', noise(5, 2, .8), .075)), maths('MULTIPLY', noise(34, 3), .03))
     b = n.new('ShaderNodeBump'); b.inputs['Strength'].default_value = min(1, .75 * bump); b.inputs['Distance'].default_value = .3 * size
     l.new(high, b.inputs['Height']); l.new(b.outputs['Normal'], p.inputs['Normal'])
     return m
@@ -115,6 +106,24 @@ def lathe(profile, material, steps=48, wobble=0, seed=0):
     R = r[:, None] * w * np.ones((1, steps))
     return mesh('lathe', np.stack([R * np.cos(a), R * np.sin(a), np.repeat(z[:, None], steps, 1)], -1).reshape(-1, 3), grid_faces(60, steps, True), material)
 
+def pressed(data, amount, spread, voxel, seed=0):
+    """The same thing shaped by hand: soft flat dabs of a thumb all over it, about 'spread' wide and 'amount' deep."""
+    def baked(data, *modifiers):
+        o = bpy.data.objects.new('t', data); scene.collection.objects.link(o)
+        for kind, values in modifiers:
+            m = o.modifiers.new('m', kind)
+            for key, value in values.items(): setattr(m, key, value)
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); return me
+    material = data.materials[0]
+    me = baked(baked(data), ('REMESH', {'mode': 'VOXEL', 'voxel_size': voxel, 'use_smooth_shade': True}), ('SMOOTH', {'iterations': 4, 'factor': .5}))
+    n = len(me.vertices); p, face = np.empty(n * 3), np.empty(n * 3); me.vertices.foreach_get('co', p); me.vertices.foreach_get('normal', face); p, face = p.reshape(-1, 3), face.reshape(-1, 3)
+    g = np.random.default_rng(seed); lo, hi = p.min(0) - spread, p.max(0) + spread
+    at = np.stack(np.meshgrid(*[np.arange(a, b, spread) for a, b in zip(lo, hi)], indexing='ij'), -1).reshape(-1, 3); at = at + g.uniform(-.42, .42, at.shape) * spread
+    far, _ = cKDTree(at).query(p, k=6); soft = .11 * spread; near = -soft * np.log(np.exp(-far / soft).sum(1))
+    sway = sum(np.sin(p @ (g.normal(size=3) * 1.1 / spread) + g.uniform(0, 6)) for _ in range(4)) / 4
+    p = p + face * (amount * (1.5 * (near / spread - .42) + .7 * sway))[:, None]
+    me.vertices.foreach_set('co', p.ravel()); me.update(); me.materials.clear(); me.materials.append(material); me.shade_smooth(); return me
+
 # ---- The ground: one height for every place, with the pit cut into it ----
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 hill = lambda x, y, h, cx, cy, rx, ry: h * np.exp(-(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2))
@@ -140,9 +149,9 @@ put(me)
 # ---- Trees ----
 cone = [(0, .42), (.8, .43), (1.0, .56), (1.03, .8), (.96, 1.5), (.82, 2.4), (.66, 3.3), (.5, 4.1), (.36, 4.55), (.2, 4.78), (0, 4.86)]
 tiers = [(0, .42), (.8, .43), (1.04, .55), (1.04, .75), (.86, 1.3), (.6, 1.78), (.56, 1.86), (.8, 1.9), (.92, 2.05), (.88, 2.3), (.7, 2.8), (.5, 3.16), (.48, 3.24), (.66, 3.28), (.74, 3.42), (.68, 3.75), (.5, 4.3), (.3, 4.68), (0, 4.82)]
-greens = [clay(c, 1, 1.5, .008) for c in ('#2f7a60', '#287058', '#4fa58f', '#5bb09b')]
+greens = [clay(c, 1, 1.5) for c in ('#2f7a60', '#287058', '#4fa58f', '#5bb09b')]
 stem = [lathe([(.25, -.8), (.21, .3), (.23, .6)], g) for g in greens]
-shapes = [[[lathe(p, g, wobble=.03, seed=i * 9 + j) for j in range(3)] for g in greens] for i, p in enumerate((cone, tiers))]
+shapes = [[[pressed(lathe(p, g, wobble=.03, seed=i * 9 + j), .06, .75, .05, i * 9 + j) for j in range(3)] for g in greens] for i, p in enumerate((cone, tiers))]
 def tree(u, y, size, kind):
     x = (u - 624) / FOCUS * y; at = (x, y, float(ground(x, y)) - .05); turn = (rng.normal(0, .02), rng.normal(0, .025), rng.uniform(0, 6)); shade = rng.integers(2) + (2 if y > 58 else 0)
     wide = size * rng.uniform(1.0, 1.18); put(stem[shade], at, turn, size); put(shapes[kind][shade][rng.integers(3)], at, turn, (wide, wide, size))
@@ -152,6 +161,12 @@ for t in [(104, 44, .84, 0), (30, 62, .75, 0), (146, 62, .85, 1), (60, 75, .62, 
 marks = {'land': set(scene.objects)}; before = set(scene.objects)
 
 # ---- The phone ----
+def by_hand(ring, much):
+    """The outline of a shape cut by hand: never quite straight."""
+    p = np.array(ring.segmentize(.12).coords)[:-1]; g = np.random.default_rng(len(p))
+    for _ in range(4):
+        k, f = g.normal(size=2) * 1.5, g.uniform(0, 6, 2); p = p + much * np.stack([np.sin(p @ k + f[0]), np.sin(p @ k + f[1])], 1)
+    return p
 def slab(w, h, deep, corner, soft, material, inside=None):
     """A rounded board, standing up, its face towards us."""
     from shapely.geometry import box
@@ -160,31 +175,37 @@ def slab(w, h, deep, corner, soft, material, inside=None):
     curve = bpy.data.curves.new('slab', 'CURVE'); curve.dimensions, curve.fill_mode = '2D', 'BOTH'
     curve.extrude, curve.bevel_depth, curve.bevel_resolution = max(.001, deep / 2 - soft), soft, 6
     for ring in [shape.exterior, *shape.interiors]:
-        p = np.array(ring.coords)[:-1]; line = curve.splines.new('POLY'); line.points.add(len(p) - 1); line.use_cyclic_u = True
+        p = by_hand(ring, .006); line = curve.splines.new('POLY'); line.points.add(len(p) - 1); line.use_cyclic_u = True
         for q, (x, z) in zip(line.points, p): q.co = (x, z, 0, 1)
     curve.materials.append(material); return curve
 from shapely.geometry import Point, Polygon, box
 from shapely import affinity
-blue, cream, glass, ink = clay('#2f6df0', .6, 2.2), clay('#fff3dc', .6, 1.5), clay('#fff6e4', .4, 2.6, .008), clay('#07140d', 0)
-px, py = -14.2, 52; pz = float(land(px, py)) - .35; lean = radians(6)
-def on_phone(thing, x, z, forward): # a place on the phone's face
-    o = bpy.data.objects.new('p', thing); o.rotation_euler = (pi / 2, 0, radians(15)); a = radians(15)
-    o.location = (px + x * cos(a) + forward * sin(a), py + x * sin(a) - forward * cos(a), pz + z); scene.collection.objects.link(o); return o
-hole = affinity.translate(Point(0, 0).buffer(1.12, 48), .35, 4.6)
-on_phone(slab(5.4, 10.6, 1.0, .95, .2, blue, hole), 0, 0, 0)
-on_phone(slab(4.7, 9.9, .2, .66, .06, glass, affinity.translate(hole, 0, -.35)), 0, .35, .5)
-on_phone(slab(2.0, .42, .2, .2, .08, blue), 0, 9.75, .56)
-on_phone(slab(3.2, 3.2, .1, 1.5, .02, ink), .35, 3.05, -.2)
 def bubble(w, h, tail, corner=.42):
-    return box(-w / 2, 0, w / 2, h).buffer(-corner).buffer(corner, 16).union(Polygon([(tail * w * .28 - .28, .15), (tail * w * .28 + .28, .15), (tail * w * .42, -.45)])).buffer(-.05).buffer(.05)
+    return box(-w / 2, 0, w / 2, h).buffer(-corner).buffer(corner, 16).union(Polygon([(tail * w * .26 - .3, .15), (tail * w * .26 + .3, .15), (tail * w * .34, -.5)])).buffer(-.09).buffer(.22).buffer(-.13)
 def plate(shape, deep, soft, material):
     curve = bpy.data.curves.new('b', 'CURVE'); curve.dimensions, curve.fill_mode = '2D', 'BOTH'
     curve.extrude, curve.bevel_depth, curve.bevel_resolution = deep / 2 - soft, soft, 6
-    p = np.array(shape.buffer(-soft, 16).exterior.coords)[:-1]; line = curve.splines.new('POLY'); line.points.add(len(p) - 1); line.use_cyclic_u = True
+    p = by_hand(shape.buffer(-soft, 16).exterior, .014); line = curve.splines.new('POLY'); line.points.add(len(p) - 1); line.use_cyclic_u = True
     for q, (x, z) in zip(line.points, p): q.co = (x, z, 0, 1)
     curve.materials.append(material); return curve
-on_phone(plate(bubble(2.8, 1.1, -1), .5, .16, clay('#8fd94f', .5, 1.4, .01)), -.55, 8.1, .7)
-on_phone(plate(bubble(2.5, 1.0, 1), .5, .16, clay('#ff7fb6', .5, 1.4, .01)), .75, 6.45, .7)
+from mathutils import Euler, Matrix
+frame, glass, cream, ink = clay('#23694e', .5, 1.4), clay('#cbe58f', .5, 1.6), clay('#f8ecd6', .5, 1), clay('#0a2419', 0)
+px, py = -13.75, 52; pz = float(land(px, py)) - .5
+stand = Matrix.Translation((px, py, pz)) @ Matrix.Rotation(radians(-4.5), 4, 'Y') @ Matrix.Rotation(radians(43), 4, 'Z') @ Matrix.Rotation(radians(90 - 5), 4, 'X')
+def on_phone(thing, x, z, forward, spin=0): # a place on the phone's face
+    o = bpy.data.objects.new('p', thing); o.matrix_world = stand @ Matrix.Translation((x, z, forward)) @ Matrix.Rotation(spin, 4, 'Y'); scene.collection.objects.link(o); return o
+hole = affinity.translate(Point(0, 0).buffer(1.36, 48), .1, 4.5)
+opening = box(-2.36, .4, 2.36, 10.2).buffer(-.7).buffer(.7, 24).difference(box(-1.32, 9.55, 1.32, 10.4)).buffer(-.17).buffer(.34, 16).buffer(-.17)      # the notch hangs from the bezel
+on_phone(pressed(slab(5.6, 10.7, 1.7, 1.12, .36, frame, hole.buffer(.12)), .03, 1.0, .055, 1), 0, -.05, 0)
+on_phone(pressed(slab(5.4, 10.5, .5, 1.02, .13, frame, opening), .02, 1.0, .045, 1), 0, .05, .78)
+on_phone(pressed(slab(5.1, 10.2, 1.2, .9, .1, glass, affinity.translate(hole, 0, -.2)), .03, 1.3, .055, 2), 0, .2, .3)
+on_phone(slab(4.6, 4.6, .1, 1.6, .02, ink), .1, 2.3, -.4)
+on_phone(plate(box(-.45, -.055, .45, .055).buffer(.03, 8), .1, .04, ink), -.12, 9.92, 1.03); on_phone(plate(Point(0, 0).buffer(.12), .12, .05, ink), .76, 9.92, 1.03); on_phone(plate(Point(0, 0).buffer(.05), .12, .02, clay('#3d6f8f', 0)), .76, 9.92, 1.06)
+for z, tall in ((8.75, .55), (7.45, 1.05), (6.1, 1.05)):                                                                                               # the buttons on its left side
+    on_phone(plate(box(-.25, .02, .25, tall - .02).buffer(-.22).buffer(.22, 12), .1, .03, ink), -2.76, z, .05, -pi / 2)
+    on_phone(pressed(plate(box(-.21, .06, .21, tall - .06).buffer(-.19).buffer(.19, 12), .5, .14, frame), .015, .5, .03, 3), -2.8, z, .05, -pi / 2)
+on_phone(pressed(plate(bubble(3.1, 1.35, -1), .55, .2, cream), .03, .7, .04, 4), -.4, 7.7, 1.08)
+on_phone(pressed(plate(bubble(2.9, 1.25, 1), .55, .2, cream), .03, .7, .04, 5), .6, 6.15, 1.08)
 
 # ---- The slide: a gutter along a winding line ----
 way = np.array([(-9.75, 41.0), (-9.3, 39.9), (-7.6, 39.25), (-5.3, 38.95), (-3.8, 38.2), (-3.5, 37.1), (-4.6, 36.25), (-6.8, 35.95), (-8.9, 35.55), (-9.9, 34.65), (-9.4, 33.65), (-7.8, 33.2), (-5.2, 32.85), (-3.0, 32.3), (-1.6, 31.5)])
@@ -198,8 +219,8 @@ cap = lambda c, start: np.stack([c[0] + thick * np.cos(np.linspace(start, start 
 loop = np.concatenate([inner, cap((inner[-1] + outer[-1]) / 2, pi), outer[::-1], cap((inner[0] + outer[0]) / 2, pi)[::1]])
 ring = P[:, None] + side[:, None] * loop[None, :, :1] + up[:, None] * loop[None, :, 1:]
 F = [tuple(f) for f in grid_faces(len(q), len(loop), True)]; n = len(loop); F += [tuple(range(n))[::-1], tuple(range((len(q) - 1) * n, len(q) * n))]
-yellow = clay('#ffc31f', .4, 2.2, .008)
-put(mesh('slide', ring.reshape(-1, 3), F, yellow))
+yellow = clay('#ffc31f', .4, 2.2)
+put(pressed(mesh('slide', ring.reshape(-1, 3), F, yellow), .03, .8, .05, 6))
 post = clay('#ff9a2e', .6)
 for i in (62, 88, 128, 158):
     x, y, z = P[i]; low = float(ground(x, y)) - .3
@@ -214,16 +235,15 @@ def blob(material, segments=48, rings=28, lumps=0, seed=0):
     g = np.random.default_rng(seed)
     for _ in range(5 if lumps else 0): p = p * (1 + lumps * np.sin(2.4 * (p @ g.normal(size=3)) + g.uniform(0, 6)))[..., None]
     return mesh('blob', p.reshape(-1, 3), grid_faces(rings, segments, True), material)
-COLOURS = {'lime': '#8bd646', 'yellow': '#ffce2b', 'cyan': '#36c3ee', 'blue': '#3572f0', 'violet': '#a173f4', 'pink': '#ff80c6', 'cream': '#fff2dc', 'orange': '#ff9233', 'red': '#f8443c'}
-skin = {name: clay(code, .55, 1.1, .014) for name, code in COLOURS.items()}
-balls = {name: [blob(m, lumps=.016, seed=i) for i in range(4)] for name, m in skin.items()}
-light, dark = clay('#fffaf0', .3), clay('#17452f', .3); dot = {m: blob(m) for m in (light, dark)}
+COLOURS = {'lime': '#8bd646', 'yellow': '#ffce2b', 'cyan': '#36c3ee', 'blue': '#3572f0', 'violet': '#a173f4', 'pink': '#ff80c6', 'cream': '#fff2dc', 'orange': '#ff9233', 'red': '#ee443d'}
+skin = {name: clay(code, .55, 1.1) for name, code in COLOURS.items()}
+balls = {name: [blob(m, lumps=.03, seed=i) for i in range(4)] for name, m in skin.items()}
+light, dark = clay('#f8eeda', .3), clay('#17452f', .3); dot = {m: blob(m) for m in (light, dark)}
 def flat(shape, deep, soft, material): return plate(affinity.translate(shape, 0, 0), deep, soft, material)
 heart = Polygon([(16 * sin(t) ** 3 / 30, (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)) / 30) for t in np.linspace(0, 2 * pi, 60, endpoint=False)]).buffer(.05)
-rod_ = lambda w: box(-w / 2, -.1, w / 2, .1).buffer(.03)
-signs = {m: {'heart': plate(heart, .24, .1, m), 'long': plate(rod_(1.3), .2, .09, m), 'short': plate(affinity.translate(rod_(.8), -.25, 0), .2, .09, m), 'mark': plate(affinity.scale(rod_(.62), 1, 1.15), .24, .1, m)} for m in (light, dark)}
-boards = {(name, way): plate(affinity.translate(bubble(2.2, 1.6, way, .7), 0, -.78), .66, .27, m) for name, m in skin.items() for way in (-1, 1)}
-from mathutils import Euler, Matrix
+rod_ = lambda w: box(-w / 2, -.06, w / 2, .06).buffer(.075, 10)
+signs = {m: {'heart': plate(heart, .24, .1, m), 'long': plate(rod_(1.3), .2, .09, m), 'short': plate(affinity.translate(rod_(.8), -.25, 0), .2, .09, m), 'mark': plate(Polygon([(-.3, -.07), (.3, -.12), (.3, .12), (-.3, .07)]).buffer(.06, 10), .26, .11, m)} for m in (light, dark)}
+boards = {(name, way): pressed(plate(affinity.translate(bubble(2.2, 1.6, way, .62), 0, -.78), .7, .27, m), .055, .75, .055, 7 + way + 3 * i) for i, (name, m) in enumerate(skin.items()) for way in (-1, 1)}
 def message(name, where, turn, size, kind='dots', way=-1):
     """A message: the board and what is pressed on it. Its face looks along -y until it is turned."""
     place = Matrix.LocRotScale(where, Euler(turn), (size,) * 3) @ Matrix.Rotation(pi / 2, 4, 'X'); ink_ = dark if name in ('cream', 'yellow', 'lime') else light
@@ -254,6 +274,8 @@ for i in range(260):
     over = lip(p[:, 0], p[:, 1]) * 22 > -2.3
     p[over, 0] = 1 + (p[over, 0] - 1) * .995; p[over, 1] = 6 + (p[over, 1] - 6) * .995
 print('in the pit', len(p), 'messages', is_message.sum(), 'top', p[:, 2].max())
+across, deep_ = (p[:, 0] - 1.75) * cos(radians(16)) - (p[:, 1] - 34) * sin(radians(16)), (p[:, 0] - 1.75) * sin(radians(16)) + (p[:, 1] - 34) * cos(radians(16))
+clear = ~((np.abs(across) < 3.6) & (deep_ > -1.25) & (deep_ < .9)); p, is_message = p[clear], is_message[clear]   # nothing sticks through the K
 neighbours = cKDTree(p).query_ball_point(p, 1.0); chosen = {}
 for i, (x, y, z) in enumerate(p):
     used = [chosen.get(j) for j in neighbours[i]]; free = [c for c in good if c not in used] or good
@@ -267,13 +289,14 @@ marks['pit'] = set(scene.objects) - before; before = set(scene.objects)
 
 # ---- The bucket of scams ----
 from mathutils import Vector
-kept = set(scene.objects); by = 47.5; bx = (935 - 624) / FOCUS * by; bz = float(ground(bx, by)) - .06; tin = clay('#3f86f5', .5, 1.8, .008)
-put(lathe([(0, 0), (.9, 0), (1.0, .05), (1.04, .14), (1.3, 2.25), (1.33, 2.3), (1.46, 2.34), (1.5, 2.46), (1.44, 2.58), (1.3, 2.57), (1.24, 2.44), (1.05, .5), (0, .45)], tin, wobble=.008), (bx, by, bz))
-a = np.linspace(-.12, pi + .12, 48); arc = np.stack([np.cos(a) * 1.47, -.3 - np.sin(a) * 1.1, 2.2 - np.sin(a) * 1.2], 1); b = np.linspace(0, 2 * pi, 14, endpoint=False)
-t = np.gradient(arc, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; u = np.cross(t, (0, .7, -.7)); u /= np.linalg.norm(u, axis=1)[:, None]; w = np.cross(t, u)
-put(mesh('handle', (arc[:, None] + .1 * (np.cos(b)[None, :, None] * u[:, None] + np.sin(b)[None, :, None] * w[:, None])).reshape(-1, 3), grid_faces(48, 14, True), light), (bx, by, bz))
-for x in (-1.45, 1.45): put(dot[light], (bx + x, by - .28, bz + 2.2), (0, 0, 0), .2)
-for x, z, turn, tilt, way, forward in ((.03, 3.78, -.08, -.12, -1, .45), (-.72, 3.12, -.34, -.2, -1, -.05), (.74, 3.06, .32, -.2, 1, 0), (.02, 2.72, .06, -.3, 1, -.8)):
+kept = set(scene.objects); by = 47.5; bx = (935 - 624) / FOCUS * by; bz = float(ground(bx, by)) - .06; tin = clay('#2f7ce0', .6, .8)
+put(pressed(lathe([(0, 0), (.85, 0), (1.0, .06), (1.05, .2), (1.26, 1.9), (1.36, 1.94), (1.42, 2.05), (1.5, 2.5), (1.44, 2.62), (1.32, 2.62), (1.22, 2.45), (1.02, .5), (0, .45)], tin, 96), .05, .55, .035, 9), (bx, by, bz))
+a = np.linspace(-.05, pi + .05, 60); arc = np.stack([np.cos(a) * 1.62, -.25 - np.sin(a) * 1.15, 2.28 - np.sin(a) * 1.35], 1); b = np.linspace(0, 2 * pi, 14, endpoint=False)
+t = np.gradient(arc, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; u = np.cross(t, (0, .7, -.7)); u /= np.linalg.norm(u, axis=1)[:, None]; w = np.cross(t, u); fat = .1 + .035 * np.sin(np.linspace(0, pi, 60))[:, None, None]
+rolled = mesh('handle', (arc[:, None] + fat * (np.cos(b)[None, :, None] * u[:, None] + np.sin(b)[None, :, None] * w[:, None])).reshape(-1, 3), [tuple(f) for f in grid_faces(60, 14, True)] + [tuple(range(14))[::-1], tuple(range(59 * 14, 60 * 14))], light)
+put(pressed(rolled, .012, .3, .03, 10), (bx, by, bz))
+for x in (-1.72, 1.72): put(dot[light], (bx + x, by - .25, bz + 2.3), (0, 0, 0), (.13, .19, .19))
+for x, z, turn, tilt, way, forward in ((.05, 3.98, -.06, -.1, -1, .5), (-.8, 3.3, -.24, -.14, -1, 0), (.86, 3.28, .24, -.14, 1, .05), (.03, 2.72, .08, -.2, 1, -.75)):
     message('red', (bx + x, by + forward, bz + z), (tilt, turn, 0), .6, 'mark', way)
 turned = Matrix.Translation((bx, by, bz)) @ Matrix.Scale(1.35, 4) @ Matrix.Translation((-bx, -by, -bz))
 bpy.context.view_layer.update()
@@ -284,20 +307,51 @@ marks['bucket'] = set(scene.objects) - before; before = set(scene.objects)
 from svgpathtools import parse_path
 path = parse_path(open(__file__.rsplit('/', 1)[0] + '/logo.path').read())
 k = Polygon([(c.real - 50, 88 - c.imag) for c in (path.point(t) for t in np.linspace(0, 1, 700, endpoint=False))]).buffer(0)
-k = affinity.scale(k, .066, .066, origin=(0, 0)).buffer(-.14).buffer(.14, 12).buffer(.08).buffer(-.08)
+k = affinity.scale(k, .066, .066, origin=(0, 0)).buffer(-.14).buffer(.14, 12).buffer(.18, 12).buffer(-.18, 12)
 kx, ky = 1.75, 34
-for shape, deep, soft, m, forward in ((k, .66, .24, clay('#a0e86a', .6, 1.8, .006), .68), (k.buffer(.1), 1.6, .24, clay('#1c6b49', .6, 1.8, .006), 0)):
-    o = bpy.data.objects.new('K', plate(shape, deep, soft, m)); a = radians(-16); o.rotation_euler = (radians(90 - 5), 0, a)
+for shape, deep, soft, m, forward in ((k, .66, .24, clay('#a0e86a', .6, 1.8), .68), (k.buffer(.1), 1.6, .24, clay('#1c6b49', .6, 1.8), 0)):
+    o = bpy.data.objects.new('K', pressed(plate(shape, deep, soft, m), .045, .9, .045, 12)); a = radians(-16); o.rotation_euler = (radians(90 - 5), 0, a)
     o.location = (kx + forward * sin(a), ky - forward * cos(a), .1); scene.collection.objects.link(o)
 marks['k'] = set(scene.objects) - before
+
+# ---- The parts for the page: python valley.py folder/ width samples 1560 --parts ----
+def area(l, t_, r_, b_):
+    q = scene.render; q.use_border = q.use_crop_to_border = True
+    q.border_min_x, q.border_max_x, q.border_min_y, q.border_max_y = l / 1248, r_ / 1248, 1 - b_ / TALL, 1 - t_ / TALL
+def shot(name, seen, where=(0, 0, 1248, TALL), wide_=W, samples=SAMPLES):
+    """One picture of only these things. The rest still throws its light and shadow on them."""
+    for o in scene.objects:
+        if o.type == 'MESH' or o.type == 'CURVE': o.visible_camera = o in seen
+    area(*where); scene.render.resolution_x, scene.render.resolution_y = wide_, round(wide_ * TALL / 1248); scene.cycles.samples = samples
+    scene.render.filepath = f'{out}{name}.png'; bpy.ops.render.render(write_still=True)
+if '--parts' in sys.argv:
+    import json
+    bpy.context.view_layer.update(); things = set(scene.objects)
+    on_page = lambda x, y, z: (624 + FOCUS * x / y, HORIZON + FOCUS * (HIGH - z) / y)
+    # the near side of the slide, which hides the lower half of what comes down it
+    aim = -P[:, :2] / np.linalg.norm(P[:, :2], axis=1)[:, None]; facing = (side[:, :2] * aim).sum(1); m = len(loop)
+    near_faces = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(len(P) - 1) for j in range(m) if abs(facing[i]) > .15 and loop[j, 0] * np.sign(facing[i]) > .12]
+    wall = put(mesh('wall', ring.reshape(-1, 3), near_faces, yellow)); wall.visible_shadow = wall.visible_diffuse = False
+    # single messages, up in the empty sky
+    kinds = {'lime': ('lime', 'dots'), 'cyan': ('cyan', 'lines'), 'pink': ('pink', 'heart'), 'yellow': ('yellow', 'dots'), 'violet': ('violet', 'dots'), 'orange': ('orange', 'lines'), 'cream': ('cream', 'heart'), 'blue': ('blue', 'dots'), 'scam': ('red', 'mark')}
+    singles = {}
+    for i, (name, (c, kind)) in enumerate(kinds.items()):
+        had = set(scene.objects); message(c, (0, 45, 13.2), (-.22, .05, .28), 1.35, kind, -1 if i % 2 else 1); singles[name] = set(scene.objects) - had
+        for o in singles[name]: o.visible_shadow = o.visible_diffuse = False
+    jobs = {'scene': lambda: shot('scene', things - marks['k'] - marks['bucket']),
+            'k': lambda: shot('k', marks['k'], (580, 380, 860, 680), 2 * W), 'bucket': lambda: shot('bucket', marks['bucket'], (840, 290, 1030, 520), 2 * W),
+            'front': lambda: shot('front', {o for o in marks['pit'] if (o.matrix_world.translation.x - kx) * sin(radians(16)) + (o.matrix_world.translation.y - ky) * cos(radians(16)) < -.9}, (560, 540, 860, 760)),
+            'wall': lambda: shot('wall', {wall}, (120, 280, 560, 560)),
+            **{name: (lambda name=name: shot(f'bubble-{name}', singles[name], (544, 60, 704, 220), 2 * W)) for name in kinds}}
+    for name in next((f.split('=')[1].split(',') for f in sys.argv if f.startswith('--jobs=')), jobs): jobs[name]()
+    json.dump({'way': [[round(float(v), 1) for v in on_page(*(P[i] + (0, 0, .12)))] for i in range(0, len(P), 6)]}, open(f'{out}way.json', 'w'))
+    sys.exit()
 
 # --only=phone,bucket renders just those, --without=k leaves something out, --crop=left,top,right,bottom takes a part of the picture (in k).
 for flag in [f for f in sys.argv if f.startswith('--')]:
     name, value = flag[2:].split('='); shown = {key: {o.name for o in group} for key, group in marks.items()}
     if name == 'crop':
-        l, t_, r_, b_ = (float(v) for v in value.split(',')); q = scene.render
-        q.use_border = q.use_crop_to_border = True; q.border_min_x, q.border_max_x, q.border_min_y, q.border_max_y = l / 1248, r_ / 1248, 1 - b_ / TALL, 1 - t_ / TALL
-        continue
+        area(*(float(v) for v in value.split(','))); continue
     named = set().union(*(shown[key] for key in value.split(',')))
     for o in scene.objects:
         if o.type == 'MESH' and (o.name in named) == (name == 'without'): o.hide_render = True
