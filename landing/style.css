@@ -124,9 +124,10 @@ h1, h2 { font: 800 clamp(3.1rem, 8.6vw, 8.2rem)/.86 Bricolage, 'Arial Black', sa
 .lure { position: absolute; left: 15.5%; top: 51%; width: 69%; rotate: -9deg; text-wrap: balance }
 .lure span { white-space: nowrap }
 
-/* The guardian crosses with a white trail, and the scam falls behind the meadow. */
+/* The clay plane crosses and leaves little clouds behind, and the scam falls behind the meadow. */
 .rescue { position: absolute; z-index: 5; left: 50%; top: calc(100% - var(--bait) * .4); width: clamp(190px, 21vw, 330px); visibility: hidden; pointer-events: none; translate: -50% -50% }
-.rescue::before { content: ''; position: absolute; right: 78%; top: 50%; width: 46vw; height: clamp(8px, .9vw, 14px); border-radius: 99px; background: linear-gradient(to left, #fffdf3, #fffdf300) }
+.puff { position: absolute; z-index: 4; left: 50%; top: calc(100% - var(--bait) * .4); width: clamp(30px, 4.6vw, 74px); height: auto; margin: -1.4vw 0 0 -2.3vw; pointer-events: none; transform: translate(var(--x), var(--y)); scale: 0; animation: puff 1.7s ease-out both }
+@keyframes puff { 0% { scale: 0 } 22% { scale: var(--s) } 45% { scale: calc(var(--s) * .95) } 100% { scale: 0 } }
 .rescue :is(img, canvas) { position: relative; display: block; width: 100%; height: auto }
 [data-act=fly] .rescue, [data-act=cut] .rescue { visibility: visible }
 [data-act=cut] .bait { animation: fall 1.05s cubic-bezier(.5, 0, .9, .6) forwards }
@@ -414,7 +415,7 @@ footer nav a:hover { color: #c9f7a4; text-decoration: underline; text-underline-
 @media (max-width: 860px) {
   .hero { --bait: min(64vw, 400px) }
   .hero h1 { font-size: 16vw }
-  .tackle, .rescue { top: calc(100% - var(--bait) * .17) }
+  .tackle, .rescue, .puff { top: calc(100% - var(--bait) * .17) }
   .flank { column-gap: 10px; max-width: 480px; margin: calc(var(--bait) * 1.37) auto 0 }
   .hero .stage { height: clamp(300px, 62vw, 480px); margin-top: 8px }
   .teen { left: 2%; width: 41% }
