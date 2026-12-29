@@ -99,10 +99,7 @@ h1, h2 { font: 800 clamp(3.1rem, 8.6vw, 8.2rem)/.86 Bricolage, 'Arial Black', sa
 .flight { position: absolute; top: 56px; left: 0; width: 100%; height: 41vw; pointer-events: none }
 .smoke { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100% }
 .plane { position: absolute; z-index: 4; left: 0; top: 0; width: 25.83vw; aspect-ratio: 1; translate: 16.3vw 23.78vw; will-change: translate }
-.plane :is(canvas, img) { position: absolute; inset: 0; width: 100%; height: 100%; translate: -50% -50% }
-.plane canvas { visibility: hidden }
-.up .plane canvas { visibility: visible }
-.up .plane img { display: none }
+.plane img { position: absolute; inset: 0; width: 100%; height: 100%; translate: -50% -50% }
 
 /* The line comes down between the words, so each half of the headline keeps to its own side. */
 .hero { isolation: isolate; --bait: clamp(270px, 29vw, 440px) }
@@ -131,8 +128,8 @@ h1, h2 { font: 800 clamp(3.1rem, 8.6vw, 8.2rem)/.86 Bricolage, 'Arial Black', sa
 .rescue { position: absolute; z-index: 5; left: 50%; top: calc(100% - var(--bait) * .4); width: clamp(190px, 21vw, 330px); visibility: hidden; pointer-events: none; translate: -50% -50% }
 .rescue::before { content: ''; position: absolute; right: 78%; top: 50%; width: 46vw; height: clamp(8px, .9vw, 14px); border-radius: 99px; background: linear-gradient(to left, #fffdf3, #fffdf300) }
 .rescue img { position: relative; width: 100% }
-[data-act=fly] .rescue, [data-act=cut] .rescue { visibility: visible; animation: cross 2.3s linear both }
-@keyframes cross { from { transform: translateX(-75vw) translateY(26px) rotate(-3deg) } 50% { transform: none } to { transform: translateX(75vw) translateY(-46px) rotate(-6deg) } }
+[data-act=fly] .rescue, [data-act=cut] .rescue { visibility: visible; animation: cross 2.3s steps(11) both }
+@keyframes cross { from { transform: translateX(-75vw) translateY(26px) rotate(-3deg) } 50% { transform: none } to { transform: translateX(75vw) translateY(-70px) rotate(-6deg) scale(.8) } }
 [data-act=cut] .bait { animation: fall 1.05s cubic-bezier(.5, 0, .9, .6) forwards }
 [data-act=cut] .rope { animation: reel .7s cubic-bezier(.5, 0, .8, .4) forwards }
 [data-act=lower] :is(.bait, .rope) { animation: lower 1.2s var(--glide) backwards }
@@ -460,7 +457,7 @@ footer nav a:hover { color: #c9f7a4; text-decoration: underline; text-underline-
    diagonal cut so fractional pixels never expose the page underneath. */
 /* We spot the hook: a security check for messages, all in clay. --u is as wide as the scanner, --at is where it stands,
    and the belt's surface is the zero line. main.js moves the belt, the messages, the X-ray and the cat. */
-.hooked { --u: min(25vw, 420px); --at: 42vw; position: relative; min-height: calc(1.3 * var(--u) + 230px); background: #234c39 url(img/clay/wall.webp) 50% 100% / cover; color: #fff3d9; overflow: clip }
+.hooked { --u: min(25vw, 420px); --at: 40.5vw; position: relative; min-height: calc(1.3 * var(--u) + 230px); background: #234c39 url(img/clay/wall.webp) 50% 100% / cover; color: #fff3d9; overflow: clip }
 .hooked .wrap { padding-block: clamp(56px, 6vw, 96px) calc(.86 * var(--u)) }
 .hooked h2 { color: #fff3d9; font-size: clamp(2.6rem, 5.6vw, 5.4rem) }
 .hooked p { max-width: 21em; margin-top: 18px; font-size: clamp(1.12rem, 1.5vw, 1.32rem); line-height: 1.42; text-wrap: pretty }
@@ -479,9 +476,12 @@ img.scan { filter: drop-shadow(0 14px 14px #0b1d0066) }
 .good { left: 0; bottom: 0; width: calc(.29 * var(--u)); transform-origin: 50% 100%; visibility: hidden }
 .good.bad { width: calc(.35 * var(--u)) }
 .guard { left: calc(var(--at) + .99 * var(--u)); bottom: calc(.03 * var(--u)); width: calc(.8 * var(--u)); transform-origin: 50% 100%; filter: drop-shadow(0 10px 10px #0b1d0040) }
-.bucket { left: calc(var(--at) + 1.8 * var(--u)); top: calc(-.06 * var(--u)); width: calc(.4 * var(--u)); transform-origin: 50% 100%; filter: brightness(1.35) drop-shadow(0 10px 9px #0b1d0066) }
+/* The bucket is two pictures, the whole of it and its front, so that the present goes in between them. */
+.bucket { z-index: 3; left: calc(var(--at) + 1.77 * var(--u)); top: calc(-.1 * var(--u)); width: calc(.53 * var(--u)); transform-origin: 50% 100%; filter: brightness(1.35) drop-shadow(0 10px 9px #0b1d0066) }
+.bucket.lip { z-index: 5; filter: brightness(1.35) }
+.good.falling { z-index: 4; transform-origin: 50% 50% }
 @media (max-width: 860px) {
-  .hooked { --u: 43vw; --at: 2vw }
+  .hooked { --u: 41.5vw; --at: 2vw }
   .hooked .wrap { padding-block: 56px calc(1.36 * var(--u) + 34px) }
   .hooked h2 { font-size: min(13.4vw, 5.4rem) }
   .hooked p { max-width: none; margin-top: 14px }
