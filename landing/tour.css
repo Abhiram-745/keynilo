@@ -110,6 +110,3 @@
   .friend { display: block; position: absolute; z-index: 5; right: -6px; bottom: 0; width: 41%; height: 220px; margin: 0 }
 }
 
-/* The controls keep clear of the footer's edge, and the ground behind that edge is the tour's own. */
-.tour + footer { margin-top: 0; background-color: var(--meadow); transition: background-color 1.2s }
-.tour.late + footer { background-color: #0d3526 }
