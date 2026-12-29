@@ -60,7 +60,7 @@
 }
 
 /* The clay at the end of a page, in stop motion: ten pictures a second. The cat breathes and swings its tail (eight photos),
-   the letters sway and hop one after the other, somebody types in the red bubble, the heart beats, and the bee flies from place to place and sits down there. With reduced motion everything stands still. */
+   somebody types in the red bubble, the heart beats, and the bee flies from place to place and sits down there. With reduced motion everything stands still. */
 {
   const set = document.querySelector('footer .set'), name = set?.querySelector('.name'), bee = set?.querySelector('.bee')
   if (bee && matchMedia('(prefers-reduced-motion: reduce)').matches) set.classList.add('calm')
@@ -76,23 +76,14 @@
       })
       return ready
     }
-    const folder = bee.src.slice(0, bee.src.lastIndexOf('/') + 1), letters = [...name.querySelectorAll('img:not(.floor)')]
+    const folder = name.src.slice(0, name.src.lastIndexOf('/') + 1)
     let poses, wings
     // Where the bee can sit: on what, how far across and how far down it.
-    const perches = [[cat, .82, .1], [letters[3], .3, .06], [heart, .3, .16], [letters[4], .55, .05], [letters[5], .75, .74], [letters[6], .6, .04], [letters[0], .12, .9], [letters[6], .7, .94]]
+    const perches = [[name, .29, .035], [name, .425, .245], [heart, .3, .16], [name, .655, .37], [name, .505, .38], [name, .915, .36], [name, .07, .84], [name, .935, .82]]
     const place = ([on, x, y]) => {
       const a = on.getBoundingClientRect(), b = set.getBoundingClientRect()
       return [a.left - b.left + a.width * x - bee.offsetWidth * .55, a.top - b.top + a.height * y - bee.offsetHeight * .86]
     }
-    // One hop in eight pictures: down, off, up, falling, squashed, still. In turn: height (of the name's), width, height of the letter, lean.
-    const hop = [[0, 1.07, .9, 0], [.1, .96, 1.07, -3], [.17, .98, 1.03, -4], [.18, 1, 1, 2], [.1, .97, 1.05, 3], [0, 1.09, .87, 0], [0, .97, 1.04, 0], [0, 1.02, .98, 0]]
-    // What lies on which letter goes along with it.
-    const riders = [[cat, [0, 1]], [$('.wordmark .bubble')[0], [2]], ...dots.map((dot) => [dot, [2]]), [$('.wordmark .mobile')[0], [5]], [heart, [6]]]
-    const starts = letters.map(() => -99), wave = () => letters.forEach((_, i) => { starts[i] = picture + 1 + i * 2 })
-    set.querySelector('.wordmark').addEventListener('pointermove', ({ clientX }) => {
-      const i = letters.findLastIndex((letter) => clientX > letter.getBoundingClientRect().left)
-      if (i >= 0 && picture - starts[i] > 10) starts[i] = picture + 1
-    })
     let picture = 0, at = perches[0], to = at, left = 24, whole = 1, way = 1
     const soft = (x) => x * x * (3 - 2 * x)
     function next() {
@@ -105,17 +96,8 @@
     function shoot() {
       picture++
       if (picture % 4 === 0 && poses[picture / 4 % 8]) cat.src = poses[picture / 4 % 8]
-      if (picture % 75 === 8) wave()
-      const tall = name.offsetHeight, ups = letters.map((letter, i) => {
-        const [up, w, h, lean] = hop[picture - starts[i]] ?? [0, 1, 1 + .012 * Math.sin(picture * .5 - i), 1.1 * Math.sin(Math.floor(picture / 2) * .42 - i * .9)]
-        letter.style.transform = `translateY(${(-up * tall).toFixed(1)}px) rotate(${lean.toFixed(2)}deg) scale(${w}, ${h.toFixed(3)})`
-        return up * tall
-      })
       const typing = picture % 48
-      for (const [thing, on] of riders) {
-        const dot = dots.indexOf(thing), type = dot >= 0 && typing < 27 && Math.floor(typing / 3) % 4 === dot ? thing.offsetHeight * .26 : 0
-        thing.style.translate = `0 ${(-type - on.reduce((sum, i) => sum + ups[i], 0) / on.length).toFixed(1)}px`
-      }
+      dots.forEach((dot, i) => { dot.style.translate = typing < 27 && Math.floor(typing / 3) % 4 === i ? '0 -26%' : '' })
       heart.style.scale = [1.07, 1.13, 1.04, 1.1, 1.05, 1.02][picture % 13] ?? 1
 
       let [x, y] = place(at), lean = 0, wing = 0
@@ -155,17 +137,24 @@
 {
   const valley = document.querySelector('.valley')
   if (valley) {
-    const k = valley.querySelector('.k'), bucket = valley.querySelector('.pail'), folder = k.src.replace(/[^/]+$/, '')
+    const k = valley.querySelector('.k'), folder = k.querySelector('img').src.replace(/[^/]+$/, '')
     const still = matchMedia('(prefers-reduced-motion: reduce)'), small = matchMedia('(max-width: 760px)')
-    const good = ['lime', 'violet', 'yellow', 'cyan', 'pink', 'orange', 'blue', 'cream'], bad = ['scam-hook', 'scam-parcel', 'scam-lock', 'scam-pound']
-    /* Places in the picture, in k (1/1248 of its width). art/3d/valley.py and art/foot.py print the way and the other numbers. */
-    const place = {
-      width: 1248,
-      way: [[250.6, 336.8], [253.0, 342.1], [265.6, 346.3], [285.1, 349.7], [308.0, 352.5], [331.0, 355.0], [353.4, 357.4], [375.7, 359.8], [398.4, 362.2], [421.2, 365.0], [440.9, 369.0], [454.0, 375.4], [453.2, 382.6], [433.7, 388.2], [405.8, 392.4], [379.1, 395.6], [354.4, 398.3], [331.0, 400.6], [307.9, 402.9], [284.0, 405.5], [257.9, 408.7], [228.3, 412.8], [201.0, 418.5], [191.5, 426.2], [203.0, 434.4], [224.0, 439.7], [249.2, 442.6], [275.4, 444.6], [301.2, 446.6], [326.7, 448.8], [352.0, 451.1], [377.5, 453.8], [403.1, 456.6], [428.5, 459.5], [453.5, 462.4], [477.9, 465.0], [501.5, 467.4]],
-      head: [706, 404], rim: [935, 392], foot: 612,
-      size: (y) => (y - 300) / 7.7,
-      lands: [[470, 632], [872, 640], [566, 672], [360, 660], [1000, 640], [690, 684], [430, 690], [924, 690], [270, 684], [800, 676], [1090, 688], [505, 602]],
-      lower: [[620, 760], [340, 780], [850, 800], [500, 850], [730, 880], [250, 890], [930, 900], [600, 940]]
+    const good = ['lime', 'sky', 'cream', 'pink', 'yellow', 'forest'], bad = ['hook', 'alert', 'lock']
+    const places = {
+      wide: {
+        name: 'wide', width: 1248,
+        way: [[287, 318], [300, 340], [326, 368], [344, 392], [364, 414], [394, 430], [424, 446], [444, 468], [460, 492], [478, 514], [502, 532], [528, 548], [549, 551]],
+        wall: [252, 333, 262, 252], bucket: [892, 406, 101, 124], rim: [942, 432], head: [672, 452], foot: 690,
+        size: (y) => 38 + (y - 590) * .46, sits: [[600, 697], [650, 712], [704, 717], [756, 708], [800, 690], [470, 655], [905, 668], [1010, 640]],
+        lands: [[548, 640], [838, 628], [420, 632], [956, 704], [520, 694], [860, 700], [600, 610], [1060, 690], [360, 690], [780, 604], [460, 700], [930, 618]]
+      },
+      tall: {
+        name: 'tall', width: 832,
+        way: [[186, 646], [198, 670], [217, 696], [232, 722], [246, 744], [268, 762], [300, 779], [320, 800], [333, 822], [347, 846], [366, 872], [390, 896], [414, 902]],
+        wall: [149, 663, 235, 277], bucket: [618, 740, 103, 132], rim: [668, 768], head: [532, 832], foot: 1092,
+        size: (y) => 46 + (y - 950) * .4, sits: [[462, 1102], [520, 1118], [580, 1120], [642, 1106], [250, 1050], [720, 1040]],
+        lands: [[330, 1020], [700, 1000], [400, 1080], [450, 990], [180, 1010], [760, 1090], [300, 1104], [610, 985], [110, 1080]]
+      }
     }
     const picture = (name, kind) => {
       const img = new Image()
@@ -175,18 +164,21 @@
       valley.append(img)
       return img
     }
-    let unit, path, wall, things = [], free, k0 = 0
+    let place, unit, path, wall, bucket, things = [], free, k0 = 0
     let wait, count, jump = 0, thud = 0, look = 0
     const lerp = (a, b, t) => a + (b - a) * t, ease = (t) => t * t * (3 - 2 * t)
-    const rest = (name, x, y, i) => ({ img: picture(`message-${name}`, 'bubble'), on: 'pit', x, y, w: place.size(y), lean: (i * 47 % 60) - 30, flat: .82, hop: 0, push: 0, tilt: 0 })
+    const rest = (name, x, y, i) => ({ img: picture(`bubble-${name}`, 'bubble'), on: 'pit', x, y, w: place.size(y), lean: (i * 47 % 60) - 30, flat: .82, hop: 0, push: 0, tilt: 0 })
 
     function start() {
       things.forEach(({ img }) => img.remove())
-      wall?.remove()
+      wall?.remove(); bucket?.remove()
+      place = places[small.matches ? 'tall' : 'wide']
       k0 = valley.clientWidth
       unit = k0 / place.width
-      wall = picture('valley-wall', 'wall')
-      wall.style.zIndex = 20
+      wall = picture(`wall-${place.name}`, 'wall')
+      bucket = picture(`bucket-${place.name}`, 'pail-front')
+      for (const [img, [x, y, w]] of [[wall, place.wall], [bucket, place.bucket]]) img.style.cssText = `left:${x * unit}px;top:${y * unit}px;width:${w * unit}px;transform-origin:50% 100%`
+      wall.style.zIndex = 20; bucket.style.zIndex = 40
       /* The way down in even steps of one unit. */
       path = []
       place.way.forEach((b, i, way) => {
@@ -197,16 +189,16 @@
           path.push([0, 1].map((c) => .5 * (2 * a[c] + (b[c] - before[c]) * t + (2 * before[c] - 5 * a[c] + 4 * b[c] - after[c]) * t * t + (3 * a[c] - before[c] - 3 * b[c] + after[c]) * t ** 3)))
         }
       })
-      things = []
-      free = small.matches ? place.lands.flatMap((spot, i) => place.lower[i] ? [spot, place.lower[i]] : [spot]) : [...place.lands]
+      things = place.sits.map(([x, y], i) => rest(good[(i * 5 + 1) % 6], x, y, i + 3))
+      free = [...place.lands]
       wait = .9; count = 0; jump = thud = look = 0
-      if (still.matches) things.push(...free.slice(0, 5).map(([x, y], i) => rest(good[i], x, y, i)))
+      if (still.matches) things.push(...free.slice(0, 5).map(([x, y], i) => rest(good[i % 6], x, y, i)))
       draw()
     }
 
     function send() {
       const scam = count % 4 === 2
-      things.push({ img: picture(`message-${scam ? bad[Math.floor(count / 4) % 4] : good[count % 8]}`, 'bubble'), on: 'slide', scam, s: 0, v: 40, w: 31, x: 0, y: 0, lean: 0, flat: 1, sway: Math.random() * 6 })
+      things.push({ img: picture(`bubble-${scam ? bad[Math.floor(count / 4) % 3] : good[count % 6]}`, 'bubble'), on: 'slide', scam, s: 0, v: 40, w: 30, x: 0, y: 0, lean: 0, flat: 1, sway: Math.random() * 6 })
       count++
     }
     /* Something drops into the pit: what lies near it hops. */
@@ -228,13 +220,13 @@
           d.v = Math.max(50, d.v)
           d.s += d.v * h
           const done = d.s / path.length
-          d.w = lerp(31, 41, done)
-          d.x = x; d.y = y - d.w * .22
-          d.lean = (Math.abs(slope) > 1.57 ? slope - Math.sign(slope) * Math.PI : slope) * 57.3 * .8 + 6 * Math.sin(d.s / 26 + d.sway)
+          d.w = lerp(30, place.name === 'wide' ? 54 : 58, Math.min(1, done * 1.6))
+          d.x = x; d.y = y - d.w * .2
+          d.lean = slope * 57.3 * .55 + 7 * Math.sin(d.s / 26 + d.sway)
           d.seen = Math.min(1, d.s / 26)
           if (d.scam && !d.told && done > .35) { d.told = true; look = .0001 }
           if (d.s >= path.length - 2) {
-            if (d.scam) fly(d, place.head, 58, .62, 'head')
+            if (d.scam) fly(d, place.head, place.name === 'wide' ? 58 : 46, .62, 'head')
             else {
               if (!free.length) { const old = things.find((o) => o.spot && o.on === 'pit'); if (old) { old.on = 'sink'; old.t = 0; free.push(old.spot) } }
               d.spot = free.shift()
@@ -247,13 +239,13 @@
           const t = Math.min(1, d.t), [x, y] = d.from, [X, Y] = d.to
           d.x = lerp(x, X, t)
           d.y = lerp(y, Y, t) - 4 * d.high * t * (1 - t)
-          const W = d.then === 'land' ? place.size(Y) : d.then === 'in' ? 38 : 46
+          const W = d.then === 'land' ? place.size(Y) : d.then === 'in' ? 40 : 54
           d.w = lerp(d.w0, W, t)
           d.lean = d.lean0 + (d.then === 'in' ? 400 : d.then === 'head' ? -40 : (X > x ? 1 : -1) * 36) * t
           if (d.then === 'head' && !d.up && d.t * d.time > d.time - .3) { d.up = true; jump = .0001 }
           if (t < 1) continue
           if (d.then === 'land') { Object.assign(d, { on: 'pit', hop: 0, push: -95, tilt: 0, flat: .82 }); shove(X, Y, 120) }
-          else if (d.then === 'head') fly(d, place.rim, 104, .92, 'in')
+          else if (d.then === 'head') fly(d, place.rim, place.name === 'wide' ? 118 : 100, .92, 'in')
           else { d.on = 'gone'; d.img.remove(); thud = .0001 }
         } else if (d.on === 'pit') {
           // A spring: down again, a small bounce, still.
@@ -275,23 +267,23 @@
       if (jump) {
         const t = jump
         if (t < .14) { const p = ease(t / .14); tall = 1 - .13 * p; wide = 1 + .09 * p; landed = false }
-        else if (t < .62) { const p = (t - .14) / .48; up = 4 * 36 * p * (1 - p); const s = Math.max(0, 1 - p * 3); tall = 1 + .1 * Math.sin(Math.min(1, p * 2) * Math.PI) - .13 * s; wide = 1 - .06 * Math.sin(Math.min(1, p * 2) * Math.PI) + .09 * s; turn += 13 * Math.sin(p * Math.PI) }
+        else if (t < .62) { const p = (t - .14) / .48; up = 4 * 44 * p * (1 - p); const s = Math.max(0, 1 - p * 3); tall = 1 + .1 * Math.sin(Math.min(1, p * 2) * Math.PI) - .13 * s; wide = 1 - .06 * Math.sin(Math.min(1, p * 2) * Math.PI) + .09 * s; turn += 13 * Math.sin(p * Math.PI) }
         else {
           const p = t - .62, s = Math.exp(-p * 7) * Math.cos(p * 19)
           tall = 1 - .12 * s; wide = 1 + .08 * s
-          if (!landed) { landed = true; shove(place.head[0], place.foot + 20, 150) }
+          if (!landed) { landed = true; shove(place.head[0] + 30, place.foot, 150) }
         }
       }
       k.style.transform = `translateY(${(-up * unit).toFixed(2)}px) rotate(${turn.toFixed(2)}deg) scale(${wide.toFixed(3)}, ${tall.toFixed(3)})`
       const beat = thud ? Math.exp(-thud * 5) * Math.sin(thud * 17) : 0
       bucket.style.transform = `scale(${(1 + .05 * Math.abs(beat)).toFixed(3)}, ${(1 + .07 * Math.abs(beat)).toFixed(3)}) rotate(${(3 * beat).toFixed(2)}deg)`
       for (const d of things) {
-        const down = d.on === 'sink' ? ease(d.t) : 0, w = d.w * 1.24, lie = d.on === 'pit' || d.on === 'sink'
+        const down = d.on === 'sink' ? ease(d.t) : 0, w = d.w * 1.17, lie = d.on === 'pit' || d.on === 'sink'
         d.img.style.width = `${(w * unit).toFixed(2)}px`
         d.img.style.zIndex = d.on === 'slide' ? 10 : d.on === 'air' ? (d.then === 'in' && d.t > .5 ? 30 : d.then === 'land' && d.t > .5 ? Math.round(d.to[1]) : 1300) : Math.round(d.y)
         d.img.style.opacity = d.on === 'slide' ? d.seen : d.on === 'sink' ? Math.min(1, (1 - d.t) * 3) : 1
         const squash = lie ? d.flat - Math.max(0, d.hop) * .012 : 1, lift = lie ? Math.min(6, d.hop) : 0
-        d.img.style.transform = `translate(${((d.x - w / 2) * unit).toFixed(2)}px, ${((d.y + lift - w * .5 + down * w * .3) * unit).toFixed(2)}px) scale(${(1 - .35 * down).toFixed(3)}, ${(Math.max(.6, squash) * (1 - .6 * down)).toFixed(3)}) rotate(${(d.lean + (d.tilt ?? 0)).toFixed(2)}deg)`
+        d.img.style.transform = `translate(${((d.x - w / 2) * unit).toFixed(2)}px, ${((d.y + lift - w * .465 + down * w * .3) * unit).toFixed(2)}px) scale(${(1 - .35 * down).toFixed(3)}, ${(Math.max(.6, squash) * (1 - .6 * down)).toFixed(3)}) rotate(${(d.lean + (d.tilt ?? 0)).toFixed(2)}deg)`
       }
     }
 
