@@ -194,6 +194,24 @@ def too_close(text, others):
     return any(len(w & o) / len(w | o) >= 0.7 for o in others if abs(len(o) - len(w)) <= 0.45 * max(len(o), len(w)))
 
 
+# What the model of imagine.py gets wrong: subjects without a mail, telling about a scam in place of being one, and links everywhere.
+TOLD = re.compile(r"^caution|^(you('re| are) being|you got a message|a message from|alert: a|someone (is|has)|a (community|stranger|person|caller))|\b(think carefully|before proceeding|verify before|be cautious|"
+                  r"(is|may be|looks like|it'?s) (just )?a scam|scam alert|don'?t click|do not (click|respond)|block and report|ripoff|suspicious (link|message|text|email|call)|seems (fake|suspicious)|"
+                  r"alerts you|claim(s|ing) (to|they|he|she)|notification from|message from a|someone (called|named)|link is provided|asks? you to|asked (me|him|her|for)|requested|says (my|they|he|she|there))\b", re.I)
+
+
+def believable(e):
+    text, risky = e["text"], e["label"] != "safe"
+    if re.match(r"(re|fw|fwd|subject)\b\s*:", text, re.I) and len(text.split()) < 9:
+        return False
+    if risky and TOLD.search(text):
+        return False
+    if e["reasons"] == ["sharing private details"]:
+        return not re.search(r"\b(need|send me|give me|share) your\b|\bcan you\b", text, re.I)
+    talk = e["meant"] in "CD" or e["reasons"][0] in ("everyday chat", "joke or banter", "talking about feelings", "game talk", "everyday family request")
+    return not (talk and "<URL>" in text)
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out", type=Path, default=HERE / "data")
@@ -292,7 +310,7 @@ def main():
     if a.imagined and a.imagined.exists():
         for line in a.imagined.read_text(encoding="utf-8").splitlines():
             e = json.loads(line)
-            if e["sorted"] == e["meant"] and e["sure"] >= 0.7:
+            if e["sorted"] == e["meant"] and e["sure"] >= (0.9 if e["meant"] == "C" else 0.75) and believable(e):
                 add("imagined", e["text"], e["way"], e["label"], e["reasons"], e["confidence"])
 
     if a.earlier and a.earlier.exists():
