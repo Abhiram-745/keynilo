@@ -313,6 +313,61 @@ for shape, deep, soft, m, forward in ((k, .66, .24, clay('#a0e86a', .6, 1.8), .6
     o.location = (kx + forward * sin(a), ky - forward * cos(a), .1); scene.collection.objects.link(o)
 marks['k'] = set(scene.objects) - before
 
+# ---- For pit.js, where messages fall as real bodies: python valley.py ../../img/footer/pit.bin --bodies ----
+if '--bodies' in sys.argv:
+    import gzip, json, struct
+    bpy.context.view_layer.update(); deps = bpy.context.evaluated_depsgraph_get()
+    def light(objects, faces, at=None, inks=None):
+        """Some things as one mesh with few faces: places (three of 16 bits), ink (0 board, 1 what is pressed on it, 2 red), directions."""
+        P_, N_, I_, F_, n = [], [], [], [], 0
+        for i, o in enumerate(objects):
+            full = bpy.data.meshes.new_from_object(o.evaluated_get(deps)); want = faces[i] if isinstance(faces, list) else faces
+            t = bpy.data.objects.new('t', full); scene.collection.objects.link(t); m = t.modifiers.new('d', 'DECIMATE'); count = sum(len(p.vertices) - 2 for p in full.polygons); m.ratio = min(1, want / count); m.use_collapse_triangulate = True
+            bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(t)
+            me.transform((at or Matrix.Identity(4)).inverted() @ o.matrix_world); me.calc_loop_triangles(); me.shade_smooth()
+            P_ += [tuple(v.co) for v in me.vertices]; N_ += [tuple(v.normal) for v in me.vertices]; I_ += [inks[i] if inks else 0] * len(me.vertices); F_ += [tuple(v + n for v in t.vertices) for t in me.loop_triangles]; n = len(P_)
+        P_, N_ = np.array(P_), np.array(N_); size = float(np.abs(P_).max())
+        v = np.zeros(n, [('p', '<i2', 3), ('i', '<i2'), ('n', 'i1', 4)]); v['p'] = np.round(P_ / size * 32767); v['i'] = I_; v['n'][:, :3] = np.round(N_ * 127); return v.tobytes(), np.array(F_, '<u2').tobytes(), n, len(F_) * 3, size
+    pieces = {}
+    for way_ in (-1, 1):
+        for kind in ('dots', 'lines', 'heart') + (('hook', 'lock') if way_ < 0 else ('parcel', 'pound')):
+            had = list(scene.objects); message('cream' if kind == 'heart' else 'red' if kind in tricks else 'lime', (0, 0, 40), (0, 0, 0), 1, kind, way_); bpy.context.view_layer.update(); new = [o for o in scene.objects if o not in had]
+            place = Matrix.Translation((0, 0, 40)) @ Matrix.Rotation(pi / 2, 4, 'X')
+            pieces[f'{kind}{way_}'] = light(new, [560] + [110 if kind == 'dots' else 90 if kind in ('lines', 'parcel') and i else 260 for i in range(len(new) - 1)], place, [0] + [2 if o.active_material == skin['red'] or (o.data.materials and o.data.materials[0] == skin['red']) else 1 for o in new[1:]])
+            for o in new: bpy.data.objects.remove(o)
+    slide_ = [o for o in marks['phone'] if o.name.startswith('slide')]; case = sorted((o for o in marks['phone'] if o not in slide_ and not o.name.startswith('lathe')), key=lambda o: -max(o.dimensions))[:3]
+    pieces['slide'] = light(slide_, 2600); pieces['phone'] = light(case, [700, 500, 700])
+    pieces['k'] = light(sorted(marks['k'], key=lambda o: o.name), [500, 500], Matrix.Translation((kx, ky, 0)))
+    # How high everything is, seen from above: the meadow, the rim, what lies in the pit, the bucket with its scams (not its handle, not the K).
+    corners, faces, n, cache = [], [], 0, {}
+    for o in set(scene.objects) - marks['phone'] - marks['k']:
+        if o.type not in ('MESH', 'CURVE') or o.name.startswith('handle') or (o not in marks['pit'] and o not in marks['bucket'] and o not in marks['land']) or o.name.startswith(('tree', 'lathe')) and o in marks['land']: continue
+        kept_ = cache.get(o.data.name)
+        if kept_ is None:
+            me = o.data if o.type == 'MESH' else bpy.data.meshes.new_from_object(o.evaluated_get(deps)); me.calc_loop_triangles(); q = np.empty(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', q); t = np.empty(len(me.loop_triangles) * 3, 'i4'); me.loop_triangles.foreach_get('vertices', t); kept_ = cache[o.data.name] = (q.reshape(-1, 3), t.reshape(-1, 3))
+        m = np.array(o.matrix_world); q = kept_[0] @ m[:3, :3].T + m[:3, 3]
+        if q[:, 0].max() < -15 or q[:, 0].min() > 16 or q[:, 1].max() < 24 or q[:, 1].min() > 53: continue
+        near = (q[:, 0] > -17) & (q[:, 0] < 18) & (q[:, 1] > 22) & (q[:, 1] < 55); t = kept_[1][near[kept_[1]].any(1)]
+        corners.append(q); faces.append(t + n); n += len(q)
+    corners, faces = np.concatenate(corners), np.concatenate(faces); print('triangles', len(faces), flush=True)
+    gx, gy = np.arange(-15, 16.01, .1), np.arange(24, 53.01, .1); field = np.full((len(gy), len(gx)), -2.)
+    A, B, C = (corners[faces[:, i]] for i in range(3))      # how high the highest triangle over every place is
+    lo = np.ceil((np.minimum(np.minimum(A, B), C)[:, :2] - (-15, 24)) / .1).astype(int); hi = np.floor((np.maximum(np.maximum(A, B), C)[:, :2] - (-15, 24)) / .1).astype(int)
+    keep = (hi >= lo).all(1); area_ = (B[:, 0] - A[:, 0]) * (C[:, 1] - A[:, 1]) - (B[:, 1] - A[:, 1]) * (C[:, 0] - A[:, 0]); keep &= np.abs(area_) > 1e-9
+    for t in np.where(keep)[0]:
+        x0, y0, x1, y1 = max(0, lo[t, 0]), max(0, lo[t, 1]), min(len(gx) - 1, hi[t, 0]), min(len(gy) - 1, hi[t, 1])
+        if x1 < x0 or y1 < y0: continue
+        X_, Y_ = np.meshgrid(gx[x0:x1 + 1], gy[y0:y1 + 1]); a_, b_, c_ = A[t], B[t], C[t]
+        u_ = ((X_ - a_[0]) * (c_[1] - a_[1]) - (Y_ - a_[1]) * (c_[0] - a_[0])) / area_[t]; v_ = ((b_[0] - a_[0]) * (Y_ - a_[1]) - (b_[1] - a_[1]) * (X_ - a_[0])) / area_[t]
+        z_ = np.where((u_ >= -1e-6) & (v_ >= -1e-6) & (u_ + v_ <= 1 + 1e-6), a_[2] + u_ * (b_[2] - a_[2]) + v_ * (c_[2] - a_[2]), -2); part = field[y0:y1 + 1, x0:x1 + 1]; np.maximum(part, z_, out=part)
+    head = {'pieces': {}, 'field': {'x': -15, 'y': 24, 'step': .1, 'w': len(gx), 'h': len(gy), 'low': -2, 'high': 7.6}, 'bucket': [bx, by, bz], 'sun': [round(v, 4) for v in (Euler([radians(a) for a in (46, 10, 38)]).to_matrix() @ Vector((0, 0, 1)))]}; body = b''
+    for name, (v, f, n, m, size) in pieces.items():
+        head['pieces'][name] = [len(body), n, len(body) + len(v), m, size]; body += v + f; body += bytes(-len(body) % 4)
+    head['field']['at'] = len(body); body += np.round(np.clip((field + 2) / 9.6, 0, 1) * 255).astype('u1').tobytes(); body += bytes(-len(body) % 4)
+    head['way'] = [len(body), len(P)]; body += np.c_[P, side, up].astype('<f4').tobytes()
+    text = json.dumps(head).encode(); text += b' ' * (-len(text) % 4)
+    raw = struct.pack('<I', len(text)) + text + body; open(out, 'wb').write(gzip.compress(raw, 9)); print('bodies', len(raw) // 1024, 'KB', {k: (v[2], v[3] // 3) for k, v in pieces.items()}, head['bucket'], head['sun']); sys.exit()
+
 # ---- The parts for the page: python valley.py folder/ width samples 1560 --parts ----
 def area(l, t_, r_, b_):
     q = scene.render; q.use_border = q.use_crop_to_border = True

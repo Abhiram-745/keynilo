@@ -383,8 +383,8 @@ footer { --k: calc(100vw / 1248); --side: 9vw; position: relative; z-index: 6; b
 .valley > :not(picture) { position: absolute; left: 0; top: 0; height: auto; will-change: transform }
 .valley > .pail { left: calc(865.2 * var(--k)); top: calc(312.1 * var(--k)); width: calc(144.7 * var(--k)); z-index: 40; transform-origin: 50% 100% }
 .valley > .k { left: calc(593.9 * var(--k)); top: calc(420.3 * var(--k)); width: calc(216.1 * var(--k)); z-index: 610; transform-origin: 50% 96% }
-.valley > .feet { left: calc(582.1 * var(--k)); top: calc(556.5 * var(--k)); width: calc(239.4 * var(--k)); z-index: 611 }
-.valley > .wall { left: calc(163.7 * var(--k)); top: calc(339.0 * var(--k)); width: calc(347.2 * var(--k)) }
+.valley > .feet { left: calc(567.4 * var(--k)); top: calc(551.3 * var(--k)); width: calc(268.9 * var(--k)); z-index: 611 }
+.valley > .bodies { left: calc(130 * var(--k)); top: calc(150 * var(--k)); width: calc(960 * var(--k)); height: calc(670 * var(--k)); z-index: 620; pointer-events: none }
 .meadow { position: relative; z-index: 4; margin: calc(-128 * var(--k)) var(--side) 0 }
 .ways { display: grid; gap: 28px; padding: clamp(30px, 3.4vw, 54px) clamp(26px, 4.4vw, 72px) 0; border-radius: clamp(30px, 3.6vw, 56px) clamp(30px, 3.6vw, 56px) 0 0; background: #fffaf0; box-shadow: 0 -6px 30px -6px #0c201459 }
 footer nav { display: grid; grid-template-columns: 2fr 1fr auto; gap: 0 clamp(30px, 5vw, 90px); align-content: start }
