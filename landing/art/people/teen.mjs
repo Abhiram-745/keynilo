@@ -117,7 +117,7 @@ const at = { L: handL, R: handR }
 scene.part('right hand', { joint: [690, 830], at: at.R, turn: (t) => -2.5 * right(t), shapes: [
   fill(skin, curve([[690, 674], [706, 679], [726, 693], [738, 720], [737, 752], [732, 790], [726, 822], [735, 842], [700, 880], [655, 874], [640, 858], [631, 836], [634, 816], [644, 803], [668, 790], [690, 740], [680, 700]])),
 ] })
-const finger = (name, parent, joint, turn, points) => scene.part(name, { parent, joint, turn, shapes: [fade('#4a230d', name[0] === 'l' ? [566, 0] : [650, 0], name[0] === 'l' ? [508, 0] : [712, 0], curve(points.map(([x, y]) => [x, y + 7]))), fill(skin, curve(points))] })
+const finger = (name, parent, joint, turn, points) => scene.part(name, { parent, joint, turn, shapes: [fade('#86401d', name[0] === 'l' ? [566, 0] : [650, 0], name[0] === 'l' ? [508, 0] : [712, 0], curve(points.map(([x, y]) => [x, y + 5]))), fill(skin, curve(points))] })
 finger('right ring finger', 'right hand', [690, 785], (t) => 3 * right(t), [[598, 772], [605, 759], [620, 755.5], [655, 765], [690, 778], [706, 795], [690, 815], [660, 812], [640, 804], [614, 792], [601, 782]])
 finger('right middle finger', 'right hand', [706, 750], (t) => 5 * right(t), [[603.5, 722], [609, 711], [622, 708], [645, 711], [680, 721], [708, 736], [722, 760], [700, 782], [687, 776], [650, 755], [618, 742], [606, 733]])
 finger('right index finger', 'right hand', [715, 712], (t) => 3 * keys.busy(wrapped(t)) - 9 * right(t) + 4 * left(t), [[636, 685], [642, 674], [655, 669], [678, 671], [702, 679], [726, 696], [735, 722], [722, 738], [707, 731], [688, 716], [655, 705], [641, 697]])

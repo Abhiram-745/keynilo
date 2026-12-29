@@ -133,11 +133,11 @@ page("install", "Install Keynilo", "How to put Keynilo on your Android phone, st
 page("questions", "Got questions?", "Which phones Keynilo works on, what it can see, and how family alerts work.", "<p>Short answers to what people ask most.</p>", QUESTIONS)
 plan("features", "Keynilo features: what it does for you", "What it does for you",
      "Scam warnings, family alerts, QR code checks and more. Eight things Keynilo does on your phone.",
-     "plans.css features.css", ("vendor/embla-carousel.umd.js", "vendor/embla-carousel-auto-scroll.umd.js", "carousel.js", "spot.js", "people.js", "puppets.js"))
+     "plans.css features.css", ("vendor/embla-carousel.umd.js", "vendor/embla-carousel-auto-scroll.umd.js", "carousel.js", "spot.js", "people.js"))
 plan("pricing", "Keynilo pricing: free for you and your family", "Free for you and your family",
-     "Keynilo is free for people and families. Care homes, charities and other organisations can contact us.")
+     "Keynilo is free for people and families. Care homes, charities and other organisations can contact us.", scripts=("people.js",))
 plan("enterprise", "Keynilo Enterprise: for care homes and charities", "Help more people spot scams",
-     "Keynilo for care homes, retirement villages and charities. It warns people about scam messages on their own phones.")
+     "Keynilo for care homes, retirement villages and charities. It warns people about scam messages on their own phones.", scripts=("people.js",))
 page("404", "Lost page", "There is nothing at this address.", "<p>There’s nothing at this address.</p>", """
 <div class="lost"><div><p>The link may be old, or have a typing mistake in it.</p><a class="button" href="./">Go to the start</a></div></div>
 """)

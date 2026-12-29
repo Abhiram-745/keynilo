@@ -8,7 +8,7 @@ const { scene, part, blush, painted } = painting('help', 'Talking it over', LOOP
 /* He talks twice, with a pause in which she answers. */
 const says = (t) => Math.max(hump(t, .3, .5, 2.7, 3), hump(t, 5.6, 5.8, 8, 8.4))
 const word = (t) => says(t) * (.5 + .5 * Math.sin(t * 2 * Math.PI * 2.9) * Math.cos(t * 2 * Math.PI * .7))
-const show = (t) => 9 * hump(t, .4, .75, 1.1, 1.5) - 7 * hump(t, 1.3, 1.65, 2, 2.6) + 10 * hump(t, 5.7, 6, 6.5, 6.9) - 6 * hump(t, 6.7, 7, 7.5, 8.1)
+const show = (t) => 15 * hump(t, .4, .8, 1.1, 1.55) - 9 * hump(t, 1.35, 1.75, 2, 2.7) + 16 * hump(t, 5.7, 6.1, 6.5, 7) - 8 * hump(t, 6.8, 7.15, 7.5, 8.2)
 /* She lifts her tea a little as she listens, then nods. */
 const sip = steps([1.1, 0], [1.35, -.05], [2.1, 1.04], [2.3, 1], [3.5, 1], [4.3, 0]), drinks = (t) => hump(t, 2.2, 2.5, 3.1, 3.5)
 const yes = (t) => hump(t, 4.5, 4.7, 5.3, 5.6) * Math.sin((t - 4.5) * 2 * Math.PI / .55)
@@ -105,8 +105,9 @@ scene.part('his fingers', { parent: 'his grip', shapes: [
 /* Attach the sleeve ends to the same wrist points as her fingers, while the
    elbows stay on the sofa. */
 const grip = [433,230]
-const held = t => [1.4 * sip(t), -13 * sip(t) - .65 * breath(t,.4)]
-const tip = t => 2 * drinks(t)
+// The cup really goes up to her mouth, and tips there.
+const held = t => [7 * sip(t), -61 * sip(t) - .65 * breath(t,.4)]
+const tip = t => 13 * drinks(t)
 scene.part('her grip', { joint: grip, at: held, turn: tip })
 function sleeve(name, elbow, wrist, shapes) {
   const follow = t => {
@@ -177,7 +178,7 @@ const granHead = [
   ...details('gran head', '#1d300d'),
   dot('#f9bf31',495,99,5),
 ]
-scene.part('gran head', { joint: [472, 130], at: (t) => [0, -.9 * breath(t, .4) + 3 * drinks(t)], turn: (t) => -3 * late(sip, .1)(t) + 3.5 * drinks(t) + 1.7 * yes(t) + 1.4 * wave(t, 1), shapes: granHead })
+scene.part('gran head', { joint: [472, 130], at: (t) => [-3 * sip(t), -.9 * breath(t, .4) + 11 * sip(t) - 2 * drinks(t)], turn: (t) => -5 * late(sip, .1)(t) + 6 * drinks(t) + 1.7 * yes(t) + 1.4 * wave(t, 1), shapes: granHead })
 // The nose and smile shared a cutout. Only the smile should move.
 const granFeature = (name, how) => name === 'gran mouth'
   ? scene.part(name, { ...how, shapes: [line('#241007',3.2,[435,112],[442,115],[451,113],[458,107])] })

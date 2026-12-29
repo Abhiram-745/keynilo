@@ -29,7 +29,8 @@ let frame = 0
 async function enter(actor) {
   const [lottie, file] = await Promise.all([load(), fetch(`people/${actor.name}.json`).then((r) => r.json())])
   if (cast.get(actor.box) !== actor) return
-  const { img } = actor, w = +img.getAttribute('width'), h = +img.getAttribute('height')
+  // The picture may be stored larger than it was drawn: the file knows the size of the drawing.
+  const { img } = actor, w = file.w - 2 * PAD, h = w * img.getAttribute('height') / img.getAttribute('width')
   const canvas = document.createElement('canvas')
   canvas.setAttribute('aria-hidden', 'true')
   Object.assign(canvas.style, { left: `${-PAD / w * 100}%`, top: `${-PAD / h * 100}%`, width: `${file.w / w * 100}%`, height: `${file.h / h * 100}%` })
@@ -40,7 +41,7 @@ async function enter(actor) {
 function size(actor) {
   if (!actor.canvas) return
   const { canvas, file, lottie, pen } = actor
-  const wide = Math.min(file.w, Math.round(actor.box.clientWidth * file.w / +actor.img.getAttribute('width') * Math.min(2, devicePixelRatio)))
+  const wide = Math.min(file.w, Math.round(actor.box.clientWidth * file.w / (file.w - 2 * PAD) * Math.min(2, devicePixelRatio)))
   if (!wide || Math.abs(wide - canvas.width) < 3 && actor.play) return
   actor.play?.destroy()
   canvas.width = wide
