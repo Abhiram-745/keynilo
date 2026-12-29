@@ -23,7 +23,7 @@ const entrance = new IntersectionObserver((entries) => {
     target.querySelectorAll('[data-count]').forEach(count)
   }
 }, { threshold: .25 })
-$$('[data-rise], .stolen, .count, .friends, .warning, .diary').forEach((el) => entrance.observe(el))
+$$('[data-rise], .stolen, .count, .warning, .diary').forEach((el) => entrance.observe(el))
 
 /* Stop motion. The clay hook and the airliner are shown ten pictures a second, like a film made of photos: every movement
    inside a set is held between two pictures, and the clay itself changes between three takes, name.webp, name.2.webp and name.3.webp. */

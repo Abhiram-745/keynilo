@@ -15,7 +15,7 @@ from privacy_page import block  # noqa: E402
 
 TOUR = (SITE / "tour.html").read_text(encoding="utf-8")
 between = lambda a, b: TOUR[TOUR.index(a):TOUR.index(b) + len(b)]
-SYMBOLS, FOOTER = between('<svg width="0"', "</svg>\n\n").strip(), between("<footer>", "</footer>")
+SYMBOLS, FOOTER = between('<svg width="0"', "</svg>\n\n").strip(), between('<footer id="get">', "</footer>")
 BAR = between('  <nav class="bar"', "Try it on Android</a>\n  </div>").replace(' aria-current="page"', "")
 INSTALL = """
 <ol class="steps">
