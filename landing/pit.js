@@ -32,9 +32,16 @@ async function pit(valley, letter, tin) {
   /* A place as the bucket sees it: across, away, and how high above its bottom; and a direction back in the world. */
   const inPot = (x, y, z) => { x -= bx; y -= by; z -= bz; return [x, y * axis[2] - z * axis[1], y * axis[1] + z * axis[2]] }
   const fromPot = ([x, y, z]) => [x, y * axis[2] + z * axis[1], -y * axis[1] + z * axis[2]]
+  /* How deep the middle of a touching ball can get at every place, so that no message sinks into the side of a painted one next to it. */
+  const FAT = .2, over = new Float32Array(high.length).fill(-9)
+  for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) {
+    const far = hypot(a, b) * field.step; if (far > FAT) continue
+    const more = sqrt(FAT * FAT - far * far) + field.low
+    for (let j = max(0, -b); j < min(field.h, field.h - b); j++) for (let i = max(0, -a), n = j * field.w + i; i < min(field.w, field.w - a); i++, n++) over[n] = max(over[n], high[n + b * field.w + a] / 255 * (field.high - field.low) + more)
+  }
   const height = (x, y) => {
     const i = clamp((x - field.x) / field.step, 0, field.w - 1.001), j = clamp((y - field.y) / field.step, 0, field.h - 1.001), a = floor(i), b = floor(j), u = i - a, v = j - b, n = b * field.w + a
-    return field.low + ((high[n] * (1 - u) + high[n + 1] * u) * (1 - v) + (high[n + field.w] * (1 - u) + high[n + field.w + 1] * u) * v) / 255 * (field.high - field.low)
+    return (over[n] * (1 - u) + over[n + 1] * u) * (1 - v) + (over[n + field.w] * (1 - u) + over[n + field.w + 1] * u) * v
   }
   const way = new Float32Array(data, start + head.way[0], head.way[1] * 9), steps = head.way[1], WIDE = .66, DEEP = .3 // shallower than it looks, so that the messages can be seen over the edge
   const step = hypot(way[9] - way[0], way[10] - way[1], way[11] - way[2])
@@ -42,7 +49,7 @@ async function pit(valley, letter, tin) {
 
   /* ---- The bodies. Each is a slab of clay made of balls that touch things: [x, y, z, radius] in its own size ---- */
   const G = 23, H = 1 / 240, SIZE = .56
-  const balls = [[-.74, .44, 0, .34], [.74, .44, 0, .34], [-.74, -.44, 0, .34], [.74, -.44, 0, .34], [0, .46, 0, .34], [0, -.46, 0, .34], [0, 0, 0, .35]]
+  const balls = [[-.74, .44, 0, .34], [.74, .44, 0, .34], [-.74, -.44, 0, .34], [.74, -.44, 0, .34], [0, .44, 0, .35], [0, -.44, 0, .35], [-.4, 0, 0, .36], [.4, 0, 0, .36]]
   const colours = { lime: '#8bd646', cyan: '#36c3ee', pink: '#ff80c6', yellow: '#ffce2b', violet: '#a173f4', orange: '#ff9233', cream: '#fff2dc', blue: '#3572f0', red: '#ee4f42' }
   const light = '#f8eeda', dark = '#17452f', linear = (code) => [1, 3, 5].map((i) => (parseInt(code.slice(i, i + 2), 16) / 255) ** 2.2)
   const good = [['lime', 'dots'], ['violet', 'dots'], ['cream', 'heart'], ['cyan', 'lines'], ['yellow', 'lines'], ['pink', 'heart'], ['orange', 'dots'], ['blue', 'lines'], ['cream', 'dots'], ['cyan', 'dots']]
@@ -54,7 +61,7 @@ async function pit(valley, letter, tin) {
     const body = {
       piece: `${kind}${side}`, board: linear(colours[colour]), ink: linear(ink), scam: colour === 'red', size, p, q: [...q], v: [0, 0, 0], w: [0, 0, 0], a: [...p], b: [...q],
       side,
-      still: 0, asleep: false, squash: 0, push: 0, flat: [0, 0, 1], seen: 1, at: 0, hits: 0, age: 0
+      still: 0, lain: 0, asleep: false, squash: 0, push: 0, flat: [0, 0, 1], seen: 1, at: 0, hits: 0, age: 0
     }
     bodies.push(grow(body, size))
     return body
@@ -121,17 +128,17 @@ async function pit(valley, letter, tin) {
       const o = bodies[i]
       if (o.sink) continue
       if (!o.asleep && !o.free) for (const ball of o.balls) {
-        if (o.slide && ball === o.balls[7]) continue
+        if (o.slide && ball === o.balls[8]) continue
         const r = turn(o.q, ball), x = o.p[0] + r[0], y = o.p[1] + r[1], z = o.p[2] + r[2], fat = ball[3]
         if (o.slide) { gutter(o, r, x, y, z, fat); continue }
         if (o.caught) { kept(o, r, x, y, z, fat); continue }
         const h = height(x, y)
-        if (z - fat < h + .25) {
-          const e = .14, n = unit([(height(x - e, y) - height(x + e, y)) / (2 * e), (height(x, y - e) - height(x, y + e)) / (2 * e), 1]), deep = (h - z) * n[2] + fat
-          if (deep > 0) { const p = [r[0] - n[0] * fat, r[1] - n[1] * fat, r[2] - n[2] * fat]; if (touch(o, p, n, deep, .75) > 1) o.hits++ ; o.down = true }
+        if (z < h) {
+          const e = .1, n = unit([(height(x - e, y) - height(x + e, y)) / (2 * e), (height(x, y - e) - height(x, y + e)) / (2 * e), 1]), deep = (h - z) * n[2]
+          { const p = [r[0] - n[0] * fat, r[1] - n[1] * fat, r[2] - n[2] * fat]; if (touch(o, p, n, deep, .75) > 1) o.hits++ ; o.down = true }
         }
-        // The K is a wall.
-        const c = cos(K.turn), s = sin(K.turn), X = (x - K.x) * c + (y - K.y) * s, Y = -(x - K.x) * s + (y - K.y) * c, wide = 2.2 + fat - abs(X), thick = .95 + fat - abs(Y)
+        // The K is a wall, with the room that it needs to lean over: nothing lies where it ducks.
+        const c = cos(K.turn), s = sin(K.turn), X = (x - K.x) * c + (y - K.y) * s, Y = -(x - K.x) * s + (y - K.y) * c, wide = 2.2 + (X < 0 ? .15 + .3 * max(0, z) : .1 + .16 * max(0, z)) + fat - abs(X), thick = .95 + fat - abs(Y)
         if (wide > 0 && thick > 0 && z < 5.4) {
           const n = thick < wide ? [-s * Math.sign(Y), c * Math.sign(Y), 0] : [c * Math.sign(X), s * Math.sign(X), 0]
           touch(o, [r[0] - n[0] * fat, r[1] - n[1] * fat, r[2]], n, min(wide, thick), .4)
@@ -150,7 +157,7 @@ async function pit(valley, letter, tin) {
             if (deep <= 0 || far < 1e-5) continue
             const n = [a / far, b / far, c / far], R = [r[0] - n[0] * m[3], r[1] - n[1] * m[3], r[2] - n[2] * m[3]], S = [s[0] + n[0] * k[3], s[1] + n[1] * k[3], s[2] + n[2] * k[3]]
             if (o.caught && d.caught) o.down = d.down = true
-            if (o.asleep) { if (hypot(...d.v) > .7) wake(o) } else if (d.asleep && hypot(...o.v) > .7) wake(d)
+            if (o.asleep) { if (hypot(...d.v) > 3) wake(o) } else if (d.asleep && hypot(...o.v) > 3) wake(d)
             if (o.asleep) touch(d, S, [-n[0], -n[1], -n[2]], deep, .6, o, R); else touch(o, R, n, deep, .6, d, S)
           }
         }
@@ -177,14 +184,15 @@ async function pit(valley, letter, tin) {
     }
     for (const o of bodies) {
       if (o.asleep || o.sink || o.held) continue
-      const old = o.age > 2.6 ? 3 : 1, calm = o.down ? 1 - 2.2 * old * H : 1 - .1 * H, slow = o.down ? 1 - 5 * old * H : 1 - .15 * H
+      if (o.down && !o.slide) o.lain += H
+      const old = min(1, o.lain / .7), calm = o.down ? 1 - (2.2 + 9 * old) * H : 1 - .1 * H, slow = o.down ? 1 - (5 + 14 * old) * H : 1 - .15 * H // dough does not roll about for long
       for (let i = 0; i < 3; i++) { o.v[i] *= calm; o.w[i] *= slow }
-      if (o.down && !o.slide && o.age < 2.6) { // it would rather lie with its face up and towards us
+      if (!o.slide && !o.free && !o.caught && o.lain < .7) { // it would rather land with its face up and towards us
         const face = turn(o.q, [0, 0, 1]), want = cross(face, [0, -.72, .7]), top = turn(o.q, [0, 1, 0]), right = cross(top, [0, .7, .72])
-        for (let i = 0; i < 3; i++) o.w[i] += (want[i] * (face[1] > .2 ? 70 : 34) + right[i] * 9) * H
+        for (let i = 0; i < 3; i++) o.w[i] += (want[i] * (face[1] > .2 ? 60 : 34) + right[i] * 9 - o.w[i] * 3) * H
       }
       o.still = hypot(...o.v) + hypot(...o.w) * .3 < .32 ? o.still + H : 0
-      if (o.still > (turn(o.q, [0, 0, 1])[1] > -.15 && o.age < 6 ? 2 : .25) && !o.slide) { o.asleep = true; o.v = [0, 0, 0]; o.w = [0, 0, 0] }
+      if (o.still > .25 && !o.slide) { o.asleep = true; o.v = [0, 0, 0]; o.w = [0, 0, 0] }
       o.down = false
     }
   }
@@ -194,13 +202,22 @@ async function pit(valley, letter, tin) {
   const along = (x, y, z, t) => { const [a, b, c] = frame(t, 0), d = ahead(t); return t + ((x - a) * d[0] + (y - b) * d[1] + (z - c) * d[2]) / step }
   function ride(o) {
     o.at = along(...o.p, along(...o.p, o.at))
-    if (o.at > steps - 1.5 + .42 * o.size / step) { o.slide = false; o.v[1] -= 1 + random() * 7; o.v[0] += random() * 3 - 1.8; o.w[0] += 2 + random() * 3; o.w[1] += random() * 5 - 1; return }
+    if (o.at > steps - 1.5 + .42 * o.size / step) { o.slide = false; if (!o.scam) { o.v = free(o); o.w = [2 + random() * 2, random() * 3 - 1, random() * 3 - 1.5] } return }
     const d = ahead(o.at), up = frame(o.at, 6), top = turn(o.q, [0, 1, 0]), face = turn(o.q, [0, 0, 1]), v = dot(o.v, d)
     // It leans into the bend like somebody on a slide, and looks at us as far as the walls let it.
     const next = ahead(min(steps - 2, o.at + 6)), bend = [next[0] - d[0], next[1] - d[1], 0], want = unit([up[0] + bend[0] * v * v * .05, up[1] + bend[1] * v * v * .05, up[2]])
     let out = cross(d, up); if (out[1] > 0) out = [-out[0], -out[1], -out[2]]
     const a = cross(top, want), b = cross(face, unit([out[0], out[1] - .35, out[2]]))
     for (let i = 0; i < 3; i++) { o.w[i] += (a[i] * 420 + b[i] * 130 - o.w[i] * 17) * H; o.v[i] += d[i] * ((o.pace - v) * .9 + max(0, 2.4 - v) * 6) * H }
+  }
+  /* It hops off the end to where the most room is, so that they do not pile up on one spot, and not next to one of its own colour. */
+  function free({ p, board }) {
+    let best, most = -1
+    for (let i = 0; i < 14; i++) {
+      const x = -6 + random() * 4.6, y = 34.5 + random() * 6, room = min(4, ...bodies.map((d) => d.slide || d.sink || d.caught ? 4 : hypot(d.p[0] - x, d.p[1] - y) * (`${d.board}` === `${board}` ? .5 : 1))) - hypot(x + 3, y - 39) * .12
+      if (room > most) { most = room; best = [x, y, height(x, y) + .3] }
+    }
+    return throwTo(p, best, .5 + .035 * hypot(best[0] - p[0], best[1] - p[1]))
   }
   function gutter(o, r, x, y, z, fat) {
     const t = along(x, y, z, o.at)
@@ -248,7 +265,7 @@ async function pit(valley, letter, tin) {
       const down = ease(t / .1), up = ease((t - .11) / .17), low = { lean: -22, wide: 1.15, tall: .71 }, before = K.lean
       pose(ducked, low, down); if (up) pose(low, { lean: 3, wide: .95, tall: 1.09 }, up)
       o.p = onK(brow, K); o.v = [0, 0, 0]; o.w = [0, 0, 0]; spin(o.q, [0, 1, 0], (K.lean - before) * PI / 180)
-      if (up === 1) { o.held = false; o.v = throwTo(o.p, mouth.map((x, i) => x + (i ? 0 : random() * .5 - .25)), HIGH); o.w = [-5, 5 + random() * 2, 3]; act.part = 'aim'; act.t = 0; press(o, [-.3, 0, -.95], 6); stamp(K.x, K.y, 1.7) }
+      if (up === 1) { o.held = false; o.v = throwTo(o.p, mouth.map((x, i) => x + (i ? 0 : random() * .5 - .25)), HIGH); o.w = [-5, 5 + random() * 2, 3]; act.part = 'aim'; act.t = 0; press(o, [-.3, 0, -.95], 6) }
     } else {
       const ring = exp(-t * 5) ; K.lean = 3 * ring + 13 * exp(-t * 4) * sin(t * 9); K.tall = 1 + .09 * exp(-t * 6) * cos(t * 17); K.wide = 1 - .05 * exp(-t * 6) * cos(t * 17)
       if (o.free) grow(o, mix(SIZE, KEPT, ease(t / .5))) // the swing makes it a little fatter, so that it can be seen well over there
@@ -265,21 +282,24 @@ async function pit(valley, letter, tin) {
   function stamp(x, y, hard, but) {
     for (const o of bodies) {
       if (o === but || o.slide || o.free || o.caught || o.sink) continue
-      const a = o.p[0] - x, b = o.p[1] - y, far = hypot(a, b), k = max(0, 1 - far / 7)
+      const a = o.p[0] - x, b = o.p[1] - y, far = hypot(a, b), k = max(0, 1 - far / 4)
       if (!k) continue
-      wake(o); o.age = min(o.age, 1.5); o.v[2] += hard * k * (.7 + random() * .5); o.v[0] += a / (far + 1) * hard * .22 * k; o.v[1] += b / (far + 1) * hard * .22 * k
-      for (let i = 0; i < 3; i++) o.w[i] += (random() - .5) * 9 * k
+      wake(o); o.lain = 0; o.v[2] += hard * k * (.7 + random() * .5); o.v[0] += a / (far + 1) * hard * .22 * k; o.v[1] += b / (far + 1) * hard * .22 * k
+      for (let i = 0; i < 3; i++) o.w[i] += (random() - .5) * 4 * k
     }
   }
-  const MOST = 30, beside = ([x, y]) => (abs((x - 1) / (x > 1 ? 20 : 14.5)) ** 2.2 + abs((y - 6) / 41) ** 2.2) ** (1 / 2.2) > .985
+  const MOST = 18, beside = ([x, y]) => (abs((x - 1) / (x > 1 ? 20 : 14.5)) ** 2.2 + abs((y - 6) / 41) ** 2.2) ** (1 / 2.2) > .985
   function world(h) {
     time += h
     wait -= h
-    if (wait < 0 && !bodies.some((o) => o.slide && o.at < 26)) { send(); wait = count % 4 === 3 ? 2 : 1.15 }
+    if (wait < 0 && !bodies.some((o) => o.slide && o.at < 26)) { send(); wait = count % 4 === 3 ? 2.4 : 1.7 }
     perform(h)
-    // The oldest sink into the pit once there are many.
+    // Once there are many, the oldest one that carries nothing sinks into the pit, one at a time, so that the others stay where they are.
     const lying = bodies.filter((o) => o.asleep && !o.sink && !o.scam)
-    if (lying.length > MOST) lying[0].sink = .0001
+    if (lying.length > MOST && !bodies.some((o) => o.sink && !o.caught)) {
+      const bare = lying.find((o) => !bodies.some((d) => d !== o && !d.slide && !d.free && d.p[2] > o.p[2] + .1 && hypot(d.p[0] - o.p[0], d.p[1] - o.p[1]) < 1.35))
+      if (bare) bare.sink = .0001
+    }
     for (const o of bodies) {
       if (o.sink) { o.sink += h / 1.8; if (o.caught) for (let i = 0; i < 3; i++) o.p[i] -= axis[i] * h * 1.1; else o.p[2] -= h * .75; continue }
       if (o.slide) o.seen = clamp((o.at - 6) / 6, 0, 1)
@@ -293,7 +313,7 @@ async function pit(valley, letter, tin) {
     if (wobble) { wobble += h; if (wobble > 1.2) wobble = 0 }
   }
   // Loose messages that already lie there when the page is opened.
-  for (let i = 0; i < 20; i++) { const u = (i * .618 + .1) % 1; make(good[i % good.length], [-5.5 + 13 * u, 31.5 + (i * 7 % 20) / 20 * (8 - 3 * abs(u - .5)), 2.4 + (i % 4) * .8], upright).w = [random() * 2, random() * 2, random() * 2] }
+  for (let i = 0; i < 14; i++) { const u = (i * .618 + .1) % 1; make(good[i % good.length], [-5.5 + 13 * u, 31.5 + (i * 7 % 20) / 20 * (8 - 3 * abs(u - .5)), 2.4 + (i % 4) * .8], upright).w = [random() * 2, random() * 2, random() * 2] }
   for (let i = 0; i < 700; i++) tick()
   // And the scams that it caught before: dropped in one after the other, so that they lie still when somebody comes.
   for (const i of [0, 1, 2, 3, 4, 5]) {
