@@ -232,18 +232,17 @@ function fly() {
     return [x * size, -y * size, size]
   }
   const start = performance.now(), ramp = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x) }
-  let puffs = 0
+  let puffs = 0, take = -1
   requestAnimationFrame(function step(now) {
     const time = Math.max(0, now - start) / 1000, t = Math.min(1, time * 500 / HALF), [x, y, size] = place(t)
     rescue.style.transform = `translate(${x.toFixed(2)}vw, ${(y + .25 * Math.sin(time * 5)).toFixed(2)}vw) scale(${size.toFixed(3)})`
-    plane({ ...way.pose(t), time, wave: ramp(.2, .34, t) * (1 - ramp(.6, .72, t)), look: ramp(.14, .3, t) * (1 - ramp(.62, .8, t)) })
-    // Little clay clouds are left behind on the way.
-    while (puffs * 85 < time * 1000 - 130 && t < .97) {
-      const [px, py, s] = place(puffs * 85 / HALF / 2), puff = new Image()
-      puff.src = `img/clay/puff-${1 + puffs % 3}.webp`
-      puff.alt = ''
+    // It moves smoothly, but its body is posed anew twelve times a second, like a clay model on film.
+    if (Math.floor(time * 12) !== take) { take = Math.floor(time * 12); const u = Math.min(1, take / 12 * 500 / HALF); plane({ ...way.pose(u), time: take / 12, wave: ramp(.2, .34, u) * (1 - ramp(.6, .72, u)), look: ramp(.14, .3, u) * (1 - ramp(.62, .8, u)) }) }
+    // Behind it the smoke is kneaded in stop motion: balls that swell into little clouds and crumble (img/clay/smoke.webp, nine takes each).
+    while (puffs * 62 < time * 1000 - 110 && t < .97) {
+      const [px, py, s] = place(puffs * 62 / HALF / 2), puff = document.createElement('i')
       puff.className = 'puff'
-      puff.style.cssText = `--x:${px.toFixed(1)}vw;--y:${py.toFixed(1)}vw;--s:${(s * (.75 + .4 * Math.abs(Math.sin(puffs * 2.3)))).toFixed(2)}`
+      puff.style.cssText = `--x:${px.toFixed(1)}vw;--y:${(py + .5 * Math.sin(puffs * 2.1)).toFixed(1)}vw;--s:${(s * (.7 + .3 * Math.abs(Math.sin(puffs * 2.3)))).toFixed(2)};--r:${puffs * 73 % 360}deg;--kind:${puffs % 2 * 100}%`
       puff.onanimationend = () => puff.remove()
       rescue.before(puff)
       puffs++
