@@ -670,10 +670,8 @@
       if (!actor.canvas) continue
       // What you scroll to starts from the beginning.
       if (+getComputedStyle(actor.box).opacity < .01) { actor.time = 0; continue }
-      // On twos, like a cartoon: twelve drawings a second, each one held.
-      const before = Math.floor((actor.time ?? -1) * 12)
       actor.time = (actor.time ?? 0) + step
-      if (Math.floor(actor.time * 12) !== before) draw(actor, Math.floor(actor.time * 12) / 12)
+      draw(actor, actor.time)
     }
   }
   if (program) {
