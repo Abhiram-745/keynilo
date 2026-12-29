@@ -121,6 +121,72 @@ if (!still.matches) {
   }).observe(ringer)
 }
 
+/* The security check, in stop motion. The belt carries the messages through the scanner and stops twice for the present:
+   when the X-ray finds the hook in it, and when the cat knocks it into the bucket. Lengths are in scanners. */
+{
+  const set = $('.check-in'), top = $('.belt i', set), guard = $('.guard', set), bucket = $('.bucket', set), scanner = $('.scan', set)
+  const goods = $$('.good', set), rays = $$('.ray', set), bad = goods.findIndex((good) => good.matches('.bad'))
+  // Wide screens need a wider gap, so that a message only comes round again once it is out of sight.
+  const GAP = Math.max(.86, (innerWidth / scanner.offsetWidth + 1.3) / goods.length), LOOP = GAP * goods.length, STEP = .05, SEEN = .5, SLAP = 1.72, FALL = 7, cats = []
+  let run = GAP * bad + SEEN - STEP + 1e-6, stop = 0, why = '', picture = 0, timer, gone = false, thud = 99
+  const look = (n) => { if (cats[n]) guard.src = cats[n] }
+  function shoot() {
+    picture++
+    const moves = !stop
+    if (moves) run += STEP
+    else stop--
+    const u = scanner.offsetWidth, left = scanner.offsetLeft, before = -left / u - .6
+    const where = goods.map((_, i) => ((run - GAP * i - before) % LOOP + LOOP) % LOOP + before), x = where[bad]
+    if (x < before + .2) gone = false
+    if (moves && !gone && x >= SEEN && x < SEEN + STEP) { stop = 15; why = 'seen' }
+    if (moves && !gone && x >= SLAP && x < SLAP + STEP) { stop = 14; why = 'slap' }
+    const seen = stop && why === 'seen' ? 15 - stop : -1, slap = stop && why === 'slap' ? 14 - stop : -1, fall = slap - 5
+    set.classList.toggle('found', seen > 2 && picture % 4 < 2)
+
+    goods.forEach((good, i) => {
+      let at = where[i], high = 0, turn = 0, size = 1, there = at > before && at < before + LOOP - .1
+      if (i === bad) {
+        if (slap >= 0 && slap < 5) turn = picture % 2 ? 3 : -3
+        if (fall >= 0) {
+          const k = Math.min(1, (fall + 1) / FALL)
+          at += .28 * k
+          high = .46 * k * (1 - k) * 2 - .1 * k
+          turn = 150 * k
+          size = 1 - .3 * k
+          if (k === 1) { if (!gone) thud = 0; gone = true }
+        }
+        if (gone) there = false
+      }
+      // It rocks a little as the belt starts and stops, and is held still inside the scanner.
+      good.style.visibility = there ? 'visible' : 'hidden'
+      good.style.transform = `translate(calc(${(at * u + left).toFixed(1)}px - 50%), ${(-high * u).toFixed(1)}px) rotate(${turn + (stop || picture % 6 > 2 ? 0 : 1.2)}deg) scale(${size})`
+      const on = Math.abs(where[i] - SEEN) < .36 && !(i === bad && gone)
+      rays[i].style.visibility = on ? 'visible' : 'hidden'
+      if (on) rays[i].style.transform = `translateX(${((where[i] - SEEN) * 1.1 * u).toFixed(1)}px)`
+    })
+    top.style.backgroundPosition = `${(run % .932 * u).toFixed(1)}px 0`
+
+    const wide = !gone && x > SEEN - .02 && x < SLAP + .02
+    look(slap >= 4 && slap < 14 ? 3 : slap >= 0 ? 2 : wide && picture % 34 !== 0 ? 1 : 0)
+    const hop = seen >= 0 && seen < 5 ? [.05, .08, .05, 0, -.012][seen] : 0
+    guard.style.transform = `translateY(${(-hop * u).toFixed(1)}px) scale(1, ${hop < 0 ? .97 : slap === 4 ? .985 : picture % 24 < 12 ? 1 : 1.01})`
+    bucket.style.transform = `rotate(${thud < 6 ? [7, -5, 4, -2, 1, 0][thud] : 0}deg)`
+    thud++
+  }
+  shoot()
+  if (still.matches) set.classList.add('found')
+  else new IntersectionObserver(([{ isIntersecting }]) => {
+    clearInterval(timer)
+    if (!isIntersecting) return
+    if (!cats.length) [1, 2, 3, 4].forEach((n, i) => {
+      const photo = new Image()
+      photo.onload = () => { cats[i] = photo.src }
+      photo.src = guard.src.replace(/guard-\d/, `guard-${n}`)
+    })
+    timer = setInterval(shoot, 100)
+  }, { threshold: .15 }).observe(set.parentElement)
+}
+
 /* What is stolen while somebody reads this page: £659.5 million over the 181 days from January to June 2026. */
 const meter = $('[data-meter]')
 const perSecond = 659.5e6 / (181 * 24 * 60 * 60)
