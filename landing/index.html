@@ -59,9 +59,9 @@
 <header class="hero" id="top">
 
   <div class="sky" aria-hidden="true">
-    <img class="sun" src="img/sun.webp" alt="" width="520" height="520">
-    <img class="cloud a" src="img/cloud-a.webp" alt="" width="700" height="300">
-    <img class="cloud b" src="img/cloud-b.webp" alt="" width="460" height="200">
+    <i class="sun"></i>
+    <img class="cloud a" src="img/hero/cloud-a.webp" alt="" width="556" height="303">
+    <img class="cloud b" src="img/hero/cloud-b.webp" alt="" width="365" height="224">
   </div>
 
   <div class="pitch">
@@ -85,16 +85,13 @@
     </div>
   </div>
 
+  <!-- One clay scene (art/3d/hero.py): the valley, the boy and the grandmother, the water, and the grass in front of them. -->
   <div class="stage">
-    <div class="layer far" aria-hidden="true"><img src="img/day-far.webp" alt="" width="2400" height="620"></div>
-    <div class="layer mid" aria-hidden="true"><img src="img/day-mid.webp" alt="" width="2400" height="740"></div>
-
-    <div class="cast">
-      <span class="alive teen" data-person="teen"><img src="img/art-teen.webp" alt="A teenager smiling at his phone" width="854" height="1040"></span>
-      <span class="alive gran" data-person="gran"><img src="img/art-gran.webp" alt="A grandmother reading a message on her phone" width="836" height="904"></span>
-    </div>
-
-    <div class="layer front" aria-hidden="true"><img src="img/day-front.webp" alt="" width="2400" height="520"></div>
+    <picture class="land" aria-hidden="true"><source media="(max-width: 860px)" srcset="img/hero/tall.webp" width="1500" height="1382"><img src="img/hero/wide.webp" alt="" width="2400" height="1150"></picture>
+    <span class="clay boy" role="img" aria-label="A clay boy smiling at his phone"></span>
+    <span class="clay gran" role="img" aria-label="A clay grandmother reading on her phone"></span>
+    <i class="splash" aria-hidden="true"></i>
+    <picture class="ahead" aria-hidden="true"><source media="(max-width: 860px)" srcset="img/hero/tall-ahead.webp" width="1500" height="1382"><img src="img/hero/wide-ahead.webp" alt="" width="2400" height="1150"></picture>
   </div>
 </header>
 

@@ -208,7 +208,7 @@ new IntersectionObserver(([entry]) => {
   if (entry.isIntersecting) { tick(); meter.timer = setInterval(tick, still.matches ? 5000 : 120) }
 }).observe(meter)
 
-/* A scam hangs on the hook. The guardian flies by and cuts the line, the scam drops behind the meadow, and another is let down.
+/* A scam hangs on the hook. The guardian flies by and cuts the line, the scam drops into the pond, and another is let down.
    It does so by itself a few times while the page is watched, and at any time when the bait is pressed. */
 const headline = $('.headline')
 const bait = $('.bait')
@@ -250,6 +250,43 @@ function fly() {
     if (t < 1) requestAnimationFrame(step)
   })
 }
+/* The clay people and the water are posed anew several times a second, like in a stop motion film: all takes lie in one picture, and take()
+   shows one of them. The boy and the grandmother scroll, tap and blink; when something falls into the pond they look up and laugh. */
+const splash = $('.splash'), phone = matchMedia('(max-width: 860px)')
+const take = (thing, i, cols) => { thing.style.setProperty('--c', i % cols); thing.style.setProperty('--r', Math.floor(i / cols)) }
+const fetched = (src) => { const photo = new Image(); photo.src = src; return photo.decode() }
+const calm = [0, 1, 0, 1, 0, 0, 2, 3, 2, 3, 4, 3, 2, 2, 1, 0, 1, 5, 6, 6, 6, 7, 6, 0], merry = [8, 9, 9, 10, 10, 11, 12, 11, 10, 11, 12, 11, 12, 10, 13, 13]
+const crowd = $$('.stage .clay').map((who, i) => ({ who, i: i * 9, late: i }))
+if (!still.matches) for (const one of crowd) {
+  fetched(`img/hero/${one.who.classList[1]}.webp`).then(() => {
+    one.who.classList.add('on')
+    setInterval(() => {
+      if (document.hidden) return
+      if (one.glad !== undefined) {
+        const at = one.glad++ - one.late
+        take(one.who, at < 0 ? 0 : merry[at], 7)
+        if (at >= merry.length - 1) one.glad = undefined
+      } else if (++one.i % 2) take(one.who, calm[(one.i >> 1) % calm.length], 7)
+    }, 100)
+  }).catch(() => {})
+}
+const water = () => {
+  const src = new URL(`img/hero/${phone.matches ? 'tall-' : ''}splash.webp`, location.href).href
+  return fetched(src).then(() => splash.style.setProperty('--water', `url(${src})`))
+}
+/* The scam falls into the pond: faster and faster, smaller as it gets further away, and then under, where the water closes over it. */
+async function dive() {
+  await water().catch(() => {})
+  const from = bait.getBoundingClientRect(), to = splash.getBoundingClientRect(), size = phone.matches ? .4 : .38, k = to.width / (phone.matches ? 380 : 570)
+  const x = to.x + (phone.matches ? 190 : 282) * k - from.x - from.width / 2, level = to.y + (535 - (phone.matches ? 250 : 220)) * k, high = from.height * size, y = level - high / 2 - from.y - from.height / 2
+  const there = (down, turn) => `translate(${x}px, ${y + down}px) rotate(${turn}deg) scale(${size})`
+  await bait.animate([{ transform: 'none' }, { transform: 'translateY(14px) rotate(-3deg)', offset: .12, easing: 'cubic-bezier(.5, 0, .85, .55)' }, { transform: there(0, 7) }], { duration: 780, fill: 'forwards' }).finished
+  bait.animate([{ transform: there(0, 7), clipPath: 'inset(0 0 0 0)' }, { transform: there(high, 4), clipPath: 'inset(0 0 100% 0)' }], { duration: 230, fill: 'forwards' })
+  crowd.forEach((one) => { one.glad = 0 })
+  splash.style.visibility = 'visible'
+  for (let i = 0; i < 15; i++) { take(splash, i, 5); await wait(82) }
+  splash.style.visibility = ''
+}
 let at = 0, busy = false, timer
 async function cut() {
   if (busy) return
@@ -259,10 +296,12 @@ async function cut() {
     fly()
     await wait(HALF)
     headline.dataset.act = 'cut'
-    await wait(HALF)
+    await dive()
+    await wait(350)
   }
   at = (at + 1) % scams.length
   lure.innerHTML = scams[at]
+  bait.getAnimations().forEach((motion) => motion.cancel())
   headline.dataset.act = 'lower'
   if (!still.matches) await wait(1300)
   busy = false
