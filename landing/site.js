@@ -87,11 +87,13 @@
     // One hop in eight pictures: down, off, up, falling, squashed, still. In turn: height (of the name's), width, height of the letter, lean.
     const hop = [[0, 1.07, .9, 0], [.1, .96, 1.07, -3], [.17, .98, 1.03, -4], [.18, 1, 1, 2], [.1, .97, 1.05, 3], [0, 1.09, .87, 0], [0, .97, 1.04, 0], [0, 1.02, .98, 0]]
     // What lies on which letter goes along with it.
-    const riders = [[cat, [0, 1]], [$('.wordmark .bubble')[0], [2]], ...dots.map((dot) => [dot, [2]]), [$('.wordmark .mobile')[0], [5]], [heart, [6]]]
-    const starts = letters.map(() => -99), wave = () => letters.forEach((_, i) => { starts[i] = picture + 1 + i * 2 })
+    const riders = [[$('.wordmark .bubble')[0], [2]], ...dots.map((dot) => [dot, [2]]), [$('.wordmark .mobile')[0], [5]], [heart, [6]]]
+    // The cat sleeps on K and E, so these three are one piece: they hop, lean and squash together, round one point on the floor.
+    const pair = [letters[0], letters[1], cat], one = (i) => i < 2 ? 0 : i
+    const starts = letters.map(() => -99), wave = () => letters.forEach((_, i) => { starts[i] = picture + 1 + one(i) * 2 })
     set.querySelector('.wordmark').addEventListener('pointermove', ({ clientX }) => {
       const i = letters.findLastIndex((letter) => clientX > letter.getBoundingClientRect().left)
-      if (i >= 0 && picture - starts[i] > 10) starts[i] = picture + 1
+      if (i >= 0 && picture - starts[i] > 10) letters.forEach((_, n) => { if (one(n) === one(i)) starts[n] = picture + 1 })
     })
     let picture = 0, at = perches[0], to = at, left = 24, whole = 1, way = 1
     const soft = (x) => x * x * (3 - 2 * x)
@@ -106,9 +108,13 @@
       picture++
       if (picture % 4 === 0 && poses[picture / 4 % 8]) cat.src = poses[picture / 4 % 8]
       if (picture % 75 === 8) wave()
-      const tall = name.offsetHeight, ups = letters.map((letter, i) => {
+      const tall = name.offsetHeight, foot = [name.offsetWidth * .18, tall * .97]
+      for (const part of pair) part.style.transformOrigin = `${foot[0] - part.offsetLeft}px ${foot[1] - part.offsetTop}px`
+      const ups = letters.map((letter, n) => {
+        const i = one(n)
         const [up, w, h, lean] = hop[picture - starts[i]] ?? [0, 1, 1 + .012 * Math.sin(picture * .5 - i), 1.1 * Math.sin(Math.floor(picture / 2) * .42 - i * .9)]
         letter.style.transform = `translateY(${(-up * tall).toFixed(1)}px) rotate(${lean.toFixed(2)}deg) scale(${w}, ${h.toFixed(3)})`
+        if (!n) cat.style.transform = letter.style.transform
         return up * tall
       })
       const typing = picture % 48
@@ -165,6 +171,6 @@
       document.head.append(script)
     }, { rootMargin: '900px' }).observe(valley)
     new IntersectionObserver(([{ isIntersecting }]) => { seen = isIntersecting; game?.play(seen) }, { rootMargin: '-30px' }).observe(valley)
-    valley.addEventListener('pointerdown', (event) => game?.knock(event))
+    valley.addEventListener('click', (event) => game?.knock(event)) // a click, so that a finger that only scrolls does not stir the pit
   }
 }

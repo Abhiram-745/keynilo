@@ -68,7 +68,7 @@ async function pit(valley, letter, tin) {
   /* A scam in the bucket: its wall, which gets wider upwards and steers in what comes from above, and its bottom. */
   function kept(o, r, x, y, z, fat) {
     const [a, b, c] = inPot(x, y, z), far = hypot(a, b) || 1, out = far + fat - (pot.low + (pot.wide - pot.low) * clamp((c - pot.floor) / (pot.top - pot.floor), 0, 1.3))
-    if (out > 0 && c < pot.top + .5) { const n = fromPot([-a / far, -b / far, 0]); if (touch(o, [r[0] - n[0] * fat, r[1] - n[1] * fat, r[2] - n[2] * fat], n, out, .3) > 1) o.hits++ }
+    if (out > 0 && out < 1 && c < pot.top + .5) { const n = fromPot([-a / far, -b / far, 0]); if (touch(o, [r[0] - n[0] * fat, r[1] - n[1] * fat, r[2] - n[2] * fat], n, out, .3) > 1) o.hits++ }
     const deep = pot.floor - c + fat
     if (deep > 0) { if (touch(o, [r[0] - axis[0] * fat, r[1] - axis[1] * fat, r[2] - axis[2] * fat], axis, deep, .6) > 1) o.hits++; o.down = true }
   }
@@ -161,6 +161,13 @@ async function pit(valley, letter, tin) {
       const [x, y, z, w] = o.q, [a, b, c, d] = o.b, s = (w * d + x * a + y * b + z * c < 0 ? -2 : 2) / H
       for (let i = 0; i < 3; i++) o.v[i] = (o.p[i] - o.a[i]) / H
       o.w = [(-w * a + x * d - y * c + z * b) * s, (-w * b + y * d - z * a + x * c) * s, (-w * c + z * d - x * b + y * a) * s]
+    }
+    // Several balls of one body can be pushed at once. Dough never gets faster than a good throw by that.
+    for (const o of bodies) {
+      if (o.asleep || o.sink || o.held) continue
+      const fast = hypot(...o.v), round = hypot(...o.w), most = o.free ? 40 : 20
+      if (fast > most) o.v = o.v.map((x) => x * most / fast)
+      if (round > 14) o.w = o.w.map((x) => x * 14 / round)
     }
     // A little bounce, only for hard knocks: it is dough.
     for (const [o, r, n, into, other, s] of touches) {
@@ -287,9 +294,13 @@ async function pit(valley, letter, tin) {
   }
   // Loose messages that already lie there when the page is opened.
   for (let i = 0; i < 20; i++) { const u = (i * .618 + .1) % 1; make(good[i % good.length], [-5.5 + 13 * u, 31.5 + (i * 7 % 20) / 20 * (8 - 3 * abs(u - .5)), 2.4 + (i % 4) * .8], upright).w = [random() * 2, random() * 2, random() * 2] }
-  // And the scams that it caught before.
-  for (const i of [0, 1, 2, 3, 4, 5, 6]) { const o = make(bad[(i + 1) % 4], axis.map((x, k) => pot.at[k] + x * (2.2 + i * .6) + (k ? 0 : [-.7, .7, 0][i % 3])), upright, KEPT); o.caught = true; o.w = [0, i - 1, .5] }
-  for (let i = 0; i < 900; i++) tick()
+  for (let i = 0; i < 700; i++) tick()
+  // And the scams that it caught before: dropped in one after the other, so that they lie still when somebody comes.
+  for (const i of [0, 1, 2, 3, 4, 5]) {
+    const o = make(bad[(i + 1) % 4], axis.map((x, k) => pot.at[k] + x * 3.9 + (k ? 0 : [-.55, .55, 0][i % 3])), [Math.sin((90 - 25) * PI / 360), 0, 0, Math.cos((90 - 25) * PI / 360)], KEPT)
+    o.caught = true
+    for (let n = 0; n < 260; n++) tick()
+  }
 
   /* ---- Drawing. The camera of the picture: 1 k is 1/1248 of its width ---- */
   const VIEW = [130, 150, 960, 670], NEAR = 24, FAR = 60, depthA = (FAR + NEAR) / (FAR - NEAR), depthB = -2 * FAR * NEAR / (FAR - NEAR)
