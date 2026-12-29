@@ -8,6 +8,7 @@ from scipy.interpolate import CubicSpline
 from scipy.spatial import cKDTree
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from dough import clay, pressed, srgb
+from kit import blob, by_hand, grid_faces, heap, lathe, mesh, plate, put, roll, speckled
 
 out = sys.argv[1]
 plain = [a for a in sys.argv if not a.startswith('--')]
@@ -37,51 +38,6 @@ def sun(rot, power, angle, colour):
     o = bpy.data.objects.new('sun', light); o.rotation_euler = [radians(a) for a in rot]; scene.collection.objects.link(o)
 sun((46, 10, 38), 2.7, 7, (1, .96, .88))
 
-def speckled(dark, light, lo, hi, grain):
-    """Velvet: light grains on whatever looks up, fewer and fewer towards the steep sides."""
-    m = bpy.data.materials.new('grass'); m.use_nodes = True
-    n, l = m.node_tree.nodes, m.node_tree.links; p = n['Principled BSDF']; p.inputs['Roughness'].default_value = .9
-    geo, split = n.new('ShaderNodeNewGeometry'), n.new('ShaderNodeSeparateXYZ'); l.new(geo.outputs['Normal'], split.inputs[0])
-    up = n.new('ShaderNodeMapRange'); up.interpolation_type = 'SMOOTHSTEP'; l.new(split.outputs['Z'], up.inputs[0])
-    for i, value in zip((1, 2, 3, 4), (lo, hi, .27, .645)): up.inputs[i].default_value = value
-    tex = n.new('ShaderNodeTexNoise'); tex.inputs['Scale'].default_value = grain; tex.inputs['Detail'].default_value = 3; tex.inputs['Roughness'].default_value = .75; l.new(geo.outputs['Position'], tex.inputs['Vector'])
-    less = n.new('ShaderNodeMath'); less.operation = 'SUBTRACT'; l.new(up.outputs[0], less.inputs[0]); l.new(tex.outputs['Fac'], less.inputs[1])
-    edge = n.new('ShaderNodeMapRange'); l.new(less.outputs[0], edge.inputs[0]); edge.inputs[1].default_value, edge.inputs[2].default_value = -.05, .05
-    mix = n.new('ShaderNodeMix'); mix.data_type = 'RGBA'; l.new(edge.outputs[0], mix.inputs['Factor']); mix.inputs[6].default_value = srgb(dark)
-    fleck = n.new('ShaderNodeTexNoise'); fleck.inputs['Scale'].default_value = grain * 1.3; fleck.inputs['Detail'].default_value = 2; l.new(geo.outputs['Position'], fleck.inputs['Vector'])
-    dots = n.new('ShaderNodeMapRange'); l.new(fleck.outputs['Fac'], dots.inputs[0])
-    for i, value in zip((1, 2, 3, 4), (.42, .56, .62, 0)): dots.inputs[i].default_value = value
-    top = n.new('ShaderNodeMix'); top.data_type = 'RGBA'; l.new(dots.outputs[0], top.inputs['Factor']); top.inputs[6].default_value, top.inputs[7].default_value = srgb(light), srgb('#3f9563'); l.new(top.outputs[2], mix.inputs[7])
-    far = n.new('ShaderNodeMapRange'); place = n.new('ShaderNodeSeparateXYZ'); l.new(geo.outputs['Position'], place.inputs[0]); l.new(place.outputs['Y'], far.inputs[0])
-    for i, value in zip((1, 2, 3, 4), (58, 84, 0, .5)): far.inputs[i].default_value = value
-    air = n.new('ShaderNodeMix'); air.data_type = 'RGBA'; l.new(far.outputs[0], air.inputs['Factor']); l.new(mix.outputs[2], air.inputs[6]); air.inputs[7].default_value = srgb('#6fb7a2')
-    l.new(air.outputs[2], p.inputs['Base Color'])
-    return m
-
-def mesh(name, points, faces, material, smooth=True):
-    me = bpy.data.meshes.new(name); me.from_pydata([tuple(map(float, p)) for p in points], [], [tuple(map(int, f)) for f in faces]); me.update()
-    if smooth: me.shade_smooth()
-    me.materials.append(material); return me
-def put(me, where=(0, 0, 0), turn=(0, 0, 0), size=1, round_=0):
-    o = bpy.data.objects.new(me.name, me); o.location, o.rotation_euler = where, turn; o.scale = (size,) * 3 if np.isscalar(size) else size
-    scene.collection.objects.link(o)
-    if round_: m = o.modifiers.new('s', 'SUBSURF'); m.levels = m.render_levels = round_
-    return o
-def grid_faces(rows, cols, loop=False):
-    a = np.arange(rows * cols).reshape(rows, cols)
-    b = np.roll(a, -1, 1) if loop else a[:, 1:]; a = a if loop else a[:, :-1]
-    return np.stack([a[:-1], b[:-1], b[1:], a[1:]], -1).reshape(-1, 4)
-def lathe(profile, material, steps=48, wobble=0, seed=0):
-    """Turned round an upright axis: (radius, height), from the bottom up."""
-    a = np.linspace(0, 2 * pi, steps, endpoint=False); r, z = np.array(profile, float).T
-    t = np.linspace(0, 1, len(r)); fine = np.linspace(0, 1, 60); r, z = np.interp(fine, t, r), np.interp(fine, t, z)
-    if wobble:
-        q = np.random.default_rng(seed).uniform(0, 6.3, 4)
-        w = 1 + wobble * (np.sin(2 * a[None] + z[:, None] * 2.1 + q[0]) + .7 * np.sin(3 * a[None] - z[:, None] * 3.3 + q[1]))
-    else: w = 1
-    R = r[:, None] * w * np.ones((1, steps))
-    return mesh('lathe', np.stack([R * np.cos(a), R * np.sin(a), np.repeat(z[:, None], steps, 1)], -1).reshape(-1, 3), grid_faces(60, steps, True), material)
-
 # ---- The ground: one height for every place, with the pit cut into it ----
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 hill = lambda x, y, h, cx, cy, rx, ry: h * np.exp(-(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2))
@@ -91,6 +47,7 @@ def land(x, y):
     side = lambda y, crest, front, back: np.where(y < crest, np.exp(-np.abs((y - crest) / front) ** 2.4), np.exp(-((y - crest) / back) ** 2))
     left = 8.3 * np.exp(-np.abs((x + 33) / 24) ** 2.6) * side(y, 74, 11.5, 12) + 5.0 * np.exp(-((x + 7) / 9) ** 2) * side(y, 84, 12, 12)
     right = 10.0 * np.exp(-np.abs((x - 29) / 14) ** 2.2) * side(y, 74, 11.5, 12) + 3.2 * np.exp(-((x - 13) / 6) ** 2) * side(y, 72, 9, 10) + 5.5 * np.exp(-((x - 48) / 14) ** 2) * side(y, 74, 12, 12)
+    near = near + .55 * np.exp(-(((x - 10.9) / 3.1) ** 2 + ((y - 48.2) / 2.4) ** 2) ** 2)                # a little mound that the bucket is pressed into
     return np.maximum(near, left + right - 1.2)
 def lip(x, y):
     """Smaller than nothing inside the pit."""
@@ -105,24 +62,11 @@ me = mesh('land', np.stack([X, Y, ground(X, Y)], -1).reshape(-1, 3), grid_faces(
 put(me)
 
 # ---- The rolled edge of the pit ----
-def roll(line, fat, material, *press):
-    """A sausage of clay along a line, with round ends."""
-    t = np.gradient(line, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; u = np.cross(t, (0, 0, 1)); u /= np.linalg.norm(u, axis=1)[:, None]; w = np.cross(u, t); b = np.linspace(0, 2 * pi, 20, endpoint=False); n = len(line)
-    fat = np.ones(n) * fat; fat[[0, -1]] *= .4; fat[[1, -2]] *= .8
-    points = line[:, None] + fat[:, None, None] * (np.cos(b)[None, :, None] * u[:, None] + np.sin(b)[None, :, None] * w[:, None])
-    return pressed(mesh('roll', points.reshape(-1, 3), [tuple(f) for f in grid_faces(n, 20, True)] + [tuple(range(20))[::-1], tuple(range((n - 1) * 20, n * 20))], material), *press)
 a = np.linspace(-.12, pi + .12, 260); bend = lambda v: np.sign(v) * np.abs(v) ** (2 / 2.2)
 edge = np.stack([1 + bend(np.cos(a)) * np.where(np.cos(a) > 0, 20, 14.5) * 1.018, 6 + bend(np.sin(a)) * 41 * 1.018], 1)
 put(roll(np.c_[edge, land(edge[:, 0], edge[:, 1]) + .08], .62, clay('#14926a', .6, 1.6), .07, 1.0, .09, 20))
 
 # ---- Clouds, a path and daisies ----
-def heap(blobs, material, *press):
-    points, faces, n = [], [], 0
-    for x, y, z, r in blobs:
-        u = np.linspace(0, 2 * pi, 32, endpoint=False); v = np.linspace(-pi / 2 + .02, pi / 2 - .02, 20)
-        q = np.stack([np.cos(v)[:, None] * np.cos(u), np.cos(v)[:, None] * np.sin(u), np.sin(v)[:, None] * np.ones(32)], -1).reshape(-1, 3) * r + (x, y, z)
-        points.append(q); faces += [tuple(int(i) + n for i in f) for f in grid_faces(20, 32, True)] + [tuple(range(n, n + 32))[::-1], tuple(range(n + 19 * 32, n + 20 * 32))]; n += len(q)
-    return pressed(mesh('heap', np.concatenate(points), faces, material), *press)
 white = clay('#fffdf7', .5, 1.4)
 puffs = [heap(b, white, .09, .9, .09, i) for i, b in enumerate(([(-2.2, 0, 0, 1.0), (-.9, .1, .55, 1.35), (.8, 0, .4, 1.5), (2.2, 0, -.05, 1.0), (0, -.2, -.35, 1.0)], [(-1.5, 0, 0, .85), (0, 0, .45, 1.25), (1.4, 0, .02, .95)]))]
 for u_, v_, size, kind in ((66, 168, 1.1, 0), (1168, 150, 1.25, 0), (1016, 196, .8, 1)):
@@ -152,12 +96,6 @@ for t in [(104, 44, .84, 0), (30, 62, .75, 0), (146, 62, .85, 1), (60, 75, .62, 
 marks = {'land': set(scene.objects)}; before = set(scene.objects)
 
 # ---- The phone ----
-def by_hand(ring, much):
-    """The outline of a shape cut by hand: never quite straight."""
-    p = np.array(ring.segmentize(.12).coords)[:-1]; g = np.random.default_rng(len(p))
-    for _ in range(4):
-        k, f = g.normal(size=2) * 1.5, g.uniform(0, 6, 2); p = p + much * np.stack([np.sin(p @ k + f[0]), np.sin(p @ k + f[1])], 1)
-    return p
 def slab(w, h, deep, corner, soft, material, inside=None):
     """A rounded board, standing up, its face towards us."""
     from shapely.geometry import box
@@ -173,12 +111,6 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely import affinity
 def bubble(w, h, tail, corner=.42):
     return box(-w / 2, 0, w / 2, h).buffer(-corner).buffer(corner, 16).union(Polygon([(tail * w * .26 - .3, .15), (tail * w * .26 + .3, .15), (tail * w * .34, -.5)])).buffer(-.09).buffer(.22).buffer(-.13)
-def plate(shape, deep, soft, material):
-    curve = bpy.data.curves.new('b', 'CURVE'); curve.dimensions, curve.fill_mode = '2D', 'BOTH'
-    curve.extrude, curve.bevel_depth, curve.bevel_resolution = deep / 2 - soft, soft, 6
-    p = by_hand(shape.buffer(-soft, 16).exterior, .014); line = curve.splines.new('POLY'); line.points.add(len(p) - 1); line.use_cyclic_u = True
-    for q, (x, z) in zip(line.points, p): q.co = (x, z, 0, 1)
-    curve.materials.append(material); return curve
 from mathutils import Euler, Matrix
 frame, glass, cream, ink = clay('#23694e', .5, 1.4), clay('#cbe58f', .5, 1.6), clay('#f8ecd6', .5, 1), clay('#0a2419', 0)
 px, py = -13.75, 52; pz = float(land(px, py)) - .5
@@ -220,12 +152,6 @@ for i in (62, 88, 128, 158):
 marks['phone'] = set(scene.objects) - before; before = set(scene.objects)
 
 # ---- What lies in the pit: balls and many messages ----
-def blob(material, segments=48, rings=28, lumps=0, seed=0):
-    u = np.linspace(0, 2 * pi, segments, endpoint=False); v = np.linspace(-pi / 2, pi / 2, rings)
-    p = np.stack([np.cos(v)[:, None] * np.cos(u), np.cos(v)[:, None] * np.sin(u), np.sin(v)[:, None] * np.ones(segments)], -1)
-    g = np.random.default_rng(seed)
-    for _ in range(5 if lumps else 0): p = p * (1 + lumps * np.sin(2.4 * (p @ g.normal(size=3)) + g.uniform(0, 6)))[..., None]
-    return mesh('blob', p.reshape(-1, 3), grid_faces(rings, segments, True), material)
 COLOURS = {'lime': '#8bd646', 'yellow': '#ffce2b', 'cyan': '#36c3ee', 'blue': '#3572f0', 'violet': '#a173f4', 'pink': '#ff80c6', 'cream': '#fff2dc', 'orange': '#ff9233', 'red': '#ee4f42'}
 skin = {name: clay(code, .55, 1.1) for name, code in COLOURS.items()}
 balls = {name: [blob(m, lumps=.03, seed=i) for i in range(4)] for name, m in skin.items()}
@@ -288,16 +214,15 @@ marks['pit'] = set(scene.objects) - before; before = set(scene.objects)
 
 # ---- The bucket of scams ----
 from mathutils import Vector
-kept = set(scene.objects); by = 48.6; bx = (935 - 624) / FOCUS * by; bz = float(ground(bx, by)) - .06; tin = clay('#2f7ce0', .6, .8)
-put(pressed(lathe([(0, 0), (.85, 0), (1.0, .06), (1.05, .2), (1.26, 1.9), (1.36, 1.94), (1.42, 2.05), (1.5, 2.5), (1.44, 2.62), (1.32, 2.62), (1.22, 2.45), (1.02, .5), (0, .45)], tin, 96), .05, .55, .035, 9), (bx, by, bz))
+kept = set(scene.objects); by = 48.6; bx = (935 - 624) / FOCUS * by; bz = float(ground(bx, by)) - .3; tin = clay('#2f7ce0', .6, .8)
+pail = put(pressed(lathe([(0, 0), (.85, 0), (1.0, .06), (1.05, .2), (1.26, 1.9), (1.36, 1.94), (1.42, 2.05), (1.5, 2.5), (1.44, 2.62), (1.32, 2.62), (1.22, 2.45), (1.02, .5), (0, .45)], tin, 96), .05, .55, .035, 9), (bx, by, bz))
 a = np.linspace(-.05, pi + .05, 60); arc = np.stack([np.cos(a) * 1.62, -.25 - np.sin(a) * 1.15, 2.28 - np.sin(a) * 1.35], 1); b = np.linspace(0, 2 * pi, 14, endpoint=False)
 t = np.gradient(arc, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; u = np.cross(t, (0, .7, -.7)); u /= np.linalg.norm(u, axis=1)[:, None]; w = np.cross(t, u); fat = .1 + .035 * np.sin(np.linspace(0, pi, 60))[:, None, None]
 rolled = mesh('handle', (arc[:, None] + fat * (np.cos(b)[None, :, None] * u[:, None] + np.sin(b)[None, :, None] * w[:, None])).reshape(-1, 3), [tuple(f) for f in grid_faces(60, 14, True)] + [tuple(range(14))[::-1], tuple(range(59 * 14, 60 * 14))], light)
 put(pressed(rolled, .012, .3, .03, 10), (bx, by, bz))
 for x in (-1.72, 1.72): put(dot[light], (bx + x, by - .25, bz + 2.3), (0, 0, 0), (.13, .19, .19))
-for x, z, turn, tilt, way, forward, trick in ((.05, 4.02, -.06, -.1, -1, .5, 'hook'), (-.8, 3.3, -.24, -.14, -1, 0, 'parcel'), (.86, 3.28, .24, -.14, 1, .05, 'lock'), (.03, 2.86, .08, -.2, 1, -.75, 'pound')):
-    message('red', (bx + x, by + forward, bz + z), (tilt, turn, 0), .6, trick, way)
-turned = Matrix.Translation((bx, by, bz)) @ Matrix.Scale(1.35, 4) @ Matrix.Translation((-bx, -by, -bz))
+# It leans towards us, so that one can look into it and see the scams drop in. They are drawn by pit.js.
+LEAN, BIG = radians(25), 1.5; turned = Matrix.Translation((bx, by, bz)) @ Matrix.Rotation(LEAN, 4, 'X') @ Matrix.Scale(BIG, 4) @ Matrix.Translation((-bx, -by, -bz))
 bpy.context.view_layer.update()
 for o in set(scene.objects) - kept: o.matrix_world = turned @ o.matrix_world
 marks['bucket'] = set(scene.objects) - before; before = set(scene.objects)
@@ -312,6 +237,62 @@ for shape, deep, soft, m, forward in ((k, .66, .24, clay('#a0e86a', .6, 1.8), .6
     o = bpy.data.objects.new('K', pressed(plate(shape, deep, soft, m), .045, .9, .045, 12)); a = radians(-16); o.rotation_euler = (radians(90 - 5), 0, a)
     o.location = (kx + forward * sin(a), ky - forward * cos(a), .1); scene.collection.objects.link(o)
 marks['k'] = set(scene.objects) - before
+
+# ---- For pit.js, where messages fall as real bodies: python valley.py ../../img/footer/pit.bin --bodies ----
+if '--bodies' in sys.argv:
+    import gzip, json, struct
+    bpy.context.view_layer.update(); deps = bpy.context.evaluated_depsgraph_get()
+    def light(objects, faces, at=None, inks=None):
+        """Some things as one mesh with few faces: places (three of 16 bits), ink (0 board, 1 what is pressed on it, 2 red), directions."""
+        P_, N_, I_, F_, n = [], [], [], [], 0
+        for i, o in enumerate(objects):
+            full = bpy.data.meshes.new_from_object(o.evaluated_get(deps)); want = faces[i] if isinstance(faces, list) else faces
+            t = bpy.data.objects.new('t', full); scene.collection.objects.link(t); m = t.modifiers.new('d', 'DECIMATE'); count = sum(len(p.vertices) - 2 for p in full.polygons); m.ratio = min(1, want / count); m.use_collapse_triangulate = True
+            bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(t)
+            me.transform((at or Matrix.Identity(4)).inverted() @ o.matrix_world); me.calc_loop_triangles(); me.shade_smooth()
+            P_ += [tuple(v.co) for v in me.vertices]; N_ += [tuple(v.normal) for v in me.vertices]; I_ += [inks[i] if inks else 0] * len(me.vertices); F_ += [tuple(v + n for v in t.vertices) for t in me.loop_triangles]; n = len(P_)
+        P_, N_ = np.array(P_), np.array(N_); size = float(np.abs(P_).max())
+        v = np.zeros(n, [('p', '<i2', 3), ('i', '<i2'), ('n', 'i1', 4)]); v['p'] = np.round(P_ / size * 32767); v['i'] = I_; v['n'][:, :3] = np.round(N_ * 127); return v.tobytes(), np.array(F_, '<u2').tobytes(), n, len(F_) * 3, size
+    pieces = {}
+    for way_ in (-1, 1):
+        for kind in ('dots', 'lines', 'heart') + (('hook', 'lock') if way_ < 0 else ('parcel', 'pound')):
+            had = list(scene.objects); message('cream' if kind == 'heart' else 'red' if kind in tricks else 'lime', (0, 0, 40), (0, 0, 0), 1, kind, way_); bpy.context.view_layer.update(); new = [o for o in scene.objects if o not in had]
+            place = Matrix.Translation((0, 0, 40)) @ Matrix.Rotation(pi / 2, 4, 'X')
+            pieces[f'{kind}{way_}'] = light(new, [560] + [110 if kind == 'dots' else 90 if kind in ('lines', 'parcel') and i else 260 for i in range(len(new) - 1)], place, [0] + [2 if o.active_material == skin['red'] or (o.data.materials and o.data.materials[0] == skin['red']) else 1 for o in new[1:]])
+            for o in new: bpy.data.objects.remove(o)
+    slide_ = [o for o in marks['phone'] if o.name.startswith('slide')]; case = sorted((o for o in marks['phone'] if o not in slide_ and not o.name.startswith('lathe')), key=lambda o: -max(o.dimensions))[:3]
+    pieces['slide'] = light(slide_, 2600); pieces['phone'] = light(case, [700, 500, 700])
+    pieces['bucket'] = light([pail], 1800)
+    pieces['k'] = light(sorted(marks['k'], key=lambda o: o.name), [500, 500], Matrix.Translation((kx, ky, 0)))
+    # How high everything is, seen from above: the meadow, the rim, what lies in the pit, not the bucket, not the K.
+    corners, faces, n, cache = [], [], 0, {}
+    for o in set(scene.objects) - marks['phone'] - marks['k'] - marks['bucket']:
+        if o.type not in ('MESH', 'CURVE') or o.name.startswith('handle') or (o not in marks['pit'] and o not in marks['land']) or o.name.startswith(('tree', 'lathe')) and o in marks['land']: continue
+        kept_ = cache.get(o.data.name)
+        if kept_ is None:
+            me = o.data if o.type == 'MESH' else bpy.data.meshes.new_from_object(o.evaluated_get(deps)); me.calc_loop_triangles(); q = np.empty(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', q); t = np.empty(len(me.loop_triangles) * 3, 'i4'); me.loop_triangles.foreach_get('vertices', t); kept_ = cache[o.data.name] = (q.reshape(-1, 3), t.reshape(-1, 3))
+        m = np.array(o.matrix_world); q = kept_[0] @ m[:3, :3].T + m[:3, 3]
+        if q[:, 0].max() < -15 or q[:, 0].min() > 16 or q[:, 1].max() < 24 or q[:, 1].min() > 53: continue
+        near = (q[:, 0] > -17) & (q[:, 0] < 18) & (q[:, 1] > 22) & (q[:, 1] < 55); t = kept_[1][near[kept_[1]].any(1)]
+        corners.append(q); faces.append(t + n); n += len(q)
+    corners, faces = np.concatenate(corners), np.concatenate(faces); print('triangles', len(faces), flush=True)
+    gx, gy = np.arange(-15, 16.01, .1), np.arange(24, 53.01, .1); field = np.full((len(gy), len(gx)), -2.)
+    A, B, C = (corners[faces[:, i]] for i in range(3))      # how high the highest triangle over every place is
+    lo = np.ceil((np.minimum(np.minimum(A, B), C)[:, :2] - (-15, 24)) / .1).astype(int); hi = np.floor((np.maximum(np.maximum(A, B), C)[:, :2] - (-15, 24)) / .1).astype(int)
+    keep = (hi >= lo).all(1); area_ = (B[:, 0] - A[:, 0]) * (C[:, 1] - A[:, 1]) - (B[:, 1] - A[:, 1]) * (C[:, 0] - A[:, 0]); keep &= np.abs(area_) > 1e-9
+    for t in np.where(keep)[0]:
+        x0, y0, x1, y1 = max(0, lo[t, 0]), max(0, lo[t, 1]), min(len(gx) - 1, hi[t, 0]), min(len(gy) - 1, hi[t, 1])
+        if x1 < x0 or y1 < y0: continue
+        X_, Y_ = np.meshgrid(gx[x0:x1 + 1], gy[y0:y1 + 1]); a_, b_, c_ = A[t], B[t], C[t]
+        u_ = ((X_ - a_[0]) * (c_[1] - a_[1]) - (Y_ - a_[1]) * (c_[0] - a_[0])) / area_[t]; v_ = ((b_[0] - a_[0]) * (Y_ - a_[1]) - (b_[1] - a_[1]) * (X_ - a_[0])) / area_[t]
+        z_ = np.where((u_ >= -1e-6) & (v_ >= -1e-6) & (u_ + v_ <= 1 + 1e-6), a_[2] + u_ * (b_[2] - a_[2]) + v_ * (c_[2] - a_[2]), -2); part = field[y0:y1 + 1, x0:x1 + 1]; np.maximum(part, z_, out=part)
+    head = {'pieces': {}, 'field': {'x': -15, 'y': 24, 'step': .1, 'w': len(gx), 'h': len(gy), 'low': -2, 'high': 7.6}, 'bucket': {'at': [bx, by, bz], 'lean': LEAN, 'floor': .47 * BIG, 'top': 2.6 * BIG, 'low': 1.02 * BIG, 'wide': 1.24 * BIG}, 'sun': [round(v, 4) for v in (Euler([radians(a) for a in (46, 10, 38)]).to_matrix() @ Vector((0, 0, 1)))]}; body = b''
+    for name, (v, f, n, m, size) in pieces.items():
+        head['pieces'][name] = [len(body), n, len(body) + len(v), m, size]; body += v + f; body += bytes(-len(body) % 4)
+    head['field']['at'] = len(body); body += np.round(np.clip((field + 2) / 9.6, 0, 1) * 255).astype('u1').tobytes(); body += bytes(-len(body) % 4)
+    head['way'] = [len(body), len(P)]; body += np.c_[P, side, up].astype('<f4').tobytes()
+    text = json.dumps(head).encode(); text += b' ' * (-len(text) % 4)
+    raw = struct.pack('<I', len(text)) + text + body; open(out, 'wb').write(gzip.compress(raw, 9)); print('bodies', len(raw) // 1024, 'KB', {k: (v[2], v[3] // 3) for k, v in pieces.items()}, head['bucket'], head['sun']); sys.exit()
 
 # ---- The parts for the page: python valley.py folder/ width samples 1560 --parts ----
 def area(l, t_, r_, b_):
@@ -337,8 +318,11 @@ if '--parts' in sys.argv:
     for i, (name, (c, kind)) in enumerate(kinds.items()):
         had = set(scene.objects); message(c, (0, 45, 13.2), (-.22, .05, .28), 1.35, kind, -1 if i % 2 else 1); singles[name] = set(scene.objects) - had
         for o in singles[name]: o.visible_shadow = o.visible_diffuse = False
+    earth = next(o for o in marks['land'] if o.name.startswith('land'))
+    def bucket(): # without what is pressed into the ground
+        earth.is_holdout = True; shot('bucket', marks['bucket'] | {earth}, (840, 290, 1030, 520), 2 * W); earth.is_holdout = False
     jobs = {'scene': lambda: shot('scene', things - marks['k'] - marks['bucket']),
-            'k': lambda: shot('k', marks['k'], (580, 380, 860, 680), 2 * W), 'bucket': lambda: shot('bucket', marks['bucket'], (840, 290, 1030, 520), 2 * W),
+            'k': lambda: shot('k', marks['k'], (580, 380, 860, 680), 2 * W), 'bucket': bucket,
             'front': lambda: shot('front', {o for o in marks['pit'] if (o.matrix_world.translation.x - kx) * sin(radians(16)) + (o.matrix_world.translation.y - ky) * cos(radians(16)) < -.9}, (560, 540, 860, 760)),
             'wall': lambda: shot('wall', {wall}, (120, 280, 560, 560)),
             **{name: (lambda name=name: shot(f'bubble-{name}', singles[name], (544, 60, 704, 220), 2 * W)) for name in kinds}}

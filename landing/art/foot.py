@@ -1,6 +1,5 @@
 """Turns the parts that art/3d/valley.py renders into the footer's pictures in img/footer/, and prints where they stand (in k, 1/1248 of the picture's width).
-   Run: python art/3d/valley.py parts/ 2200 18 1560 --parts, then python art/foot.py parts/"""
-import json
+   Run: python art/3d/valley.py parts/ 2200 18 1560 --parts, then python art/foot.py parts/. The messages that move are drawn by pit.js, from img/footer/pit.bin: python art/3d/valley.py img/footer/pit.bin --bodies"""
 import sys
 from pathlib import Path
 import cv2
@@ -34,17 +33,6 @@ front = load('front'); H, W = front.shape[:2]
 feet = np.zeros((H, W), np.uint8); whole = cv2.resize(k[..., 3], None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)
 x, y = at(580) - at(560), at(540) - at(380)
 part = whole[y:y + H]; feet[:part.shape[0], x:x + part.shape[1]] = (part > 8)[:, :W - x]
-front[..., 3] *= np.clip(gaussian_filter(binary_dilation(feet, iterations=at(9)).astype(np.float32), 2.5), 0, 1)
+front[..., 3] *= np.clip(gaussian_filter(binary_dilation(feet, iterations=at(46)).astype(np.float32), 2.5), 0, 1)
 save('valley-front', tight(front, 560, 540, unit), 86)
 save('valley-bucket', tight(load('bucket'), 840, 290, 2 * unit), 88)
-wall = load('wall'); wall[..., :3] = scene[at(280):at(280) + wall.shape[0], at(120):at(120) + wall.shape[1], :3]
-save('valley-wall', tight(wall, 120, 280, unit), 88)
-
-# Single messages with a soft shadow under them, all in one square of the same size.
-for name in ('lime', 'cyan', 'pink', 'yellow', 'violet', 'orange', 'cream', 'blue', 'scam'):
-    a = load(f'bubble-{name}'); ys, xs = np.where(a[..., 3] > 6); cy, cx = (ys.min() + ys.max()) // 2, (xs.min() + xs.max()) // 2; r = round((xs.max() - xs.min()) * .62)
-    a = np.pad(a, ((r, r), (r, r), (0, 0)))[cy:cy + 2 * r, cx:cx + 2 * r]
-    shade = np.roll(gaussian_filter(a[..., 3], r * .07), round(r * .07), 0) / 255 * .5; top = a[..., 3] / 255; alpha = top + shade * (1 - top)
-    a = np.dstack([(a[..., :3] * top[..., None] + np.array([12, 32, 20]) * (shade * (1 - top))[..., None]) / np.maximum(alpha, 1e-3)[..., None], alpha * 255])
-    save(f'message-{name}', cv2.resize(a, (208, 208), interpolation=cv2.INTER_AREA), 86)
-print('\nway:', json.load(open(SRC / 'way.json'))['way'])
