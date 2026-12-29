@@ -84,6 +84,7 @@ internal class Licence(val name: String, val about: String, val file: String)
 
 internal val licences = listOf(
     Licence("Qwen", "Apache License 2.0, Copyright Alibaba Cloud. The checker, trained further for Keynilo", "apache-2.0.txt"),
+    Licence("SmolLM3", "Apache License 2.0, Copyright Hugging Face. The checker on phones with a lot of memory, trained further for Keynilo", "apache-2.0.txt"),
     Licence("SmolVLM 500M Instruct", "Apache License 2.0. Optional screenshot checker", "apache-2.0.txt"),
     Licence("Lottie and Okio", "Apache License 2.0. Play the moving pictures", "apache-2.0.txt"),
     Licence("ZXing", "Apache License 2.0. Offline QR code reader", "apache-2.0.txt"),

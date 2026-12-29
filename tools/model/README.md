@@ -16,6 +16,7 @@ few minutes first.
 
 | | |
 |---|---|
+| `HuggingFaceTB/SmolLM3-3B` | **On phones with 12 GB of memory or more**, round 4 below. 1.9 GB |
 | `Qwen/Qwen2.5-1.5B-Instruct` | **In the app now**, the blend of round 3 below. 986 MB |
 | `Qwen/Qwen3-0.6B` | **On phones with less memory**, the blend of round 3 below. 397 MB and faster |
 
@@ -52,7 +53,30 @@ cured that, but each result was worse than before at something else, such as dis
 The gains outside phone notices are small, and several candidates were compared on these same messages, so do not read much into them.
 Round 3b had only 120 of the harmless notices that `expand.py` wrote. With all 571, the models trusted short service texts too much.
 
-Both are Apache 2.0. Qwen3.5-0.8B does not fit yet: the app's bridge keeps the system prompt in memory and forgets each message
+### Round 4: more messages, bigger models
+
+About 50,000 messages in place of 35,000. 15,345 of them are new: `imagine.py` had Qwen3-8B write messages for the 180 situations in
+`situations.txt`, and sort them again without knowing what was asked for. Only those that it sorted as meant are used.
+
+On one in five of the test messages, 335 in all, with the model alone:
+
+| | Large, blend (round 3) | Qwen3-1.7B | SmolLM3-3B |
+|---|---|---|---|
+| Risky messages noticed (158) | 147 | 147 | 148 |
+| Harmless ones flagged (177) | 8 | 14 | 4 |
+
+Qwen3-1.7B is no better than the large one, so it is not used. SmolLM3-3B in the app, on Careful, against the large one:
+
+| | Large, blend | SmolLM3-3B |
+|---|---|---|
+| Unseen messages (467) | 412 right | 425 right |
+| ... distress noticed (97) | 87 | 91 |
+| ... harmless flagged (213) | 9 | 3 |
+| Harmless phone notices flagged (90) | 1 | 2 |
+
+Not measured: Balanced, and time and battery on a real phone.
+
+All of these models are Apache 2.0. Qwen3.5-0.8B does not fit yet: the app's bridge keeps the system prompt in memory and forgets each message
 after it, and that model's memory cannot be cut back like that.
 
 `safety_llama.cpp` sees from the model whether to write the ChatML layout of Qwen or the one of Llama. The system prompt, the grammar
@@ -68,6 +92,9 @@ and the JSON stay the same.
 | [Measuring Hate Speech](https://huggingface.co/datasets/ucberkeley-dlab/measuring-hate-speech), UC Berkeley D-Lab | insults, threats, hate, and friendly comments | CC BY 4.0 |
 | [Everyday English Conversations](https://huggingface.co/datasets/lin-says/everyday-english-conversations), Lin Says | everyday chat | CC BY 4.0 |
 | [SMS OTP](https://huggingface.co/datasets/alusci/sms-otp-spam-dataset) | login codes | MIT |
+| [Synthetic phishing emails](https://huggingface.co/datasets/DaveyD347/synthetic-phishing-emails), DaveyD347 | scam and ordinary emails | Apache 2.0 |
+| Phishing email dataset (synthetic), infosec4tc on Hugging Face | scam and ordinary emails | CC BY 4.0 |
+| `imagine.py` with `situations.txt` | messages about every kind of danger, and harmless ones close to them | Written by Qwen3-8B (Apache 2.0) for this app |
 | `written/` | distress, bullying, blackmail, secrecy, codes, and harmless messages that sound like them | Written by a language model for this app |
 | `kit/data/train.jsonl` of run 2, if attached to the notebook as a private dataset | the examples the model in the app learned from, without its scam reports (they come from Scam Shield above) | Same open sources, and messages made up for run 2 |
 | `own_rules.txt`, `ordinary_chat.txt` | what the app's own rules were made from | This repository |
@@ -78,6 +105,7 @@ and the JSON stay the same.
 - `expand.py` asks a larger open model for other people's versions of the written messages. The run goes on without it if it fails.
 - `written/round2.txt` answers what the first round got wrong on run 2's old test file, not on the test set below.
 - `written/round3.txt` has phone and account notices, and the scams that copy them.
+- `device_check.txt` (115 messages of all kinds) is only for testing.
 - The labels of the scams come from patterns in `prepare.py`, not from a person reading each one.
 
 ## The test set

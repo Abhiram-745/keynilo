@@ -48,7 +48,7 @@ You can delete your account in the app: *Settings*, then *Account*, then *Delete
 
 ## What it costs
 
-Keynilo is free, with no ads. Your phone company may charge you for data. The AI model is a one-time download of about 986 MB, or 397 MB on phones with less memory,
+Keynilo is free, with no ads. Your phone company may charge you for data. The AI model is a one-time download of about 986 MB, or 1.9 GB on phones with 12 GB of memory or more, or 397 MB on phones with less memory,
 and the screenshot reader, if you want it, is about 546 MB, so use Wi-Fi if you can.
 
 ## An early version

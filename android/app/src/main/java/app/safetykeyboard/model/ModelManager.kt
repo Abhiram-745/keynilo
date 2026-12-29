@@ -82,7 +82,7 @@ class ModelManager internal constructor(
     private fun waiting(again: Boolean = false) = ModelState.Waiting(downloader.saved, !settings.mobileDataAllowed, again)
 
     init {
-        // A model from an older version of the app is of no use any more, and it takes up close to 1 GB.
+        // A model from an older version of the app is of no use any more, and it takes up as much as 2 GB.
         io.launch {
             context.filesDir.listFiles { f -> f.name.startsWith("model") && ".gguf" in f.name && f != downloader.part && !f.name.startsWith(target.name) }?.forEach { it.delete() }
         }
