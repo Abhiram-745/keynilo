@@ -61,7 +61,7 @@ async function pit(valley, letter, tin) {
     const body = {
       piece: `${kind}${side}`, board: linear(colours[colour]), ink: linear(ink), scam: colour === 'red', size, p, q: [...q], v: [0, 0, 0], w: [0, 0, 0], a: [...p], b: [...q],
       side,
-      still: 0, lain: 0, asleep: false, squash: 0, push: 0, flat: [0, 0, 1], seen: 1, at: 0, hits: 0, age: 0
+      still: 0, lain: 0, most: .7, asleep: false, squash: 0, push: 0, flat: [0, 0, 1], seen: 1, at: 0, hits: 0, age: 0
     }
     bodies.push(grow(body, size))
     return body
@@ -120,7 +120,7 @@ async function pit(valley, letter, tin) {
       o.age += H
       o.a[0] = o.p[0]; o.a[1] = o.p[1]; o.a[2] = o.p[2]; for (let i = 0; i < 4; i++) o.b[i] = o.q[i]
       o.v[2] -= G * H
-      if (o.slide) ride(o)
+      if (o.slide) ride(o); else if (o.aim) { if (o.lain > .12) o.aim = null; else for (let i = 0; i < 2; i++) o.v[i] += (o.aim[i] - o.v[i]) * 9 * H }
       for (let i = 0; i < 3; i++) o.p[i] += o.v[i] * H
       spin(o.q, o.w, H)
     }
@@ -184,15 +184,16 @@ async function pit(valley, letter, tin) {
     }
     for (const o of bodies) {
       if (o.asleep || o.sink || o.held) continue
-      if (o.down && !o.slide) o.lain += H
-      const old = min(1, o.lain / .7), calm = o.down ? 1 - (2.2 + 9 * old) * H : 1 - .1 * H, slow = o.down ? 1 - (5 + 14 * old) * H : 1 - .15 * H // dough does not roll about for long
+      if (o.down && !o.slide) { o.lain += H; if (!o.caught) o.v[2] = min(o.v[2], o.most) } // soft: what lands does not jump up again
+      const old = min(1, o.lain / .7), calm = o.down ? 1 - (3.4 + 9 * old) * H : 1 - .1 * H, slow = o.down ? 1 - (5 + 4 * old) * H : 1 - .15 * H // dough does not roll about for long
       for (let i = 0; i < 3; i++) { o.v[i] *= calm; o.w[i] *= slow }
-      if (!o.slide && !o.free && !o.caught && o.lain < .7) { // it would rather land with its face up and towards us
+      const edge = !o.slide && !o.free && !o.caught && o.lain < 3 && abs(turn(o.q, [0, 0, 1])[2]) < .5 // still standing on its edge: it tips over
+      if (!o.slide && !o.free && !o.caught && (o.lain < .7 || edge)) { // it would rather land with its face up and towards us
         const face = turn(o.q, [0, 0, 1]), want = cross(face, [0, -.72, .7]), top = turn(o.q, [0, 1, 0]), right = cross(top, [0, .7, .72])
         for (let i = 0; i < 3; i++) o.w[i] += (want[i] * (face[1] > .2 ? 60 : 34) + right[i] * 9 - o.w[i] * 3) * H
       }
-      o.still = hypot(...o.v) + hypot(...o.w) * .3 < .32 ? o.still + H : 0
-      if (o.still > .25 && !o.slide) { o.asleep = true; o.v = [0, 0, 0]; o.w = [0, 0, 0] }
+      o.still = hypot(...o.v) + hypot(...o.w) * .3 < .2 ? o.still + H : 0
+      if (o.still > .4 && !o.slide && !edge) { o.asleep = true; o.most = .7; o.v = [0, 0, 0]; o.w = [0, 0, 0] }
       o.down = false
     }
   }
@@ -202,7 +203,11 @@ async function pit(valley, letter, tin) {
   const along = (x, y, z, t) => { const [a, b, c] = frame(t, 0), d = ahead(t); return t + ((x - a) * d[0] + (y - b) * d[1] + (z - c) * d[2]) / step }
   function ride(o) {
     o.at = along(...o.p, along(...o.p, o.at))
-    if (o.at > steps - 1.5 + .42 * o.size / step) { o.slide = false; if (!o.scam) { o.v = free(o); o.w = [2 + random() * 2, random() * 3 - 1, random() * 3 - 1.5] } return }
+    if (o.at > steps - 1 + .5 * o.size / step) { // off the end: it tips forward and falls, never up
+      o.slide = false; o.v[2] = min(o.v[2], 0)
+      if (!o.scam) { o.aim = free(o); const d = ahead(o.at); o.w = cross([0, 0, 1], d).map((x) => x * (1.5 + random() * 1.5)) }
+      return
+    }
     const d = ahead(o.at), up = frame(o.at, 6), top = turn(o.q, [0, 1, 0]), face = turn(o.q, [0, 0, 1]), v = dot(o.v, d)
     // It leans into the bend like somebody on a slide, and looks at us as far as the walls let it.
     const next = ahead(min(steps - 2, o.at + 6)), bend = [next[0] - d[0], next[1] - d[1], 0], want = unit([up[0] + bend[0] * v * v * .05, up[1] + bend[1] * v * v * .05, up[2]])
@@ -210,14 +215,15 @@ async function pit(valley, letter, tin) {
     const a = cross(top, want), b = cross(face, unit([out[0], out[1] - .35, out[2]]))
     for (let i = 0; i < 3; i++) { o.w[i] += (a[i] * 420 + b[i] * 130 - o.w[i] * 17) * H; o.v[i] += d[i] * ((o.pace - v) * .9 + max(0, 2.4 - v) * 6) * H }
   }
-  /* It hops off the end to where the most room is, so that they do not pile up on one spot, and not next to one of its own colour. */
+  /* How fast it drifts while it falls (across, away): about as it slid, a little towards where there is room and none of its own colour. */
   function free({ p, board }) {
     let best, most = -1
     for (let i = 0; i < 14; i++) {
-      const x = -6 + random() * 4.6, y = 34.5 + random() * 6, room = min(4, ...bodies.map((d) => d.slide || d.sink || d.caught ? 4 : hypot(d.p[0] - x, d.p[1] - y) * (`${d.board}` === `${board}` ? .5 : 1))) - hypot(x + 3, y - 39) * .12
-      if (room > most) { most = room; best = [x, y, height(x, y) + .3] }
+      const v = [-.5 + random() * 3.5, -2 - random() * 7], x = p[0] + v[0] * .4, y = p[1] + v[1] * .5
+      const room = min(4, ...bodies.map((d) => d.p === p || d.slide || d.sink || d.caught ? 4 : hypot(d.p[0] - x, d.p[1] - y) * (`${d.board}` === `${board}` ? .5 : 1)))
+      if (room > most) { most = room; best = v }
     }
-    return throwTo(p, best, .5 + .035 * hypot(best[0] - p[0], best[1] - p[1]))
+    return best
   }
   function gutter(o, r, x, y, z, fat) {
     const t = along(x, y, z, o.at)
@@ -284,20 +290,24 @@ async function pit(valley, letter, tin) {
       if (o === but || o.slide || o.free || o.caught || o.sink) continue
       const a = o.p[0] - x, b = o.p[1] - y, far = hypot(a, b), k = max(0, 1 - far / 4)
       if (!k) continue
-      wake(o); o.lain = 0; o.v[2] += hard * k * (.7 + random() * .5); o.v[0] += a / (far + 1) * hard * .22 * k; o.v[1] += b / (far + 1) * hard * .22 * k
+      wake(o); o.lain = 0; o.most = 9; o.v[2] += hard * k * (.7 + random() * .5); o.v[0] += a / (far + 1) * hard * .22 * k; o.v[1] += b / (far + 1) * hard * .22 * k
       for (let i = 0; i < 3; i++) o.w[i] += (random() - .5) * 4 * k
     }
   }
-  const MOST = 18, beside = ([x, y]) => (abs((x - 1) / (x > 1 ? 20 : 14.5)) ** 2.2 + abs((y - 6) / 41) ** 2.2) ** (1 / 2.2) > .985
+  const MOST = 15, beside = ([x, y]) => (abs((x - 1) / (x > 1 ? 20 : 14.5)) ** 2.2 + abs((y - 6) / 41) ** 2.2) ** (1 / 2.2) > .985
   function world(h) {
     time += h
     wait -= h
     if (wait < 0 && !bodies.some((o) => o.slide && o.at < 26)) { send(); wait = count % 4 === 3 ? 2.4 : 1.7 }
     perform(h)
-    // Once there are many, the oldest one that carries nothing sinks into the pit, one at a time, so that the others stay where they are.
+    // Once there are many, one that carries nothing sinks into the pit where it is fullest, the oldest first, one at a time, so that the others stay where they are.
     const lying = bodies.filter((o) => o.asleep && !o.sink && !o.scam)
     if (lying.length > MOST && !bodies.some((o) => o.sink && !o.caught)) {
-      const bare = lying.find((o) => !bodies.some((d) => d !== o && !d.slide && !d.free && d.p[2] > o.p[2] + .1 && hypot(d.p[0] - o.p[0], d.p[1] - o.p[1]) < 1.35))
+      let bare, most = -1
+      for (const o of lying) {
+        const by = bodies.filter((d) => d !== o && !d.slide && !d.free && hypot(d.p[0] - o.p[0], d.p[1] - o.p[1]) < 1.35)
+        if (by.length > most && !by.some((d) => d.p[2] > o.p[2] + .1)) { most = by.length; bare = o }
+      }
       if (bare) bare.sink = .0001
     }
     for (const o of bodies) {
