@@ -1,4 +1,4 @@
-/* The clay plane's flight, in stop motion: a closed route in 3D that never leaves the page. It turns, banks and climbs along the way. */
+/* The clay plane's flight: a closed route in 3D that never leaves the page. It turns, banks and climbs along the way. */
 const still = matchMedia('(prefers-reduced-motion: reduce)')
 
 /* Each route is a ring of points in a box: across, down, and depth (0 is nearest). The curve runs smoothly between them.
@@ -72,28 +72,11 @@ function pose(route, time) {
 
 export { skies, chart, pose }
 
-/* The clay plane was photographed from four sides, with its nose to the right. Which picture shows it, and whether it is turned over:
-   the heading is 0 to the right, 90 towards you, 180 to the left and 270 away from you. */
-function view(yaw) {
-  const to = ((-yaw * 180 / Math.PI) % 360 + 360) % 360
-  if (to < 22 || to > 338) return ['side', 1]
-  if (to < 66) return ['near', 1]
-  if (to < 114) return ['front', 1]
-  if (to < 158) return ['near', -1]
-  if (to < 202) return ['side', -1]
-  return ['back', to < 270 ? -1 : 1]
-}
-
 export function fly(host) {
   if (still.matches) return
   const holder = host.querySelector('.plane'), plane = holder.querySelector('img'), smoke = host.querySelector('.smoke')
-  const pen = smoke.getContext('2d'), photos = {}
-  for (const name of ['side', 'near', 'front', 'back']) for (const n of [1, 2, 3]) {
-    const photo = new Image()
-    photo.onload = () => { photos[`${name}-${n}`] = photo.src }
-    photo.src = plane.src.replace('near-1', `${name}-${n}`)
-  }
-  let sky, route, unit, dense, time = 0, picture = 0
+  const pen = smoke.getContext('2d'), show = flier(plane)
+  let sky, route, unit, dense, time = 0
   const measure = () => {
     const next = skies[host.dataset.sky || (innerWidth <= 640 ? 'tall' : 'wide')]
     if (next !== sky) { sky = next; route = chart(sky); time = 0 }
@@ -106,11 +89,10 @@ export function fly(host) {
   }
 
   function draw() {
-    const { x, y, away, front, yaw, pitch, bank, size } = pose(route, time), [name, way] = view(yaw)
+    const { x, y, away, front, yaw, pitch, bank, size } = pose(route, time), heading = -yaw * 180 / Math.PI, way = Math.cos(yaw) < 0 ? -1 : 1
     holder.style.translate = `${x * unit}px ${y * unit}px`
-    const src = photos[`${name}-${picture % 3 + 1}`]
-    if (src) plane.src = src
-    plane.style.transform = `scale(${(size * way).toFixed(3)}, ${size.toFixed(3)}) rotate(${(name === 'front' ? bank * 24 : -pitch * 50 + bank * 6).toFixed(1)}deg)`
+    show(heading, time)
+    holder.firstElementChild.style.transform = `scale(${size.toFixed(3)}) rotate(${(-pitch * 50 * Math.cos(yaw) + bank * (6 * way + 14 * Math.abs(Math.sin(yaw)))).toFixed(2)}deg)`
     smoke.style.zIndex = away ? 2 : 1
     holder.style.zIndex = front && !sky.back ? 4 : 1 // round the headline: across the front, and back behind it
 
@@ -136,11 +118,17 @@ export function fly(host) {
   measure()
   new ResizeObserver(measure).observe(host)
   host.classList.add('up')
-  // Stop motion: ten pictures a second.
-  let timer
+  let on = false, last
+  const step = (now) => {
+    if (!on) return
+    time += Math.min(.05, (now - (last ?? now)) / 1000)
+    last = now
+    draw()
+    requestAnimationFrame(step)
+  }
   new IntersectionObserver(([{ isIntersecting }]) => {
-    clearInterval(timer)
-    if (isIntersecting) timer = setInterval(() => { time += .1; picture++; draw() }, 100)
+    if (isIntersecting && !on) { last = undefined; requestAnimationFrame(step) }
+    on = isIntersecting
   }).observe(host)
 }
 
