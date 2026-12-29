@@ -14,6 +14,8 @@ function count(figure) {
   })
 }
 
+const fetched = (src) => { const photo = new Image(); photo.src = src; return photo.decode() }
+
 /* Headlines and people come in when they are first seen. */
 const entrance = new IntersectionObserver((entries) => {
   for (const { isIntersecting, target } of entries) {
@@ -23,9 +25,9 @@ const entrance = new IntersectionObserver((entries) => {
     target.querySelectorAll('[data-count]').forEach(count)
   }
 }, { threshold: .25 })
-$$('[data-rise], .stolen, .count, .warning, .diary').forEach((el) => entrance.observe(el))
+$$('[data-rise], .stolen, .count, .warning').forEach((el) => entrance.observe(el))
 
-/* Stop motion. The clay hook and the airliner are shown ten pictures a second, like a film made of photos: every movement
+/* Stop motion. The scam on its hook and the airliner are shown ten pictures a second, like a film made of photos: every movement
    inside a set is held between two pictures, and the clay itself changes between three takes, name.webp, name.2.webp and name.3.webp. */
 const sets = new Set()
 if (!still.matches) {
@@ -119,6 +121,30 @@ if (!still.matches) {
     clearInterval(timer)
     if (isIntersecting) timer = setInterval(shoot, 100)
   }).observe(ringer)
+}
+
+/* The clay films on the feature cards: nine takes a second, a rest at the start and at the end, and only while the card is in view. */
+const films = { post: [26, 5, 16], houses: [24, 6, 12], diary: [28, 5, 10] }
+if (!still.matches) for (const film of $$('.film')) {
+  const name = film.dataset.film, [count, before, after] = films[name], length = before + count + after
+  let tick = 0, timer, ready
+  const shoot = () => {
+    const i = Math.max(0, Math.min(count - 1, tick++ % length - before))
+    film.style.setProperty('--c', i % 4)
+    film.style.setProperty('--r', Math.floor(i / 4))
+  }
+  new IntersectionObserver(([{ isIntersecting }]) => {
+    clearInterval(timer)
+    if (!isIntersecting) return
+    const src = new URL(`img/cards/${name}.webp`, location.href).href
+    ready ??= fetched(src).then(() => {
+      tick = 0
+      film.style.setProperty('--sheet', `url(${src})`)
+      film.style.setProperty('--rows', Math.ceil(count / 4))
+      film.classList.add('on')
+    }).catch(() => {})
+    timer = setInterval(shoot, 110)
+  }, { rootMargin: '60px' }).observe(film)
 }
 
 /* The security check, in stop motion. The belt carries messages, emails, websites and links through the scanner and stops twice for each scam:
@@ -254,11 +280,10 @@ function fly() {
    shows one of them. The boy and the grandmother scroll, tap and blink; when something falls into the pond they look up and laugh. */
 const splash = $('.splash'), phone = matchMedia('(max-width: 860px)')
 const take = (thing, i, cols) => { thing.style.setProperty('--c', i % cols); thing.style.setProperty('--r', Math.floor(i / cols)) }
-const fetched = (src) => { const photo = new Image(); photo.src = src; return photo.decode() }
 const calm = [0, 1, 0, 1, 0, 0, 2, 3, 2, 3, 4, 3, 2, 2, 1, 0, 1, 5, 6, 6, 6, 7, 6, 0], merry = [8, 9, 9, 10, 10, 11, 12, 11, 10, 11, 12, 11, 12, 10, 13, 13]
 const crowd = $$('.stage .clay').map((who, i) => ({ who, i: i * 9, late: i }))
 if (!still.matches) for (const one of crowd) {
-  fetched(`img/hero/${one.who.classList[1]}.webp`).then(() => {
+  fetched(`img/hero/${one.who.classList[1]}-takes.webp`).then(() => {
     one.who.classList.add('on')
     setInterval(() => {
       if (document.hidden) return
@@ -270,22 +295,53 @@ if (!still.matches) for (const one of crowd) {
     }, 100)
   }).catch(() => {})
 }
-const water = () => {
-  const src = new URL(`img/hero/${phone.matches ? 'tall-' : ''}splash.webp`, location.href).href
-  return fetched(src).then(() => splash.style.setProperty('--water', `url(${src})`))
+const bath = () => {
+  const src = (name) => new URL(`img/hero/${name}.webp`, location.href).href, wet = src(phone.matches ? 'splash-tall' : 'splash-wide'), fall = src('fall')
+  splash.style.setProperty('--water', `url(${wet})`)
+  bait.style.setProperty('--fall', `url(${fall})`)
+  return Promise.allSettled([fetched(wet), fetched(fall)])
 }
-/* The scam falls into the pond: faster and faster, smaller as it gets further away, and then under, where the water closes over it. */
+/* Runs a movement for so many milliseconds; step gets 0 to 1. */
+const play = (long, step) => new Promise((done) => {
+  const start = performance.now()
+  const next = (now) => { const p = Math.min(1, Math.max(0, now - start) / long); step(p); p < 1 ? requestAnimationFrame(next) : done() }
+  requestAnimationFrame(next)
+})
+/* The scam falls into the pond: the cut line lets it jump up a little, then it tumbles over backwards, faster and faster, and lands flat on the water.
+   When the splash is over it bobs up once more, rocks, and goes under. The angles are those of spin() in art/3d/fall.py. */
+const tumble = $('.tumble'), face = $('.face')
 async function dive() {
-  await water().catch(() => {})
-  const from = bait.getBoundingClientRect(), to = splash.getBoundingClientRect(), size = phone.matches ? .4 : .38, k = to.width / (phone.matches ? 380 : 570)
-  const x = to.x + (phone.matches ? 190 : 282) * k - from.x - from.width / 2, level = to.y + (535 - (phone.matches ? 250 : 220)) * k, high = from.height * size, y = level - high / 2 - from.y - from.height / 2
-  const there = (down, turn) => `translate(${x}px, ${y + down}px) rotate(${turn}deg) scale(${size})`
-  await bait.animate([{ transform: 'none' }, { transform: 'translateY(14px) rotate(-3deg)', offset: .12, easing: 'cubic-bezier(.5, 0, .85, .55)' }, { transform: there(0, 7) }], { duration: 780, fill: 'forwards' }).finished
-  bait.animate([{ transform: there(0, 7), clipPath: 'inset(0 0 0 0)' }, { transform: there(high, 4), clipPath: 'inset(0 0 100% 0)' }], { duration: 230, fill: 'forwards' })
+  await bath()
+  const from = bait.getBoundingClientRect(), to = splash.getBoundingClientRect(), tall = phone.matches, k = to.width / (tall ? 380 : 570), wide = bait.offsetWidth, middle = bait.offsetHeight * .6676
+  const x = to.x + (tall ? 190 : 282) * k - from.x - from.width / 2, y = to.y + (535 - (tall ? 250 : 220)) * k - from.y - from.height * .6676, last = tall ? .54 : .6
+  const pose = (across, down, size, under) => {
+    bait.style.transform = `translate(${across}px, ${down}px) scale(${size})`
+    bait.style.clipPath = under ? `inset(-60% -60% ${bait.offsetHeight - middle - (y - down) / size}px -60%)` : ''
+  }
+  bait.classList.add('falls')
+  await play(860, (p) => {
+    take(tumble, Math.min(19, Math.floor(p * 20)), 6)
+    face.style.transform = `perspective(${wide * 6.2}px) rotateZ(${-16 * p}deg) rotateX(${438 * p ** 1.12}deg) rotateY(${26 * Math.sin(Math.PI * p)}deg) translateZ(${wide * .09}px)`
+    pose(x * p, y * (1.5 * p * p - .5 * p), 1 / (1 + (1 / last - 1) * p))
+  })
+  face.style.visibility = 'hidden'
   crowd.forEach((one) => { one.glad = 0 })
   splash.style.visibility = 'visible'
-  for (let i = 0; i < 15; i++) { take(splash, i, 5); await wait(82) }
-  splash.style.visibility = ''
+  const spray = (async () => {
+    for (let i = 0; i < 15; i++) { take(splash, i, 5); await wait(82) }
+    splash.style.visibility = ''
+  })()
+  const deep = wide * last * .47
+  await play(150, (p) => pose(x, y + deep * p, last, true))
+  await wait(620)
+  const waves = [0, 620, 1150].map((delay) => $('.ring').animate([{ opacity: 0, transform: 'scale(.72)' }, { opacity: 1, offset: .15 }, { opacity: 0, transform: 'scale(1.75)' }], { duration: 1000, delay, easing: 'ease-out' }))
+  await play(1500, (p) => {
+    take(tumble, 20 + Math.min(5, Math.floor(p * 6)), 6)
+    const up = p < .22 ? Math.sin(p / .22 * Math.PI / 2) * .82 : p < .66 ? .7 + .12 * Math.cos((p - .22) * 21) : .7 - 1.7 * ((p - .66) / .34) ** 1.7
+    pose(x, y + wide * last * (.62 - .72 * up), last, true)
+  })
+  await Promise.all([spray, waves[2].finished])
+  bait.style.visibility = 'hidden'
 }
 let at = 0, busy = false, timer
 async function cut() {
@@ -301,7 +357,8 @@ async function cut() {
   }
   at = (at + 1) % scams.length
   lure.innerHTML = scams[at]
-  bait.getAnimations().forEach((motion) => motion.cancel())
+  bait.classList.remove('falls')
+  for (const thing of [bait, face]) for (const rule of ['transform', 'clip-path', 'visibility']) thing.style.removeProperty(rule)
   headline.dataset.act = 'lower'
   if (!still.matches) await wait(1300)
   busy = false

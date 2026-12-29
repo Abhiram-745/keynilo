@@ -14,7 +14,7 @@
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage_grotesque_extrabold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/dm_sans_medium.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="img/clay/hook.webp" as="image">
+<link rel="preload" href="img/hero/scam.webp" as="image">
 <link rel="stylesheet" href="style.css">
 <script>document.documentElement.classList.add('js')</script>
 <script src="vendor/embla-carousel.umd.js" defer></script>
@@ -31,7 +31,6 @@
   <symbol id="logo" viewBox="12 14 77 76"><path d="M22 20Q22 16 26 16H39Q43 16 43 20V43L64 18Q65.7 16 68.3 16H84Q88.5 16 85.6 19.5L61.5 48.5L87 80Q89.8 83.5 85.3 83.5H69Q66.5 83.5 64.8 81.5L43 55V62C43 77 32 85.5 13 88C20 82 22 75 22 67Z"/></symbol>
   <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 4v14M5.5 12 12 18.5 18.5 12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="spark" viewBox="0 0 68 86"><path d="M33 0C39 29 42 36 68 43C41 48 39 56 34 86C28 56 25 49 0 44C24 37 29 29 33 0Z"/></symbol>
-  <symbol id="rays" viewBox="0 0 106 92"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="10" d="M11 49 25 7M40 64Q56 41 82 23M58 83 100 72"/></symbol>
 </svg>
 
   <nav class="bar" aria-label="Main">
@@ -71,8 +70,9 @@
         <div class="swing">
           <i class="rope" aria-hidden="true"></i>
           <button class="bait" type="button" aria-label="Cut this scam text loose and see another">
-            <img src="img/clay/hook.webp" data-takes alt="" width="484" height="734" fetchpriority="high" decoding="sync">
-            <span class="lure">Your account is locked. Send us the <span>6-digit</span> code now.</span>
+            <img src="img/hero/scam.webp" data-takes alt="" width="684" height="1078" fetchpriority="high" decoding="sync">
+            <i class="tumble" aria-hidden="true"></i>
+            <span class="face"><span class="lure">Your account is locked. Send us the <span>6-digit</span> code now.</span></span>
           </button>
         </div>
       </div>
@@ -85,13 +85,13 @@
     </div>
   </div>
 
-  <!-- One clay scene (art/3d/hero.py): the valley, the boy and the grandmother, the water, and the grass in front of them. -->
+  <!-- One clay scene (art/3d/hero.py): the valley, the boy and the grandmother, and the water. -->
   <div class="stage">
-    <picture class="land" aria-hidden="true"><source media="(max-width: 860px)" srcset="img/hero/tall.webp" width="1500" height="1382"><img src="img/hero/wide.webp" alt="" width="2400" height="1150"></picture>
+    <picture class="land" aria-hidden="true"><source media="(max-width: 860px)" srcset="img/hero/meadow-tall.webp" width="1500" height="1382"><img src="img/hero/meadow-wide.webp" alt="" width="2400" height="1150"></picture>
     <span class="clay boy" role="img" aria-label="A clay boy smiling at his phone"></span>
     <span class="clay gran" role="img" aria-label="A clay grandmother reading on her phone"></span>
     <i class="splash" aria-hidden="true"></i>
-    <picture class="ahead" aria-hidden="true"><source media="(max-width: 860px)" srcset="img/hero/tall-ahead.webp" width="1500" height="1382"><img src="img/hero/wide-ahead.webp" alt="" width="2400" height="1150"></picture>
+    <i class="ring" aria-hidden="true"></i>
   </div>
 </header>
 
@@ -152,21 +152,7 @@
           <h2 data-rise><span class="line"><span>Live</span></span> <span class="line"><span>checks.</span></span></h2>
           <p>Pick your apps. Keynilo flags scams and bullying as notifications come in.</p>
         </div>
-        <div class="post">
-          <svg class="post-route" viewBox="0 0 600 160" aria-hidden="true">
-            <path d="M-70 112C30 100 72 16 164 59S283 136 302 89C316 41 230 54 251 88S354 159 460 62"/>
-          </svg>
-          <svg class="airmail" viewBox="0 0 144 102" aria-hidden="true">
-            <rect width="144" height="102" rx="10" fill="#fffdf3"/>
-            <path d="M4 99 65 41Q72 35 80 41L140 99" fill="#ffefc4"/>
-            <path d="M1 16 64 71Q72 78 81 70L143 16V8H1" fill="#e7c879"/>
-            <path d="M0 10Q1 0 10 0H134Q144 0 144 10L79 62Q72 68 65 62Z" fill="#fffdf3"/>
-            <circle cx="72" cy="61" r="19" fill="#ed5437"/>
-            <svg x="60" y="49" width="24" height="24"><use href="#logo" fill="#fff7d8"/></svg>
-          </svg>
-          <svg class="rays" aria-hidden="true"><use href="#rays"/></svg>
-          <span class="alive" data-person="mail"><img src="img/paintings/mail.webp" width="831" height="600" alt="Gran collecting a letter from her green postbox" loading="lazy"></span>
-        </div>
+        <div class="post"><span class="film" data-film="post"><img src="img/cards/post-still.webp" width="760" height="645" alt="Gran beside a green clay postbox. Its red flag goes up when a scam lands in it." loading="lazy"></span></div>
       </article>
 
       <article class="chapter clues">
@@ -175,8 +161,8 @@
           <p>New number, urgent money? Call the old number before you pay.</p>
         </div>
         <div class="inspection">
-          <svg class="spark" aria-hidden="true"><use href="#spark"/></svg>
-          <svg class="spark little" aria-hidden="true"><use href="#spark"/></svg>
+          <img class="spark" src="img/cards/spark-yellow.webp" alt="" width="233" height="212" loading="lazy">
+          <img class="spark little" src="img/cards/spark-cream.webp" alt="" width="233" height="213" loading="lazy">
           <div class="demo-device">
             <div class="demo-display">
               <div class="status" aria-hidden="true"><b>9:41</b><svg viewBox="0 0 75 16">
@@ -201,7 +187,7 @@
                 <svg viewBox="0 0 18 24"><rect x="5" y="1" width="8" height="15" rx="4" fill="currentColor"/><path d="M2 11a7 7 0 0 0 14 0M9 18v4m-3 0h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
               </div>
             </div>
-            <img class="frame" src="img/phone.webp" alt="" width="1350" height="2712" loading="lazy">
+            <img class="frame" src="img/cards/phone.webp" alt="" width="720" height="1446" loading="lazy">
           </div>
           <span class="ringer" aria-hidden="true"><img class="bell" src="img/clay/alarm-bell-1.webp" alt="" width="560" height="572" loading="lazy"><img class="bell" src="img/clay/alarm-bell-2.webp" alt="" width="560" height="572" loading="lazy"><img src="img/clay/alarm.webp" alt="" width="560" height="572" loading="lazy"><img class="hand" src="img/clay/alarm-hand.webp" alt="" width="220" height="220" loading="lazy"></span>
         </div>
@@ -212,13 +198,13 @@
           <h2 data-rise><span class="line"><span>Family</span></span> <span class="line"><span>alerts.</span></span></h2>
           <p>Opt in to share high-risk alerts with a family member. Your messages stay private.</p>
         </div>
-        <div class="sofa">
+        <div class="homes">
           <div class="warning">
+            <img src="img/cards/slab.webp" alt="" width="649" height="203" loading="lazy">
             <svg aria-hidden="true"><use href="#logo"/></svg>
             <div><b>Possible scam</b><p>Gran · 14:32</p></div>
           </div>
-          <svg class="rays" aria-hidden="true"><use href="#rays"/></svg>
-          <span class="alive" data-person="help"><img src="img/paintings/help.webp" width="660" height="320" alt="Gran and her grandson talking over tea on the sofa" loading="lazy"></span>
+          <span class="film" data-film="houses"><img src="img/cards/houses-still.webp" width="760" height="526" alt="Two clay houses with a line between them. A warning runs along it, rings a bell, and a light goes on in the other house." loading="lazy"></span>
         </div>
       </article>
     </div>
@@ -229,16 +215,7 @@
           <h2 data-rise><span class="line"><span>Never</span></span> <span class="line"><span>shared.</span></span></h2>
           <p>Your messages stay on your phone. No cloud AI reads them, and neither do we.</p>
         </div>
-        <div class="diary">
-          <svg class="lock" viewBox="0 0 108 130" aria-hidden="true">
-            <path class="shackle" d="M28 66V42C28 3 80 3 80 42V64" fill="none" stroke="currentColor" stroke-width="15"/>
-            <path fill="#ffab36" d="M5 62Q4 51 20 50L90 46Q102 46 103 59L104 103Q104 120 87 121L23 125Q5 125 5 110Z"/>
-            <path fill="#ffe36a" d="M5 57Q4 46 20 45L90 41Q102 41 103 54L103 97Q103 111 87 112L23 116Q5 116 5 101Z"/>
-            <path d="M49 83a11.5 11.5 0 1 1 11 0l3 13-17 1Z" fill="currentColor"/>
-            <path d="M16 62Q16 55 24 55L42 54" stroke="#fff6cb" stroke-width="5" fill="none" stroke-linecap="round"/>
-          </svg>
-          <span class="alive" data-person="diary"><img src="img/paintings/diary.webp" alt="A teenager writing in a diary with a lock on it" width="618" height="577" loading="lazy"></span>
-        </div>
+        <div class="diary"><span class="film" data-film="diary"><img src="img/cards/diary-still.webp" width="1040" height="442" alt="A boy whose messages hop into a yellow clay diary, which shuts and locks" loading="lazy"></span></div>
       </article>
 
       <article class="chapter offline">
