@@ -20,6 +20,7 @@ for name in 'keynilo':
 floor = Image.open(SRC / 'name-floor.png').convert('RGBA').resize((867, 283), Image.LANCZOS); shade = np.asarray(floor)[..., 3].astype(float)
 y, x = np.mgrid[0:283, 0:867]; edge = np.clip(np.minimum(np.minimum(x, 866 - x) / 40, (282 - y) / 26), 0, 1)
 dark = np.zeros((283, 867, 4), 'uint8'); dark[..., :3] = (18, 38, 10); dark[..., 3] = np.clip(shade - np.percentile(shade, 40), 0, 255) * edge * .8
+a = Image.open(OUT / 'letter-k.webp'); save('logo', a.resize((96, round(96 * a.height / a.width)), Image.LANCZOS), 92)
 save('letter-floor', Image.fromarray(dark), 70)
 for colour in ('dark', 'lime', 'cream'):
     for take in (1, 2, 3):

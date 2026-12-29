@@ -19,6 +19,7 @@
   for (const name of names) { name.addEventListener('pointerenter', () => go(name)); name.addEventListener('focus', () => go(name)) }
   links?.addEventListener('pointerleave', () => go(home))
   links?.addEventListener('focusout', () => go(home))
+  if (home) { document.fonts?.ready.then(() => go(home)); addEventListener('resize', () => go(home)) }
 
   // The clay buttons lean towards the pointer. Nothing runs while no pointer is on them; each waves once when it comes into view.
   const buttons = document.querySelectorAll('.button, .flank a')
