@@ -27,7 +27,11 @@ async function pit(valley, letter, tin) {
   }
 
   /* ---- What does not move: how high everything is, the gutter of the slide, the K, the bucket ---- */
-  const field = head.field, high = new Uint8Array(data, start + field.at, field.w * field.h), [bx, by] = head.bucket
+  const field = head.field, high = new Uint8Array(data, start + field.at, field.w * field.h), pot = head.bucket, [bx, by, bz] = pot.at, axis = [0, -Math.sin(pot.lean), Math.cos(pot.lean)]
+  pot.floor = 2 // what lies deeper cannot be seen, so the pile starts here
+  /* A place as the bucket sees it: across, away, and how high above its bottom; and a direction back in the world. */
+  const inPot = (x, y, z) => { x -= bx; y -= by; z -= bz; return [x, y * axis[2] - z * axis[1], y * axis[1] + z * axis[2]] }
+  const fromPot = ([x, y, z]) => [x, y * axis[2] + z * axis[1], -y * axis[1] + z * axis[2]]
   const height = (x, y) => {
     const i = clamp((x - field.x) / field.step, 0, field.w - 1.001), j = clamp((y - field.y) / field.step, 0, field.h - 1.001), a = floor(i), b = floor(j), u = i - a, v = j - b, n = b * field.w + a
     return field.low + ((high[n] * (1 - u) + high[n + 1] * u) * (1 - v) + (high[n + field.w] * (1 - u) + high[n + field.w + 1] * u) * v) / 255 * (field.high - field.low)
@@ -49,12 +53,24 @@ async function pit(valley, letter, tin) {
     const ink = colour === 'red' ? light : kind === 'heart' ? (colour === 'cream' ? colours.red : light) : ['cream', 'yellow', 'lime'].includes(colour) ? dark : light
     const body = {
       piece: `${kind}${side}`, board: linear(colours[colour]), ink: linear(ink), scam: colour === 'red', size, p, q: [...q], v: [0, 0, 0], w: [0, 0, 0], a: [...p], b: [...q],
-      balls: [...balls, [side * .33, -1, 0, .2]].map(([x, y, z, r]) => [x * size, y * size, z * size, r * size]), // the last one is the tail
-      give: [2.4, 1.15, 1.8].map((x) => x / (size * size)), // one over how hard it is to turn, for each of its axes
+      side,
       still: 0, asleep: false, squash: 0, push: 0, flat: [0, 0, 1], seen: 1, at: 0, hits: 0, age: 0
     }
-    bodies.push(body)
+    bodies.push(grow(body, size))
     return body
+  }
+  function grow(o, size) {
+    o.size = size
+    o.balls = [...balls, [o.side * .33, -1, 0, .2]].map(([x, y, z, r]) => [x * size, y * size, z * size, r * size]) // the last one is the tail
+    o.give = [2.4, 1.15, 1.8].map((x) => x / (size * size)) // one over how hard it is to turn, for each of its axes
+    return o
+  }
+  /* A scam in the bucket: its wall, which gets wider upwards and steers in what comes from above, and its bottom. */
+  function kept(o, r, x, y, z, fat) {
+    const [a, b, c] = inPot(x, y, z), far = hypot(a, b) || 1, out = far + fat - (pot.low + (pot.wide - pot.low) * clamp((c - pot.floor) / (pot.top - pot.floor), 0, 1.3))
+    if (out > 0 && c < pot.top + .5) { const n = fromPot([-a / far, -b / far, 0]); if (touch(o, [r[0] - n[0] * fat, r[1] - n[1] * fat, r[2] - n[2] * fat], n, out, .3) > 1) o.hits++ }
+    const deep = pot.floor - c + fat
+    if (deep > 0) { if (touch(o, [r[0] - axis[0] * fat, r[1] - axis[1] * fat, r[2] - axis[2] * fat], axis, deep, .6) > 1) o.hits++; o.down = true }
   }
 
   /* One contact: moves a body (and the other one) apart along n, lets it turn, and holds it with friction. */
@@ -108,6 +124,7 @@ async function pit(valley, letter, tin) {
         if (o.slide && ball === o.balls[7]) continue
         const r = turn(o.q, ball), x = o.p[0] + r[0], y = o.p[1] + r[1], z = o.p[2] + r[2], fat = ball[3]
         if (o.slide) { gutter(o, r, x, y, z, fat); continue }
+        if (o.caught) { kept(o, r, x, y, z, fat); continue }
         const h = height(x, y)
         if (z - fat < h + .25) {
           const e = .14, n = unit([(height(x - e, y) - height(x + e, y)) / (2 * e), (height(x, y - e) - height(x, y + e)) / (2 * e), 1]), deep = (h - z) * n[2] + fat
@@ -119,11 +136,7 @@ async function pit(valley, letter, tin) {
           const n = thick < wide ? [-s * Math.sign(Y), c * Math.sign(Y), 0] : [c * Math.sign(X), s * Math.sign(X), 0]
           touch(o, [r[0] - n[0] * fat, r[1] - n[1] * fat, r[2]], n, min(wide, thick), .4)
         }
-        if (y < 45 && !o.caught) for (const side of [-1, 1]) { const out = side * (x - 1.2) + fat - 9.4; if (out > 0) touch(o, [r[0] + side * fat, r[1], r[2]], [-side, 0, 0], out, .3) } // and not out of the picture
-        if (o.caught) { // the rim of the bucket holds it
-          const a = x - bx, b = y - by, far = hypot(a, b), out = far + fat - 1.75
-          if (out > 0) touch(o, [r[0] + a / far * fat, r[1] + b / far * fat, r[2]], [-a / far, -b / far, 0], out, .5)
-        }
+        if (y < 45) for (const side of [-1, 1]) { const out = side * (x - 1.2) + fat - 9.4; if (out > 0) touch(o, [r[0] + side * fat, r[1], r[2]], [-side, 0, 0], out, .3) } // and not out of the picture
       }
       for (let j = i + 1; j < bodies.length; j++) {
         const d = bodies[j]
@@ -136,6 +149,7 @@ async function pit(valley, letter, tin) {
             const s = turn(d.q, k), a = o.p[0] + r[0] - d.p[0] - s[0], b = o.p[1] + r[1] - d.p[1] - s[1], c = o.p[2] + r[2] - d.p[2] - s[2], far = sqrt(a * a + b * b + c * c), deep = m[3] + k[3] - far
             if (deep <= 0 || far < 1e-5) continue
             const n = [a / far, b / far, c / far], R = [r[0] - n[0] * m[3], r[1] - n[1] * m[3], r[2] - n[2] * m[3]], S = [s[0] + n[0] * k[3], s[1] + n[1] * k[3], s[2] + n[2] * k[3]]
+            if (o.caught && d.caught) o.down = d.down = true
             if (o.asleep) { if (hypot(...d.v) > .7) wake(o) } else if (d.asleep && hypot(...o.v) > .7) wake(d)
             if (o.asleep) touch(d, S, [-n[0], -n[1], -n[2]], deep, .6, o, R); else touch(o, R, n, deep, .6, d, S)
           }
@@ -163,7 +177,7 @@ async function pit(valley, letter, tin) {
         for (let i = 0; i < 3; i++) o.w[i] += (want[i] * (face[1] > .2 ? 70 : 34) + right[i] * 9) * H
       }
       o.still = hypot(...o.v) + hypot(...o.w) * .3 < .32 ? o.still + H : 0
-      if (o.still > (turn(o.q, [0, 0, 1])[1] > -.15 && o.age < 6 ? 2 : .25) && !o.slide && !o.caught) { o.asleep = true; o.v = [0, 0, 0]; o.w = [0, 0, 0] }
+      if (o.still > (turn(o.q, [0, 0, 1])[1] > -.15 && o.age < 6 ? 2 : .25) && !o.slide) { o.asleep = true; o.v = [0, 0, 0]; o.w = [0, 0, 0] }
       o.down = false
     }
   }
@@ -207,6 +221,7 @@ async function pit(valley, letter, tin) {
   const onK = ([x, y, z], { lean, wide, tall, up }) => { const a = lean * PI / 180, c = cos(a), s = sin(a); return [K.x + c * wide * x + s * tall * z, K.y + y, up - s * wide * x + c * tall * z] }
   const brow = [-1.5, -.1, 5.5], ducked = { lean: -17, wide: 1.09, tall: .8, up: 0 }, mix = (a, b, t) => a + (b - a) * t
   const pose = (from, to, t) => { for (const key of ['lean', 'wide', 'tall']) K[key] = mix(from[key], to[key], t) }
+  const HIGH = 1.12, KEPT = .7, mouth = axis.map((x, i) => pot.at[i] + x * (pot.top + .1)) // how long a scam is in the air, how big it is then, and where it goes in
   const tallest = { lean: 0, wide: 1, tall: 1 }
   function perform(h) {
     if (!act) {
@@ -226,12 +241,18 @@ async function pit(valley, letter, tin) {
       const down = ease(t / .1), up = ease((t - .11) / .17), low = { lean: -22, wide: 1.15, tall: .71 }, before = K.lean
       pose(ducked, low, down); if (up) pose(low, { lean: 3, wide: .95, tall: 1.09 }, up)
       o.p = onK(brow, K); o.v = [0, 0, 0]; o.w = [0, 0, 0]; spin(o.q, [0, 1, 0], (K.lean - before) * PI / 180)
-      if (up === 1) { o.held = false; o.v = throwTo(o.p, [bx + random() * .4 - .2, by - .1, 8.1], .74); o.w = [-4, 8 + random() * 3, 5]; act.part = 'aim'; act.t = 0; press(o, [-.3, 0, -.95], 6); stamp(K.x, K.y, 1.7) }
+      if (up === 1) { o.held = false; o.v = throwTo(o.p, mouth.map((x, i) => x + (i ? 0 : random() * .5 - .25)), HIGH); o.w = [-5, 5 + random() * 2, 3]; act.part = 'aim'; act.t = 0; press(o, [-.3, 0, -.95], 6); stamp(K.x, K.y, 1.7) }
     } else {
       const ring = exp(-t * 5) ; K.lean = 3 * ring + 13 * exp(-t * 4) * sin(t * 9); K.tall = 1 + .09 * exp(-t * 6) * cos(t * 17); K.wide = 1 - .05 * exp(-t * 6) * cos(t * 17)
-      if (o.free && t > .6) { o.free = false; o.caught = true; o.hits = 0 }
+      if (o.free) grow(o, mix(SIZE, KEPT, ease(t / .5))) // the swing makes it a little fatter, so that it can be seen well over there
+      if (o.free && t > HIGH - .09) { o.free = false; o.caught = true; o.hits = 0; o.age = 0 } // now it is between the walls of the bucket
       if (o.caught && o.hits && !act.thud) { act.thud = true; wobble = .0001 }
-      if (t > 2.2) { Object.assign(K, tallest); act = null; o.sink = .0001 } // it squeezes in between the others
+      if (t > 2.6) {
+        Object.assign(K, tallest); act = null
+        // The bucket never runs over: the lowest one is squeezed out of sight and the others settle.
+        const all = bodies.filter((o) => o.caught && !o.sink).sort((a, b) => inPot(...a.p)[2] - inPot(...b.p)[2])
+        if (all.length > 7) { all[0].sink = .0001; all.forEach(wake) }
+      }
     }
   }
   function stamp(x, y, hard, but) {
@@ -253,10 +274,10 @@ async function pit(valley, letter, tin) {
     const lying = bodies.filter((o) => o.asleep && !o.sink && !o.scam)
     if (lying.length > MOST) lying[0].sink = .0001
     for (const o of bodies) {
-      if (o.sink) { o.sink += h / 1.8; o.p[2] -= h * .75; continue }
+      if (o.sink) { o.sink += h / 1.8; if (o.caught) for (let i = 0; i < 3; i++) o.p[i] -= axis[i] * h * 1.1; else o.p[2] -= h * .75; continue }
       if (o.slide) o.seen = clamp((o.at - 6) / 6, 0, 1)
       if (o.p[2] < -4 || o.p[1] < 25) o.sink = 1
-      if (o.asleep && beside(o.p)) o.sink = .0001 // nothing stays lying on the meadow
+      if (o.asleep && !o.caught && beside(o.p)) o.sink = .0001 // nothing stays lying on the meadow
       // The dent: a spring that dies quickly.
       o.push += (-o.squash * 520 - o.push * 26) * h; o.squash = clamp(o.squash + o.push * h, -.1, .26)
     }
@@ -266,6 +287,8 @@ async function pit(valley, letter, tin) {
   }
   // Loose messages that already lie there when the page is opened.
   for (let i = 0; i < 20; i++) { const u = (i * .618 + .1) % 1; make(good[i % good.length], [-5.5 + 13 * u, 31.5 + (i * 7 % 20) / 20 * (8 - 3 * abs(u - .5)), 2.4 + (i % 4) * .8], upright).w = [random() * 2, random() * 2, random() * 2] }
+  // And the scams that it caught before.
+  for (const i of [0, 1, 2, 3, 4, 5, 6]) { const o = make(bad[(i + 1) % 4], axis.map((x, k) => pot.at[k] + x * (2.2 + i * .6) + (k ? 0 : [-.7, .7, 0][i % 3])), upright, KEPT); o.caught = true; o.w = [0, i - 1, .5] }
   for (let i = 0; i < 900; i++) tick()
 
   /* ---- Drawing. The camera of the picture: 1 k is 1/1248 of its width ---- */
@@ -282,7 +305,7 @@ async function pit(valley, letter, tin) {
     uniform mat4 to, model; uniform mat3 dent; uniform float size; invariant gl_Position; out vec3 at, face, mine; flat out float ink;
     void main() { vec3 q = p * size; vec4 w = model * vec4(dent * q, 1.); at = w.xyz; face = mat3(model) * n; mine = q; ink = i * 32767.; gl_Position = to * w; }`
   const lit = `${common}in vec3 at, face, mine; flat in float ink; out vec4 colour;
-    uniform vec3 board, sign, sun; uniform float seen, only; uniform mat4 shade; uniform sampler2DShadow moving, fixed_; uniform sampler2D ground; uniform vec4 field; uniform vec2 levels;
+    uniform vec3 board, sign, sun; uniform float seen, only; uniform mat4 shade; uniform sampler2DShadow moving, fixed_; uniform sampler2D ground; uniform vec4 field; uniform vec2 levels; uniform vec3 pot, axis; uniform vec2 rim;
     float soft(sampler2DShadow map, vec3 s, float wide) { if (min(min(s.x, s.y), min(1. - s.x, 1. - s.y)) < .01) return 1.; float a = 0.; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) a += texture(map, s + vec3(vec2(x, y) * wide / 1400., 0.)); return a / 9.; }
     float hash(vec3 p) { p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
     float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
@@ -295,6 +318,7 @@ async function pit(valley, letter, tin) {
       vec3 q = mine * 4.5, n = normalize(face + .3 * (vec3(noise(q), noise(q + 31.), noise(q + 57.)) - .5) + .12 * (vec3(noise(q * 6.), noise(q * 6. + 9.), noise(q * 6. + 21.)) - .5));
       s.z -= .003; float day = max(0., dot(n, sun)) * min(soft(moving, s, 1.6), soft(fixed_, s - vec3(0., 0., .002), 1.6));
       float open = mix(.42, 1., smoothstep(-.35, .5, over)) * (.72 + .28 * n.z);
+      vec3 d = at - pot; float up = dot(d, axis); if (length(d - axis * up) < rim.x && up < rim.y) open *= mix(.5, 1., smoothstep(rim.y - 2.2, rim.y, up)); // darker down in the bucket
       vec3 base = ink < .5 ? board : ink < 1.5 ? sign : vec3(.85, .078, .054);
       vec3 col = base * (vec3(.9, .86, .77) * day + vec3(.6, .62, .62) * open + .1) + .015;
       colour = vec4(pow(col, vec3(1. / 2.2)) * seen, seen);
@@ -353,7 +377,10 @@ async function pit(valley, letter, tin) {
     gl.useProgram(flat.program); gl.uniformMatrix4fv(flat.u.to, false, shade); things()
   }
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-  const still = () => { for (const name of ['ground', 'slide', 'phone']) show(flat, pieces[name], same) }
+  /* The bucket gives a little when something lands in it. */
+  const beat = () => wobble ? exp(-wobble * 6) * sin(wobble * 19) : 0
+  const knocked = () => { const b = beat(), x = 1 + .014 * b, z = 1 - .022 * b; return new Float32Array([x, 0, 0, 0, 0, 1, 0, 0, 0, 0, z, 0, bx - bx * x, 0, bz - bz * z, 1]) }
+  const still = () => { for (const name of ['ground', 'slide', 'phone', 'bucket']) show(flat, pieces[name], name === 'bucket' ? knocked() : same) }
   gl.activeTexture(gl.TEXTURE3)
   shadows(1, () => { still(); show(flat, pieces.k, standing()) })
   let wide = 0
@@ -369,14 +396,14 @@ async function pit(valley, letter, tin) {
     const { u } = paint
     gl.useProgram(paint.program); gl.uniformMatrix4fv(u.to, false, camera); gl.uniformMatrix4fv(u.shade, false, shade); gl.uniform3fv(u.sun, sun)
     gl.uniform1i(u.moving, 0); gl.uniform1i(u.fixed_, 1); gl.uniform1i(u.ground, 2); gl.uniform4f(u.field, field.x - field.step / 2, field.y - field.step / 2, field.w * field.step, field.h * field.step); gl.uniform2f(u.levels, field.low, field.high - field.low)
+    gl.uniform3fv(u.pot, pot.at); gl.uniform3fv(u.axis, axis); gl.uniform2f(u.rim, pot.wide + .1, pot.top)
     gl.depthFunc(gl.EQUAL); gl.uniform1f(u.only, 1)
-    for (const name of ['ground', 'slide', 'phone']) show(paint, pieces[name], same)
+    for (const name of ['ground', 'slide', 'phone', 'bucket']) show(paint, pieces[name], name === 'bucket' ? knocked() : same)
     show(paint, pieces.k, standing())
     gl.depthFunc(gl.LESS); gl.uniform1f(u.only, 0)
     for (const o of bodies) { gl.uniform3fv(u.board, o.board); gl.uniform3fv(u.sign, o.ink); gl.uniform1f(u.seen, o.seen); show(paint, pieces[o.piece], place(o), dented(o)) }
     letter.style.transform = `translateY(calc(${(-K.up * 1387 / K.y).toFixed(2)} * var(--k))) rotate(${K.lean.toFixed(2)}deg) scale(${K.wide.toFixed(3)}, ${K.tall.toFixed(3)})`
-    const beat = wobble ? exp(-wobble * 5) * sin(wobble * 17) : 0
-    tin.style.transform = `scale(${(1 + .035 * abs(beat)).toFixed(3)}, ${(1 - .05 * beat).toFixed(3)}) rotate(${(2.2 * beat).toFixed(2)}deg)`
+    tin.style.transform = `scale(${(1 + .014 * beat()).toFixed(4)}, ${(1 - .022 * beat()).toFixed(4)})`
   }
   canvas.className = 'bodies'
   valley.append(canvas)

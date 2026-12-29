@@ -47,6 +47,7 @@ def land(x, y):
     side = lambda y, crest, front, back: np.where(y < crest, np.exp(-np.abs((y - crest) / front) ** 2.4), np.exp(-((y - crest) / back) ** 2))
     left = 8.3 * np.exp(-np.abs((x + 33) / 24) ** 2.6) * side(y, 74, 11.5, 12) + 5.0 * np.exp(-((x + 7) / 9) ** 2) * side(y, 84, 12, 12)
     right = 10.0 * np.exp(-np.abs((x - 29) / 14) ** 2.2) * side(y, 74, 11.5, 12) + 3.2 * np.exp(-((x - 13) / 6) ** 2) * side(y, 72, 9, 10) + 5.5 * np.exp(-((x - 48) / 14) ** 2) * side(y, 74, 12, 12)
+    near = near + .55 * np.exp(-(((x - 10.9) / 3.1) ** 2 + ((y - 48.2) / 2.4) ** 2) ** 2)                # a little mound that the bucket is pressed into
     return np.maximum(near, left + right - 1.2)
 def lip(x, y):
     """Smaller than nothing inside the pit."""
@@ -213,16 +214,15 @@ marks['pit'] = set(scene.objects) - before; before = set(scene.objects)
 
 # ---- The bucket of scams ----
 from mathutils import Vector
-kept = set(scene.objects); by = 48.6; bx = (935 - 624) / FOCUS * by; bz = float(ground(bx, by)) - .06; tin = clay('#2f7ce0', .6, .8)
-put(pressed(lathe([(0, 0), (.85, 0), (1.0, .06), (1.05, .2), (1.26, 1.9), (1.36, 1.94), (1.42, 2.05), (1.5, 2.5), (1.44, 2.62), (1.32, 2.62), (1.22, 2.45), (1.02, .5), (0, .45)], tin, 96), .05, .55, .035, 9), (bx, by, bz))
+kept = set(scene.objects); by = 48.6; bx = (935 - 624) / FOCUS * by; bz = float(ground(bx, by)) - .3; tin = clay('#2f7ce0', .6, .8)
+pail = put(pressed(lathe([(0, 0), (.85, 0), (1.0, .06), (1.05, .2), (1.26, 1.9), (1.36, 1.94), (1.42, 2.05), (1.5, 2.5), (1.44, 2.62), (1.32, 2.62), (1.22, 2.45), (1.02, .5), (0, .45)], tin, 96), .05, .55, .035, 9), (bx, by, bz))
 a = np.linspace(-.05, pi + .05, 60); arc = np.stack([np.cos(a) * 1.62, -.25 - np.sin(a) * 1.15, 2.28 - np.sin(a) * 1.35], 1); b = np.linspace(0, 2 * pi, 14, endpoint=False)
 t = np.gradient(arc, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; u = np.cross(t, (0, .7, -.7)); u /= np.linalg.norm(u, axis=1)[:, None]; w = np.cross(t, u); fat = .1 + .035 * np.sin(np.linspace(0, pi, 60))[:, None, None]
 rolled = mesh('handle', (arc[:, None] + fat * (np.cos(b)[None, :, None] * u[:, None] + np.sin(b)[None, :, None] * w[:, None])).reshape(-1, 3), [tuple(f) for f in grid_faces(60, 14, True)] + [tuple(range(14))[::-1], tuple(range(59 * 14, 60 * 14))], light)
 put(pressed(rolled, .012, .3, .03, 10), (bx, by, bz))
 for x in (-1.72, 1.72): put(dot[light], (bx + x, by - .25, bz + 2.3), (0, 0, 0), (.13, .19, .19))
-for x, z, turn, tilt, way, forward, trick in ((.05, 4.02, -.06, -.1, -1, .5, 'hook'), (-.8, 3.3, -.24, -.14, -1, 0, 'parcel'), (.86, 3.28, .24, -.14, 1, .05, 'lock'), (.03, 2.86, .08, -.2, 1, -.75, 'pound')):
-    message('red', (bx + x, by + forward, bz + z), (tilt, turn, 0), .6, trick, way)
-turned = Matrix.Translation((bx, by, bz)) @ Matrix.Scale(1.35, 4) @ Matrix.Translation((-bx, -by, -bz))
+# It leans towards us, so that one can look into it and see the scams drop in. They are drawn by pit.js.
+LEAN, BIG = radians(25), 1.5; turned = Matrix.Translation((bx, by, bz)) @ Matrix.Rotation(LEAN, 4, 'X') @ Matrix.Scale(BIG, 4) @ Matrix.Translation((-bx, -by, -bz))
 bpy.context.view_layer.update()
 for o in set(scene.objects) - kept: o.matrix_world = turned @ o.matrix_world
 marks['bucket'] = set(scene.objects) - before; before = set(scene.objects)
@@ -262,11 +262,12 @@ if '--bodies' in sys.argv:
             for o in new: bpy.data.objects.remove(o)
     slide_ = [o for o in marks['phone'] if o.name.startswith('slide')]; case = sorted((o for o in marks['phone'] if o not in slide_ and not o.name.startswith('lathe')), key=lambda o: -max(o.dimensions))[:3]
     pieces['slide'] = light(slide_, 2600); pieces['phone'] = light(case, [700, 500, 700])
+    pieces['bucket'] = light([pail], 1800)
     pieces['k'] = light(sorted(marks['k'], key=lambda o: o.name), [500, 500], Matrix.Translation((kx, ky, 0)))
-    # How high everything is, seen from above: the meadow, the rim, what lies in the pit, the bucket with its scams (not its handle, not the K).
+    # How high everything is, seen from above: the meadow, the rim, what lies in the pit, not the bucket, not the K.
     corners, faces, n, cache = [], [], 0, {}
-    for o in set(scene.objects) - marks['phone'] - marks['k']:
-        if o.type not in ('MESH', 'CURVE') or o.name.startswith('handle') or (o not in marks['pit'] and o not in marks['bucket'] and o not in marks['land']) or o.name.startswith(('tree', 'lathe')) and o in marks['land']: continue
+    for o in set(scene.objects) - marks['phone'] - marks['k'] - marks['bucket']:
+        if o.type not in ('MESH', 'CURVE') or o.name.startswith('handle') or (o not in marks['pit'] and o not in marks['land']) or o.name.startswith(('tree', 'lathe')) and o in marks['land']: continue
         kept_ = cache.get(o.data.name)
         if kept_ is None:
             me = o.data if o.type == 'MESH' else bpy.data.meshes.new_from_object(o.evaluated_get(deps)); me.calc_loop_triangles(); q = np.empty(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', q); t = np.empty(len(me.loop_triangles) * 3, 'i4'); me.loop_triangles.foreach_get('vertices', t); kept_ = cache[o.data.name] = (q.reshape(-1, 3), t.reshape(-1, 3))
@@ -285,7 +286,7 @@ if '--bodies' in sys.argv:
         X_, Y_ = np.meshgrid(gx[x0:x1 + 1], gy[y0:y1 + 1]); a_, b_, c_ = A[t], B[t], C[t]
         u_ = ((X_ - a_[0]) * (c_[1] - a_[1]) - (Y_ - a_[1]) * (c_[0] - a_[0])) / area_[t]; v_ = ((b_[0] - a_[0]) * (Y_ - a_[1]) - (b_[1] - a_[1]) * (X_ - a_[0])) / area_[t]
         z_ = np.where((u_ >= -1e-6) & (v_ >= -1e-6) & (u_ + v_ <= 1 + 1e-6), a_[2] + u_ * (b_[2] - a_[2]) + v_ * (c_[2] - a_[2]), -2); part = field[y0:y1 + 1, x0:x1 + 1]; np.maximum(part, z_, out=part)
-    head = {'pieces': {}, 'field': {'x': -15, 'y': 24, 'step': .1, 'w': len(gx), 'h': len(gy), 'low': -2, 'high': 7.6}, 'bucket': [bx, by, bz], 'sun': [round(v, 4) for v in (Euler([radians(a) for a in (46, 10, 38)]).to_matrix() @ Vector((0, 0, 1)))]}; body = b''
+    head = {'pieces': {}, 'field': {'x': -15, 'y': 24, 'step': .1, 'w': len(gx), 'h': len(gy), 'low': -2, 'high': 7.6}, 'bucket': {'at': [bx, by, bz], 'lean': LEAN, 'floor': .47 * BIG, 'top': 2.6 * BIG, 'low': 1.02 * BIG, 'wide': 1.24 * BIG}, 'sun': [round(v, 4) for v in (Euler([radians(a) for a in (46, 10, 38)]).to_matrix() @ Vector((0, 0, 1)))]}; body = b''
     for name, (v, f, n, m, size) in pieces.items():
         head['pieces'][name] = [len(body), n, len(body) + len(v), m, size]; body += v + f; body += bytes(-len(body) % 4)
     head['field']['at'] = len(body); body += np.round(np.clip((field + 2) / 9.6, 0, 1) * 255).astype('u1').tobytes(); body += bytes(-len(body) % 4)
@@ -317,8 +318,11 @@ if '--parts' in sys.argv:
     for i, (name, (c, kind)) in enumerate(kinds.items()):
         had = set(scene.objects); message(c, (0, 45, 13.2), (-.22, .05, .28), 1.35, kind, -1 if i % 2 else 1); singles[name] = set(scene.objects) - had
         for o in singles[name]: o.visible_shadow = o.visible_diffuse = False
+    earth = next(o for o in marks['land'] if o.name.startswith('land'))
+    def bucket(): # without what is pressed into the ground
+        earth.is_holdout = True; shot('bucket', marks['bucket'] | {earth}, (840, 290, 1030, 520), 2 * W); earth.is_holdout = False
     jobs = {'scene': lambda: shot('scene', things - marks['k'] - marks['bucket']),
-            'k': lambda: shot('k', marks['k'], (580, 380, 860, 680), 2 * W), 'bucket': lambda: shot('bucket', marks['bucket'], (840, 290, 1030, 520), 2 * W),
+            'k': lambda: shot('k', marks['k'], (580, 380, 860, 680), 2 * W), 'bucket': bucket,
             'front': lambda: shot('front', {o for o in marks['pit'] if (o.matrix_world.translation.x - kx) * sin(radians(16)) + (o.matrix_world.translation.y - ky) * cos(radians(16)) < -.9}, (560, 540, 860, 760)),
             'wall': lambda: shot('wall', {wall}, (120, 280, 560, 560)),
             **{name: (lambda name=name: shot(f'bubble-{name}', singles[name], (544, 60, 704, 220), 2 * W)) for name in kinds}}
