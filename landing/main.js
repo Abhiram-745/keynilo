@@ -25,7 +25,7 @@ const entrance = new IntersectionObserver((entries) => {
 }, { threshold: .25 })
 $$('[data-rise], .stolen, .count, .friends, .warning, .diary').forEach((el) => entrance.observe(el))
 
-/* Stop motion. The clay hook and the clay plane are shown ten pictures a second, like a film made of photos: every movement
+/* Stop motion. The clay hook and the airliner are shown ten pictures a second, like a film made of photos: every movement
    inside a set is held between two pictures, and the clay itself changes between three takes, name.webp, name.2.webp and name.3.webp. */
 const sets = new Set()
 if (!still.matches) {
@@ -215,16 +215,20 @@ const scams = [
   'Confirm your password now or lose your account.',
 ]
 const wait = (ms) => new Promise((done) => setTimeout(done, ms))
-/* The clay plane, ten pictures a second: it comes in from the side, waves as it cuts the line, and flies off. */
-const rescue = $('.rescue img')
-const shots = ['side', 'near', 'back'].map((view) => [1, 2, 3].map((n) => rescue.src.replace('side-1', `${view}-${n}`)))
-if (!still.matches) addEventListener('load', () => shots.flat().forEach((src) => { new Image().src = src }))
-function film() {
-  let picture = 0
-  const reel = setInterval(() => {
-    rescue.src = shots[picture < 7 ? 0 : picture < 16 ? 1 : 2][picture % 3]
-    if (++picture > 23) clearInterval(reel)
-  }, 100)
+/* The clay plane crosses the hero: it comes in from the side, slows down and waves as it cuts the line, and climbs away.
+   HALF is when it is over the line, in milliseconds. */
+const HALF = 1500, rescue = $('.rescue'), plane = still.matches ? null : flier($('img', rescue))
+function fly() {
+  const swing = (from, to, x) => { x = Math.min(1, Math.max(0, (x - from) / (to - from))); return x * x * (3 - 2 * x) }
+  const start = performance.now(), path = (x) => [75 * (.42 * x + .58 * x ** 3), 3.2 * Math.cos(x * 2.1) - 3.2 - 5 * Math.max(0, x) ** 2.4 + 6 * Math.max(0, -x) ** 2]
+  requestAnimationFrame(function step(now) {
+    const time = Math.max(0, now - start) / 1000, x = Math.min(1, time * 1000 / HALF - 1)
+    const [across, down] = path(x), [a, b] = path(x + .02)
+    const climb = Math.atan2(b - down, a - across) * 57.3
+    plane(x < .12 ? 46 * swing(-.72, -.2, x) : 46 - 100 * swing(.12, .86, x), time)
+    rescue.style.transform = `translate(${across.toFixed(2)}vw, ${down.toFixed(2)}vw) rotate(${(climb * .7 + 1.6 * Math.sin(time * 4)).toFixed(2)}deg) scale(${(1.08 - .24 * x * x).toFixed(3)})`
+    if (x < 1) requestAnimationFrame(step)
+  })
 }
 let at = 0, busy = false, timer
 async function cut() {
@@ -232,10 +236,10 @@ async function cut() {
   busy = true
   if (!still.matches) {
     headline.dataset.act = 'fly'
-    film()
-    await wait(1150) // the plane is over the line, half way through its flight
+    fly()
+    await wait(HALF)
     headline.dataset.act = 'cut'
-    await wait(1250)
+    await wait(HALF)
   }
   at = (at + 1) % scams.length
   lure.innerHTML = scams[at]

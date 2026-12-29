@@ -85,7 +85,7 @@
     new IntersectionObserver(([{ isIntersecting }]) => {
       clearInterval(timer)
       if (!isIntersecting) return
-      poses ??= photos([1, 2, 3, 4, 5, 6, 7, 8].map((n) => `${folder}cat-${n}.webp`))
+      poses ??= photos([1, 2, 3, 4, 5, 6, 7, 8].map((n) => `${folder}nap-${n}.webp`))
       wings ??= photos([1, 2].map((n) => `${folder}bee-${n}.webp`))
       timer = setInterval(shoot, 100)
     }, { rootMargin: '200px' }).observe(set)
