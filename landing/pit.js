@@ -120,6 +120,7 @@ async function pit(valley, letter, tin) {
           const n = thick < wide ? [-s * Math.sign(Y), c * Math.sign(Y), 0] : [c * Math.sign(X), s * Math.sign(X), 0]
           touch(o, [r[0] - n[0] * fat, r[1] - n[1] * fat, r[2]], n, min(wide, thick), .4)
         }
+        if (y < 45 && !o.caught) for (const side of [-1, 1]) { const out = side * (x - 1.2) + fat - 9.4; if (out > 0) touch(o, [r[0] + side * fat, r[1], r[2]], [-side, 0, 0], out, .3) } // and not out of the picture
         if (o.caught) { // the rim of the bucket holds it
           const a = x - bx, b = y - by, far = hypot(a, b), out = far + fat - 1.75
           if (out > 0) touch(o, [r[0] + a / far * fat, r[1] + b / far * fat, r[2]], [-a / far, -b / far, 0], out, .5)
