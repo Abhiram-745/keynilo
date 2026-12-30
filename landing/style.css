@@ -607,118 +607,76 @@ img.scan { filter: drop-shadow(0 14px 14px #0b1d0066) }
 .pause { margin-left: -5cqw; z-index: 1; background: #ffb7d4 url(img/clay/field-pink.webp) 50% / cover; color: #56102f; clip-path: polygon(5cqw 0, 100% 0, 100% 100%, 0 100%) }
 .comic .clues .chapter-copy, .comic .pause .chapter-copy { padding-left: 7.45cqw; width: 32.85cqw }
 
-/* The backdrop is a single render from the same grass and tree models
-   as the pond. Only the actors have multiple exposures. */
-.vignette { position: relative; isolation: isolate; width: 100%; aspect-ratio: 1; margin-top: auto }
-.vignette::before {
-  content: ''; position: absolute; inset: 0; z-index: -1;
-  background: var(--set) center / 100% 100% no-repeat;
-}
-.vignette i { position: absolute; aspect-ratio: 1; background-repeat: no-repeat }
-.lookout { --set: url(img/cards/park.webp); --loop: 7.2s }
-.lookout::after, .padlock::after {
-  content: ''; position: absolute; z-index: -1; width: 68%; bottom: 9.7%; left: 6.5%; height: 12%;
-  background: radial-gradient(ellipse 34% 27% at 48% 50%, #102711a8 28%, transparent),
-    radial-gradient(ellipse 47% 47% at 52% 48%, #11301191 16%, transparent);
-  mix-blend-mode: multiply;
-}
-.lookout .puppy {
-  width: 73%; aspect-ratio: 640 / 704; bottom: 5.5%; left: 1%;
-  background-image: url(img/cards/puppy.webp); background-size: 200% 200%; background-position: 100% 0;
-}
-.signal {
-  width: 27%; left: 59%; top: 5%;
-  background-image: url(img/cards/turn.webp); background-size: 400% 300%; background-position: 100% 100%;
-  filter: drop-shadow(.15cqw .42cqw .3cqw #7e430c45);
+/* The clay films (art/3d/films.py, lock.py, flight.py). The still picture has no wall behind it; the film has the card's wall, and its upper edge fades into the card. */
+.film { position: relative; display: block; width: 100%; aspect-ratio: 1; margin-top: auto }
+.film > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+.film video { opacity: 0; mask-image: linear-gradient(transparent 1%, black 13%) }
+.film.on video { opacity: 1 }
+.film.on img { visibility: hidden }
+.film-lock, .film-plane { position: absolute; bottom: 0; right: 0 }
+.film-lock { aspect-ratio: 1160 / 532 }
+.film-plane { aspect-ratio: 1000 / 602 }
+@media (min-width: 920px) {
+  .film-dog { left: -2.2% } /* what drops in stays clear of the slanted edge */
+  /* The clouds fade out before they reach the words; the hills go on below them. */
+  .film-plane > img, .film-plane > video { mask: linear-gradient(to right, transparent 45%, black 51%), linear-gradient(transparent 80%, black 89%) }
 }
 
-.village { --set: url(img/cards/cottages.webp); --loop: 7.8s }
-.village .chime { width: 29%; top: 17%; left: 58%; background-image: url(img/cards/ring.webp); background-size: 400% 400% }
-.village .love { width: 16%; top: 22%; left: 65%; background-image: url(img/clay/heart.webp); background-size: contain; opacity: 0 }
-.village .window {
-  width: 13%; top: 62%; left: 29.5%; opacity: 0;
-  background: radial-gradient(closest-side, #ffed7a 15%, #ffad2f99 53%, transparent);
-  mix-blend-mode: screen;
+/* Scams, explained: blue hills, and a chat that plays in step with the clock. */
+.clues::before {
+  content: ''; position: absolute; bottom: 0; left: 0; width: 100%; aspect-ratio: 1;
+  background: url(img/cards/bluehills.webp) bottom / 100% no-repeat;
 }
-.window + .window { top: 59.4%; left: 65.7% }
-
-.padlock {
-  --set: url(img/cards/grove.webp); --loop: 7s;
-  position: absolute; bottom: 0; right: 0; aspect-ratio: 2.18;
-}
-.padlock::after { width: 38%; left: 53%; bottom: 6%; height: 16%; rotate: 5deg }
-.latch {
-  width: 37%; bottom: 10%; left: 53%; background-image: url(img/cards/latch.webp);
-  background-size: 600% 300%; background-position: 100% 100%;
-}
-.glint { width: 6%; top: 38%; left: 54%; background: url(img/cards/spark-cream.webp) center / contain no-repeat }
-.glint + .glint { width: 4%; top: 29%; left: 52%; --offset: .14s }
-.glint:last-child { width: 5%; top: 60%; left: 81%; --offset: .27s }
-
+.clock { position: absolute; width: 47%; right: 3%; bottom: 0; aspect-ratio: 1; background: url(img/cards/clock.webp) 0 0 / 800% 800% no-repeat; filter: drop-shadow(0 .5cqw .4cqw #0d1c7a59) }
+.demo-typing { position: absolute; display: flex; gap: 1.5cqw; margin: 6.5cqw 0 0 4cqw; padding: 4cqw 4.4cqw; background: #e9e9eb; border-radius: 6cqw; opacity: 0 }
+.demo-typing b { width: 2.6cqw; aspect-ratio: 1; border-radius: 50%; background: #8d8d93 }
 @media (prefers-reduced-motion: no-preference) {
-  .js .vignette :is(.signal, .chime, .love, .window, .glint) { animation: var(--action) var(--loop) var(--offset, 0s) ease-in-out infinite both }
-  .signal { --action: check-chat }
-  .chime { --action: carry-alert }
-  .love { --action: reassure }
-  .window { --action: light-up }
-  .window + .window { --offset: 2.95s }
-  .glint { --action: shine-lock }
-  .inspection .hand { animation: clock-hand 60s linear infinite }
-  .inspection .bell { animation: soft-chime 8s ease-in-out infinite }
-  .inspection .bell + .bell { animation-delay: .08s }
-  .js .vignette:not(.playing) i, .inspection:not(.playing) .ringer img { animation-play-state: paused }
+  .js .inspection :is(.demo-typing, .demo-typing b, .demo-text, mark, .demo-result, .demo-result > *, .spark) { animation: 8s linear infinite both paused }
+  .js .inspection.playing :is(.demo-typing, .demo-typing b, .demo-text, mark, .demo-result, .demo-result > *, .spark) { animation-play-state: running }
+  .js .inspection.inspection .demo-typing { animation-name: chat-typing }
+  .js .inspection.inspection .demo-typing b { animation-name: chat-dot; animation-duration: 1s; animation-timing-function: ease-in-out; animation-delay: calc(var(--i, 0) * .14s) }
+  .demo-typing b:nth-child(2) { --i: 1 }
+  .demo-typing b:nth-child(3) { --i: 2 }
+  .js .inspection.inspection .demo-text { animation-name: chat-text; transform-origin: 0 100% }
+  .js .inspection.inspection mark { animation-name: chat-mark }
+  .js .inspection.inspection mark ~ mark { animation-name: chat-mark-2 }
+  .js .inspection.inspection .demo-result { animation-name: chat-alert }
+  .js .inspection.inspection .demo-result > * { animation-name: chat-alert-in }
+  .js .inspection.inspection .spark { animation-name: chat-spark }
 }
-@keyframes check-chat {
-  0%, 3%, 74%, 100% { opacity: 0; transform: translateY(8%) }
-  11%, 61% { opacity: 1; transform: none }
-  72% { opacity: 0; transform: translateY(-12%) }
+@keyframes chat-typing {
+  0%, 2% { opacity: 0; transform: scale(.6) }
+  4%, 16% { opacity: 1; transform: none }
+  17%, 100% { opacity: 0; transform: scale(.9) }
 }
-@keyframes carry-alert {
-  0%, 68%, 100% { opacity: 0 }
-  8%, 60% { opacity: 1 }
-  0%, 23% { translate: -132% 14% }
-  46%, 100% { translate: 0 0 }
-  0% { transform: translateY(32%) }
-  9%, 21%, 47%, 60% { transform: none }
-  34% { transform: translateY(-42%) }
-  68%, 100% { transform: translateY(21%) }
+@keyframes chat-dot { 0%, 60%, 100% { transform: none } 30% { transform: translateY(-1.8cqw) } }
+@keyframes chat-text {
+  0%, 16% { opacity: 0; transform: scale(.55); animation-timing-function: cubic-bezier(.3, 0, .3, 1) }
+  18.5% { opacity: 1; transform: scale(1.05); animation-timing-function: ease-in-out }
+  20.5% { transform: scale(.985) }
+  22%, 95% { opacity: 1; transform: none }
+  98.5%, 100% { opacity: 0; transform: none }
 }
-@keyframes light-up {
-  0%, 3%, 34%, 100% { opacity: 0 }
-  11%, 23% { opacity: 1 }
+@keyframes chat-mark { 0%, 28% { background-size: 0 100%; animation-timing-function: ease-in-out } 34%, 100% { background-size: 100% 100% } }
+@keyframes chat-mark-2 { 0%, 37% { background-size: 0 100%; animation-timing-function: ease-in-out } 44%, 100% { background-size: 100% 100% } }
+/* The black pill at the top of the phone opens up, a little too far, and settles. */
+@keyframes chat-alert {
+  0%, 49% { width: 27%; left: 36.5%; height: 8cqw; animation-timing-function: cubic-bezier(.4, 0, .2, 1) }
+  52% { width: 64%; left: 18%; height: 13.2cqw; animation-timing-function: ease-in-out }
+  54% { width: 58.8%; left: 20.6%; height: 11.7cqw; animation-timing-function: ease-in-out }
+  56%, 94% { width: 60%; left: 20%; height: 12cqw; animation-timing-function: cubic-bezier(.4, 0, .2, 1) }
+  97%, 100% { width: 27%; left: 36.5%; height: 8cqw }
 }
-@keyframes reassure {
-  0%, 64%, 100% { opacity: 0; transform: translateY(30%) }
-  71%, 84% { opacity: 1; transform: none }
-  94% { opacity: 0; transform: translateY(-25%) }
-}
-@keyframes shine-lock {
-  0%, 29%, 58%, 100% { opacity: 0; transform: scale(.2) }
-  38% { opacity: 1; transform: rotate(15deg) }
-  53% { opacity: 0; transform: rotate(44deg) scale(.45) }
-}
-@keyframes clock-hand { to { transform: rotate(360deg) } }
-@keyframes soft-chime {
-  0%, 54%, 67%, 100% { transform: none }
-  57% { transform: rotate(5deg) }
-  60% { transform: rotate(-3deg) }
-  64% { transform: rotate(2deg) }
-}
+@keyframes chat-alert-in { 0%, 50% { opacity: 0; transform: scale(.7) } 53.5%, 93% { opacity: 1; transform: none } 95%, 100% { opacity: 0; transform: scale(.8) } }
+@keyframes chat-spark { 0%, 49%, 100% { transform: scale(.75) rotate(-12deg) } 53% { transform: scale(1.18) rotate(14deg) } 60%, 92% { transform: none } }
 
 @media (min-width: 920px) {
   .comic .inspection { aspect-ratio: 1.22 }
 }
 .clues h2 { color: #c4e7ff }
 .inspection { position: relative; width: 100%; aspect-ratio: 1.38; margin-top: auto; isolation: isolate }
-.inspection::before { content: ''; position: absolute; width: 81%; aspect-ratio: 1; left: 6%; top: 7%; border-radius: 50%; background: #5175ff }
 .inspection .spark { width: 11%; left: 5%; top: 52%; aspect-ratio: auto }
 .inspection .little { width: 6%; left: 12.5%; top: 42% }
-/* The clock stays anchored while its hand moves and the bells tip. */
-.ringer { position: relative; display: block; width: 32%; margin-left: 54%; top: 47%; aspect-ratio: 560 / 572; transform-origin: 50% 96%; filter: drop-shadow(0 9px 6px #121a6f33) }
-.ringer img { position: absolute; inset: 0; width: 100%; height: 100% }
-.ringer .bell { transform-origin: 23.2% 25% }
-.ringer .bell + .bell { transform-origin: 76.8% 25% }
-.ringer .hand { inset: 33.38% auto auto 26.52%; width: 46.96%; height: auto; aspect-ratio: 1 }
 .demo-device {
   position: absolute; left: 48%; top: 7%; width: 58%; aspect-ratio: 1170/2532; container-type: inline-size;
   translate: -50% 0; rotate: -9deg; color: var(--forest);
@@ -771,57 +729,6 @@ img.scan { filter: drop-shadow(0 14px 14px #0b1d0066) }
 .offline { margin-left: -1.6cqw; background: var(--forest) url(img/clay/field-forest.webp) 50% / cover; color: white; clip-path: polygon(3.2cqw 0, 100% 0, 100% 100%, 0 100%) }
 .offline h2 { color: var(--green) }
 .extras .offline .chapter-copy { padding-left: 5cqw; width: 25cqw }
-/* Track the plane on a fixed heading. Closer clouds cross the wing faster
-   than the distant ones, all moving along the same diagonal. */
-.airspace { position: absolute; container-type: inline-size; width: 46%; aspect-ratio: 1; right: 0; bottom: 0; pointer-events: none }
-.airspace img, .sky-layer, .slipstream { position: absolute }
-.sky-layer { inset: 0; mask-image: linear-gradient(to right, transparent, black 12%) }
-.sky-layer img { opacity: var(--depth,1) }
-.airspace .jet { position: absolute; width: 87%; top: 17%; right: 4%; filter: drop-shadow(0 1.4cqw 1.6cqw #0a180066) }
-.jet img { position: static }
-.slipstream { inset: 0; width: 100% }
-.high-cloud { width: 33%; left: 12%; top: 5%; --depth: .75; --pass: 9s; --offset: -4.4s; --altitude: -19% }
-.far-cloud { width: 22%; left: 79%; top: 3%; --depth: .55; --pass: 12s; --offset: -2.2s; --altitude: -7% }
-.low-cloud { width: 52%; left: 52%; top: 61%; --depth: .72; --pass: 6s; --offset: -2s; --altitude: 25% }
-.near-cloud { width: 76%; left: 41%; top: 68%; --pass: 3.6s; --offset: -1s; --altitude: 43% }
-.passing-cloud { width: 60%; left: 5%; top: 55%; --pass: 3s; --offset: -1.75s; --altitude: 4% }
-.cloud-bank {
-  position: absolute; width: 190%; right: -5%; bottom: -13%; aspect-ratio: 2000/460;
-  rotate: -3deg; transform-origin: right center;
-}
-.cloud-bank img { width: 100% }
-.cloud-bank img + img { left: calc(100% - 1px) }
-@media (max-width: 919px) {
-  .sky-layer { mask-image: linear-gradient(transparent, black 9%) }
-  .cloud-bank { width: 138%; bottom: -3%; rotate: 0deg }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .cloud-bank { animation: cruise 7s linear infinite }
-  @keyframes cruise { to { transform: translateX(calc(-100% + 1px)) } }
-  .sky-layer img {
-    top: var(--altitude); left: 0;
-    animation: fly-past var(--pass) var(--offset) linear infinite;
-  }
-  @keyframes fly-past {
-    from { transform: translate(100cqw, 0) }
-    62% { opacity: var(--depth,1) }
-    to { transform: translate(-100%, 64cqw); opacity: 0 }
-  }
-  .airspace .jet { animation: cruise-height 6.5s infinite ease-in-out; transform-origin: 40% 60% }
-  @keyframes cruise-height {
-    0%, 100% { transform: translateY(1%) }
-    50% { transform: translateY(-3%) rotate(-1deg) }
-  }
-  .slipstream path { animation: air-rush 1.2s linear infinite }
-  .slipstream path:nth-child(2) { animation-delay: -.4s }
-  .slipstream path:nth-child(3) { animation-delay: -.8s }
-  .airspace:not(.playing) * { animation-play-state: paused }
-  @keyframes air-rush {
-    from { translate: 7% -3%; opacity: 0 }
-    15%,55% { opacity: .94 }
-    to { translate: -12% 5%; opacity: 0 }
-  }
-}
 @media (min-width: 920px) and (max-width: 1040px) {
   .chapter-copy > p { font-size: .98rem }
 }
@@ -836,19 +743,18 @@ img.scan { filter: drop-shadow(0 14px 14px #0b1d0066) }
   .chapter-copy > p { font-size: clamp(1rem,2.16cqw,1.26rem); margin-top: 2cqw }
   .arrival { margin-right: -5cqw }
   .clues { margin-left: -1px }
-  .ringer { margin-left: 62% }
   .demo-device { left: 51% }
   .comic .pause { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; margin: -3.8cqw 0 0; clip-path: polygon(0 3.8cqw, 100% 0, 100% 100%, 0 100%) }
   .comic .pause .chapter-copy { width: 45%; padding: 5cqw 0 5cqw 4cqw }
-  .village { width: 54%; margin: 0 0 0 auto }
-  .village::before { mask-image: linear-gradient(to right, transparent, black 12%) }
+  .film-houses { width: 54%; margin: 0 0 0 auto }
+  .film-houses > img, .film-houses > video { mask: linear-gradient(to right, transparent, black 14%), linear-gradient(transparent 1%, black 13%); mask-composite: intersect }
   .extras { clip-path: polygon(0 0,100% 2.6cqw,100% 100%,0 100%) }
   .extras .chapter { justify-content: start; min-height: 65cqw }
   .extras .chapter-copy, .extras .offline .chapter-copy { width: 88%; padding: 6cqw 0 0 4cqw }
   .extras .offline .chapter-copy { padding-left: 6cqw; width: 94% }
   .extras h2 { font-size: 6cqw }
-  .padlock { position: relative; width: 176%; align-self: flex-end; aspect-ratio: 2 }
-  .airspace { width: 83%; position: relative; margin: auto 0 -3cqw auto }
+  .film-lock { position: relative; width: 176%; align-self: flex-end }
+  .film-plane { position: relative; width: 170%; align-self: flex-end }
 }
 
 /* On small screens the slashes run across the page between scenes. */
@@ -868,14 +774,13 @@ img.scan { filter: drop-shadow(0 14px 14px #0b1d0066) }
   .meet .clues h2 { font-size: 9cqw }
   .meet .line, .meet .line > span { display: inline }
   .chapter-copy > p { font-size: clamp(1rem,4.65cqw,1.28rem); line-height: 1.35; margin-top: 3.5cqw }
-  .lookout, .village { margin-top: 1cqw }
+  .film-dog, .film-houses { margin-top: 1cqw }
   .inspection { width: 96%; margin: 2cqw auto 0; aspect-ratio: 1.27 }
-  .ringer { margin-left: 62%; top: 51% }
   .demo-device { width: 65%; left: 44%; top: 10% }
 
   .extras .chapter { justify-content: start }
-  .padlock { position: relative; width: 176%; align-self: flex-end; margin-top: 4cqw; aspect-ratio: 2 }
-  .airspace { position: relative; width: 91%; margin: 0 0 -3cqw auto; right: auto; bottom: auto }
+  .film-lock { position: relative; width: 176%; align-self: flex-end; margin-top: 4cqw }
+  .film-plane { position: relative; width: 172%; align-self: flex-end; margin-top: -9cqw }
 }
 /* Privacy opens from the main navigation and the tour. */
 .privacy:not(:target) { display: none }
