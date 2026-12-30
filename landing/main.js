@@ -25,50 +25,53 @@ const entrance = new IntersectionObserver((entries) => {
     target.querySelectorAll('[data-count]').forEach(count)
   }
 }, { threshold: .25 })
-$$('[data-rise], .stolen, .count, .warning').forEach((el) => entrance.observe(el))
+$$('[data-rise], .stolen, .count').forEach((el) => entrance.observe(el))
 
-/* Stop motion. The scam on its hook and the airliner are shown ten pictures a second, like a film made of photos: every movement
-   inside a set is held between two pictures, and the clay itself changes between three takes, name.webp, name.2.webp and name.3.webp. */
-const sets = new Set()
-let reshoot = (piece, src) => { piece.src = src } // gives a piece other pictures
-if (!still.matches) {
-  const pieces = new Map($$('[data-takes]').map((piece) => [piece, [piece.src]]))
-  const more = (takes, first) => {
-    for (const take of [2, 3]) {
-      const photo = new Image()
-      photo.onload = () => { if (takes[0] === first) takes.push(photo.src) }
-      photo.src = first.replace('.webp', `.${take}.webp`)
-    }
-  }
-  reshoot = (piece, src) => { const takes = pieces.get(piece); piece.src = src; takes.splice(0, takes.length, piece.src); more(takes, piece.src) }
-  const onStage = new IntersectionObserver((entries) => {
-    for (const { isIntersecting, target } of entries) {
-      sets[isIntersecting ? 'add' : 'delete'](target)
-      if (!isIntersecting) continue
-      for (const [piece, takes] of pieces) {
-        if (takes.asked || !target.contains(piece)) continue
-        takes.asked = true
-        more(takes, takes[0])
-      }
-    }
-  })
-  $$('.tackle, .airspace').forEach((set) => onStage.observe(set))
-  let picture = 0
-  setInterval(() => {
-    picture++
-    for (const set of sets) {
-      for (const move of set.getAnimations({ subtree: true })) {
-        if (!(move instanceof CSSAnimation) || move.playState === 'finished') continue
-        const next = (move.currentTime ?? 0) + (move.held ? 100 : 0)
-        if (next >= move.effect.getComputedTiming().endTime) { move.finish(); continue }
-        move.held = true
-        move.pause()
-        move.currentTime = next
-      }
-      if (picture % 3 === 0) for (const [piece, takes] of pieces) if (set.contains(piece)) piece.src = takes[picture / 3 % takes.length]
-    }
-  }, 100)
+/* A pose is held until the next exposure. The bell's path and the flight
+   through the clouds can still run at the browser's normal refresh rate. */
+function expose(selector, columns, rows, cues) {
+  const el = $(selector)
+  const cycle = parseFloat(getComputedStyle(el).getPropertyValue('--loop')) * 1000
+  const frames = cues.map(([percent, pose]) => ({
+    offset: percent / 100,
+    backgroundPosition: `${pose % columns * 100 / (columns - 1)}% ${Math.floor(pose / columns) * 100 / (rows - 1)}%`,
+    easing: 'steps(1, end)'
+  }))
+  const strip = el.animate(frames, { duration: cycle, iterations: Infinity })
+  strip.pause()
+  return strip
 }
+
+const exposures = (start, length, count, reverse = false) => Array.from({ length: count }, (_, i) =>
+  [start + length * i / (count - 1), reverse ? count - i - 1 : i])
+const films = new Map()
+function setUpFilms() {
+  for (const strips of films.values()) for (const strip of strips) strip.cancel()
+  films.clear()
+  if (still.matches) return
+  films.set($('.lookout'), [
+    expose('.puppy', 2, 2, [[0, 0], [14, 1], [28, 2], [53, 1], [60, 0], [72, 3], [75, 0], [100, 0]]),
+    expose('.signal', 4, 3, [[0, 0], ...exposures(21, 10, 12), [77, 11], [80, 0], [100, 0]])
+  ])
+  films.set($('.village'), [
+    expose('.chime', 4, 4, [[0, 0], ...exposures(8, 17, 16), [26, 0], ...exposures(45, 17, 16), [63, 0], [100, 0]])
+  ])
+  films.set($('.padlock'), [
+    expose('.latch', 6, 3, [[0, 0], ...exposures(14, 21, 18), ...exposures(78, 18, 18, true), [100, 0]])
+  ])
+  for (const [scene, strips] of films) {
+    if (scene.classList.contains('playing')) for (const strip of strips) strip.play()
+  }
+}
+setUpFilms()
+still.addEventListener('change', setUpFilms)
+const scenes = new IntersectionObserver(entries => {
+  for (const { target, isIntersecting } of entries) {
+    target.classList.toggle('playing', isIntersecting)
+    for (const strip of films.get(target) ?? []) isIntersecting ? strip.play() : strip.pause()
+  }
+})
+$$('.vignette, .inspection, .airspace').forEach(el => scenes.observe(el))
 
 /* The safe, also in stop motion: the door opens, the money hops out and off the page, and the door shuts on nothing. */
 const till = $('.till')
@@ -107,51 +110,6 @@ if (!still.matches) {
   }, { threshold: .2 }).observe(till)
 }
 
-/* The clay alarm clock, in stop motion: the red hand ticks round, and then the bells go. */
-const ringer = $('.ringer')
-if (!still.matches) {
-  const hand = $('.hand', ringer), bells = $$('.bell', ringer)
-  let picture = 0, second = 0, timer
-  const shoot = () => {
-    picture = (picture + 1) % 74
-    const t = picture - 44, on = t >= 0 && t < 24, side = picture % 2 ? 1 : -1, loud = on ? Math.min(1, (t + 1) / 4, (24 - t) / 5) : 0
-    if (picture % 10 === 0) second += 6
-    // A hand of clay goes a little too far and comes back.
-    hand.style.transform = `rotate(${second + (picture % 10 === 0 ? 2.5 : 0) + 2 * side * loud}deg)`
-    bells.forEach((bell, i) => { bell.style.transform = `rotate(${side * (i ? -9 : 9) * loud}deg)` })
-    ringer.style.transform = `translate(${1.6 * side * loud}%, ${-5 * loud * [0, 1, .5][t % 3 + (on ? 0 : -t % 3)]}%) rotate(${12 + 5 * side * loud}deg)`
-  }
-  shoot()
-  new IntersectionObserver(([{ isIntersecting }]) => {
-    clearInterval(timer)
-    if (isIntersecting) timer = setInterval(shoot, 100)
-  }).observe(ringer)
-}
-
-/* The clay films on the feature cards: nine takes a second, a rest at the start and at the end, and only while the card is in view. */
-const films = { post: [26, 5, 16], houses: [24, 6, 12], diary: [28, 5, 10] }
-if (!still.matches) for (const film of $$('.film')) {
-  const name = film.dataset.film, [count, before, after] = films[name], length = before + count + after
-  let tick = 0, timer, ready
-  const shoot = () => {
-    const i = Math.max(0, Math.min(count - 1, tick++ % length - before))
-    film.style.setProperty('--c', i % 4)
-    film.style.setProperty('--r', Math.floor(i / 4))
-  }
-  new IntersectionObserver(([{ isIntersecting }]) => {
-    clearInterval(timer)
-    if (!isIntersecting) return
-    const src = new URL(`img/cards/${name}.webp`, location.href).href
-    ready ??= fetched(src).then(() => {
-      tick = 0
-      film.style.setProperty('--sheet', `url(${src})`)
-      film.style.setProperty('--rows', Math.ceil(count / 4))
-      film.classList.add('on')
-    }).catch(() => {})
-    timer = setInterval(shoot, 110)
-  }, { rootMargin: '60px' }).observe(film)
-}
-
 /* The security check, in stop motion. The belt carries messages, emails, websites and links through the scanner and stops twice for each scam:
    when the X-ray finds the hook in it, and when the cat knocks it into the bucket. Two scams never follow each other directly. Lengths are in scanners. */
 {
@@ -185,7 +143,7 @@ if (!still.matches) for (const film of $$('.film')) {
       let at = where[i], high = 0, turn = 0, size = 1, there = at > before && at < before + LOOP - .1
       if (gone.has(i)) there = false
       else if (i === bad && slap >= 0) {
-        if (slap < 5) turn = picture % 2 ? 3 : -3
+        if (slap < 5) turn = [0, -1, -2, -2, 0][slap]
         good.classList.toggle('falling', fall >= 0)
         if (fall >= 0) {
           const [across, middle, tip] = FALL[Math.min(fall, FALL.length - 1)]
@@ -197,9 +155,8 @@ if (!still.matches) for (const film of $$('.film')) {
           if (fall >= FALL.length - 1) { gone.add(i); there = false; good.classList.remove('falling') }
         }
       }
-      // It rocks a little as the belt starts and stops, and is held still inside the scanner.
       good.style.visibility = there ? 'visible' : 'hidden'
-      good.style.transform = `translate(calc(${(at * u + left).toFixed(1)}px - 50%), ${(-high * u).toFixed(1)}px) rotate(${turn + (stop || picture % 6 > 2 ? 0 : 1.2)}deg) scale(${size})`
+      good.style.transform = `translate(calc(${(at * u + left).toFixed(1)}px - 50%), ${(-high * u).toFixed(1)}px) rotate(${turn}deg) scale(${size})`
       const on = Math.abs(where[i] - SEEN) < .36 && !gone.has(i)
       rays[i].style.visibility = on ? 'visible' : 'hidden'
       if (on) rays[i].style.transform = `translateX(${((where[i] - SEEN) * 1.1 * u).toFixed(1)}px)`
@@ -209,8 +166,8 @@ if (!still.matches) for (const film of $$('.film')) {
     const wide = bads.some((i) => !gone.has(i) && where[i] > SEEN - .02 && where[i] < SLAP + .02)
     look(slap >= 4 ? 3 : slap >= 0 ? 2 : wide && picture % 34 !== 0 ? 1 : 0)
     const hop = seen >= 0 && seen < 5 ? [.05, .08, .05, 0, -.012][seen] : 0
-    guard.style.transform = `translateY(${(-hop * u).toFixed(1)}px) scale(1, ${hop < 0 ? .97 : slap === 4 ? .985 : picture % 24 < 12 ? 1 : 1.01})`
-    for (const half of buckets) half.style.transform = thud < 7 ? `rotate(${[0, 6, -5, 3, -2, 1, 0][thud]}deg) scale(${[1.05, 1, 1, 1, 1, 1, 1][thud]}, ${[.94, 1.02, 1, 1, 1, 1, 1][thud]})` : ''
+    guard.style.transform = `translateY(${(-hop * u).toFixed(1)}px) scale(1, ${hop < 0 ? .97 : slap === 4 ? .985 : 1})`
+    for (const half of buckets) half.style.transform = thud < 3 ? `rotate(${[0, 2, 1][thud]}deg) scaleY(${[.97, 1, 1][thud]})` : ''
     thud++
   }
   shoot()
@@ -263,12 +220,12 @@ function fly() {
     return [x * size, -y * size, size]
   }
   const start = performance.now(), ramp = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x) }
-  let puffs = 0, take = -1
+  let puffs = 0
   requestAnimationFrame(function step(now) {
     const time = Math.max(0, now - start) / 1000, t = Math.min(1, time * 500 / HALF), [x, y, size] = place(t)
     rescue.style.transform = `translate(${x.toFixed(2)}vw, ${(y + .25 * Math.sin(time * 5)).toFixed(2)}vw) scale(${size.toFixed(3)})`
-    // It moves smoothly, but its body is posed anew twelve times a second, like a clay model on film.
-    if (Math.floor(time * 12) !== take) { take = Math.floor(time * 12); const u = Math.min(1, take / 12 * 500 / HALF); plane({ ...way.pose(u), time: take / 12, wave: ramp(.2, .34, u) * (1 - ramp(.6, .72, u)), look: ramp(.14, .3, u) * (1 - ramp(.62, .8, u)) }) }
+    // Bank and wave on the same clock as the flight path.
+    plane({ ...way.pose(t), time, wave: ramp(.2, .34, t) * (1 - ramp(.6, .72, t)), look: ramp(.14, .3, t) * (1 - ramp(.62, .8, t)) })
     // Behind it the smoke is kneaded in stop motion: balls that swell into little clouds and crumble (img/clay/smoke.webp, nine takes each).
     while (puffs * 62 < time * 1000 - 110 && t < .97) {
       const [px, py, s] = place(puffs * 62 / HALF / 2), puff = document.createElement('i')
@@ -281,31 +238,67 @@ function fly() {
     if (t < 1) requestAnimationFrame(step)
   })
 }
-/* The clay people and the water are posed anew several times a second, like in a stop motion film: all takes lie in one picture, and take()
-   shows one of them. The boy and the grandmother scroll, tap and blink; when something falls into the pond they look up and laugh. */
+/* The clay characters and the splash each have a sheet of poses. take()
+   shows one of them. The boy and Gran stop reading to watch the splash. */
 const splash = $('.splash'), phone = matchMedia('(max-width: 860px)')
 const take = (thing, i, cols) => { thing.style.setProperty('--c', i % cols); thing.style.setProperty('--r', Math.floor(i / cols)) }
-const calm = [0, 1, 0, 1, 0, 0, 2, 3, 2, 3, 4, 3, 2, 2, 1, 0, 1, 5, 6, 6, 6, 7, 6, 0], merry = [8, 9, 9, 10, 10, 11, 12, 11, 10, 11, 12, 11, 12, 10, 13, 13]
-const crowd = $$('.stage .clay').map((who, i) => ({ who, i: i * 9, late: i }))
-if (!still.matches) for (const one of crowd) {
-  fetched(`img/hero/${one.who.classList[1]}-takes.webp`).then(() => {
-    one.who.classList.add('on')
-    setInterval(() => {
-      if (document.hidden) return
-      if (one.glad !== undefined) {
-        const at = one.glad++ - one.late
-        take(one.who, at < 0 ? 0 : merry[at], 7)
-        if (at >= merry.length - 1) one.glad = undefined
-      } else if (++one.i % 2) take(one.who, calm[(one.i >> 1) % calm.length], 7)
+// [pose, tenths of a second]. Blink from the resting pose so neither
+// character moves their phone or lifts their chin to close their eyes.
+const sequence = (...cues) => cues.flatMap(([pose, ticks]) => Array(ticks).fill(pose))
+const typing = {
+  boy: sequence(
+    [0, 9], [1, 2], [2, 2], [4, 2], [5, 1], [4, 2], [5, 1], [4, 2], [2, 2], [1, 2],
+    [0, 16], [7, 1], [0, 12], [1, 3], [0, 8]
+  ),
+  gran: sequence(
+    [0, 19], [7, 1], [0, 11], [1, 2], [4, 3], [5, 2], [4, 2], [1, 2], [0, 32]
+  )
+}
+// One glance and a held smile, then settle back into the reading pose.
+const laugh = sequence([0, 2], [8, 2], [9, 2], [10, 6], [9, 4], [0, 2])
+const crowd = $$('.stage .clay').map((who, late) => {
+  const name = who.classList.contains('gran') ? 'gran' : 'boy'
+  return { who, late, poses: typing[name], src: `img/hero/seated-${name}.webp?v=2` }
+})
+let reaction
+if (!still.matches) {
+  let clock, frame = 0
+  const show = ({ who, late, poses }) => {
+    const i = reaction === undefined ? -1 : reaction - late
+    const pose = laugh[i] ?? poses[frame % poses.length]
+    // At larger sizes even small differences between the two tap frames
+    // move the whole body. Keep pose 4 still and expose just the fingertip.
+    const tapping = !phone.matches && pose === 5
+    who.classList.toggle('tapping', tapping)
+    take(who, tapping ? 4 : pose, 6)
+  }
+  for (const actor of crowd) {
+    fetched(actor.src).then(() => {
+      actor.who.style.setProperty('--takes', `url(${actor.src})`)
+      show(actor)
+      actor.who.classList.add('on')
+    }).catch(() => {}) // Keep the poster if the sheet is unavailable.
+  }
+  new IntersectionObserver(([{ isIntersecting }]) => {
+    clearInterval(clock)
+    if (!isIntersecting) return
+    clock = setInterval(() => {
+      if (document.hidden || still.matches) return
+      crowd.forEach(show)
+      if (reaction === undefined) frame++
+      else if (++reaction === laugh.length + 1) {
+        reaction = undefined
+        frame = 0
+      }
     }, 100)
-  }).catch(() => {})
+  }).observe($('.hero .stage'))
 }
 /* The pond is never quite still, and its duck looks round. */
-const pond = $('.pond'), stage = $('.hero .stage'), wet = phone.matches ? 'tall' : 'wide', src = (name) => new URL(`img/hero/${name}.webp`, location.href).href
+const pond = $('.pond'), stage = $('.hero .stage'), src = (name) => new URL(`img/hero/${name}.webp`, location.href).href
 let ripple = 0
 if (!still.matches) setInterval(() => { if (!document.hidden && !stage.classList.contains('wet')) take(pond, ripple++ % 16, 4) }, 125)
 const bath = () => {
-  const water = src(`plunge-${wet}`), fall = src(`fall-${at}`)
+  const water = src(`plunge-${phone.matches ? 'tall' : 'wide'}`), fall = src(`fall-${at}`)
   splash.style.setProperty('--water', `url(${water})`)
   bait.style.setProperty('--fall', `url(${fall})`)
   return Promise.allSettled([fetched(water), fetched(fall)])
@@ -333,7 +326,7 @@ async function dive() {
   stage.classList.add('wet')
   bait.classList.remove('falls')
   bait.style.visibility = 'hidden'
-  wait(130).then(() => crowd.forEach((one) => { one.glad = 0 }))
+  wait(130).then(() => { reaction = 0 })
   let shown = 0
   play(4000, (p) => {
     while (WHEN[shown + 1] <= p * 4000) shown++
@@ -353,7 +346,7 @@ async function cut() {
     await dive()
   }
   at = (at + 1) % scams.length
-  reshoot($('img', bait), src(`bait-${at}`))
+  $('img', bait).src = src(`bait-${at}`)
   bait.setAttribute('aria-label', `A scam text: ${scams[at]} Cut it loose and see another`)
   for (const rule of ['transform', 'visibility']) bait.style.removeProperty(rule)
   headline.dataset.act = 'lower'

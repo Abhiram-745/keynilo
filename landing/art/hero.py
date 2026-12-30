@@ -9,20 +9,14 @@ SRC, OUT = Path(sys.argv[1]), Path(__file__).parent.parent / 'img' / 'hero'; OUT
 load = lambda name: Image.open(SRC / f'{name}.png').convert('RGBA')
 def save(name, a, q=82):
     a.save(OUT / f'{name}.webp', quality=q, method=6, alpha_quality=92); print(name, a.size, (OUT / f'{name}.webp').stat().st_size // 1024, 'KB')
-def grass(im):
-    """Where a foot or the rock stands in the ground there is no light: it gets the dark green of the shadow around it."""
-    import cv2
-    a = np.asarray(im).copy(); dark = ((a[..., :3].astype(int).sum(-1) < 150) & (a[..., 3] > 200)).astype('u1'); dark = cv2.dilate(cv2.morphologyEx(dark, cv2.MORPH_OPEN, np.ones((3, 3))), np.ones((9, 9)))
-    n, parts, sizes, _ = cv2.connectedComponentsWithStats(dark); dark = np.isin(parts, [i for i in range(1, n) if sizes[i, 4] > 400 * im.width / 2400 and sizes[i, 1] > .8 * im.height]).astype('u1')
-    soft = cv2.GaussianBlur(cv2.dilate(dark, np.ones((5, 5))).astype(float), (0, 0), 3)[..., None]; a[..., :3] = a[..., :3] * (1 - soft) + np.minimum(cv2.inpaint(a[..., :3].copy(), dark, 5, cv2.INPAINT_TELEA), (74, 124, 80)) * soft; return Image.fromarray(a)
 def sheet(name, takes, cols, size, q=80):
     """All takes in one picture, row by row."""
     s = Image.new('RGBA', (size[0] * cols, size[1] * -(-len(takes) // cols)))
     for i, t in enumerate(takes): s.paste(t.resize(size, Image.LANCZOS), (i % cols * size[0], i // cols * size[1]))
     save(name, s, q)
 want = sys.argv[2].split(',') if len(sys.argv) > 2 else ['scene', 'boy', 'gran', 'calm', 'splash', 'sky', 'tall', 'tall-calm', 'tall-splash', 'fall']
-if 'scene' in want: save('valley-wide', grass(load('scene')), 86)
-if 'tall' in want: save('valley-tall', grass(load('tall-scene')), 86)
+if 'scene' in want: save('bank-wide', load('scene'), 86)
+if 'tall' in want: save('bank-tall', load('tall-scene'), 86)
 for who, size in (('boy', (448, 630)), ('gran', (420, 630))):
     if who in want: takes = [load(f'{who}-{i}') for i in range(14)]; save(f'{who}-sits', takes[0], 88); sheet(f'{who}-takes', takes, 7, size)
 def pond(name, takes, cols, size, q):

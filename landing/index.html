@@ -69,7 +69,7 @@
         <div class="swing">
           <i class="rope" aria-hidden="true"></i>
           <button class="bait" type="button" aria-label="A scam text: Your account is locked. Send us the 6-digit code now. Cut it loose and see another">
-            <img src="img/hero/bait-0.webp" data-takes alt="" width="684" height="1078" fetchpriority="high" decoding="sync">
+            <img src="img/hero/bait-0.webp" alt="" width="684" height="1078" fetchpriority="high" decoding="sync">
             <i class="tumble" aria-hidden="true"></i>
           </button>
         </div>
@@ -83,13 +83,13 @@
     </div>
   </div>
 
-  <!-- One clay scene (art/3d/hero.py): the valley, the boy and the grandmother, and the water. -->
+  <!-- The two seated figures react to the splash. -->
   <div class="stage">
-    <picture class="land" aria-hidden="true"><source media="(max-width: 860px)" srcset="img/hero/valley-tall.webp" width="1500" height="1382"><img src="img/hero/valley-wide.webp" alt="" width="2400" height="1150"></picture>
-    <i class="pond" aria-hidden="true"></i>
+    <picture class="land" aria-hidden="true"><source media="(max-width: 860px)" srcset="img/hero/bank-tall.webp" width="1500" height="1382"><img src="img/hero/bank-wide.webp" alt="" width="2400" height="1150"></picture>
+    <span class="clay boy" role="img" aria-label="A boy sitting on the grass, smiling at his phone"><i class="tap"></i></span>
+    <span class="clay gran" role="img" aria-label="A grandmother sitting on a rock, reading her phone"><i class="tap"></i></span>
     <i class="splash" aria-hidden="true"></i>
-    <span class="clay boy" role="img" aria-label="A clay boy smiling at his phone"></span>
-    <span class="clay gran" role="img" aria-label="A clay grandmother reading on her phone"></span>
+    <i class="pond" aria-hidden="true"></i>
   </div>
 </header>
 
@@ -150,7 +150,10 @@
           <h2 data-rise><span class="line"><span>Live</span></span> <span class="line"><span>checks.</span></span></h2>
           <p>Pick your apps. Keynilo flags scams and bullying as notifications come in.</p>
         </div>
-        <div class="post"><span class="film" data-film="post"><img src="img/cards/post-still.webp" width="760" height="645" alt="Gran beside a green clay postbox. Its red flag goes up when a scam lands in it." loading="lazy"></span></div>
+        <div class="vignette lookout" role="img" aria-label="A clay puppy watches a chat bubble turn into a warning.">
+          <i class="puppy"></i>
+          <i class="signal"></i>
+        </div>
       </article>
 
       <article class="chapter clues">
@@ -185,7 +188,7 @@
                 <svg viewBox="0 0 18 24"><rect x="5" y="1" width="8" height="15" rx="4" fill="currentColor"/><path d="M2 11a7 7 0 0 0 14 0M9 18v4m-3 0h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
               </div>
             </div>
-            <img class="frame" src="img/cards/phone.webp" alt="" width="720" height="1446" loading="lazy">
+            <img class="frame" src="img/phone.webp" alt="" width="720" height="1446" loading="lazy">
           </div>
           <span class="ringer" aria-hidden="true"><img class="bell" src="img/clay/alarm-bell-1.webp" alt="" width="560" height="572" loading="lazy"><img class="bell" src="img/clay/alarm-bell-2.webp" alt="" width="560" height="572" loading="lazy"><img src="img/clay/alarm.webp" alt="" width="560" height="572" loading="lazy"><img class="hand" src="img/clay/alarm-hand.webp" alt="" width="220" height="220" loading="lazy"></span>
         </div>
@@ -196,13 +199,10 @@
           <h2 data-rise><span class="line"><span>Family</span></span> <span class="line"><span>alerts.</span></span></h2>
           <p>Opt in to share high-risk alerts with a family member. Your messages stay private.</p>
         </div>
-        <div class="homes">
-          <div class="warning">
-            <img src="img/cards/slab.webp" alt="" width="649" height="203" loading="lazy">
-            <svg aria-hidden="true"><use href="#logo"/></svg>
-            <div><b>Possible scam</b><p>Gran · 14:32</p></div>
-          </div>
-          <span class="film" data-film="houses"><img src="img/cards/houses-still.webp" width="760" height="526" alt="Two clay houses with a line between them. A warning runs along it, rings a bell, and a light goes on in the other house." loading="lazy"></span>
+        <div class="vignette village" role="img" aria-label="A little bell carries an alert between two homes in the hills.">
+          <i class="window"></i><i class="window"></i>
+          <i class="chime"></i>
+          <i class="love"></i>
         </div>
       </article>
     </div>
@@ -213,7 +213,10 @@
           <h2 data-rise><span class="line"><span>Never</span></span> <span class="line"><span>shared.</span></span></h2>
           <p>Your messages stay on your phone. No cloud AI reads them, and neither do we.</p>
         </div>
-        <div class="diary"><span class="film" data-film="diary"><img src="img/cards/diary-still.webp" width="1040" height="442" alt="A boy whose messages hop into a yellow clay diary, which shuts and locks" loading="lazy"></span></div>
+        <div class="vignette padlock" role="img" aria-label="A green arch swings shut on a golden padlock in the hills.">
+          <i class="latch"></i>
+          <i class="glint"></i><i class="glint"></i><i class="glint"></i>
+        </div>
       </article>
 
       <article class="chapter offline">
@@ -232,7 +235,7 @@
             <path d="M64 211l54-22m-63 37 34-14"/>
             <path d="M215 167l28-12"/>
           </svg>
-          <span class="alive jet"><img src="img/clay/airliner.webp" data-takes alt="" width="760" height="393" loading="lazy" decoding="sync"></span>
+          <span class="alive jet"><img src="img/clay/airliner.webp" alt="" width="760" height="393" loading="lazy" decoding="sync"></span>
           <div class="sky-layer">
             <img class="near-cloud" src="img/clay/sky-3.webp" width="900" height="368" loading="lazy" alt="">
             <img class="passing-cloud" src="img/clay/sky-3.webp" width="900" height="368" loading="lazy" alt="">

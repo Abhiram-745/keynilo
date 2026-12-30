@@ -26,10 +26,10 @@ Plain HTML, CSS and JavaScript. There is nothing to install or build.
 | `img/balloon`, `wild-flowers` | Stand on the line between two sections (`.bridge` in `style.css`) |
 | `img/bubble`, `trap`, `table`, `pasta`, `art-selfie` | Not used at the moment |
 | `img/paintings/` | The paintings that pages show, copied from `art/people/paintings/`. Vercel leaves `art/` out (`.vercelignore`), so a page must never point into it |
-| `img/clay/` | `sky-1` to `sky-3` and `sky-bank` are the clouds round the airliner, put together from the clay clouds `puff-1` to `puff-3`. `letters` and `nap-1` to `nap-8` are the footer's name and sleeping cat with clean edges. Clay pictures given to us, cut into pieces. The live page uses the safe (`till-0` to `till-8`, shut to open, and `coins`; played in `main.js`) and the `say-` bubbles in "Why we started". The name in the footer is `name`, with `cat-1` to `cat-8`, `bee-1`, `bee-2`, `dot` and `heart` laid on it over `name-shade`; it stands on `hill` at the very bottom, under the links. `alarm` with its two bells and its hand is the clock on the scam card, which ticks and rings in `main.js`. `guard-1` to `guard-4` (the cat), `scan`, `scan-front`, `belt`, `belt-top`, `gift`, `gift-xray`, the `say-…-xray` pictures, `letter`, `shop`, `photo`, `parcel`, the scams `prize`, `link`, `bank` and `code` (each with its `-xray`), `wall`, `pail` and `pail-front` make up "We spot the hook" (`.hooked`), which `main.js` plays. `field-…` are the coloured clay backgrounds of the five cards, made from that wall. Stop motion is for clay only: the painted people move smoothly. `hook` hangs in the hero and `airliner` flies on the Offline AI card, each in three takes for the stop motion in `main.js`. `floor.webp` and the flowers in the footer come from `art/clay.py` |
+| `img/clay/` | `sky-1` to `sky-3` and `sky-bank` are the clouds round the airliner, put together from the clay clouds `puff-1` to `puff-3`. `letters` and `nap-1` to `nap-8` are the footer's name and sleeping cat with clean edges. Clay pictures given to us, cut into pieces. The live page uses the safe (`till-0` to `till-8`, shut to open, and `coins`; played in `main.js`) and the `say-` bubbles in "Why we started". The name in the footer is `name`, with `cat-1` to `cat-8`, `bee-1`, `bee-2`, `dot` and `heart` laid on it over `name-shade`; it stands on `hill` at the very bottom, under the links. `alarm` with its two bells and its hand is the clock on the scam card, animated in `style.css`. `guard-1` to `guard-4` (the cat), `scan`, `scan-front`, `belt`, `belt-top`, `gift`, `gift-xray`, the `say-…-xray` pictures, `letter`, `shop`, `photo`, `parcel`, the scams `prize`, `link`, `bank` and `code` (each with its `-xray`), `wall`, `pail` and `pail-front` make up "We spot the hook" (`.hooked`), which `main.js` plays. `field-…` are the coloured clay backgrounds of the five cards, made from that wall. The hook and the airliner keep a single surface texture throughout each movement. `floor.webp` and the flowers in the footer come from `art/clay.py` |
 | `img/clay/button-*`, `letter-*`, `smoke` | Modelled in Blender: `python art/3d/name.py buttons pieces/` (or `letters`, `smoke`), then `python art/pieces.py pieces/` |
-| The top of the landing page: `img/hero/`, `art/3d/hero.py`, `art/3d/people.py`, `art/3d/scam.py`, `art/3d/fall.py`, `art/3d/pond.py`, `art/words.cjs`, `art/hero.py` | One clay valley modelled in Blender in the footer's colours: hills, trees, a pond with a duck, water lilies and a jetty, the boy and the grandmother in 14 takes each. The four scams (`bait-0` to `bait-3`, falling: `fall-0` to `fall-3`) have their words pressed into the clay; `art/words.cjs` sets them. The water is two films from `art/3d/pond.py`: `calm` never ends, `plunge` is what happens when a scam falls in. `main.js` drops the scam and shows the takes; `style.css` lets the clouds (`sky-a` to `sky-c`) sail. How to render the parts is at the top of `art/hero.py` |
-| The five feature cards: `img/cards/`, `art/3d/cards.py`, `art/cards.py` | Clay films modelled in Blender: the postbox, the two houses, the diary, and the frame of the phone. Each film is one sheet of takes, four in a row; `main.js` shows about nine a second while the card is in view |
+| [The pond scene](#the-pond-scene) | `art/3d/hero.py` renders the valley, jetty and water with `art/3d/pond.py`. `art/3d/puppet.py` positions the seated characters for the pond preview. `art/3d/fall.py` renders the hook and falling message. `art/hero.py` packs the frames into `img/hero/`. |
+| The five feature cards | The clay landscapes and props live in `img/cards/`. The demo uses the original `img/phone.webp` frame and HTML for the screen. The alarm clock, plane and clouds are in `img/clay/`. |
 | The end of every page: `pit.js`, `site.js`, `art/3d/valley.py`, `art/foot.py`, `art/3d/name.py`, `art/3d/logo.path` | Messages come out of a phone, slide down and fall into a pit of messages; the K heads the scams into the bucket. The picture is modelled in Blender (`python art/3d/valley.py parts/ 2200 14 1560 --parts`, then `python art/foot.py parts/`). The messages that move are real bodies (`pit.js`, WebGL 2) on shapes from the same model: `python art/3d/valley.py img/footer/pit.bin --bodies`. `site.js` loads `pit.js` when the end comes near; without WebGL or with reduced motion the picture stays still |
 | `art/clay-page/` | The whole landing page in clay (was live for a short time on 28 December 2026), put aside to continue later. To see it: copy its three files over `index.html` and `main.js`, and next to `style.css`. It uses the rest of `img/clay/` |
 | `art/people/diary_scene.py`, `art/people/help_scene.py` | Run after `puppet.py diary` and `puppet.py help`. They make a whole arm one piece that bends from the elbow, over a background painted clean, and the boy's handwriting, which the tip of his pencil uncovers |
@@ -50,3 +50,45 @@ Plain HTML, CSS and JavaScript. There is nothing to install or build.
 | `fonts/` | Bricolage Grotesque and DM Sans, cut down to the letters that English needs. Both are under the SIL Open Font License |
 
 Pictures are kept by browsers for an hour. When one changes and has to be new for everybody at once, give it a new name.
+
+## The pond scene
+
+The boy and Gran have separate ImageGen pose sheets for the hero. Each `img/hero/seated-*.webp` animation sheet contains 12 transparent 550 × 693 frames in two rows of six. Read from left to right, starting at zero.
+
+| Poses | Action |
+| --- | --- |
+| 0–2 | Read, move the thumb and raise the phone |
+| 3–6 | Raise a finger, hover, tap and blink |
+| 7 | Blink while holding the phone |
+| 8–11 | Notice the splash, look up, smile and laugh |
+
+Both stills use frame 0. Keep the bottom of the shoes and stone aligned across poses so the shadows in `style.css` stay in contact. The two `bank-*.webp` images contain only the scenery. See `art/hero.py` for the landscape, water and lettering render commands.
+
+In `main.js`, each hero cue pairs a frame with its duration in tenths of a second. Use frame 7 for a single beat between two holds on frame 0. When the message hits the pond the characters pause, look up and smile.
+
+On desktop the two poses for a tap share one seated body. Only a small area around the hand changes from pose 4 to pose 5. Check the masks in `style.css` if you change the registration of either sheet.
+
+## Feature scenes
+
+The three landscapes use the pond's speckled grass and pine shapes. Keep the camera still between exposures. The four puppy poses in `img/cards/puppy.webp` are the supplied artwork in a 2 × 2 sheet with 640 × 704 cells, registered on the paws. The other props use Blender renders.
+
+| Sheet | Grid | Motion |
+| --- | --- | --- |
+| `turn.webp` | 4 × 3 | A chat flips to a warning |
+| `ring.webp` | 4 × 4 | The bell and its clapper swing |
+| `latch.webp` | 6 × 3 | The shackle pivots and closes |
+
+To rebuild the scenery and props, run these commands from `landing/` with Blender's Python module and ImageMagick 7 installed.
+
+```sh
+mkdir -p ../frames
+python art/3d/meadow.py ../frames/ park 0 940 16
+python art/3d/meadow.py ../frames/ cottages 0 940 16
+python art/3d/meadow.py ../frames/ grove 0 1420 14
+python art/3d/meadow.py ../frames/ signal all 264 9
+python art/3d/meadow.py ../frames/ chime all 228 10
+python art/3d/meadow.py ../frames/ lock all 472 11
+bash art/meadow.sh ../frames/
+```
+
+The exposure cues in `main.js` pair a percentage of the scene's loop with a frame number, counting from zero. Each scene's `--loop` in `style.css` sets the duration for its poses and continuous motion. An observer pauses the films offscreen. Reduced motion keeps the dog listening, the bell above the second cottage and the padlock closed.

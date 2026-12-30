@@ -210,6 +210,7 @@ def slab():
     camera(10, 4, (0, 0, 0), 4); shape = box(-4.6, -1.35, 4.6, 1.45).buffer(-.7).buffer(.7, 20).union(box(-4.6, -1.35, -3, .4).buffer(-.25).buffer(.25))
     add(board(shape, .7, .3, clay('#fff6e2', .7, 1.4), .035), UP); return (lambda i: []), 1
 
-take, count = {'post': post, 'houses': houses, 'diary': diary, 'phone': phone, 'marks': marks, 'slab': slab}[what]()
-for i in (range(count) if asked == 'all' else [int(a) for a in asked.split(',')]):
-    new = take(i); scene.render.filepath = f'{out}{what}-{i}.png' if out.endswith('/') else out; bpy.ops.render.render(write_still=True); [bpy.data.objects.remove(o) for o in new]
+if __name__ == '__main__':
+    take, count = {'post': post, 'houses': houses, 'diary': diary, 'phone': phone, 'marks': marks, 'slab': slab}[what]()
+    for i in (range(count) if asked == 'all' else [int(a) for a in asked.split(',')]):
+        new = take(i); scene.render.filepath = f'{out}{what}-{i}.png' if out.endswith('/') else out; bpy.ops.render.render(write_still=True); [bpy.data.objects.remove(o) for o in new]

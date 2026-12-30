@@ -13,6 +13,7 @@ from shapely.geometry import box as board
 from kit import blob, grid_faces, heap, lathe, mesh, plate, put, roll, speckled
 import people
 import pond
+from puppet import puppet
 
 out = sys.argv[1]; plain = [a for a in sys.argv if not a.startswith('--')]; TALL = '--tall' in sys.argv
 W, SAMPLES = (int(plain[i]) if len(plain) > i else d for i, d in ((2, 960), (3, 12)))
@@ -111,7 +112,9 @@ def sky(what, take=0):
     return [put(heap(puffed, white, .07, .8, .07, len(shape)), at, (0, 0, 0), .8)]
 
 if '--parts' not in sys.argv:
-    for who in places: person(who, 0)
+    seats = [(150, 248, 334), (623, 248, 334)] if TALL else [(199, 204, 363), (1233, 205, 350)]
+    for who, (x, top, width) in zip(('boy', 'gran'), seats):
+        puppet(who, x / WIDE, top / HIGH_K, width * 1.26 / HIGH_K, 20)(0)
     if '--splash' in sys.argv: [bpy.data.objects.remove(o) for o in still]; water.splash(int(next((f.split('=')[1] for f in sys.argv if f.startswith('--take=')), 7)))
     scene.render.filepath = out; bpy.ops.render.render(write_still=True); sys.exit()
 
@@ -129,9 +132,8 @@ asked = next((f.split('=')[1].split(',') for f in sys.argv if f.startswith('--jo
 box = {'boy': (60, 240, 380, 690), 'gran': (1100, 240, 1400, 690)}; bath, low = ((190, 250, 570, 640), (190, 446, 570, 640)) if TALL else ((440, 220, 1010, 610), (440, 430, 1010, 610))
 for job in asked:
     if job == 'scene':
-        for who in places: person(who, 0)
+        # CSS anchors the shadows to the new seated figures at each breakpoint.
         shot('scene', things)
-        for o in set(scene.objects) - things - {eye}: o.type == 'MESH' and bpy.data.objects.remove(o)
     elif job in places:
         far = [o for o in things if o.name.startswith(('lathe', 'hill')) or o.location.y > 45]; scene.render.use_persistent_data = True
         for o in far: o.hide_render = True                  # nothing back there shines on them
