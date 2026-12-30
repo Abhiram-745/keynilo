@@ -1,6 +1,6 @@
 """The hero of the landing page in clay: hills, trees, a pond under the hook, the boy and the grandmother, sun and clouds.
    One unit (k) is 1/1440 of the picture's width. Try-out: python hero.py out.png [width] [samples] [--tall]
-   Everything for the page: python hero.py folder/ 2400 20 --parts [--tall] [--jobs=scene,boy,...]; art/hero.py cuts it."""
+   Everything for the page: python hero.py folder/ 2400 20 --parts [--tall] [--jobs=scene,boy,...] [--takes=0-9]; art/hero.py cuts it."""
 import os
 import sys
 from math import cos, pi, radians, sin
@@ -12,6 +12,7 @@ from dough import clay, pressed, srgb
 from shapely.geometry import box as board
 from kit import blob, grid_faces, heap, lathe, mesh, plate, put, roll, speckled
 import people
+import pond
 
 out = sys.argv[1]; plain = [a for a in sys.argv if not a.startswith('--')]; TALL = '--tall' in sys.argv
 W, SAMPLES = (int(plain[i]) if len(plain) > i else d for i, d in ((2, 960), (3, 12)))
@@ -57,18 +58,14 @@ for i, (y0, deep, _) in enumerate(HILLS):
     ys = np.linspace(y0 - deep * 1.6, y0 + deep, 130); xs = np.linspace(-.62 * y0, .62 * y0, 260); X, Y = np.meshgrid(xs, ys)
     put(mesh('hill', np.stack([X, Y, hill(i, X, Y) + dents(X, Y, .05, .3)], -1).reshape(-1, 3), grid_faces(130, 260), velvet))
 a = np.linspace(0, 2 * pi, 260); r = 1.045 + .035 * np.sin(3 * a + 1) + .03 * np.sin(5 * a); rim = np.stack([POND[0] + POND[2] * r * np.cos(a), POND[1] + POND[3] * r * np.sin(a)], 1)
-put(roll(np.c_[rim, np.full(260, .16)], .42, clay('#14926a', .6, 1.6), .06, .8, .07, 20))
-water = clay('#2f9ff0', .35, 2.2); water.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .38
-def pool(rings=0, much=0):
-    """The water, with soft rings round the middle once something has fallen in."""
-    r_ = np.linspace(0, 1, 90); b = np.linspace(0, 2 * pi, 120, endpoint=False); R, B = np.meshgrid(r_, b, indexing='ij'); edge = 1.03 + .035 * np.sin(3 * B + 1) + .03 * np.sin(5 * B)
-    x, y = POND[0] + POND[2] * edge * R * np.cos(B), POND[1] + POND[3] * edge * R * np.sin(B); d = np.hypot(x - POND[0], (y - POND[1]) * 1.15)
-    z = -.05 + .03 * np.sin(x * 1.7 + y) * np.cos(y * 1.3) + much * np.sin((d - rings) * 3.2) * np.exp(-((d - rings) / 1.5) ** 2)
-    return mesh('pool', np.stack([x, y, z], -1).reshape(-1, 3), [tuple(f) for f in grid_faces(90, 120, True)], water)
-still = put(pool())
-foam = clay('#c9ecff', .3, 1)
-for k, (x0, y0, long) in enumerate(((-.5, .4, 1.2), (.45, .5, .9), (.6, -.2, 1.0), (-.55, -.35, .9), (.1, -.7, .8))):
-    x, y = POND[0] + POND[2] * x0, POND[1] + POND[3] * y0; line = np.array([(x + long * t, y + .12 * sin(t * 5 + k), 0) for t in np.linspace(-.5, .5, 16)]); put(roll(line, .07, foam, .008, .4, .03, k)).scale[2] = .5
+put(roll(np.c_[rim, np.full(260, .10)], .36, clay('#14926a', .6, 1.6), .06, .8, .07, 20))
+# The water with its duck and leaves is in pond.py. Bulrushes stand at the shore.
+water = pond.Pond(POND[0], POND[1], POND[2], POND[3], .84 if TALL else 1); still = [water.surface()] if '--parts' in sys.argv else water.calm()      # on the page the duck and the leaves are only in the films
+rush, brown = clay('#3fa35f', .6, .6), clay('#8a4f2a', .7, .5)
+for x0, y0, high, lean in ((-1.10, .30, 2.5, -.10), (-1.17, .12, 1.9, -.2), (-1.02, .50, 2.0, .06), (-1.22, .34, 1.5, -.3), (1.04, .62, 1.7, .12), (1.10, .48, 2.2, .2)):
+    x, y = POND[0] + POND[2] * x0, POND[1] + POND[3] * y0; z = float(ground(x, y)); way_ = lambda q: (lean * high * q * q, 0, high * q)
+    stalk = people.shape(people.rod([way_(q) for q in np.linspace(-.1, 1.08, 9)], np.linspace(.075, .035, 9)), rush, .025, .006, .3, 1); head = people.shape(people.rod([way_(.74), way_(.94)], .15), brown, .025, .012, .2, 2); blade = people.shape(people.rod([(.1, 0, -.1), (-lean * 1.2 + .15, 0, high * .45), (-lean * 2.5 + .3, .1, high * .78)], [.1, .085, .02]), rush, .025, .006, .3, 3)
+    for me in (stalk, head, blade): put(me, (x, y, z)).name = 'jetty'
 
 # ---- Trees, bushes, grass and flowers ----
 greens = [clay(c, 1, 1.5) for c in ('#2f7a60', '#287058', '#4fa58f', '#5bb09b')]
@@ -100,28 +97,6 @@ places = {'boy': (150, 24.6, .95), 'gran': (612, 24.6, .85)} if TALL else {'boy'
 def person(who, take):
     u, y, size = places[who]; x = at_k(u, y); return people.stand(who, people.poses(who)[take], Matrix.Translation((x, y, float(ground(x, y)) - .04)) @ Matrix.Rotation(radians(people.SEAT[who]['turn']), 4, 'Z') @ Matrix.Scale(size, 4))
 
-# ---- The splash: a crown of water with drops, then the little column that jumps up after it, and rings; twelve takes a second ----
-spray = clay('#62c4f6', .3, 1); spray.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .4
-TAKES, FALL = 15, 21
-def splash(i):
-    t = i / 12 + .04; g = np.random.default_rng(5); parts = []; new = []; rise = lambda v, at=0: max(-1, v * (t - at) - FALL / 2 * (t - at) ** 2)
-    high, wide = rise(10.2), .75 + 2.3 * (1 - np.exp(-2.6 * t)); size = .92 if TALL else 1.28
-    if high > -.2:
-        lobes = 11; a = np.linspace(0, 2 * pi, 45); top = max(.05, high)
-        rows = max(2, int(top * .5 / .14) + 1)
-        for h in np.linspace(0, .5, rows): parts.append(people.rod([(cos(b) * wide * (1 + .3 * h), sin(b) * wide * (1 + .3 * h), top * h * (1 + .14 * sin(11 * b))) for b in a], np.full(45, .2 - .16 * h)))
-        for k in range(lobes):
-            b = 2 * pi * (k + .3 * g.random()) / lobes; far = g.uniform(.75, 1.15); tip = top * far; out_ = wide * (1.2 + .22 * far * min(1, t * 2.5))
-            parts += [people.rod([(cos(b) * wide * 1.08, sin(b) * wide * 1.08, top * .4), (cos(b) * (wide * 1.12 + out_) / 2, sin(b) * (wide * 1.12 + out_) / 2, (top * .45 + tip) / 2 + .1), (cos(b) * out_, sin(b) * out_, tip)], [.2, .14, .1]), people.ball((cos(b) * out_, sin(b) * out_, tip), .2)]
-    for k in range(16):                                                                        # drops that fly off
-        b, v, push = g.uniform(0, 2 * pi), g.uniform(8.5, 13.5), g.uniform(1.2, 3.4); z = rise(v)
-        if z > 0: parts.append(people.ball((cos(b) * (.8 + push * t), sin(b) * (.8 + push * t), z + .1), g.uniform(.12, .24)))
-    jet = rise(8.6, .5)
-    if t > .5 and jet > .1: parts += [people.rod([(0, 0, -.2), (0, 0, jet * .55), (.03, 0, jet)], [.46, .24, .2]), people.ball((.04, 0, jet + .12), .34), people.ball((0, 0, max(jet, rise(10.4, .52)) + .5), .2)]
-    if parts: new.append(put(people.shape(people.melt(.2, *parts), spray, .075, .02, .5, i), (POND[0], POND[1], 0), (0, 0, 0), size))
-    new.append(put(pool(4.6 * t * size + .3, .15 * np.exp(-1.7 * t) * min(1, t * 6) + .0)))
-    return new
-
 # ---- The sun and the clouds, up in the sky ----
 def sky(what, take=0):
     y = 40; at = (0, y, UP + (HORIZON - 100) / FOCUS * y); g = np.random.default_rng(take)
@@ -130,12 +105,14 @@ def sky(what, take=0):
         for k in range(12):
             b = 2 * pi * k / 12 + .1; long = (1.95 if (k + take) % 2 else 1.72) + g.uniform(-.03, .03); line = np.array([(cos(b) * q + g.normal(0, .008), 0, sin(b) * q + g.normal(0, .008)) for q in np.linspace(1.32, long, 12)]); new.append(put(roll(line, .085, ray, .012, .3, .03, k + take), at))
         return new
-    white = clay('#fffdf7', .7, 1.5); shape = ([(-2.1, 0, -.1, .85), (-1.1, .1, .45, 1.1), (.35, 0, .75, 1.35), (1.6, 0, .2, 1.0), (2.45, 0, -.2, .7), (.2, -.3, -.2, .95), (-.9, -.2, -.25, .8)], [(-1.35, 0, 0, .75), (-.2, 0, .45, 1.1), (1.1, 0, .1, .85), (.2, -.2, -.2, .7)])[what == 'cloud-b']
-    return [put(heap(shape, white, .07, .8, .07, len(shape)), at, (0, 0, 0), .8)]
+    white = clay('#fffdf7', .7, 1.5); shape = {'a': [(-2.1, 0, -.1, .85), (-1.1, .1, .45, 1.1), (.35, 0, .75, 1.35), (1.6, 0, .2, 1.0), (2.45, 0, -.2, .7), (.2, -.3, -.2, .95), (-.9, -.2, -.25, .8)], 'b': [(-1.35, 0, 0, .75), (-.2, 0, .45, 1.1), (1.1, 0, .1, .85), (.2, -.2, -.2, .7)],
+        'c': [(-2.5, 0, -.25, .62), (-1.6, 0, .1, .9), (-.5, .1, .1, .85), (.55, 0, .55, 1.15), (1.7, 0, .0, .85), (2.5, 0, -.25, .55), (.1, -.25, -.3, .75)]}[what[-1]]
+    puffed = [(x + .03 * sin(2.1 * take + k), y, z + .035 * sin(2.1 * take + 2 * k), r * (1 + .035 * sin(2.1 * take + 1.7 * k))) for k, (x, y, z, r) in enumerate(shape)]      # kneaded a little between two takes
+    return [put(heap(puffed, white, .07, .8, .07, len(shape)), at, (0, 0, 0), .8)]
 
 if '--parts' not in sys.argv:
     for who in places: person(who, 0)
-    if '--splash' in sys.argv: bpy.data.objects.remove(still); splash(4)
+    if '--splash' in sys.argv: [bpy.data.objects.remove(o) for o in still]; water.splash(int(next((f.split('=')[1] for f in sys.argv if f.startswith('--take=')), 7)))
     scene.render.filepath = out; bpy.ops.render.render(write_still=True); sys.exit()
 
 # ---- The parts for the page ----
@@ -147,9 +124,9 @@ def shot(name, seen, where=None, scale=1, samples=SAMPLES):
         if o.type in ('MESH', 'CURVE'): o.visible_camera = o in seen
     area(*(where or (0, 0, WIDE, HIGH_K))); scene.render.resolution_x, scene.render.resolution_y = round(W * scale), round(W * scale * HIGH_K / WIDE); scene.cycles.samples = samples
     scene.render.filepath = f'{out}{"tall-" if TALL else ""}{name}.png'; bpy.ops.render.render(write_still=True)
-things = {o for o in scene.objects if o.type in ('MESH', 'CURVE')}; land = [o for o in things if o.name.startswith(('land', 'jetty')) or o.name.startswith('roll') and o.location.length == 0 and o.scale[2] == 1]
-asked = next((f.split('=')[1].split(',') for f in sys.argv if f.startswith('--jobs=')), ['scene', 'boy', 'gran', 'splash', 'sky'])
-box = {'boy': (60, 240, 380, 690), 'gran': (1100, 240, 1400, 690)}; pond = (190, 250, 570, 640) if TALL else (440, 220, 1010, 610)
+things = {o for o in scene.objects if o.type in ('MESH', 'CURVE')}; land = [o for o in things if o.name.startswith(('land', 'jetty')) or o.name.startswith('roll') and o.location.length == 0]
+asked = next((f.split('=')[1].split(',') for f in sys.argv if f.startswith('--jobs=')), ['scene', 'boy', 'gran', 'calm', 'splash', 'sky'])
+box = {'boy': (60, 240, 380, 690), 'gran': (1100, 240, 1400, 690)}; bath, low = ((190, 250, 570, 640), (190, 446, 570, 640)) if TALL else ((440, 220, 1010, 610), (440, 430, 1010, 610))
 for job in asked:
     if job == 'scene':
         for who in places: person(who, 0)
@@ -164,12 +141,17 @@ for job in asked:
             had = set(scene.objects); person(job, take); new = set(scene.objects) - had; shot(f'{job}-{take}', new | set(land), box[job]); [bpy.data.objects.remove(o) for o in new]
         for o in far: o.hide_render = False
         for o in land: o.is_holdout = False
-    elif job == 'splash':
-        still.hide_render = True
+    elif job in ('calm', 'splash'):
+        first, last = (int(v) for v in next((f.split('=')[1] for f in sys.argv if f.startswith('--takes=')), '0-99').split('-'))
+        for o in still: o.hide_render = True
         for o in land: o.is_holdout = True
-        for i in range(int(next((f.split("=")[1] for f in sys.argv if f.startswith("--from=")), 0)), TAKES): new = splash(i); shot(f'splash-{i}', set(new) | set(land), pond); [bpy.data.objects.remove(o) for o in new]
+        for i in range(first, min(last + 1, pond.CALM if job == 'calm' else len(pond.TIMES))):
+            if os.path.exists(f'{out}{"tall-" if TALL else ""}{job}-{i}.png'): continue
+            new = water.calm(i) if job == 'calm' else water.splash(i); shot(f'{job}-{i}', set(new) | set(land), low if job == 'calm' else bath); [bpy.data.objects.remove(o) for o in new]
         for o in land: o.is_holdout = False
-        still.hide_render = False
+        for o in still: o.hide_render = False
     else:
-        for name, takes, where in (('sun', 4, (600, 0, 840, 220)), ('cloud-a', 1, (560, 0, 880, 200)), ('cloud-b', 1, (560, 0, 880, 200))):
-            for take in range(takes): new = sky(name, take); shot(f'{name}-{take}', set(new), where, 1.6); [bpy.data.objects.remove(o) for o in new]
+        for name, takes, where in (('sun', 4, (600, 0, 840, 220)), ('cloud-a', 3, (560, 0, 880, 200)), ('cloud-b', 3, (560, 0, 880, 200)), ('cloud-c', 3, (560, 0, 880, 200))):
+            for take in range(takes):
+                if os.path.exists(f'{out}{name}-{take}.png'): continue
+                new = sky(name, take); shot(f'{name}-{take}', set(new), where, 1.6); [bpy.data.objects.remove(o) for o in new]

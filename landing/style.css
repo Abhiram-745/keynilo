@@ -123,9 +123,17 @@ html { scroll-padding-top: 74px }
 @keyframes turn { to { transform: rotate(1turn) } }
 .cloud { position: absolute }
 .cloud.a { width: clamp(170px, 25vw, 400px); right: -5vw; top: clamp(300px, 21vw, 330px); animation: drift 26s ease-in-out infinite alternate }
-.hero .cloud.a { width: clamp(140px, 14.5vw, 260px); right: 2.5vw; top: clamp(150px, 15.5vw, 280px); animation: drift 26s ease-in-out infinite alternate }
 .cloud.b { width: clamp(90px, 12vw, 190px); left: 21vw; top: 100px; animation: drift 19s ease-in-out infinite alternate-reverse }
-.hero .cloud.b { width: clamp(80px, 9vw, 150px); left: 4vw; top: 74px; animation: drift 19s ease-in-out infinite alternate-reverse }
+/* The clouds of the first screen sail across the whole sky, the small ones further away and slower, and are kneaded a little as they go. */
+.hero .sky { overflow: clip }
+.puffy { position: absolute; left: 0; transform: translateX(calc(var(--at) * -100vw)); width: var(--w); aspect-ratio: var(--of); background: var(--film) 0 0 / 300% 100%; animation: sail var(--long) calc(var(--long) * var(--at)) linear infinite, knead 1.2s steps(3, jump-none) infinite }
+.puffy.a { --film: url(img/hero/sky-a.webp); --of: 1.84; --w: clamp(130px, 15vw, 270px); --long: 64s; --at: -.80; top: clamp(150px, 15.5vw, 280px) }
+.puffy.b { --film: url(img/hero/sky-b.webp); --of: 1.63; --w: clamp(76px, 8.6vw, 150px); --long: 92s; --at: -.14; top: 74px }
+.puffy.c { --film: url(img/hero/sky-c.webp); --of: 2.3; --w: clamp(120px, 13vw, 230px); --long: 74s; --at: -.42; top: clamp(230px, 26vw, 460px) }
+.puffy.d { --film: url(img/hero/sky-b.webp); --of: 1.63; --w: clamp(90px, 10vw, 180px); --long: 82s; --at: -.62; top: clamp(76px, 6vw, 110px) }
+.puffy.e { --film: url(img/hero/sky-c.webp); --of: 2.3; --w: clamp(84px, 9vw, 160px); --long: 98s; --at: -.95; top: clamp(200px, 22vw, 390px) }
+@keyframes sail { from { transform: translateX(-100%) } to { transform: translateX(100vw) } }
+@keyframes knead { to { background-position-x: 100% } }
 @keyframes drift { from { transform: translateX(-34px) } to { transform: translateX(34px) } }
 .flight { position: absolute; top: 56px; left: 0; width: 100%; height: 41vw; pointer-events: none }
 .smoke { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100% }
@@ -148,15 +156,12 @@ html { scroll-padding-top: 74px }
 .swing { position: relative; container-type: inline-size; aspect-ratio: 984 / 1492; transform-origin: 50% -70%; animation: swing 3.6s ease-in-out infinite alternate }
 @keyframes swing { from { transform: rotate(-1deg) } to { transform: rotate(1deg) } }
 .rope { position: absolute; left: 49.5%; bottom: calc(100% - 1px); width: 3.252%; height: 1100px; translate: -50%; background: url(img/rope.webp) 50% 100% / 100% auto repeat-y }
-.bait { position: absolute; inset: 0; border: 0; background: none; font: 700 7.6cqw/1.16 'DM Sans', sans-serif; letter-spacing: -.02em; color: #fffdf5; text-align: left; cursor: pointer; pointer-events: auto; clip-path: polygon(30% 0, 70% 0, 70% 36%, 100% 36%, 100% 105%, 0 105%, 0 36%, 30% 36%) }
+.bait { position: absolute; inset: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; clip-path: polygon(30% 0, 70% 0, 70% 36%, 100% 36%, 100% 105%, 0 105%, 0 36%, 30% 36%) }
 .bait:focus-visible { outline: 0 }
-.bait:focus-visible .lure { outline: 3px solid #fffdf5; outline-offset: 8px; border-radius: 6px }
+.bait:focus-visible::after { content: ''; position: absolute; inset: 48% 6% 12%; rotate: -9deg; border: 3px solid #fffdf5; border-radius: 30px }
 .bait img { width: 100% }
-.lure { position: absolute; left: 15.5%; top: 51%; width: 69%; rotate: -9deg; text-wrap: balance }
-.lure span { white-space: nowrap }
-/* As it falls, the takes of img/hero/fall.webp show it from all sides, and the words turn with it. It all turns round the middle of the bubble. */
-.face { position: absolute; inset: 0; transform-origin: 50% 66.76%; backface-visibility: hidden }
-.tumble { position: absolute; left: 50%; top: 66.76%; width: 204.55%; aspect-ratio: 1; translate: -50% -50%; visibility: hidden; background: var(--fall, none) calc(var(--c, 0) * 20%) calc(var(--r, 0) * 25%) / 600% 500% }
+/* As it falls, the takes of img/hero/fall-0.webp (one film for each scam) show it from all sides. It turns round the middle of the bubble. */
+.tumble { position: absolute; left: 50%; top: 66.76%; width: 204.55%; aspect-ratio: 1; translate: -50% -50%; visibility: hidden; background: var(--fall, none) calc(var(--c, 0) * 25%) calc(var(--r, 0) * 100% / 3) / 500% 400% }
 .bait.falls { clip-path: none; transform-origin: 50% 66.76% }
 .bait.falls img { visibility: hidden }
 .bait.falls .tumble { visibility: visible }
@@ -200,16 +205,19 @@ html { scroll-padding-top: 74px }
 .clay.on { background: var(--takes) calc(var(--c, 0) * 100% / 6) calc(var(--r, 0) * 100%) / 700% 200% }
 .boy { --x: 60; --y: 240; --w: 320; --of: 320 / 450; --still: url(img/hero/boy-sits.webp); --takes: url(img/hero/boy-takes.webp) }
 .stage .gran { --x: 1100; --y: 240; --w: 300; --of: 300 / 450; --still: url(img/hero/gran-sits.webp); --takes: url(img/hero/gran-takes.webp) }
-.ring { --x: 617; --y: 510; --w: 210; z-index: 5; aspect-ratio: 210 / 50; border: solid #cdeeff; border-width: calc(3 * var(--k)) calc(5 * var(--k)) calc(6 * var(--k)); border-radius: 50%; opacity: 0 }
-.splash { --x: 440; --y: 220; --w: 570; z-index: 5; aspect-ratio: 570 / 390; background: var(--water, none) calc(var(--c, 0) * 25%) calc(var(--r, 0) * 50%) / 500% 300%; visibility: hidden }
+/* The water: a film of calm waves that never ends, and another one for when a scam falls in (art/3d/pond.py). */
+.pond { --x: 440; --y: 430; --w: 570; z-index: 1; aspect-ratio: 570 / 180; background: url(img/hero/calm-wide.webp) calc(var(--c, 0) * 100% / 3) calc(var(--r, 0) * 100% / 3) / 400% 400% }
+.splash { --x: 440; --y: 220; --w: 570; z-index: 1; aspect-ratio: 570 / 390; background: var(--water, none) calc(var(--c, 0) * 20%) calc(var(--r, 0) * 100% / 6) / 600% 700%; visibility: hidden }
+.stage.wet .splash { visibility: visible }
+.stage.wet .pond { visibility: hidden }
 @media (max-width: 860px) {
   .hero { --k: calc(100vw / 760); --mid: 380 }
   .hero .stage { height: calc(700 * var(--k)); margin-top: calc(-150 * var(--k)) }
   .hero .stage picture { --w: 760 }
   .boy { --x: 37.6; --y: 331.7; --w: 264.5 }
   .stage .gran { --x: 498.1; --y: 334.1; --w: 251.2 }
-  .ring { --x: 300; --y: 514; --w: 160; z-index: 1 }
-  .splash { --x: 190; --y: 250; --w: 380; z-index: 1; aspect-ratio: 380 / 390 }
+  .pond { --x: 190; --y: 446; --w: 380; aspect-ratio: 380 / 194; background-image: url(img/hero/calm-tall.webp) }
+  .splash { --x: 190; --y: 250; --w: 380; aspect-ratio: 380 / 390 }
 }
 @keyframes pop { from { transform: translateY(75%) scale(.85) } }
 
@@ -480,8 +488,7 @@ footer nav a:hover { text-decoration: underline; text-underline-offset: 5px; tex
   .tackle, .rescue, .puff { top: calc(100% - var(--bait) * .17) }
   .flank { column-gap: 10px; max-width: 480px; margin: calc(var(--bait) * 1.37) auto 0 }
   .hero .sun { left: -11vw; top: 48vw; width: 32vw }
-  .hero .cloud.a { right: -13vw; top: 58vw; width: 40vw }
-  .hero .cloud.b { display: none }
+  .puffy.a { top: 60vw; --w: 36vw } .puffy.b { top: 46vw } .puffy.c { top: 88vw } .puffy.d { top: 120vw } .puffy.e { top: 74vw }
   .rescue { width: 44vw }
 }
 @media (max-width: 640px) {

@@ -14,7 +14,7 @@
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bricolage_grotesque_extrabold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/dm_sans_medium.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="img/hero/scam.webp" as="image">
+<link rel="preload" href="img/hero/bait-0.webp" as="image">
 <link rel="stylesheet" href="style.css">
 <script>document.documentElement.classList.add('js')</script>
 <script src="vendor/embla-carousel.umd.js" defer></script>
@@ -59,8 +59,7 @@
 
   <div class="sky" aria-hidden="true">
     <i class="sun"></i>
-    <img class="cloud a" src="img/hero/cloud-a.webp" alt="" width="556" height="303">
-    <img class="cloud b" src="img/hero/cloud-b.webp" alt="" width="365" height="224">
+    <i class="puffy a"></i><i class="puffy b"></i><i class="puffy c"></i><i class="puffy d"></i><i class="puffy e"></i>
   </div>
 
   <div class="pitch">
@@ -69,10 +68,9 @@
       <div class="tackle">
         <div class="swing">
           <i class="rope" aria-hidden="true"></i>
-          <button class="bait" type="button" aria-label="Cut this scam text loose and see another">
-            <img src="img/hero/scam.webp" data-takes alt="" width="684" height="1078" fetchpriority="high" decoding="sync">
+          <button class="bait" type="button" aria-label="A scam text: Your account is locked. Send us the 6-digit code now. Cut it loose and see another">
+            <img src="img/hero/bait-0.webp" data-takes alt="" width="684" height="1078" fetchpriority="high" decoding="sync">
             <i class="tumble" aria-hidden="true"></i>
-            <span class="face"><span class="lure">Your account is locked. Send us the <span>6-digit</span> code now.</span></span>
           </button>
         </div>
       </div>
@@ -87,11 +85,11 @@
 
   <!-- One clay scene (art/3d/hero.py): the valley, the boy and the grandmother, and the water. -->
   <div class="stage">
-    <picture class="land" aria-hidden="true"><source media="(max-width: 860px)" srcset="img/hero/meadow-tall.webp" width="1500" height="1382"><img src="img/hero/meadow-wide.webp" alt="" width="2400" height="1150"></picture>
+    <picture class="land" aria-hidden="true"><source media="(max-width: 860px)" srcset="img/hero/valley-tall.webp" width="1500" height="1382"><img src="img/hero/valley-wide.webp" alt="" width="2400" height="1150"></picture>
+    <i class="pond" aria-hidden="true"></i>
+    <i class="splash" aria-hidden="true"></i>
     <span class="clay boy" role="img" aria-label="A clay boy smiling at his phone"></span>
     <span class="clay gran" role="img" aria-label="A clay grandmother reading on her phone"></span>
-    <i class="splash" aria-hidden="true"></i>
-    <i class="ring" aria-hidden="true"></i>
   </div>
 </header>
 
