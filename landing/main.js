@@ -27,51 +27,39 @@ const entrance = new IntersectionObserver((entries) => {
 }, { threshold: .25 })
 $$('[data-rise], .stolen, .count').forEach((el) => entrance.observe(el))
 
-/* A pose is held until the next exposure. The bell's path and the flight
-   through the clouds can still run at the browser's normal refresh rate. */
-function expose(selector, columns, rows, cues) {
-  const el = $(selector)
-  const cycle = parseFloat(getComputedStyle(el).getPropertyValue('--loop')) * 1000
-  const frames = cues.map(([percent, pose]) => ({
-    offset: percent / 100,
-    backgroundPosition: `${pose % columns * 100 / (columns - 1)}% ${Math.floor(pose / columns) * 100 / (rows - 1)}%`,
-    easing: 'steps(1, end)'
-  }))
-  const strip = el.animate(frames, { duration: cycle, iterations: Infinity })
-  strip.pause()
-  return strip
-}
-
-const exposures = (start, length, count, reverse = false) => Array.from({ length: count }, (_, i) =>
-  [start + length * i / (count - 1), reverse ? count - i - 1 : i])
-const films = new Map()
-function setUpFilms() {
-  for (const strips of films.values()) for (const strip of strips) strip.cancel()
-  films.clear()
+/* The films on the feature cards, and the chat on the phone, only run while they are in view. The clay clock is one sheet of takes, twelve a second,
+   8 in a row: it ticks once round (0 to 47), then rings (48 to 63) at the moment the warning comes down on the phone. */
+let ticking
+function setUpClock() {
+  ticking?.cancel()
+  ticking = undefined
   if (still.matches) return
-  films.set($('.lookout'), [
-    expose('.puppy', 2, 2, [[0, 0], [14, 1], [28, 2], [53, 1], [60, 0], [72, 3], [75, 0], [100, 0]]),
-    expose('.signal', 4, 3, [[0, 0], ...exposures(21, 10, 12), [77, 11], [80, 0], [100, 0]])
-  ])
-  films.set($('.village'), [
-    expose('.chime', 4, 4, [[0, 0], ...exposures(8, 17, 16), [26, 0], ...exposures(45, 17, 16), [63, 0], [100, 0]])
-  ])
-  films.set($('.padlock'), [
-    expose('.latch', 6, 3, [[0, 0], ...exposures(14, 21, 18), ...exposures(78, 18, 18, true), [100, 0]])
-  ])
-  for (const [scene, strips] of films) {
-    if (scene.classList.contains('playing')) for (const strip of strips) strip.play()
-  }
+  const takes = Array.from({ length: 96 }, (_, i) => i < 48 ? i : i < 72 ? 48 + i % 16 : 0)
+  const frames = [...takes, 0].map((take, i) => ({ offset: i / 96, backgroundPosition: `${take % 8 / 7 * 100}% ${Math.floor(take / 8) / 7 * 100}%`, easing: 'steps(1, end)' }))
+  ticking = $('.clock').animate(frames, { duration: 8000, iterations: Infinity })
+  if (!$('.inspection').classList.contains('playing')) ticking.pause()
 }
-setUpFilms()
-still.addEventListener('change', setUpFilms)
-const scenes = new IntersectionObserver(entries => {
+setUpClock()
+const scenes = new IntersectionObserver((entries) => {
   for (const { target, isIntersecting } of entries) {
-    target.classList.toggle('playing', isIntersecting)
-    for (const strip of films.get(target) ?? []) isIntersecting ? strip.play() : strip.pause()
+    const on = isIntersecting && !still.matches, video = $('video', target)
+    target.classList.toggle('playing', on)
+    if (!video) { ticking?.[on ? 'play' : 'pause'](); continue }
+    if (!on) { video.pause(); continue }
+    if (!video.src) {
+      video.addEventListener('playing', () => target.classList.add('on'), { once: true })
+      video.muted = true
+      video.src = video.dataset.src
+    }
+    video.play().catch(() => {}) // Without it, the still picture stays.
   }
+}, { rootMargin: '80px' })
+const cards = $$('.film, .inspection')
+cards.forEach((card) => scenes.observe(card))
+still.addEventListener('change', () => {
+  setUpClock()
+  for (const card of cards) { scenes.unobserve(card); scenes.observe(card) }
 })
-$$('.vignette, .inspection, .airspace').forEach(el => scenes.observe(el))
 
 /* The safe, also in stop motion: the door opens, the money hops out and off the page, and the door shuts on nothing. */
 const till = $('.till')
