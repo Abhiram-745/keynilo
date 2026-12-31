@@ -113,7 +113,7 @@ fun WebScreen(links: Boolean, pages: Boolean, onBack: () -> Unit, onLinks: (Bool
 /** Before Android's own question, which only says "default browser" and would puzzle anybody. */
 @Composable
 fun ColumnScope.LinkConsentContent(onAgree: () -> Unit, onDecline: () -> Unit) {
-    Text("Android will ask if Keynilo may be your browser app. Say yes, and we check each link you tap.", style = SafetyType.bodyLarge, color = SafetyColor.Ink)
+    Text("Android will ask if Kaution may be your browser app. Say yes, and we check each link you tap.", style = SafetyType.bodyLarge, color = SafetyColor.Ink)
     Spacer(Modifier.height(12.dp))
     Text("Good links open in your usual browser. We look only at the address, on this phone, and don’t keep it.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
     Spacer(Modifier.height(24.dp))
@@ -125,11 +125,11 @@ fun ColumnScope.LinkConsentContent(onAgree: () -> Unit, onDecline: () -> Unit) {
 /** The same for reading web pages. What it does and does not see comes first, because Android's own warning is about the worst that an app could do. */
 @Composable
 fun ColumnScope.PageConsentContent(onAgree: () -> Unit, onDecline: () -> Unit) {
-    Text("Keynilo reads the page that is open in your browser, and the alerts that websites send, to spot fake warnings, prizes and scams.", style = SafetyType.bodyLarge, color = SafetyColor.Ink)
+    Text("Kaution reads the page that is open in your browser, and the alerts that websites send, to spot fake warnings, prizes and scams.", style = SafetyType.bodyLarge, color = SafetyColor.Ink)
     Spacer(Modifier.height(12.dp))
     Text("It can’t see your other apps, and skips what you type. Pages are checked on this phone, then forgotten.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
     Spacer(Modifier.height(12.dp))
-    Text("Next, tap “Keynilo website checks” and switch it on. Android will warn that it can see your screen.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+    Text("Next, tap “Kaution website checks” and switch it on. Android will warn that it can see your screen.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
     Spacer(Modifier.height(24.dp))
     SafetyButton("I agree", Modifier.fillMaxWidth(), onClick = onAgree)
     Spacer(Modifier.height(12.dp))

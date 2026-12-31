@@ -1,9 +1,8 @@
-# Keynilo: Android app
+# Kaution: Android app
 
-It used to be called Safety Keyboard. The app ID and some names in the code still say so, because changing them would
-make it a new app that no longer updates the old one.
+Kaution keeps the original Android app ID, `app.safetykeyboard`, so existing installations can receive updates.
 
-**[Download Keynilo for Android](https://github.com/Abhiram-745/keynilo/releases/latest)**
+**[Download Kaution for Android](https://github.com/Abhiram-745/keynilo/releases/latest)**
 
 A privacy-first safety AI keyboard for teenagers and older adults. A fine-tuned Qwen2.5-1.5B (GGUF Q4_K_M, about 986 MB), or Qwen3-0.6B (397 MB) on phones with less memory, runs on the phone through llama.cpp. It flags messages as `safe`, `urgency_or_fear`, `financial_or_credential_ask`, `impersonation_or_secrecy` or `harassment_or_self_harm`. Incoming messages are read through NotificationListenerService and drafts through the app's own IME keyboard. A regex pre-filter runs first, and messages and typing never go through an AccessibilityService. The only one is optional, off by default and limited to browsers: it spots fake virus warnings and prizes (`web/PageGuard.kt`). UK support line: Samaritans 116 123.
 

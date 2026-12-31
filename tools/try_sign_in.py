@@ -44,7 +44,7 @@ def nodes():
     """What is on the screen. A slow emulator says that its own home screen "isn't responding" on top of the app: that is told to wait."""
     found = dump()
     stuck = [n.get("text") for n in found if re.search("isn.t responding", n.get("text") or "")]
-    if stuck and "Keynilo" not in stuck[0]:
+    if stuck and "Kaution" not in stuck[0]:
         print(stuck[0], flush=True)
         for node in found:
             if node.get("text") == "Wait":
@@ -158,7 +158,7 @@ time.sleep(4)
 picture("3 back")
 print(words(), flush=True)
 
-mail = f"keynilo-device-{int(time.time())}+clerk_test@example.com"
+mail = f"kaution-device-{int(time.time())}+clerk_test@example.com"
 print("account", mail, flush=True)   # to delete it by hand if this stops half way
 tap("Use my email")
 sign_in()

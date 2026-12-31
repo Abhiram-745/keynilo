@@ -299,9 +299,9 @@ fun PromiseScreen(onBack: () -> Unit, onNext: () -> Unit) = SetupPage(
 internal class Step(val title: String, val help: String, val button: String)
 
 private val steps = listOf(
-    Step("Turn on the keyboard", "Switch on Keynilo in the list.", "Open keyboard settings"),
-    Step("Make it your keyboard", "Pick Keynilo in the list.", "Open keyboard list"),
-    Step("Let it check messages", "Switch on Keynilo in the list.", "Open notification access"),
+    Step("Turn on the keyboard", "Switch on Kaution in the list.", "Open keyboard settings"),
+    Step("Make it your keyboard", "Pick Kaution in the list.", "Open keyboard list"),
+    Step("Let it check messages", "Switch on Kaution in the list.", "Open notification access"),
 )
 
 @Composable

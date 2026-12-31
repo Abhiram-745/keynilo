@@ -11,7 +11,7 @@ The answers, with the reasons, are in [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.m
 The app shows this before it opens Android's setting, with *I agree* and *Not now*. *Not now* leaves
 everything off. The code is `Disclosure.notifications` in `SettingsScreen.kt`.
 
-> Keynilo reads new message, email and DM notifications (unless you skip an app or choose specific apps in Settings), to look for signs of scams,
+> Kaution reads new message, email and DM notifications (unless you skip an app or choose specific apps in Settings), to look for signs of scams,
 > pressure and bullying. It does this even when the app is closed.
 >
 > Messages are checked on this phone. Safe ones are forgotten straight away. Flagged ones are kept here for
@@ -21,7 +21,7 @@ everything off. The code is `Disclosure.notifications` in `SettingsScreen.kt`.
 
 **If Play asks why the app needs it:**
 
-> Keynilo warns people about scams, pressure and bullying in messages they receive. Reading message,
+> Kaution warns people about scams, pressure and bullying in messages they receive. Reading message,
 > email and DM notifications (only after the user's consent, with per-app opt-out or an allowlist) is the only way
 > to do this without an accessibility service or access to SMS. It is off by default, needs the user's consent
 > inside the app first, and all processing happens on the device.
@@ -31,7 +31,7 @@ picking apps, Android's setting, a test message and the warning.
 
 ## Keyboard: prominent disclosure
 
-> Keynilo reads what you type in message, email and other text apps (unless you skip an app in Settings), to warn you before you send something risky.
+> Kaution reads what you type in message, email and other text apps (unless you skip an app in Settings), to warn you before you send something risky.
 >
 > Your messages are checked on this phone and then forgotten. They are never saved, sent or shared. Password, PIN, search and web-address boxes are
 > never checked.
@@ -121,7 +121,7 @@ advertising ID.
 
 ## Store listing
 
-**Name:** Keynilo
+**Name:** Kaution
 
 **Contact email:** abhiramkakarla1@gmail.com
 
@@ -133,7 +133,7 @@ advertising ID.
 
 **Full description:**
 
-> Keynilo gives you a gentle heads-up when a message looks like a scam, puts you under pressure or is
+> Kaution gives you a gentle heads-up when a message looks like a scam, puts you under pressure or is
 > unkind. It is made for teenagers and older adults, and anyone who would like a second opinion.
 >
 > • See why a message was flagged, in plain words
@@ -151,11 +151,11 @@ advertising ID.
 > that needs an account.
 >
 > SETTING IT UP
-> 1. Turn on the Keynilo keyboard in Android settings
+> 1. Turn on the Kaution keyboard in Android settings
 > 2. Choose it as your keyboard
 > 3. Allow notification access, if you want new messages checked too
 >
-> Keynilo is a helper, not a guarantee. It can miss things and it can be wrong. In an emergency,
+> Kaution is a helper, not a guarantee. It can miss things and it can be wrong. In an emergency,
 > call 999.
 >
 > Built with Qwen.

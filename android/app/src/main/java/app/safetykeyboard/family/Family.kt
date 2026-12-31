@@ -77,7 +77,7 @@ data class Invite(val code: String, val role: Role, val until: Long) {
 
         /** The code out of such a link. Any app can hand us one, so everything else is refused. The page itself uses the short kind, from its button. */
         fun codeIn(link: String): String? =
-            listOf("${BuildConfig.INVITE_URL}#", "keynilo://join/").firstOrNull(link::startsWith)?.let { link.removePrefix(it).uppercase(Locale.ROOT) }?.takeIf(shape::matches)
+            listOf("${BuildConfig.INVITE_URL}#", "kaution://join/", "keynilo://join/").firstOrNull(link::startsWith)?.let { link.removePrefix(it).uppercase(Locale.ROOT) }?.takeIf(shape::matches)
     }
 }
 

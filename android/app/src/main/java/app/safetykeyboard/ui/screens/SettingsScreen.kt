@@ -83,7 +83,7 @@ fun SettingsScreen(choices: Settings.Snapshot, setup: SetupStatus, actions: Sett
         if (!setup.done || stops) {
             RowCard(rows = buildList {
                 if (!setup.done) add { Place("Finish setting up", "${listOf(setup.keyboardOn, setup.keyboardChosen, setup.notifications).count { it }} of 3 steps done", Spot.Device, actions.setup) }
-                if (stops) add { Place("Keep it running", "Your phone may stop Keynilo", Spot.Clock, actions.keep) }
+                if (stops) add { Place("Keep it running", "Your phone may stop Kaution", Spot.Clock, actions.keep) }
             })
             Spacer(Modifier.height(16.dp))
         }
@@ -308,13 +308,13 @@ fun ConsentContent(paragraphs: List<String>, onAgree: () -> Unit, onDecline: () 
 
 object Disclosure {
     val keyboard = listOf(
-        "Keynilo reads what you type in message, email and other text apps (unless you skip an app in Settings), to warn you before you send something risky.",
+        "Kaution reads what you type in message, email and other text apps (unless you skip an app in Settings), to warn you before you send something risky.",
         "Your messages are checked on this phone and then forgotten. They are never saved, sent or shared. Password, PIN, search and web-address boxes are never checked.",
         "To suggest words, the keyboard remembers new words that you use more than once in any app, such as names. Only the words, encrypted, on this phone. You can switch that off or clear them in Settings.",
         "Android shows a warning about every new keyboard, saying that it may collect what you type. This one sends nothing to anyone.",
     )
     val notifications = listOf(
-        "Keynilo reads new message, email and DM notifications (unless you skip an app or choose specific apps in Settings), to look for signs of scams, pressure and bullying. It does this even when the app is closed.",
+        "Kaution reads new message, email and DM notifications (unless you skip an app or choose specific apps in Settings), to look for signs of scams, pressure and bullying. It does this even when the app is closed.",
         "Messages are checked on this phone. Safe ones are forgotten straight away. Flagged ones are kept here for 30 days, encrypted, so that you can look at them again.",
         "Your messages are never sent to us or to anyone else. You can switch this off at any time in Settings.",
     )

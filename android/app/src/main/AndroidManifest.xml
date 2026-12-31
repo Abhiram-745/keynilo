@@ -105,6 +105,8 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="kaution" android:host="join" />
+                <!-- Invitations from earlier versions still open after an update. -->
                 <data android:scheme="keynilo" android:host="join" />
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
@@ -125,7 +127,7 @@
         </activity-alias>
 
         <!-- Links that are tapped in other apps, to look at them before they open. Off until somebody asks for it, or Android would
-             offer Keynilo as a browser to everybody. Android 10 needs it to start on: values/bools.xml. -->
+             offer Kaution as a browser to everybody. Android 10 needs it to start on: values/bools.xml. -->
         <activity
             android:name=".web.LinkActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"

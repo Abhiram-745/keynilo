@@ -12,7 +12,7 @@ import app.safetykeyboard.R
 import app.safetykeyboard.graph
 
 /**
- * Checks a link before it opens. Android asks one app to open web links, and while this is on, that app is Keynilo: it looks at
+ * Checks a link before it opens. Android asks one app to open web links, and while this is on, that app is Kaution: it looks at
  * the address and hands it to the browser that the person had before. [LinkActivity] does that.
  *
  * It sees links that are tapped in other apps. It does not see what somebody taps or types inside a browser, or links that an app opens in

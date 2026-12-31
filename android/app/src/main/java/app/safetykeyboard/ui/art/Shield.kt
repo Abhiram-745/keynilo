@@ -23,7 +23,7 @@ private val Tick = path("M17,29 L25,37 L40,20")
 
 private fun path(data: String): Path = PathParser().parsePathString(data).toPath()
 
-/** Keynilo's flat shield, the same shape as spot_shield.xml and shield_careful.xml. Yellow is for a warning, and it is never red. */
+/** Kaution's flat shield, the same shape as spot_shield.xml and shield_careful.xml. Yellow is for a warning, and it is never red. */
 @Composable
 fun Shield(modifier: Modifier = Modifier, careful: Boolean = false, mark: ShieldMark = if (careful) ShieldMark.Careful else ShieldMark.Tick) =
     Canvas(modifier.aspectRatio(56f / 57f)) {

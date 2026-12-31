@@ -246,7 +246,7 @@ class WebTest {
     }
 
     @Test
-    fun keyniloIsOnlyABrowserWhileItIsWanted() {
+    fun kautionIsOnlyABrowserWhileItIsWanted() {
         val manager = app.packageManager
         val invitations = ComponentName(app, "app.safetykeyboard.InviteLink")
         // Android 10 turns down a browser whose manifest says "off", even after it was switched on.

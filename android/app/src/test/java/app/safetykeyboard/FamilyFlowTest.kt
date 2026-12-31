@@ -192,7 +192,7 @@ class FamilyFlowTest {
     @Test
     fun anInvitationWaitsUntilTheAppIsSetUp() {
         app.graph.settings.onboarded = false
-        open("keynilo://join/K7M4XQ2P")
+        open("kaution://join/K7M4XQ2P")
         sees("Your invitation is waiting")
         assertTrue(app.graph.settings.familyWanted)
         assertEquals(emptyList<String>(), account.calls + server.calls)
@@ -304,8 +304,10 @@ class FamilyFlowTest {
 
     @Test
     fun onlyRealInvitationsCount() {
-        for (link in listOf("https://example.com/join#K7M4XQ2P", "${BuildConfig.INVITE_URL}#K7M4", "${BuildConfig.INVITE_URL}#K7M4XQ2P&x", "keynilo://join/", "")) assertEquals(link, null, Invite.codeIn(link))
+        for (link in listOf("https://example.com/join#K7M4XQ2P", "${BuildConfig.INVITE_URL}#K7M4", "${BuildConfig.INVITE_URL}#K7M4XQ2P&x", "kaution://join/", "keynilo://join/", "")) assertEquals(link, null, Invite.codeIn(link))
         assertEquals("K7M4XQ2P", Invite.codeIn(Shahs.invite.link))
+        assertEquals("K7M4XQ2P", Invite.codeIn("kaution://join/K7M4XQ2P"))
+        assertEquals("K7M4XQ2P", Invite.codeIn("keynilo://join/K7M4XQ2P"))
     }
 
     @Test

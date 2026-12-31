@@ -56,7 +56,7 @@ class WatchService : Service() {
     private fun note(): Notification {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, "Watching for messages", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shows that Keynilo is at work while the app is closed"
+                description = "Shows that Kaution is at work while the app is closed"
                 setShowBadge(false)
             },
         )
@@ -64,7 +64,7 @@ class WatchService : Service() {
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_shield_check)
             .setColor(getColor(R.color.forest))
-            .setContentTitle("Keynilo is looking out for you")
+            .setContentTitle("Kaution is looking out for you")
             .setContentText("New messages are checked on this phone")
             .setContentIntent(open)
             .setCategory(Notification.CATEGORY_SERVICE)

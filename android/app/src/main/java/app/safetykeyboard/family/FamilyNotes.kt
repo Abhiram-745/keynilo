@@ -21,7 +21,7 @@ object FamilyNotes {
         post(
             context, notice.key, about(notice.kind, notice.name),
             if (notice.kind == RiskKind.TEST) "Alerts reach this phone. Sent at ${notice.time}." else "At ${notice.time}. Tap to see what you can do.",
-            "Keynilo has a family alert", Doors.page(context, "family alert ${notice.kind.id} ${notice.line}") {
+            "Kaution has a family alert", Doors.page(context, "family alert ${notice.kind.id} ${notice.line}") {
                 putExtra(MainActivity.EXTRA_FAMILY, true)
                 putExtra(MainActivity.EXTRA_KIND, notice.kind.id)
                 putExtra(MainActivity.EXTRA_LINE, notice.line)
@@ -30,7 +30,7 @@ object FamilyNotes {
 
     /** On a member's phone: nobody changes anything there in secret. */
     fun changed(context: Context, who: String, changes: List<String>) = post(
-        context, CHANGED.hashCode(), "$who changed your settings", "${changes.joinToString(". ")}. Tap to see or change back.", "Keynilo has a note for you",
+        context, CHANGED.hashCode(), "$who changed your settings", "${changes.joinToString(". ")}. Tap to see or change back.", "Kaution has a note for you",
         Doors.page(context, "settings changed") { putExtra(MainActivity.EXTRA_TAB, MainActivity.SETTINGS) }, careful = false,
     )
 
@@ -54,7 +54,7 @@ object FamilyNotes {
         val prefs = prefs(context)
         if (prefs.getBoolean(STOPPED, false) || !Warnings.allowed(context)) return
         prefs.edit { putBoolean(STOPPED, true) }
-        post(context, STOPPED.hashCode(), "Family alerts have stopped", "Tap to sign in again.", "Keynilo has a note for you", Doors.page(context, "family") { putExtra(MainActivity.EXTRA_FAMILY, true) })
+        post(context, STOPPED.hashCode(), "Family alerts have stopped", "Tap to sign in again.", "Kaution has a note for you", Doors.page(context, "family") { putExtra(MainActivity.EXTRA_FAMILY, true) })
     }
 
     /** The server knows us, so the next time is worth a word again. */

@@ -2,25 +2,25 @@
 
 Last updated: 24 December 2026
 
-**In short: Keynilo is free, and it is a helper, not a guarantee. You decide what to do about a message. Use it kindly, on
+**In short: Kaution is free, and it is a helper, not a guarantee. You decide what to do about a message. Use it kindly, on
 your own phone. If you are in danger, call 999.**
 
 ## About these terms
 
-These terms are for the Android app Keynilo and for this website. "We" means the people who make it, and "you" means anyone
-who uses it. When you use Keynilo, you agree to these terms. If you don't agree, please don't use it. You can uninstall it at any time.
+These terms are for the Android app Kaution and for this website. "We" means the people who make it, and "you" means anyone
+who uses it. When you use Kaution, you agree to these terms. If you don't agree, please don't use it. You can uninstall it at any time.
 
 Write to us about anything in them at **abhiramkakarla1@gmail.com**.
 
-## What Keynilo does
+## What Kaution does
 
-Keynilo is a keyboard and a message checker. It looks for signs of scams, pressure and bullying, and gives you a gentle nudge
+Kaution is a keyboard and a message checker. It looks for signs of scams, pressure and bullying, and gives you a gentle nudge
 when something looks risky. The checking happens on your phone. What you do next is always up to you: it never sends,
 deletes or blocks anything by itself.
 
 ## What it can't do
 
-- It can miss risky messages, and it can flag safe ones. If something feels wrong, trust that feeling, even when Keynilo says nothing.
+- It can miss risky messages, and it can flag safe ones. If something feels wrong, trust that feeling, even when Kaution says nothing.
 - It is not an emergency service. **In danger right now? Call 999.** To talk to someone, day or night, call Samaritans free on 116 123.
 - It doesn't replace advice from your bank, a doctor, a lawyer, the police or someone you trust.
 - It understands English only, and its helplines are for the United Kingdom.
@@ -48,22 +48,22 @@ You can delete your account in the app: *Settings*, then *Account*, then *Delete
 
 ## What it costs
 
-Keynilo is free, with no ads. Your phone company may charge you for data. The AI model is a one-time download of about 986 MB, or 397 MB on phones with less memory,
+Kaution is free, with no ads. Your phone company may charge you for data. The AI model is a one-time download of about 986 MB, or 397 MB on phones with less memory,
 and the screenshot reader, if you want it, is about 546 MB, so use Wi-Fi if you can.
 
 ## An early version
 
-Keynilo is still being made. Things may change, break or go away, and we can't promise that every part of it will always
+Kaution is still being made. Things may change, break or go away, and we can't promise that every part of it will always
 work. It doesn't update by itself: new versions appear on [its download page](https://github.com/Abhiram-745/keynilo/releases/latest).
 
 ## Work by other people
 
-You can read the app's source code [on GitHub](https://github.com/Abhiram-745/keynilo). Keynilo also contains work that others share under
+You can read the app's source code [on GitHub](https://github.com/Abhiram-745/keynilo). Kaution also contains work that others share under
 their own licences. You find them in the app under *Settings > Licences*. The AI model is built with Qwen.
 
 ## If something goes wrong
 
-We make Keynilo with care, but we offer it as it is. As far as the law allows, we are not responsible for a loss that happens
+We make Kaution with care, but we offer it as it is. As far as the law allows, we are not responsible for a loss that happens
 because it missed a message, flagged a safe one, or didn't work.
 
 This doesn't take away any right that the law gives you. It also doesn't limit our responsibility where the law says it can't

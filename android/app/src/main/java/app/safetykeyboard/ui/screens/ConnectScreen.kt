@@ -43,7 +43,7 @@ import app.safetykeyboard.ui.theme.rememberEntrance
 /** The ways to reach a check from the rest of the phone. Two can be added here, and the others are there already. */
 @Composable
 fun ConnectScreen(island: Boolean, onBack: () -> Unit, onIsland: () -> Unit, onWidgets: () -> Unit, onTile: () -> Unit) =
-    DetailPage("Island and widgets", onBack, "Keynilo, without opening the app.") {
+    DetailPage("Island and widgets", onBack, "Kaution, without opening the app.") {
         Picture(Actor.Bus, 208.dp)
         Spacer(Modifier.height(24.dp))
         SelectedText()
@@ -55,7 +55,7 @@ fun ConnectScreen(island: Boolean, onBack: () -> Unit, onIsland: () -> Unit, onW
         ))
         Section("Ready to use")
         InfoRow(SafetyIcons.Chat, "Select some text", "Then tap “Check this message”. It may be behind the three dots.")
-        InfoRow(SafetyIcons.Swap, "Share it", "Then choose Keynilo in the list.")
+        InfoRow(SafetyIcons.Swap, "Share it", "Then choose Kaution in the list.")
         InfoRow(SafetyIcons.DeviceCheck, "Hold our app icon", "For quick checks and help.")
         InfoRow(SafetyIcons.Lock, "All of it stays here", "We only look when you ask, and nothing is saved.")
     }

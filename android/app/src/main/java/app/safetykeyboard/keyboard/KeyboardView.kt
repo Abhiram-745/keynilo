@@ -466,7 +466,7 @@ private fun TextRows(typing: Typing, height: Dp, low: Boolean) {
         val punctuation = state.layer == Layer.Letters && !low
         if (punctuation) LetterKey(",", typing)
         val third = Modifier.width(48.dp + KeyGap)
-        if (state.layer == Layer.Letters) KeyBox("Keynilo", third, SafetyColor.KeyFunction, quick = false, onPress = typing.keys::shield) {
+        if (state.layer == Layer.Letters) KeyBox("Kaution", third, SafetyColor.KeyFunction, quick = false, onPress = typing.keys::shield) {
             Shield(Modifier.height(26.dp))
         }
         else IconKey(SafetyIcons.Smile, "Emoji", third) { state.openEmoji() }

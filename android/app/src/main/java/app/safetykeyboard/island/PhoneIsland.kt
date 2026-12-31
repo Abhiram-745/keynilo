@@ -28,7 +28,7 @@ class PhoneIsland(private val context: Context) {
         /** This phone has none that an app can use. */
         None,
 
-        /** It has one, and the phone does not let Keynilo in it yet. */
+        /** It has one, and the phone does not let Kaution in it yet. */
         Closed,
         Open,
     }
@@ -142,6 +142,6 @@ class PhoneIsland(private val context: Context) {
         const val ID = 1
         const val FACE = "miui.focus.pic_face"
         const val WHY = "miui.focus.action_why"
-        const val DISCREET = "Keynilo has a note for you"
+        const val DISCREET = "Kaution has a note for you"
     }
 }

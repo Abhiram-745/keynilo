@@ -24,7 +24,7 @@ enum class Audience(val label: String, val help: String, val closer: Set<Focus> 
     OLDER("Over 65", "A closer look at money scams. Calling someone comes first.", setOf(Focus.MONEY)),
 }
 
-/** What somebody has Keynilo for. It is asked once, while setting up, and decides which steps they get. */
+/** What somebody has Kaution for. It is asked once, while setting up, and decides which steps they get. */
 enum class Who { SOLO, HELPER, HELPED }
 
 /** Light or dark, for the app and the keyboard. [SYSTEM] does what the phone does. */

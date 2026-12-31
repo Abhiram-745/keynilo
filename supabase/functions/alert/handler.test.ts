@@ -119,7 +119,7 @@ test('one phone that is out of reach does not matter', async () => {
 
 test('Google rings, and learns nothing about the alert', async () => {
   const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } })
-  const google = account(JSON.stringify({ type: 'service_account', project_id: 'keynilo-test', client_email: 'x@keynilo-test.example', private_key: privateKey }))
+  const google = account(JSON.stringify({ type: 'service_account', project_id: 'kaution-test', client_email: 'x@kaution-test.example', private_key: privateKey }))
   const { calls, fetch } = world({
     [topic]: () => new Response('', { status: 429 }),
     alert_to_send: () => Response.json({ ...about, tokens: ['phone-one', 'phone-two', 'phone-three'] }),
@@ -136,7 +136,7 @@ test('Google rings, and learns nothing about the alert', async () => {
   assert.equal(rings.length, 4)
   assert.equal(rings.some((c) => /Sam|scam|14:32|T{43}/.test(c.body)), false)
   assert.deepEqual(JSON.parse(rings[1].body), { message: { token: 'phone-one', data: { look: 'now' }, android: { priority: 'HIGH', ttl: '43200s' } } })
-  assert.equal(rings[1].url, 'https://fcm.googleapis.com/v1/projects/keynilo-test/messages:send')
+  assert.equal(rings[1].url, 'https://fcm.googleapis.com/v1/projects/kaution-test/messages:send')
   const [head, claims, signature] = new URLSearchParams(rings[0].body).get('assertion')!.split('.')
   assert.equal(createVerify('RSA-SHA256').update(`${head}.${claims}`).verify(publicKey, signature, 'base64url'), true)
   assert.deepEqual(calls.filter((c) => c.url.endsWith('forget_token')).map((c) => JSON.parse(c.body)), [{ gone: 'phone-two' }], 'only the phone that is gone')

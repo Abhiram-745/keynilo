@@ -173,7 +173,7 @@ class MessageListenerService : NotificationListenerService() {
 
     /** A phone in a pocket goes back to sleep at once, and the check would stand still until somebody picks it up. */
     private suspend fun <T> awake(work: suspend () -> T): T {
-        val lock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Keynilo:check")
+        val lock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Kaution:check")
         lock.acquire(60_000)   // longer than any check may take
         return try {
             work()

@@ -186,7 +186,7 @@ class DeviceTest {
         var back = false
         while (!back && System.currentTimeMillis() < end) {
             back = device.hasObject(By.text("Make it your keyboard"))
-            if (!back && device.hasObject(By.pkg("android").text("Keynilo"))) device.pressBack()   // closes the list
+            if (!back && device.hasObject(By.pkg("android").text("Kaution"))) device.pressBack()   // closes the list
             if (!back) Thread.sleep(500)
         }
         assertTrue("our page is not back, but this is: ${if (back) "" else onTheScreen()}", back)
@@ -207,11 +207,11 @@ class DeviceTest {
     @Test
     fun androidListsUsInSettings() {
         tools.runOnMainSync { SetupIntents.keyboardList(app) }
-        find(By.pkg("com.android.settings").textContains("Keynilo"))   // and not our icon on the home screen
+        find(By.pkg("com.android.settings").textContains("Kaution"))   // and not our icon on the home screen
         Thread.sleep(800)
         picture("5 keyboard list")
         tools.runOnMainSync { SetupIntents.notificationAccess(app) }
-        find(By.pkg("com.android.settings").textContains("Keynilo"))
+        find(By.pkg("com.android.settings").textContains("Kaution"))
         Thread.sleep(800)
         picture("6 notification access")
         device.pressHome()
@@ -427,8 +427,8 @@ class DeviceTest {
             assertTrue("it went away", !device.hasObject(By.text("Take a moment")))
             graph.settings.island = false
             val closed = System.currentTimeMillis() + WAIT
-            while ("Keynilo island" in shell("dumpsys window windows") && System.currentTimeMillis() < closed) Thread.sleep(200)
-            assertTrue("its window is closed as well", "Keynilo island" !in shell("dumpsys window windows"))
+            while ("Kaution island" in shell("dumpsys window windows") && System.currentTimeMillis() < closed) Thread.sleep(200)
+            assertTrue("its window is closed as well", "Kaution island" !in shell("dumpsys window windows"))
         } finally {
             graph.settings.island = false
             shell("appops set ${app.packageName} SYSTEM_ALERT_WINDOW default")

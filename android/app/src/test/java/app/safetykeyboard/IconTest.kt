@@ -22,8 +22,8 @@ class IconTest {
     @Test
     fun theLauncherIconsUseTheSameDrawing() {
         fun normalize(s: String) = s.replace(Regex("""\s+"""), " ").trim()
-        val mark = Regex("""d="([^"]+)"""").findAll(File("../../design/keynilo.svg").readText()).map { normalize(it.groupValues[1]) }.toList()
-        assertEquals("expected Keynilo shield and sparkle paths", 2, mark.size)
+        val mark = Regex("""d="([^"]+)"""").findAll(File("../../design/kaution.svg").readText()).map { normalize(it.groupValues[1]) }.toList()
+        assertEquals("expected Kaution shield and sparkle paths", 2, mark.size)
         for (name in listOf("ic_launcher_foreground", "ic_launcher_monochrome")) {
             val icon = normalize(File("src/main/res/drawable/$name.xml").readText())
             for (part in mark) assertTrue("$name missing $part", part in icon)

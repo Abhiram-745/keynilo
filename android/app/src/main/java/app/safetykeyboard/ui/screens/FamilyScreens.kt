@@ -113,7 +113,7 @@ internal fun GuardianPhone(name: String) {
                     Icon(painterResource(R.drawable.ic_shield_check), null, Modifier.size(16.dp), SafetyColor.Green)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("Keynilo · now", style = SafetyType.bodySmall, color = SafetyColor.Forest)
+                    Text("Kaution · now", style = SafetyType.bodySmall, color = SafetyColor.Forest)
                     Text(FamilyNotes.about(RiskKind.SCAM, name), style = SafetyType.titleSmall, color = SafetyColor.OnBright)
                     Text("At 14:32. Tap to see what you can do.", style = SafetyType.bodySmall, color = SafetyColor.OnBright)
                 }
@@ -390,7 +390,7 @@ fun MemberScreen(member: Member, alerts: List<FamilyAlert>, who: Person?, now: L
         val now = member.settings
         if (now == null) RowCard(rows = listOf {
             FoldRow("Ask ${member.name} first", "They decide", leading = { SpotIcon(Spot.Device, size = 44.dp) }) {
-                Text("On their phone: open Keynilo, tap the family, then switch on “Let guardians help with settings”.", style = SafetyType.bodyLarge, color = SafetyColor.Ink)
+                Text("On their phone: open Kaution, tap the family, then switch on “Let guardians help with settings”.", style = SafetyType.bodyLarge, color = SafetyColor.Ink)
             }
         }) else {
             RowCard(rows = listOf(
@@ -402,7 +402,7 @@ fun MemberScreen(member: Member, alerts: List<FamilyAlert>, who: Person?, now: L
             Section("How careful?", card = true)
             SegmentedControl(Carefulness.entries.map { it to it.label }, now.careful) { level -> actions.set { it.copy(careful = level) } }
             Spacer(Modifier.height(12.dp))
-            Text("It can take an hour, or until they open Keynilo. They’re told what changed.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
+            Text("It can take an hour, or until they open Kaution. They’re told what changed.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
         }
     }
     Spacer(Modifier.height(24.dp))

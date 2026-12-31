@@ -26,5 +26,5 @@ jobs:
       - name: Publish
         run: |
           gh release view scam-list > /dev/null 2>&1 || gh release create scam-list --prerelease --latest=false \
-            --title "List of scam websites" --notes "Not the app. Keynilo fetches this file by itself, and it is made again every day."
+            --title "List of scam websites" --notes "Not the app. Kaution fetches this file by itself, and it is made again every day."
           gh release upload scam-list bad_sites.bin --clobber

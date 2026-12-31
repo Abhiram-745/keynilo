@@ -57,7 +57,7 @@ data class KeepStatus(val unlimited: Boolean, val xiaomi: Boolean = false, val a
 
 enum class Keeping(internal val step: Step) {
     Unlimited(Step("Let it run in the background", "Tap Allow when your phone asks.", "Allow it")),
-    Autostart(Step("Let it start by itself", "Find Keynilo in the list and switch it on.", "Open autostart")),
+    Autostart(Step("Let it start by itself", "Find Kaution in the list and switch it on.", "Open autostart")),
     Saver(Step("Turn off battery limits", "Choose “No restrictions”.", "Open battery saver")),
 }
 
@@ -80,7 +80,7 @@ fun rememberKeepStatus(settings: Settings): KeepStatus {
 @Composable
 fun KeepScreen(status: KeepStatus, onBack: () -> Unit, onStep: (Keeping) -> Unit) = DetailPage(
     "Keep it running", onBack,
-    if (status.next == null) "All done. Keynilo works when the app is closed." else "So Keynilo works when the app is closed.",
+    if (status.next == null) "All done. Kaution works when the app is closed." else "So Kaution works when the app is closed.",
 ) {
     Picture(Actor.Clock, 208.dp)
     Spacer(Modifier.height(24.dp))
@@ -90,9 +90,9 @@ fun KeepScreen(status: KeepStatus, onBack: () -> Unit, onStep: (Keeping) -> Unit
         SafetyButton(it.step.button, Modifier.fillMaxWidth()) { onStep(it) }
     }
     Section("Good to know")
-    InfoRow(SafetyIcons.Bell, "A quiet note stays in your list", "It shows that Keynilo is at work.")
+    InfoRow(SafetyIcons.Bell, "A quiet note stays in your list", "It shows that Kaution is at work.")
     InfoRow(SafetyIcons.Clock, "It comes back by itself", "After your phone restarts, and after an update.")
-    if (status.xiaomi) InfoRow(SafetyIcons.Lock, "Does it still stop?", "Open your recent apps, hold Keynilo and tap the padlock.")
+    if (status.xiaomi) InfoRow(SafetyIcons.Lock, "Does it still stop?", "Open your recent apps, hold Kaution and tap the padlock.")
 }
 
 /** The same as a step of setting up, where most people will see it for the only time. */
@@ -112,7 +112,7 @@ fun KeepSetupScreen(status: KeepStatus, onBack: () -> Unit, onStep: (Keeping) ->
 ) {
     RevealHeadline(listOf("Keep it running"), SafetyType.headlineLarge)
     Spacer(Modifier.height(8.dp))
-    Text("So Keynilo works when the app is closed.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+    Text("So Kaution works when the app is closed.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
     Spacer(Modifier.height(16.dp))
     KeepSteps(status, onStep)
 }

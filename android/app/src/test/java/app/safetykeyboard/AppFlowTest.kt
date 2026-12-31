@@ -228,7 +228,7 @@ class AppFlowTest {
         fun pause() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
         pause()
         assertNull("nothing is on yet, so they stay where they are", shadowOf(app).nextStartedActivity)
-        val ours = InputMethodInfo(app.packageName, SafetyKeyboardService::class.java.name, "Keynilo", null)
+        val ours = InputMethodInfo(app.packageName, SafetyKeyboardService::class.java.name, "Kaution", null)
         val keyboards = shadowOf(app.getSystemService(InputMethodManager::class.java))
         keyboards.setInputMethodInfoList(listOf(ours))
         keyboards.setEnabledInputMethodInfoList(listOf(ours))

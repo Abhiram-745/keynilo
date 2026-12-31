@@ -109,19 +109,19 @@ fun IslandScreen(choices: Settings.Snapshot, allowed: Boolean, listening: Boolea
         Spacer(Modifier.height(20.dp))
         RowCard(rows = buildList {
             add { SwitchRow("Show the island", "Over any app you’re using", on, onChange = actions.island) }
-            if (choices.island && own != PhoneIsland.State.None) add { SwitchRow("Use this phone’s island", "Off shows Keynilo’s own", choices.islandOfPhone, onChange = actions.ofPhone) }
+            if (choices.island && own != PhoneIsland.State.None) add { SwitchRow("Use this phone’s island", "Off shows Kaution’s own", choices.islandOfPhone, onChange = actions.ofPhone) }
             if (on && rests) add { SwitchRow("Keep it around the camera", "Even when all is well", choices.islandRests, onChange = actions.rests) }
             if (on && !ofPhone) add { SwitchRow("Show every check", "A tick when all is fine", choices.islandChecks, onChange = actions.everyCheck) }
             if (choices.checkAllMessages) add { SwitchRow("Check every app", "Not only chats and email", choices.checkEverything, onChange = actions.everyApp) }
         })
         if (choices.island && choices.islandOfPhone && own == PhoneIsland.State.Closed) {
             Spacer(Modifier.height(20.dp))
-            Text("Your phone has to let Keynilo in. In its notification settings, turn on “Focus notifications” or “HyperIsland”. No such switch? Turn off “Use this phone’s island”, and Keynilo shows its own.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+            Text("Your phone has to let Kaution in. In its notification settings, turn on “Focus notifications” or “HyperIsland”. No such switch? Turn off “Use this phone’s island”, and Kaution shows its own.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
             Spacer(Modifier.height(16.dp))
             SafetyButton("Open notification settings", Modifier.fillMaxWidth(), onClick = actions.letIn)
         } else if (choices.island && !allowed) {
             Spacer(Modifier.height(20.dp))
-            Text("One more switch, in Android. Find Keynilo in the list and turn on “Allow display over other apps”.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
+            Text("One more switch, in Android. Find Kaution in the list and turn on “Allow display over other apps”.", style = SafetyType.bodyLarge, color = SafetyColor.Grey)
             Spacer(Modifier.height(16.dp))
             SafetyButton("Open Android’s switch", Modifier.fillMaxWidth(), onClick = actions.allow)
         } else if (on && !listening) {

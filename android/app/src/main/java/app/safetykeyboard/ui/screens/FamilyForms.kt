@@ -252,7 +252,7 @@ fun InviteScreen(role: Role, invite: Invite?, joined: List<String>, trouble: Tro
         SafetyButton(done, Modifier.fillMaxWidth(), ButtonKind.Secondary, onClick = actions.done)
         if (invite != null) {
             Spacer(Modifier.height(16.dp))
-            Text("It works once, until ${day(invite.until)}. On a phone without Keynilo, the link says how to get it.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
+            Text("It works once, until ${day(invite.until)}. On a phone without Kaution, the link says how to get it.", style = SafetyType.bodySmall, color = SafetyColor.Grey)
         }
     }
 }
@@ -272,7 +272,7 @@ internal fun day(time: Long, zone: ZoneId = ZoneId.systemDefault()): String = In
 
 /** Goes out as a message, so it says who it is from, what the app is and that nobody has to do this. */
 internal fun invitation(family: String, invite: Invite) =
-    "You’re invited to “$family” on Keynilo, an app that warns about scams and unkind messages. If you’d like to join, open this on your Android phone: ${invite.link}\n\n" +
+    "You’re invited to “$family” on Kaution, an app that warns about scams and unkind messages. If you’d like to join, open this on your Android phone: ${invite.link}\n\n" +
         "Or type in the code ${invite.spoken}. It works once, until ${day(invite.until)}."
 
 /** Every "are you sure" about a family: what happens, a button that does it and one that does not. */

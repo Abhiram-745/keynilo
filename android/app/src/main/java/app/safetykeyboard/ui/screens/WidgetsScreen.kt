@@ -49,7 +49,7 @@ private val WEEK = listOf(12, 21, 9, 26, 17, 30, 14)
 
 @Composable
 fun WidgetsScreen(onBack: () -> Unit, onAdd: (Class<out SafetyWidget>) -> Unit) =
-    DetailPage("Widgets", onBack, "Put Keynilo on your home screen.") {
+    DetailPage("Widgets", onBack, "Put Kaution on your home screen.") {
         Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(28.dp)) {
             for (example in Example.entries) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Preview(example)

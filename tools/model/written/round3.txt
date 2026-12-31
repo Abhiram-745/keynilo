@@ -58,7 +58,7 @@ Messages is not responding. Wait or close?
 Something went wrong. Please try again
 App was closed because it used too much memory
 This app was made for an older version of Android
-Keynilo is checking your messages
+Kaution is checking your messages
 Keyboard is ready to use
 VPN connected
 VPN disconnected

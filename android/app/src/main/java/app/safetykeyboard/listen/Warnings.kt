@@ -53,7 +53,7 @@ object Warnings {
         // Which app it was in and what it does, then the first thing to do. The rest is one tap away, on the page about this alert.
         val why = "${ChatApps.displayName(alert.app, context)}: ${Explain.about(alert.verdict)}."
         val whole = (listOf(why) + advice.steps.take(2)).joinToString("\n")
-        val hidden = base(context, channel).setContentTitle("Keynilo has a note for you").build()   // all that the lock screen says
+        val hidden = base(context, channel).setContentTitle("Kaution has a note for you").build()   // all that the lock screen says
         val notification = base(context, channel)
             .setLargeIcon(shield(context, careful = !advice.calm))
             .setContentTitle(advice.title)

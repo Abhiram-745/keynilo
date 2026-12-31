@@ -142,6 +142,24 @@ class ScreenshotTest {
     @Test fun e_homeFamily() = shoot("extra Home, family mode") {
         MainTabs(Tab.Home, {}) { HomeScreen(home.copy(alerts = emptyList(), unseen = false, week = Sample.week.map { it.copy(checked = 0) }, familyWaiting = true), HomeActions()) }
     }
+    // The setup chapter of the website tour uses these same screens.
+    @Test fun setup_start() = shoot("04 Start") { TurnOnScreen(SetupStatus(false, false, false), {}, {}, {}, {}) }
+    @Test fun setup_messages() = shoot("04 Messages") { TurnOnScreen(SetupStatus(true, true, false), {}, {}, {}, {}) }
+    @Test fun setup_keyboardConsent() = setupConsent("04 Keyboard consent", false)
+    @Test fun setup_messageConsent() = setupConsent("04 Message consent", true)
+
+    private fun setupConsent(name: String, messages: Boolean) = shoot(name) {
+        Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
+            TurnOnScreen(SetupStatus(messages, messages, false), {}, {}, {}, {})
+            Box(Modifier.fillMaxSize().background(SafetyColor.Scrim))
+            Column(Modifier.fillMaxWidth().background(SafetyColor.Page, SafetyShape.Sheet).padding(top = 25.dp)) {
+                SheetBody("Before you turn this on") {
+                    ConsentContent(if (messages) Disclosure.notifications else Disclosure.keyboard, {}, {})
+                }
+            }
+        }
+    }
+
     @Test fun s04_turnOn() = shoot("04 Turn on") { TurnOnScreen(SetupStatus(true, false, false), {}, {}, {}, {}) }
     @Test fun s04b_allSet() = shoot("04b All set") { AllSetScreen("Sam", {}, {}, {}) }
     @Test fun s05_home() = shoot("05 Home") { MainTabs(Tab.Home, {}) { HomeScreen(home, HomeActions()) } }

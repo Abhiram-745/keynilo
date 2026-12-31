@@ -134,6 +134,6 @@ class Island(private val context: Context, private val settings: Settings) {
         .getRecommendedTimeoutMillis((if (settings.audience == Audience.OLDER) ms * 2 else ms).toInt(), AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS).toLong()
 
     companion object {
-        val EXAMPLE = Note("Take a moment", "This is only an example", "Keynilo", calm = false)
+        val EXAMPLE = Note("Take a moment", "This is only an example", "Kaution", calm = false)
     }
 }

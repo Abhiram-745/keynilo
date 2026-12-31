@@ -106,7 +106,7 @@ That one has another signature, so remove the app from the phone first, which al
 
 Raise `versionCode` and `versionName`, write `docs/releases/v<versionName>.md`, and make its pictures with
 `node tools/store/release.js`. Merge that, then run *Release APK* on `main` with the tag `v<versionName>`. It publishes
-`Keynilo-<versionName>.apk` as the latest release, which the landing page's button opens. The signing key and the app ID stay the
+`Kaution-<versionName>.apk` as the latest release, which the landing page's button opens. The signing key and the app ID stay the
 same, so it installs over older builds.
 
 ## 3. Every release
