@@ -519,7 +519,7 @@ footer nav a:hover { text-decoration: underline; text-underline-offset: 5px; tex
   .hero { --bait: min(64vw, 400px) }
   .hero h1 { font-size: 16vw }
   .tackle, .rescue, .puff { top: calc(100% - var(--bait) * .17) }
-  .flank { column-gap: 10px; max-width: 480px; margin: calc(var(--bait) * 1.37) auto 0 }
+  .flank { column-gap: 10px; max-width: 480px; margin: calc(var(--bait) * 1.45) auto 0 }
   .hero .sun { left: -11vw; top: 48vw; width: 32vw }
   .puffy.a { top: 60vw; --w: 36vw } .puffy.b { top: 46vw } .puffy.c { top: 88vw } .puffy.d { top: 120vw } .puffy.e { top: 74vw }
   .rescue { width: 44vw }
@@ -607,15 +607,16 @@ img.scan { filter: drop-shadow(0 14px 14px #0b1d0066) }
 .pause { margin-left: -5cqw; z-index: 1; background: #ffb7d4 url(img/clay/field-pink.webp) 50% / cover; color: #56102f; clip-path: polygon(5cqw 0, 100% 0, 100% 100%, 0 100%) }
 .comic .clues .chapter-copy, .comic .pause .chapter-copy { padding-left: 7.45cqw; width: 32.85cqw }
 
-/* The clay films (art/3d/films.py for the houses, art/frames/ for the puppy and the padlock). The upper edge of a film fades into the card. */
+/* The clay films fade into the backgrounds of their cards. */
 .film { position: relative; display: block; width: 100%; aspect-ratio: 1; margin-top: auto }
-.film > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+.film > :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
 .film video { opacity: 0; mask-image: linear-gradient(transparent 1%, black 13%) }
 .film-dog video { mask-image: linear-gradient(transparent 1%, black 21%) }
 .film.on video { opacity: 1 }
-.film.on img { visibility: hidden }
+.film.on > img { visibility: hidden }
 .film-lock { position: absolute; bottom: 0; right: 0 }
 .film-lock { aspect-ratio: 1392 / 638 }
+.film-lock > :is(img, video) { mask-image: linear-gradient(transparent, black 5%) }
 @media (min-width: 920px) {
   .film-dog { left: -2.2% } /* what drops in stays clear of the slanted edge */
 }
@@ -746,56 +747,25 @@ img.scan { filter: drop-shadow(0 14px 14px #0b1d0066) }
 .offline { margin-left: -1.6cqw; background: var(--forest) url(img/clay/field-forest.webp) 50% / cover; color: white; clip-path: polygon(3.2cqw 0, 100% 0, 100% 100%, 0 100%) }
 .offline h2 { color: var(--green) }
 .extras .offline .chapter-copy { padding-left: 5cqw; width: 25cqw }
-/* Track the plane on a fixed heading. Closer clouds cross the wing faster
-   than the distant ones, all moving along the same diagonal. */
-.airspace { position: absolute; container-type: inline-size; width: 46%; aspect-ratio: 1; right: 0; bottom: 0; pointer-events: none }
-.airspace img, .sky-layer, .slipstream { position: absolute }
-.sky-layer { inset: 0; mask-image: linear-gradient(to right, transparent, black 12%) }
-.sky-layer img { opacity: var(--depth,1) }
-.airspace .jet { position: absolute; width: 87%; top: 17%; right: 4%; filter: drop-shadow(0 1.4cqw 1.6cqw #0a180066) }
-.jet img { position: static }
-.slipstream { inset: 0; width: 100% }
-.high-cloud { width: 33%; left: 12%; top: 5%; --depth: .75; --pass: 9s; --offset: -4.4s; --altitude: -19% }
-.far-cloud { width: 22%; left: 79%; top: 3%; --depth: .55; --pass: 12s; --offset: -2.2s; --altitude: -7% }
-.low-cloud { width: 52%; left: 52%; top: 61%; --depth: .72; --pass: 6s; --offset: -2s; --altitude: 25% }
-.near-cloud { width: 76%; left: 41%; top: 68%; --pass: 3.6s; --offset: -1s; --altitude: 43% }
-.passing-cloud { width: 60%; left: 5%; top: 55%; --pass: 3s; --offset: -1.75s; --altitude: 4% }
+/* The near cloud bank continues beyond the film, under the copy. */
+.airspace { position: absolute; width: 48%; right: 0; bottom: 0; pointer-events: none }
+.airspace > :is(img, video) {
+  mask-image: linear-gradient(to right, transparent, black 10%), linear-gradient(transparent, black 12%);
+  mask-composite: intersect;
+}
 .cloud-bank {
-  position: absolute; width: 190%; right: -5%; bottom: -13%; aspect-ratio: 2000/460;
+  position: absolute; width: 220%; right: -5%; bottom: -20%; aspect-ratio: 2000/460;
   rotate: -3deg; transform-origin: right center;
 }
-.cloud-bank img { width: 100% }
+.cloud-bank img { position: absolute; width: 100% }
 .cloud-bank img + img { left: calc(100% - 1px) }
 @media (max-width: 919px) {
-  .sky-layer { mask-image: linear-gradient(transparent, black 9%) }
   .cloud-bank { width: 138%; bottom: -3%; rotate: 0deg }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .cloud-bank { animation: cruise 7s linear infinite }
+  .cloud-bank { animation: cruise 6s linear infinite }
   @keyframes cruise { to { transform: translateX(calc(-100% + 1px)) } }
-  .sky-layer img {
-    top: var(--altitude); left: 0;
-    animation: fly-past var(--pass) var(--offset) linear infinite;
-  }
-  @keyframes fly-past {
-    from { transform: translate(100cqw, 0) }
-    62% { opacity: var(--depth,1) }
-    to { transform: translate(-100%, 64cqw); opacity: 0 }
-  }
-  .airspace .jet { animation: cruise-height 6.5s infinite ease-in-out; transform-origin: 40% 60% }
-  @keyframes cruise-height {
-    0%, 100% { transform: translateY(1%) }
-    50% { transform: translateY(-3%) rotate(-1deg) }
-  }
-  .slipstream path { animation: air-rush 1.2s linear infinite }
-  .slipstream path:nth-child(2) { animation-delay: -.4s }
-  .slipstream path:nth-child(3) { animation-delay: -.8s }
-  .airspace:not(.playing) * { animation-play-state: paused }
-  @keyframes air-rush {
-    from { translate: 7% -3%; opacity: 0 }
-    15%,55% { opacity: .94 }
-    to { translate: -12% 5%; opacity: 0 }
-  }
+  .airspace:not(.playing) .cloud-bank { animation-play-state: paused }
 }
 @media (min-width: 920px) and (max-width: 1040px) {
   .chapter-copy > p { font-size: .98rem }

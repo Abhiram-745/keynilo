@@ -33,16 +33,20 @@ const scenes = new IntersectionObserver((entries) => {
     const on = isIntersecting && !still.matches, video = $('video', target)
     target.classList.toggle('playing', on)
     if (!video) continue
-    if (!on) { video.pause(); continue }
+    if (!on) {
+      video.pause()
+      if (still.matches) target.classList.remove('on')
+      continue
+    }
     if (!video.src) {
-      video.addEventListener('playing', () => target.classList.add('on'), { once: true })
+      video.addEventListener('playing', () => target.classList.toggle('on', !still.matches))
       video.muted = true
       video.src = video.dataset.src
     }
     video.play().catch(() => {}) // Without it, the still picture stays.
   }
 }, { rootMargin: '80px' })
-const cards = $$('.film, .inspection, .airspace')
+const cards = $$('.film, .inspection')
 cards.forEach((card) => scenes.observe(card))
 still.addEventListener('change', () => {
   for (const card of cards) { scenes.unobserve(card); scenes.observe(card) }
@@ -175,11 +179,11 @@ new IntersectionObserver(([entry]) => {
    It does so by itself a few times while the page is watched, and at any time when the bait is pressed. */
 const headline = $('.headline')
 const bait = $('.bait')
-const scams = [ // the words are pressed into the clay (art/words.cjs, img/hero/bait-0.webp to bait-3.webp)
-  'Your account is locked. Send us the 6-digit code now.',
-  'Gran, it’s me. New number. Can you send £300 now?',
-  'Missed us? Scan this code to pay for redelivery.',
-  'Confirm your password now or lose your account.',
+const scams = [ // the words are set in shallow relief (art/words.cjs, img/hero/bait-0.webp to bait-3.webp)
+  'Locked out? Send your 6-digit code.',
+  'Gran, it’s me. Can you send £300 now?',
+  'Missed us? Pay £1.99 for redelivery.',
+  'Confirm your password or lose access.',
 ]
 let at = 0 // which scam hangs there
 const wait = (ms) => new Promise((done) => setTimeout(done, ms))

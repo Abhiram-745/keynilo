@@ -17,6 +17,7 @@ SIDE = 9.9                                                # the picture is squar
 cam = bpy.data.cameras.new('c'); eye = bpy.data.objects.new('c', cam); eye.location, eye.rotation_euler = (0, -30, 0), (pi / 2, 0, 0); cam.sensor_width, cam.lens = 36, 36 * 30 / SIDE; scene.collection.objects.link(eye); scene.camera = eye
 scene.render.resolution_x = scene.render.resolution_y = W
 
+scene.render.use_persistent_data = True
 things = scam.build(int(words))
 
 FALL = 20                                                 # takes 0 to 19 fall, 26 and 27 are two more pictures of how it hangs

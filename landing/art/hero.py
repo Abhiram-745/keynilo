@@ -32,7 +32,7 @@ for way, small, big in (('', (660, 208), (600, 411)), ('tall-', (460, 235), (460
 if 'fall' in want:
     for n in range(4):
         sheet(f'fall-{n}', [load(f'fall{n}-{i}') for i in range(20)], 5, (560, 560), 74)
-        for i in range(3): a = load(f'hangs{n}-{i + 1}'); k = a.width / 990; save(f'bait-{n}' + (f'.{i + 1}' if i else ''), a.crop([round(v * k) for v in (253, 5, 737, 767)]), 84)
+        for i in range(3): a = load(f'hangs{n}-{i + 1}'); k = a.width / 990; save(f'bait-{n}' + (f'.{i + 1}' if i else ''), a.crop([round(v * k) for v in (253, 5, 737, 767)]), 92)
 if 'sky' in want:
     def warm(im): a = np.asarray(im).astype(float); a[..., 1] = np.minimum(a[..., 1], a[..., 0] * .8 + 4); return Image.fromarray(a.astype('u1'))
     sheet('sun', [warm(load(f'sun-{i}').crop(load('sun-0').getbbox())) for i in range(4)], 4, (300, 300))

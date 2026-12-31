@@ -12,7 +12,7 @@ Plain HTML, CSS and JavaScript. There is nothing to install or build.
 | `tour.html`, `tour.css`, `tour.js` | The tour: the app recording, played in the phone one part at a time |
 | `video/` | The recording in seven clips, with a first picture of each. The app's real screens, drawn from its code, with made-up names and messages. The clips are cut from the app walkthrough, which is not in this repository |
 | `founders.js` | Moves the founders' cards by swiping, dragging, a click on a card or the arrow keys. Each card is a `figure` in `index.html`: the quote, the name, the role and the logo, and a photo (`<img>` in `.portrait`), with the pictures in `img/founders/`. Only words the person has agreed to. A class (`one` to `four`) gives it its colours and the shape of its photo, and `brief` sets a short quote larger |
-| `img/bait`, `rope` | The scam on the hook at the top of the page, and the piece of line that repeats above it. In `main.js`, the guardian flies by and cuts the line, and another scam is let down: by itself a few times, and whenever the bait is pressed. With reduced motion only the message changes |
+| `img/hero/bait-*.webp`, `rope` | The scam on the hook at the top of the page, and the piece of line that repeats above it. In `main.js`, the guardian flies by and cuts the line, and another scam is let down: by itself a few times, and whenever the bait is pressed. With reduced motion only the message changes |
 | `flier.js` | The clay plane as a 3D model (`img/clay/flier.bin`, 580 KB, written by `art/3d/flier.py` with the shapes in `art/3d/clayform.py`), drawn with WebGL. `flight()` works out how it turns, climbs and leans on its way. `main.js` flies it across the hero, `flight.js` on the tour. Without WebGL the pictures `flier-side-1` and `flier-near-1` stay |
 | `flight.js` | The clay plane's route round the phone of the tour. It never leaves the page |
 | `plane.js`, `img/aeroplane.bin`, `img/plane-*` | Not loaded any more, since the clay plane replaced it on 29 December 2026. The aeroplane in live 3D: a small WebGL renderer without any library, and the model, which `art/3d/model.py` writes. The pictures show the aeroplane where it starts, from the first moment until the 3D is ready, and for people who ask for less motion. Run `node art/stills.mjs` after a change to the model, `plane.js` or its route |
@@ -70,23 +70,31 @@ On desktop the two poses for a tap share one seated body. Only a small area arou
 
 ## Feature scenes
 
-Three cards show a small film (`img/cards/*.mp4`, 12 to 15 pictures a second) with a still picture (`*.webp`) for people who ask for less movement or whose browser won't play it. The upper edge of a film fades into its card (`.film` in `style.css`). The alarm clock and the plane are the earlier scenes, moved with CSS.
+Four cards show a small film (`img/cards/*.mp4`, 12 to 24 pictures a second) with a still picture (`*.webp`) for people who ask for less movement or whose browser won't play it. The upper edge of a film fades into its card (`.film` in `style.css`). CSS moves the alarm clock and the low cloud bank that extends under the text.
 
 | Film | What happens |
 | --- | --- |
 | `puppy-hug` | It sniffs at a friendly message, pats it, a red heart floats up and it hugs the message. Jyoti's four pictures (`art/frames/puppy.png`) are the frames; `puppy.py` turns head, tail and paw between them |
-| `padlock` | A key slips into the keyhole and turns, CLICK, the arch springs open and hearts appear. Jyoti's four pictures (`art/frames/padlock.png`) on hills from Blender (`art/3d/lock.py`, `hills`); `padlock.py` moves them |
+| `keeper` | The lock leans towards the purple key, squeezes its eyes shut at the click and gives a wink as the key slides out. The face, key and case move together in `art/3d/airlock.py`. The pauses between reactions are set in `art/airlock.cjs`. |
+| `airborne` | The plane banks through layers of clouds. The camera follows at 24 fps between 12 distinct poses per second. |
 | `houses` | An alert rides down the zip line by its own weight, rings the bell, the lights go on, the door opens and hearts leave the chimney |
 
-The older 3D puppy, lock, plane and clock (`art/3d/dog.py`, `lock.py`, `flight.py`) are not on the page any more; `flight.py` still makes the blue hills (`bluehills`) of the second card.
+To rebuild the two six-second loops and their posters from `landing/`, use Blender’s Python module, Node.js with `@napi-rs/canvas` (1.2.1) and FFmpeg. The live page needs only the exported MP4 and WebP files. The optional last argument to the Node script is `guard` or `jet` to encode just one film.
 
-The pictures are first enlarged four times (`enlarge.py`, Real-ESRGAN general x4, weights not in the repository; `padlock_cut.py` cleans the padlocks), then `puppy.py folder/` and `padlock.py folder/` write the pictures of the film, `still.py` the still ones, and `python art/films.py folder/ puppy-hug padlock` packs them. The scripts read the enlarged pictures from the folder they are run in.
+```sh
+mkdir -p frames
+python art/3d/airlock.py frames/ jet all 620 6
+python art/3d/airlock.py frames/ guard all 498 6
+python art/3d/airlock.py frames/ violet 0 1392 10
+node art/airlock.cjs frames/
+```
 
-To make them again, run from `landing/` with Blender's Python module, then Pillow and ffmpeg:
+For the puppy, enlarge the source pictures four times with `enlarge.py` (Real-ESRGAN general x4, weights omitted). Run `puppy.py folder/` and `still.py` from the folder containing the enlarged pictures, then pack the film with `python art/films.py folder/ puppy-hug` from `landing/`.
+
+To render the houses and the blue hills, run these commands from `landing/` with Blender's Python module, Pillow and FFmpeg.
 
 ```sh
 python art/3d/films.py frames/ houses all 860 10
-python art/3d/lock.py frames/ hills 0 1392
 python art/3d/flight.py frames/ bluehills 0 1066 10
 python art/films.py frames/ houses bluehills
 ```
