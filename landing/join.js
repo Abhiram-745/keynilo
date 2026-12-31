@@ -3,7 +3,7 @@ const code = location.hash.slice(1).toUpperCase()
 if (/^[2-9A-HJ-NP-Z]{8}$/.test(code)) {
   document.querySelector('[data-code]').hidden = false
   document.querySelector('[data-no-code]').hidden = true
-  document.querySelector('[data-open]').href = `keynilo://join/${code}`
+  document.querySelector('[data-open]').href = `kaution://join/${code}`
   const spoken = document.querySelector('[data-spoken]')
   spoken.textContent = `${code.slice(0, 4)}-${code.slice(4)}`
   spoken.setAttribute('aria-label', [...code].join(' '))

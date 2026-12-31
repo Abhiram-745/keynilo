@@ -55,24 +55,28 @@ bar = lambda x0, y0, x1, y1: box(x0, y0, x1, y1)
 soft = lambda parts, corner: unary_union(parts).buffer(7).buffer(-7).buffer(-corner).buffer(corner)
 
 if kind == 'letters':
-    # The letters of Jyoti's clay name, measured in the picture (2040 x 667, the first 40 pixels are new). The K is the logo: its stem ends like the tail of a speech bubble.
+    # Kaution on the 2040 x 667 footer canvas. The K is the logo: its stem ends like the tail of a speech bubble.
     from svgpathtools import parse_path
     path = parse_path(open(__file__.rsplit('/', 1)[0] + '/logo.path').read())
     logo = Polygon([(p.real, p.imag) for p in (path.point(t) for t in np.linspace(0, 1, 700, endpoint=False))]).buffer(0)
     logo = affinity.translate(affinity.scale(logo, 5.55, 5.7, origin=(22, 16)), 8, 234)
-    ring = affinity.scale(Point(1800, 438).buffer(1, 48), 184, 194).difference(affinity.scale(Point(1798, 428).buffer(1, 48), 74, 84))
+    ring = affinity.scale(Point(1530, 438).buffer(1, 48), 156, 194).difference(affinity.scale(Point(1530, 436).buffer(1, 48), 62, 98))
+    arch = Polygon([(391, 630), (483, 252), (609, 252), (701, 630), (598, 630), (581, 556), (507, 556), (491, 630)])
+    arch = arch.difference(Polygon([(544, 349), (569, 473), (520, 473)])).buffer(-19).buffer(19)
+    bowl = bar(699, 252, 982, 630).buffer(-140).buffer(140).union(bar(699, 252, 982, 480))
+    bowl = bowl.difference(bar(799, 100, 882, 529).buffer(-41).buffer(41))
     letters = {
         'k': [logo],
-        'e': [bar(404, 253, 506, 630), bar(404, 253, 626, 349), bar(404, 393, 612, 481), bar(404, 527, 648, 630)],
-        'y': [Polygon([(624, 252), (742, 252), (774, 352), (806, 252), (924, 252), (834, 470), (834, 630), (712, 630), (712, 470)])],
-        'n': [bar(925, 252, 1026, 630), bar(1120, 252, 1220, 630), Polygon([(925, 252), (1042, 252), (1220, 630), (1104, 630)])],
-        'i': [bar(1240, 248, 1345, 630)],
-        'l': [bar(1367, 248, 1480, 630), bar(1367, 516, 1646, 630)],
+        'a': [arch],
+        'u': [bowl],
+        't': [bar(990, 252, 1253, 353), bar(1069, 252, 1174, 630)],
+        'i': [bar(1261, 248, 1361, 630)],
         'o': [ring],
+        'n': [bar(1692, 252, 1793, 630), bar(1887, 252, 1987, 630), Polygon([(1692, 252), (1809, 252), (1987, 630), (1871, 630)])],
     }
     face, side = clay('#84be57', .6, 1.4), clay('#1c6542', .6, 1.4); middle = (980, 333.5); made = {}
     for i, (name, parts) in enumerate(letters.items()):
-        shape = parts[0].buffer(6) if name == 'k' else soft(parts, 34)
+        shape = parts[0].buffer(6) if name == 'k' else soft(parts, 18 if name == 'a' else 34)
         made[name] = {solid(shape, .62, 0, .27, face, middle, .05, .85, .035, i), solid(shape.buffer(-3), 1.05, .42, .12, side, middle, .03, .85, .04, i + 20)}
     bpy.ops.mesh.primitive_plane_add(size=80, location=(0, (333.5 - 632) / 100, 0), rotation=(radians(-90), 0, 0))
     floor = bpy.context.object; floor.is_shadow_catcher = True

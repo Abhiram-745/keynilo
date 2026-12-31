@@ -79,7 +79,7 @@
     const folder = bee.src.slice(0, bee.src.lastIndexOf('/') + 1), letters = [...name.querySelectorAll('img:not(.floor)')]
     let poses, wings
     // Where the bee can sit: on what, how far across and how far down it.
-    const perches = [[cat, .82, .1], [letters[3], .3, .06], [heart, .3, .16], [letters[4], .55, .05], [letters[5], .75, .74], [letters[6], .6, .04], [letters[0], .12, .9], [letters[6], .7, .94]]
+    const perches = [[cat, .82, .1], [letters[3], .3, .06], [heart, .3, .16], [letters[4], .55, .05], [letters[5], .48, .04], [letters[6], .6, .04], [letters[0], .12, .9], [letters[6], .7, .94]]
     const place = ([on, x, y]) => {
       const a = on.getBoundingClientRect(), b = set.getBoundingClientRect()
       return [a.left - b.left + a.width * x - bee.offsetWidth * .55, a.top - b.top + a.height * y - bee.offsetHeight * .86]
@@ -87,8 +87,8 @@
     // One hop in eight pictures: down, off, up, falling, squashed, still. In turn: height (of the name's), width, height of the letter, lean.
     const hop = [[0, 1.07, .9, 0], [.1, .96, 1.07, -3], [.17, .98, 1.03, -4], [.18, 1, 1, 2], [.1, .97, 1.05, 3], [0, 1.09, .87, 0], [0, .97, 1.04, 0], [0, 1.02, .98, 0]]
     // What lies on which letter goes along with it.
-    const riders = [[$('.wordmark .bubble')[0], [2]], ...dots.map((dot) => [dot, [2]]), [$('.wordmark .mobile')[0], [5]], [heart, [6]]]
-    // The cat sleeps on K and E, so these three are one piece: they hop, lean and squash together, round one point on the floor.
+    const riders = [[$('.wordmark .bubble')[0], [2]], ...dots.map((dot) => [dot, [2]]), [$('.wordmark .mobile')[0], [6]], [heart, [5]]]
+    // The cat sleeps on K and A, so these three are one piece: they hop, lean and squash together, round one point on the floor.
     const pair = [letters[0], letters[1], cat], one = (i) => i < 2 ? 0 : i
     const starts = letters.map(() => -99), wave = () => letters.forEach((_, i) => { starts[i] = picture + 1 + one(i) * 2 })
     set.querySelector('.wordmark').addEventListener('pointermove', ({ clientX }) => {
