@@ -7,7 +7,7 @@ SRC, OUT = Path(sys.argv[1]), Path(__file__).parent.parent / 'img' / 'cards'; as
 load = lambda name: Image.open(SRC / f'{name}.png').convert('RGBA')
 # name: takes, takes a second, size, the card's wall and how high the card is for one wide, the take for the still picture
 FILMS = {'dog': (90, 15, 860, 'yellow', 1.517, 58), 'houses': (96, 15, 860, 'pink', 1.517, 45), 
-         'puppy': (120, 12, 960, None, 1, 64), 'padlock': (120, 12, 1392, None, .5, 92)}   # these two are complete pictures, from art/frames/
+         'puppy-hug': (120, 12, 960, None, 1, 64), 'padlock': (120, 12, 1392, None, .5, 92)}   # these two are complete pictures, from art/frames/
 for name, (count, fps, wide, wall, tall, still) in FILMS.items():
     if asked and name not in asked: continue
     first = load(f'{name}-0'); size = wide, round(wide * first.height / first.width / 2) * 2

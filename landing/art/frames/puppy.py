@@ -145,4 +145,4 @@ if __name__=='__main__':
         cv2.imwrite('zz.png',np.vstack([np.hstack(fr[i:i+c]) for i in range(0,len(fr),c)]))
     else:
         import os; os.makedirs(mode,exist_ok=True)
-        for i in range(N): cv2.imwrite(f'{mode}/puppy-{i}.png',np.clip(frame(i)+.5,0,255).astype(np.uint8))
+        for i in range(N): cv2.imwrite(f'{mode}/puppy-hug-{i}.png',np.clip(frame(i)+.5,0,255).astype(np.uint8))

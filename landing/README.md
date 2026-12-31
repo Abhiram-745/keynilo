@@ -74,13 +74,13 @@ Three cards show a small film (`img/cards/*.mp4`, 12 to 15 pictures a second) wi
 
 | Film | What happens |
 | --- | --- |
-| `puppy` | It sniffs at a friendly message, pats it, a red heart floats up and it hugs the message. Jyoti's four pictures (`art/frames/puppy.png`) are the frames; `puppy.py` turns head, tail and paw between them |
+| `puppy-hug` | It sniffs at a friendly message, pats it, a red heart floats up and it hugs the message. Jyoti's four pictures (`art/frames/puppy.png`) are the frames; `puppy.py` turns head, tail and paw between them |
 | `padlock` | A key slips into the keyhole and turns, CLICK, the arch springs open and hearts appear. Jyoti's four pictures (`art/frames/padlock.png`) on hills from Blender (`art/3d/lock.py`, `hills`); `padlock.py` moves them |
 | `houses` | An alert rides down the zip line by its own weight, rings the bell, the lights go on, the door opens and hearts leave the chimney |
 
 The older 3D puppy, lock, plane and clock (`art/3d/dog.py`, `lock.py`, `flight.py`) are not on the page any more; `flight.py` still makes the blue hills (`bluehills`) of the second card.
 
-The pictures are first enlarged four times (`enlarge.py`, Real-ESRGAN general x4, weights not in the repository; `padlock_cut.py` cleans the padlocks), then `puppy.py folder/` and `padlock.py folder/` write the pictures of the film, `still.py` the still ones, and `python art/films.py folder/ puppy padlock` packs them. The scripts read the enlarged pictures from the folder they are run in.
+The pictures are first enlarged four times (`enlarge.py`, Real-ESRGAN general x4, weights not in the repository; `padlock_cut.py` cleans the padlocks), then `puppy.py folder/` and `padlock.py folder/` write the pictures of the film, `still.py` the still ones, and `python art/films.py folder/ puppy-hug padlock` packs them. The scripts read the enlarged pictures from the folder they are run in.
 
 To make them again, run from `landing/` with Blender's Python module, then Pillow and ffmpeg:
 
