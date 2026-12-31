@@ -607,19 +607,17 @@ img.scan { filter: drop-shadow(0 14px 14px #0b1d0066) }
 .pause { margin-left: -5cqw; z-index: 1; background: #ffb7d4 url(img/clay/field-pink.webp) 50% / cover; color: #56102f; clip-path: polygon(5cqw 0, 100% 0, 100% 100%, 0 100%) }
 .comic .clues .chapter-copy, .comic .pause .chapter-copy { padding-left: 7.45cqw; width: 32.85cqw }
 
-/* The clay films (art/3d/films.py, lock.py, flight.py). The still picture has no wall behind it; the film has the card's wall, and its upper edge fades into the card. */
+/* The clay films (art/3d/films.py for the houses, art/frames/ for the puppy and the padlock). The upper edge of a film fades into the card. */
 .film { position: relative; display: block; width: 100%; aspect-ratio: 1; margin-top: auto }
 .film > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
 .film video { opacity: 0; mask-image: linear-gradient(transparent 1%, black 13%) }
+.film-dog video { mask-image: linear-gradient(transparent 1%, black 21%) }
 .film.on video { opacity: 1 }
 .film.on img { visibility: hidden }
-.film-lock, .film-plane { position: absolute; bottom: 0; right: 0 }
-.film-lock { aspect-ratio: 1160 / 532 }
-.film-plane { aspect-ratio: 1000 / 602 }
+.film-lock { position: absolute; bottom: 0; right: 0 }
+.film-lock { aspect-ratio: 1392 / 638 }
 @media (min-width: 920px) {
   .film-dog { left: -2.2% } /* what drops in stays clear of the slanted edge */
-  /* The clouds fade out before they reach the words; the hills go on below them. */
-  .film-plane > img, .film-plane > video { mask: linear-gradient(to right, transparent 45%, black 51%), linear-gradient(transparent 80%, black 89%) }
 }
 
 /* Scams, explained: blue hills, and a chat that plays in step with the clock. */
@@ -627,7 +625,6 @@ img.scan { filter: drop-shadow(0 14px 14px #0b1d0066) }
   content: ''; position: absolute; bottom: 0; left: 0; width: 100%; aspect-ratio: 1;
   background: url(img/cards/bluehills.webp) bottom / 100% no-repeat;
 }
-.clock { position: absolute; width: 47%; right: 3%; bottom: 0; aspect-ratio: 1; background: url(img/cards/clock.webp) 0 0 / 800% 800% no-repeat; filter: drop-shadow(0 .5cqw .4cqw #0d1c7a59) }
 .demo-typing { position: absolute; display: flex; gap: 1.5cqw; margin: 6.5cqw 0 0 4cqw; padding: 4cqw 4.4cqw; background: #e9e9eb; border-radius: 6cqw; opacity: 0 }
 .demo-typing b { width: 2.6cqw; aspect-ratio: 1; border-radius: 50%; background: #8d8d93 }
 @media (prefers-reduced-motion: no-preference) {
@@ -644,6 +641,20 @@ img.scan { filter: drop-shadow(0 14px 14px #0b1d0066) }
   .js .inspection.inspection .demo-result > * { animation-name: chat-alert-in }
   .js .inspection.inspection .spark { animation-name: chat-spark }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .inspection .hand { animation: clock-hand 60s linear infinite }
+  .inspection .bell { animation: soft-chime 8s ease-in-out infinite }
+  .inspection .bell + .bell { animation-delay: .08s }
+  .inspection:not(.playing) .ringer img { animation-play-state: paused }
+}
+@keyframes clock-hand { to { transform: rotate(360deg) } }
+@keyframes soft-chime {
+  0%, 54%, 67%, 100% { transform: none }
+  57% { transform: rotate(5deg) }
+  60% { transform: rotate(-3deg) }
+  64% { transform: rotate(2deg) }
+}
+
 @keyframes chat-typing {
   0%, 2% { opacity: 0; transform: scale(.6) }
   4%, 16% { opacity: 1; transform: none }
@@ -677,6 +688,12 @@ img.scan { filter: drop-shadow(0 14px 14px #0b1d0066) }
 .inspection { position: relative; width: 100%; aspect-ratio: 1.38; margin-top: auto; isolation: isolate }
 .inspection .spark { width: 11%; left: 5%; top: 52%; aspect-ratio: auto }
 .inspection .little { width: 6%; left: 12.5%; top: 42% }
+/* The clock stays anchored while its hand moves and the bells tip. */
+.ringer { position: relative; display: block; width: 32%; margin-left: 54%; top: 47%; aspect-ratio: 560 / 572; transform-origin: 50% 96%; filter: drop-shadow(0 9px 6px #121a6f33) }
+.ringer img { position: absolute; inset: 0; width: 100%; height: 100% }
+.ringer .bell { transform-origin: 23.2% 25% }
+.ringer .bell + .bell { transform-origin: 76.8% 25% }
+.ringer .hand { inset: 33.38% auto auto 26.52%; width: 46.96%; height: auto; aspect-ratio: 1 }
 .demo-device {
   position: absolute; left: 48%; top: 7%; width: 58%; aspect-ratio: 1170/2532; container-type: inline-size;
   translate: -50% 0; rotate: -9deg; color: var(--forest);
@@ -729,6 +746,57 @@ img.scan { filter: drop-shadow(0 14px 14px #0b1d0066) }
 .offline { margin-left: -1.6cqw; background: var(--forest) url(img/clay/field-forest.webp) 50% / cover; color: white; clip-path: polygon(3.2cqw 0, 100% 0, 100% 100%, 0 100%) }
 .offline h2 { color: var(--green) }
 .extras .offline .chapter-copy { padding-left: 5cqw; width: 25cqw }
+/* Track the plane on a fixed heading. Closer clouds cross the wing faster
+   than the distant ones, all moving along the same diagonal. */
+.airspace { position: absolute; container-type: inline-size; width: 46%; aspect-ratio: 1; right: 0; bottom: 0; pointer-events: none }
+.airspace img, .sky-layer, .slipstream { position: absolute }
+.sky-layer { inset: 0; mask-image: linear-gradient(to right, transparent, black 12%) }
+.sky-layer img { opacity: var(--depth,1) }
+.airspace .jet { position: absolute; width: 87%; top: 17%; right: 4%; filter: drop-shadow(0 1.4cqw 1.6cqw #0a180066) }
+.jet img { position: static }
+.slipstream { inset: 0; width: 100% }
+.high-cloud { width: 33%; left: 12%; top: 5%; --depth: .75; --pass: 9s; --offset: -4.4s; --altitude: -19% }
+.far-cloud { width: 22%; left: 79%; top: 3%; --depth: .55; --pass: 12s; --offset: -2.2s; --altitude: -7% }
+.low-cloud { width: 52%; left: 52%; top: 61%; --depth: .72; --pass: 6s; --offset: -2s; --altitude: 25% }
+.near-cloud { width: 76%; left: 41%; top: 68%; --pass: 3.6s; --offset: -1s; --altitude: 43% }
+.passing-cloud { width: 60%; left: 5%; top: 55%; --pass: 3s; --offset: -1.75s; --altitude: 4% }
+.cloud-bank {
+  position: absolute; width: 190%; right: -5%; bottom: -13%; aspect-ratio: 2000/460;
+  rotate: -3deg; transform-origin: right center;
+}
+.cloud-bank img { width: 100% }
+.cloud-bank img + img { left: calc(100% - 1px) }
+@media (max-width: 919px) {
+  .sky-layer { mask-image: linear-gradient(transparent, black 9%) }
+  .cloud-bank { width: 138%; bottom: -3%; rotate: 0deg }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cloud-bank { animation: cruise 7s linear infinite }
+  @keyframes cruise { to { transform: translateX(calc(-100% + 1px)) } }
+  .sky-layer img {
+    top: var(--altitude); left: 0;
+    animation: fly-past var(--pass) var(--offset) linear infinite;
+  }
+  @keyframes fly-past {
+    from { transform: translate(100cqw, 0) }
+    62% { opacity: var(--depth,1) }
+    to { transform: translate(-100%, 64cqw); opacity: 0 }
+  }
+  .airspace .jet { animation: cruise-height 6.5s infinite ease-in-out; transform-origin: 40% 60% }
+  @keyframes cruise-height {
+    0%, 100% { transform: translateY(1%) }
+    50% { transform: translateY(-3%) rotate(-1deg) }
+  }
+  .slipstream path { animation: air-rush 1.2s linear infinite }
+  .slipstream path:nth-child(2) { animation-delay: -.4s }
+  .slipstream path:nth-child(3) { animation-delay: -.8s }
+  .airspace:not(.playing) * { animation-play-state: paused }
+  @keyframes air-rush {
+    from { translate: 7% -3%; opacity: 0 }
+    15%,55% { opacity: .94 }
+    to { translate: -12% 5%; opacity: 0 }
+  }
+}
 @media (min-width: 920px) and (max-width: 1040px) {
   .chapter-copy > p { font-size: .98rem }
 }
@@ -754,7 +822,8 @@ img.scan { filter: drop-shadow(0 14px 14px #0b1d0066) }
   .extras .offline .chapter-copy { padding-left: 6cqw; width: 94% }
   .extras h2 { font-size: 6cqw }
   .film-lock { position: relative; width: 176%; align-self: flex-end }
-  .film-plane { position: relative; width: 170%; align-self: flex-end }
+  .airspace { width: 83%; position: relative; margin: auto 0 -3cqw auto }
+  .ringer { margin-left: 62% }
 }
 
 /* On small screens the slashes run across the page between scenes. */
@@ -780,7 +849,8 @@ img.scan { filter: drop-shadow(0 14px 14px #0b1d0066) }
 
   .extras .chapter { justify-content: start }
   .film-lock { position: relative; width: 176%; align-self: flex-end; margin-top: 4cqw }
-  .film-plane { position: relative; width: 172%; align-self: flex-end; margin-top: -9cqw }
+  .airspace { position: relative; width: 91%; margin: 0 0 -3cqw auto; right: auto; bottom: auto }
+  .ringer { margin-left: 62%; top: 51% }
 }
 /* Privacy opens from the main navigation and the tour. */
 .privacy:not(:target) { display: none }

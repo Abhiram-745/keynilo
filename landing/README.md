@@ -29,7 +29,7 @@ Plain HTML, CSS and JavaScript. There is nothing to install or build.
 | `img/clay/` | `sky-1` to `sky-3` and `sky-bank` are the clouds round the airliner, put together from the clay clouds `puff-1` to `puff-3`. `letters` and `nap-1` to `nap-8` are the footer's name and sleeping cat with clean edges. Clay pictures given to us, cut into pieces. The live page uses the safe (`till-0` to `till-8`, shut to open, and `coins`; played in `main.js`) and the `say-` bubbles in "Why we started". The name in the footer is `name`, with `cat-1` to `cat-8`, `bee-1`, `bee-2`, `dot` and `heart` laid on it over `name-shade`; it stands on `hill` at the very bottom, under the links. `alarm` with its two bells and its hand is the clock on the scam card, animated in `style.css`. `guard-1` to `guard-4` (the cat), `scan`, `scan-front`, `belt`, `belt-top`, `gift`, `gift-xray`, the `say-…-xray` pictures, `letter`, `shop`, `photo`, `parcel`, the scams `prize`, `link`, `bank` and `code` (each with its `-xray`), `wall`, `pail` and `pail-front` make up "We spot the hook" (`.hooked`), which `main.js` plays. `field-…` are the coloured clay backgrounds of the five cards, made from that wall. The hook and the airliner keep a single surface texture throughout each movement. `floor.webp` and the flowers in the footer come from `art/clay.py` |
 | `img/clay/button-*`, `letter-*`, `smoke` | Modelled in Blender: `python art/3d/name.py buttons pieces/` (or `letters`, `smoke`), then `python art/pieces.py pieces/` |
 | [The pond scene](#the-pond-scene) | `art/3d/hero.py` renders the valley, jetty and water with `art/3d/pond.py`. `art/3d/puppet.py` positions the seated characters for the pond preview. `art/3d/fall.py` renders the hook and falling message. `art/hero.py` packs the frames into `img/hero/`. |
-| The five feature cards: `img/cards/`, `art/3d/dog.py`, `films.py`, `lock.py`, `flight.py`, `art/films.py` | Clay films modelled in Blender, see [Feature scenes](#feature-scenes). The phone on the blue card is the original `img/phone.webp` frame with HTML for the screen |
+| The five feature cards: `img/cards/`, `art/frames/`, `art/3d/films.py`, `art/films.py` | Clay films, see [Feature scenes](#feature-scenes). The phone on the blue card is the original `img/phone.webp` frame with HTML for the screen |
 | The end of every page: `pit.js`, `site.js`, `art/3d/valley.py`, `art/foot.py`, `art/3d/name.py`, `art/3d/logo.path` | Messages come out of a phone, slide down and fall into a pit of messages; the K heads the scams into the bucket. The picture is modelled in Blender (`python art/3d/valley.py parts/ 2200 14 1560 --parts`, then `python art/foot.py parts/`). The messages that move are real bodies (`pit.js`, WebGL 2) on shapes from the same model: `python art/3d/valley.py img/footer/pit.bin --bodies`. `site.js` loads `pit.js` when the end comes near; without WebGL or with reduced motion the picture stays still |
 | `art/clay-page/` | The whole landing page in clay (was live for a short time on 28 December 2026), put aside to continue later. To see it: copy its three files over `index.html` and `main.js`, and next to `style.css`. It uses the rest of `img/clay/` |
 | `art/people/diary_scene.py`, `art/people/help_scene.py` | Run after `puppet.py diary` and `puppet.py help`. They make a whole arm one piece that bends from the elbow, over a background painted clean, and the boy's handwriting, which the tip of his pencil uncovers |
@@ -70,26 +70,25 @@ On desktop the two poses for a tap share one seated body. Only a small area arou
 
 ## Feature scenes
 
-Every card has rolling hills in its own colour (`LAND` in `art/3d/films.py`). Four cards show a small film (`img/cards/*.mp4`) with a still picture (`*.webp`) for people who ask for less movement or whose browser won't play it. The film has the card's wall behind it and its upper edge fades into the card (`.film` in `style.css`).
+Three cards show a small film (`img/cards/*.mp4`, 12 to 15 pictures a second) with a still picture (`*.webp`) for people who ask for less movement or whose browser won't play it. The upper edge of a film fades into its card (`.film` in `style.css`). The alarm clock and the plane are the earlier scenes, moved with CSS.
 
 | Film | What happens |
 | --- | --- |
-| `dog` | The puppy sniffs at a friendly message. A scam drops in, its ears go up and it barks the scam away. `dog.py` is the puppy: one skin over bones, with a coat of short hair; `pose()` moves it |
+| `puppy` | It sniffs at a friendly message, pats it, a red heart floats up and it hugs the message. Jyoti's four pictures (`art/frames/puppy.png`) are the frames; `puppy.py` turns head, tail and paw between them |
+| `padlock` | A key slips into the keyhole and turns, CLICK, the arch springs open and hearts appear. Jyoti's four pictures (`art/frames/padlock.png`) on hills from Blender (`art/3d/lock.py`, `hills`); `padlock.py` moves them |
 | `houses` | An alert rides down the zip line by its own weight, rings the bell, the lights go on, the door opens and hearts leave the chimney |
-| `lock` | Messages hop in through the keyhole, the arch swings round and snaps shut, the lid falls over the keyhole |
-| `plane` | The airliner over hills that go round without a seam, 24 pictures a second |
-| `clock.webp` | 64 takes of the alarm clock in one sheet: 48 of ticking, 16 of ringing. `main.js` plays them in step with the chat on the phone (`chat-` animations in `style.css`, 8 seconds) |
+
+The older 3D puppy, lock, plane and clock (`art/3d/dog.py`, `lock.py`, `flight.py`) are not on the page any more; `flight.py` still makes the blue hills (`bluehills`) of the second card.
+
+The pictures are first enlarged four times (`enlarge.py`, Real-ESRGAN general x4, weights not in the repository; `padlock_cut.py` cleans the padlocks), then `puppy.py folder/` and `padlock.py folder/` write the pictures of the film, `still.py` the still ones, and `python art/films.py folder/ puppy padlock` packs them. The scripts read the enlarged pictures from the folder they are run in.
 
 To make them again, run from `landing/` with Blender's Python module, then Pillow and ffmpeg:
 
 ```sh
-python art/3d/films.py frames/ dog all 860 10
 python art/3d/films.py frames/ houses all 860 10
-python art/3d/lock.py frames/ lock all 1160 9
-python art/3d/flight.py frames/ plane all 1000 8
-python art/3d/flight.py frames/ clock all 400 9
+python art/3d/lock.py frames/ hills 0 1392
 python art/3d/flight.py frames/ bluehills 0 1066 10
-python art/films.py frames/
+python art/films.py frames/ houses bluehills
 ```
 
 `art/3d/meadow.py`, `art/meadow.sh` and the sheets `park`, `cottages`, `grove`, `puppy`, `turn`, `ring` and `latch` belong to the scenes that were here before; the page no longer uses them.

@@ -70,4 +70,13 @@ def lock():
         return new
     return take, round(T * FPS)
 
-if __name__ == '__main__': shoot({'lock': lock})
+def hills():
+    "The hills with the shadow of the lock on them, but without the lock: the place for Jyoti's drawn padlock (art/padlock.py)."
+    take, _ = lock()
+    def bare(i):
+        new = take(4)
+        for o in new: o.visible_camera = False
+        return new
+    return bare, 1
+
+if __name__ == '__main__': shoot({'lock': lock, 'hills': hills})
