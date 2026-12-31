@@ -27,24 +27,12 @@ const entrance = new IntersectionObserver((entries) => {
 }, { threshold: .25 })
 $$('[data-rise], .stolen, .count').forEach((el) => entrance.observe(el))
 
-/* The films on the feature cards, and the chat on the phone, only run while they are in view. The clay clock is one sheet of takes, twelve a second,
-   8 in a row: it ticks once round (0 to 47), then rings (48 to 63) at the moment the warning comes down on the phone. */
-let ticking
-function setUpClock() {
-  ticking?.cancel()
-  ticking = undefined
-  if (still.matches) return
-  const takes = Array.from({ length: 96 }, (_, i) => i < 48 ? i : i < 72 ? 48 + i % 16 : 0)
-  const frames = [...takes, 0].map((take, i) => ({ offset: i / 96, backgroundPosition: `${take % 8 / 7 * 100}% ${Math.floor(take / 8) / 7 * 100}%`, easing: 'steps(1, end)' }))
-  ticking = $('.clock').animate(frames, { duration: 8000, iterations: Infinity })
-  if (!$('.inspection').classList.contains('playing')) ticking.pause()
-}
-setUpClock()
+/* The films on the feature cards, the chat on the phone and the flight through the clouds only run while they are in view. */
 const scenes = new IntersectionObserver((entries) => {
   for (const { target, isIntersecting } of entries) {
     const on = isIntersecting && !still.matches, video = $('video', target)
     target.classList.toggle('playing', on)
-    if (!video) { ticking?.[on ? 'play' : 'pause'](); continue }
+    if (!video) continue
     if (!on) { video.pause(); continue }
     if (!video.src) {
       video.addEventListener('playing', () => target.classList.add('on'), { once: true })
@@ -54,10 +42,9 @@ const scenes = new IntersectionObserver((entries) => {
     video.play().catch(() => {}) // Without it, the still picture stays.
   }
 }, { rootMargin: '80px' })
-const cards = $$('.film, .inspection')
+const cards = $$('.film, .inspection, .airspace')
 cards.forEach((card) => scenes.observe(card))
 still.addEventListener('change', () => {
-  setUpClock()
   for (const card of cards) { scenes.unobserve(card); scenes.observe(card) }
 })
 
